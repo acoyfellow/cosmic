@@ -1,0 +1,340 @@
+// cosmic — Cloudflare Worker serving the self-rendered cosmic site, PWA shell and indexing files.
+import { row, col, solveLayout, drawTextWrap, createCosmic } from './cosmic.js';
+import { clientMain } from './client.js';
+import { ICONS } from './icons.js';
+
+export const ORIGIN = 'https://cosmic.customer0.dev';
+export const VERSION = '0.1.0';
+const REPO = 'https://github.com/acoyfellow/cosmic';
+const TITLE = 'cosmic — canvas-native layout for the web';
+const DESCRIPTION = 'cosmic is a tiny zero-dependency canvas layout kit: row/col flex layout with mobile auto-stacking, word-wrapped text, and a DPR-aware render loop — with a 2-way ARIA mirror and agent tools built in.';
+// Explicit names: bundlers may rename functions (row → row2) or wrap them with __name(),
+// so the browser source is emitted as `var <name> = (<fn source>);` with a no-op __name shim.
+const LIB = { row, col, solveLayout, drawTextWrap, createCosmic };
+const NAME_SHIM = 'var __name = (f) => f;';
+const libDecls = (kw) => Object.entries(LIB).map(([n, f]) => kw + ' ' + n + ' = (' + f.toString() + ');').join('\n\n');
+
+export const CONTENT = {
+  version: VERSION,
+  repo: REPO,
+  hero: {
+    eyebrow: '01 / HERO · CUSTOMER0',
+    title: 'cosmic',
+    tagline: 'Canvas-native layout for the web. row() and col() solve into pixels, stack on phones, and stay readable to screen readers and agents.',
+  },
+  demo: {
+    title: 'A limiter that changes its mind.',
+    body: 'Drag the knob. The control morphs between horizontal and vertical as its box narrows — same state, re-solved layout, one canvas.',
+    points: [
+      'Layout is solved every frame from a row/col tree — no DOM reflow.',
+      'Narrow boxes flip the limiter vertical; wide boxes lay it flat.',
+      'The sr-only range input mirrors the value both ways.',
+    ],
+  },
+  docs: {
+    title: 'Four functions. Zero dependencies.',
+    body: 'Import from /cosmic.js or copy src/cosmic.js. Everything is plain ESM.',
+    code: [
+      { title: 'row + col', code: "import { row, col } from '/cosmic.js'\n\nconst tree = row({ gap: 16, stackBelow: 820 },\n  col({ grow: 1 }, { id: 'copy', h: 120 }),\n  { id: 'chart', grow: 2, h: 320 })" },
+      { title: 'solveLayout', code: "const { rects, byId, height } =\n  solveLayout(tree, { x: 0, y: 0, w: 1024 })\n\n// byId.chart → { x, y, w, h, dir }\n// rows below stackBelow become columns" },
+      { title: 'drawTextWrap', code: "ctx.font = '400 16px \"Google Sans Flex\"'\nconst { lines, height } =\n  drawTextWrap(ctx, copy, x, y, maxW, 22)\n\n// draw:false measures without painting" },
+      { title: 'createCosmic', code: "createCosmic(canvas, {\n  render(ctx, { w, h, t, dt }, api) {\n    api.region({ x, y, w, h, onTap })\n  }\n})" },
+    ],
+  },
+  brand: {
+    title: 'Warm obsidian, warm paper, one signal.',
+    body: 'Customer0 tokens: #141312 and #faf9f7 surfaces, #f38020 for signal, Google Sans Flex for words and Google Sans Mono for machines.',
+  },
+  board: {
+    title: 'Leave a note.',
+    body: 'A canvas-native form. Tapping a field focuses a 16px proxy input so iOS never zooms, and the ARIA mirror keeps a real form in sync.',
+  },
+  footer: 'cosmic v' + VERSION + ' · customer0 · MIT',
+  seedNotes: [
+    { name: 'sentinel-2', message: 'Ground track nominal. Footprint morphing on schedule.', at: Date.UTC(2026, 11, 19, 12) },
+    { name: 'jordan', message: 'Everything on this page is drawn on one canvas. Turn on VoiceOver — it still reads.', at: Date.UTC(2026, 11, 19, 9) },
+  ],
+};
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const jsonScript = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+
+export function librarySource() {
+  return '// cosmic v' + VERSION + ' — ' + REPO + '\n' + NAME_SHIM + '\n' + libDecls('export const') + '\n';
+}
+
+export function renderPage() {
+  const C = CONTENT;
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareSourceCode',
+    name: 'cosmic',
+    description: DESCRIPTION,
+    url: ORIGIN + '/',
+    codeRepository: REPO,
+    programmingLanguage: 'JavaScript',
+    runtimePlatform: 'Web browsers, Cloudflare Workers',
+    license: 'https://opensource.org/licenses/MIT',
+    version: VERSION,
+    author: { '@type': 'Person', name: 'Jordan Coeyman', url: 'https://github.com/acoyfellow' },
+    publisher: { '@type': 'Organization', name: 'Customer0', url: 'https://customer0.dev' },
+  };
+  const script = NAME_SHIM + '\n' + libDecls('var') + '\n(' + clientMain.toString() + ')(' + jsonScript(C) + ');';
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${esc(TITLE)}</title>
+<meta name="description" content="${esc(DESCRIPTION)}">
+<link rel="canonical" href="${ORIGIN}/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#141312">
+<meta name="color-scheme" content="dark light">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="cosmic">
+<meta name="application-name" content="cosmic">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cosmic">
+<meta property="og:title" content="${esc(TITLE)}">
+<meta property="og:description" content="${esc(DESCRIPTION)}">
+<meta property="og:url" content="${ORIGIN}/">
+<meta property="og:image" content="${ORIGIN}/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${esc(TITLE)}">
+<meta name="twitter:description" content="${esc(DESCRIPTION)}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&family=Google+Sans+Code:wght@400;500&display=swap">
+<script type="application/ld+json">${jsonScript(ld)}</script>
+<script>document.documentElement.classList.add('js');</script>
+<style>
+:root{--bg:#141312;--fg:#faf9f7;--mut:#a29d97;--brand:#f38020;color-scheme:dark light}
+@media (prefers-color-scheme:light){:root{--bg:#faf9f7;--fg:#141312;--mut:#6b655f}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:"Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.js body{padding:0}
+#c{display:none}
+.js #c{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:pan-y;-webkit-tap-highlight-color:transparent;outline:none}
+#spacer{width:1px;pointer-events:none}
+#proxy{position:fixed;left:-9999px;top:0;width:1px;height:1px;font-size:16px;opacity:0;border:0;padding:0;margin:0;background:transparent;color:transparent;caret-color:transparent;z-index:2}
+#safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.sr-only,.js #mirror{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}
+.js #mirror:focus-within{position:fixed!important;left:12px;right:12px;bottom:12px;width:auto;height:auto;clip:auto;clip-path:none;white-space:normal;overflow:auto;max-height:50vh;padding:16px;margin:0;background:var(--bg);border:1px solid var(--brand);border-radius:12px;z-index:3}
+#mirror{max-width:760px;margin:0 auto;padding:24px;line-height:1.55}
+#mirror a{color:var(--brand)}
+#mirror pre{font-family:"Google Sans Code",ui-monospace,monospace;font-size:13px;overflow:auto;padding:12px;border:1px solid #2c2a27;border-radius:10px}
+#mirror input,#mirror textarea,#mirror button{font:inherit;font-size:16px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<div id="spacer" aria-hidden="true"></div>
+<input id="proxy" type="text" aria-hidden="true" tabindex="-1" autocomplete="off" autocapitalize="sentences" spellcheck="false">
+<div id="safe" aria-hidden="true"></div>
+<main id="mirror" aria-label="cosmic">
+  <nav aria-label="Sections">
+    ${['hero', 'demo', 'docs', 'brand', 'board'].map((s) => `<button type="button" data-nav="${s}">${s.toUpperCase()}</button>`).join('\n    ')}
+    <button type="button" id="m-theme">Toggle theme</button>
+  </nav>
+  <section id="s-hero" aria-labelledby="h-hero">
+    <p>${esc(C.hero.eyebrow)}</p>
+    <h1 id="h-hero">${esc(C.hero.title)}</h1>
+    <p>${esc(C.hero.tagline)}</p>
+    <p><a href="${REPO}">Source on GitHub</a> · <a href="/cosmic.js">cosmic.js</a> · <a href="/llms.txt">llms.txt</a></p>
+    <p>Animated illustration: a Sentinel-2 satellite on a dashed orbit casts dashed trajectory lines onto a ground footprint that morphs between circle, square, triangle and hexagon.</p>
+  </section>
+  <section id="s-demo" aria-labelledby="h-demo">
+    <h2 id="h-demo">${esc(C.demo.title)}</h2>
+    <p>${esc(C.demo.body)}</p>
+    <ul>${C.demo.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+    <label for="m-limit">Rate limit (requests per second)</label>
+    <input id="m-limit" type="range" min="0" max="100" step="1" value="64">
+    <output id="m-limit-out" for="m-limit">64 req/s</output>
+    <button type="button" id="m-morph">Morph limiter orientation</button>
+  </section>
+  <section id="s-docs" aria-labelledby="h-docs">
+    <h2 id="h-docs">${esc(C.docs.title)}</h2>
+    <p>${esc(C.docs.body)}</p>
+    ${C.docs.code.map((c) => `<h3>${esc(c.title)}</h3>\n    <pre><code>${esc(c.code)}</code></pre>`).join('\n    ')}
+  </section>
+  <section id="s-brand" aria-labelledby="h-brand">
+    <h2 id="h-brand">${esc(C.brand.title)}</h2>
+    <p>${esc(C.brand.body)}</p>
+    <ul><li>obsidian #141312</li><li>paper #faf9f7</li><li>signal #f38020</li><li>ash #a29d97</li></ul>
+  </section>
+  <section id="s-board" aria-labelledby="h-board">
+    <h2 id="h-board">${esc(C.board.title)}</h2>
+    <p>${esc(C.board.body)}</p>
+    <form id="m-form">
+      <label for="m-name">Name</label>
+      <input id="m-name" name="name" type="text" maxlength="40" autocomplete="nickname">
+      <label for="m-message">Message</label>
+      <textarea id="m-message" name="message" maxlength="280" rows="3"></textarea>
+      <button type="submit">Post note</button>
+    </form>
+    <p id="m-status" role="status" aria-live="polite"></p>
+    <ul id="m-notes" aria-label="Board notes">${C.seedNotes.map((n) => `<li data-at="${n.at}">${esc(n.name)}: ${esc(n.message)}</li>`).join('')}</ul>
+  </section>
+  <footer><p>${esc(C.footer)} · <a href="${REPO}">github.com/acoyfellow/cosmic</a></p></footer>
+</main>
+<script>${script}</script>
+</body>
+</html>`;
+}
+
+export function manifest() {
+  return {
+    id: '/',
+    name: 'cosmic',
+    short_name: 'cosmic',
+    description: DESCRIPTION,
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    display_override: ['standalone', 'minimal-ui'],
+    orientation: 'any',
+    background_color: '#141312',
+    theme_color: '#141312',
+    lang: 'en',
+    dir: 'ltr',
+    categories: ['developer', 'productivity', 'utilities'],
+    icons: [
+      { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  };
+}
+
+export const SW = `// cosmic service worker — network-first with offline fallback.
+const CACHE = 'cosmic-${VERSION}';
+const PRECACHE = ['/', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png'];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  e.respondWith(
+    fetch(req).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+      return res;
+    }).catch(() => caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('/') : Response.error())))
+  );
+});
+`;
+
+export const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#141312"/><circle cx="32" cy="32" r="20" fill="none" stroke="#5e5a55" stroke-width="3"/><circle cx="32" cy="32" r="9" fill="#f38020"/><circle cx="46.1" cy="17.9" r="6" fill="#141312"/><circle cx="46.1" cy="17.9" r="3.8" fill="#faf9f7"/></svg>`;
+
+const ROBOTS = `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
+
+const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${ORIGIN}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>${ORIGIN}/llms.txt</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
+  <url><loc>${ORIGIN}/cosmic.js</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
+</urlset>
+`;
+
+const LLMS = `# cosmic
+
+> ${DESCRIPTION}
+
+Live: ${ORIGIN}/
+Source: ${REPO}
+Library (ESM): ${ORIGIN}/cosmic.js
+Status: ${ORIGIN}/status.json
+
+## API
+- row(props?, ...children) — horizontal container. props: gap, pad, h, grow, align ('start'), stackBelow (px; auto-stacks to a column below this width).
+- col(props?, ...children) — vertical container. props: gap, pad, w, h, grow, align ('center').
+- Leaves are plain objects: { id, w?, h? (number or (w) => number), grow?, draw?, onTap? }.
+- solveLayout(tree, { x, y, w, h? }) → { rects: [{ id, x, y, w, h, dir, node }], byId, width, height }.
+- drawTextWrap(ctx, text, x, y, maxW, lineH, { draw?, maxLines? }) → { lines, height, width }.
+- createCosmic(canvas, { render(ctx, state, api), onResize? }) → { ctx, state, resize, hit, region, stop }.
+
+## Agent surfaces on the live site
+- window.__cosmic: state, layout(), navigate(section), setLimit(n), setTheme(t), toggleMorph(), fill(key, value), submit(), postNote(name, message).
+- WebMCP (navigator.modelContext): cosmic_get_state, cosmic_navigate, cosmic_set_limit, cosmic_toggle_morph, cosmic_set_theme, cosmic_post_note.
+- Every canvas section is mirrored by a real sr-only DOM tree (headings, range input, form) that syncs both ways.
+
+## Sections
+HERO · DEMO · DOCS · BRAND · BOARD
+`;
+
+export function status() {
+  return {
+    name: 'cosmic',
+    version: VERSION,
+    ok: true,
+    url: ORIGIN + '/',
+    repo: REPO,
+    exports: Object.keys(LIB),
+    sections: ['hero', 'demo', 'docs', 'brand', 'board'],
+    pwa: { manifest: '/manifest.webmanifest', serviceWorker: '/sw.js' },
+    indexing: { robots: '/robots.txt', sitemap: '/sitemap.xml', llms: '/llms.txt' },
+  };
+}
+
+const SEC = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+};
+function send(body, type, extra) {
+  return new Response(body, { headers: { 'content-type': type, ...SEC, ...(extra || {}) } });
+}
+function b64(s) {
+  const bin = atob(s); const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+let PAGE;
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const p = url.pathname;
+    if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('method not allowed', { status: 405, headers: { 'content-type': 'text/plain; charset=utf-8', allow: 'GET, HEAD', ...SEC } });
+    const short = { 'cache-control': 'public, max-age=300' };
+    switch (p) {
+      case '/':
+      case '/index.html':
+        PAGE = PAGE || renderPage();
+        return send(PAGE, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', link: `<${ORIGIN}/>; rel="canonical"` });
+      case '/manifest.webmanifest':
+        return send(JSON.stringify(manifest(), null, 2), 'application/manifest+json; charset=utf-8', short);
+      case '/sw.js':
+        return send(SW, 'text/javascript; charset=utf-8', { 'cache-control': 'no-cache', 'service-worker-allowed': '/' });
+      case '/favicon.svg':
+        return send(FAVICON, 'image/svg+xml', { 'cache-control': 'public, max-age=86400' });
+      case '/favicon.ico':
+        return Response.redirect(url.origin + '/favicon.svg', 301);
+      case '/robots.txt':
+        return send(ROBOTS, 'text/plain; charset=utf-8', short);
+      case '/sitemap.xml':
+        return send(SITEMAP, 'application/xml; charset=utf-8', short);
+      case '/llms.txt':
+        return send(LLMS, 'text/plain; charset=utf-8', short);
+      case '/status.json':
+        return send(JSON.stringify(status(), null, 2), 'application/json; charset=utf-8', { 'cache-control': 'no-cache', 'access-control-allow-origin': '*' });
+      case '/cosmic.js':
+        return send(librarySource(), 'text/javascript; charset=utf-8', { ...short, 'access-control-allow-origin': '*' });
+    }
+    const icon = p.slice(1);
+    if (ICONS[icon]) return send(b64(ICONS[icon]), 'image/png', { 'cache-control': 'public, max-age=604800, immutable' });
+    return new Response('not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', ...SEC } });
+  },
+};

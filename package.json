@@ -1,0 +1,22 @@
+{
+  "name": "@acoyfellow/cosmic",
+  "version": "0.1.0",
+  "description": "Canvas-native layout for the web: row/col flex layout with mobile auto-stacking, word-wrapped text, and a DPR-aware render loop. Zero dependencies.",
+  "type": "module",
+  "main": "./src/cosmic.js",
+  "exports": {
+    ".": "./src/cosmic.js"
+  },
+  "files": ["src/cosmic.js", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "bun test",
+    "icons": "node scripts/build-icons.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "homepage": "https://cosmic.customer0.dev",
+  "repository": { "type": "git", "url": "git+https://github.com/acoyfellow/cosmic.git" },
+  "keywords": ["canvas", "layout", "flexbox", "pwa", "cloudflare-workers", "accessibility", "webmcp"],
+  "author": "Jordan Coeyman",
+  "license": "MIT"
+}
