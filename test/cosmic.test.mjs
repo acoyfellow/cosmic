@@ -14,6 +14,14 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const get = (path, init) => worker.fetch(new Request(ORIGIN + path, init));
+// HTML + its deferred, content-hashed client script (appended as the last <script>) for source-level checks
+const pageWithClient = async (res) => {
+  const html = await res.text();
+  const m = html.match(/<script defer src="(\/client\.[0-9a-f]{8}\.js)"><\/script>/);
+  if (!m) throw new Error('no deferred client script in page');
+  const js = await (await get(m[1])).text();
+  return html + '\n<script>' + js + '</script>';
+};
 // Fixed-width fake 2D context: every character is 10px wide.
 const fakeCtx = () => { const drawn = []; return { drawn, measureText: (s) => ({ width: s.length * 10 }), fillText: (s, x, y) => drawn.push([s, x, y]) }; };
 
@@ -89,7 +97,7 @@ describe('worker', () => {
     const res = await get('/');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
-    const html = await res.text();
+    const html = await pageWithClient(res);
     for (const needle of [
       '<link rel="canonical" href="https://cosmic.customer0.dev/">',
       'rel="manifest" href="/manifest.webmanifest"',
@@ -308,7 +316,7 @@ describe('sink engine (Float32Array SoA, 2,400 nodes)', () => {
   });
 
   test('the page inlines the engine, SINK nav, HUD and centred inputs', async () => {
-    const html = await (await get('/')).text();
+    const html = await pageWithClient(await get('/'));
     for (const n of ['var createSink = (', 'var sinkStep = (', 'var sinkDraw = (', 'var sinkGuides = (', 'data-arg="wave"', '>SINK</button>', 'r.h * 0.5', 'id="f-message"', 'cosmic_sink_layout', 'cosmic_perf']) expect(html).toContain(n);
     expect(html).toMatch(/textBaseline = ["']middle["']/);
     expect(html).toMatch(/ FPS["']/);
@@ -481,7 +489,7 @@ describe('EVAL view routes', () => {
     const res = await get('/eval');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
-    const html = await res.text();
+    const html = await pageWithClient(res);
     for (const needle of [
       '<link rel="canonical" href="https://cosmic.customer0.dev/eval">',
       '>EVAL</button>', 'id="s-eval"', 'id="portal-clip"', 'id="portal-frame"', 'transform-origin:0 0',
@@ -928,5 +936,136 @@ describe('serialization', () => {
     const pr = createPromoter({ elements: { a: e }, read: () => '', write() {} });
     pr.promote('a', { x: 3.25, y: 900, w: 10, h: 10 }, 120.5);
     expect(e.style.transform).toBe(projectRect({ x: 3.25, y: 900 }, 120.5));
+  });
+});
+
+describe('flip 5: real LCP, non-blocking fonts, cache headers, agentic signals', () => {
+  const FONTS = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&amp;family=Google+Sans+Code:wght@400;500&amp;display=swap';
+  const css = (html) => html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
+
+  test('Google Fonts CSS is preloaded and applied on load (media=print → all), with a <noscript> fallback', async () => {
+    const html = await (await get('/')).text();
+    const raw = html.replace(/&amp;/g, '&');
+    const href = FONTS.replace(/&amp;/g, '&');
+    expect(raw).toContain(`<link rel="preload" as="style" href="${href}">`);
+    expect(raw).toContain(`<link rel="stylesheet" href="${href}" media="print" onload="this.media='all'">`);
+    expect(raw).toContain(`<noscript><link rel="stylesheet" href="${href}"></noscript>`);
+    // the only media-less (render-blocking) stylesheet link lives inside <noscript>
+    const blocking = raw.replace(/<noscript>[\s\S]*?<\/noscript>/g, '').match(/<link rel="stylesheet"(?![^>]*media="print")[^>]*>/g);
+    expect(blocking).toBeNull();
+    // no parser-blocking external scripts: the client is deferred
+    expect(raw).not.toMatch(/<script src=/);
+    expect(raw).toMatch(/<script defer src="\/client\.[0-9a-f]{8}\.js"><\/script>/);
+  });
+
+  test('SSR hero paints real, visible LCP text before the canvas (never opacity:0 / display:none / 1px)', async () => {
+    const html = await (await get('/')).text();
+    const sec = html.slice(html.indexOf('<section id="ssr-lcp"'), html.indexOf('</section>', html.indexOf('<section id="ssr-lcp"')));
+    expect(sec).toContain('<p class="ssr-title">cosmic</p>');
+    expect(sec).toContain('<p class="ssr-tagline">' + CONTENT.hero.tagline + '</p>');
+    expect(sec).toContain('aria-hidden="true"'); // the semantic <h1> stays in the ARIA mirror (one h1 per page)
+    // painted before (underneath) the canvas, in normal stacking order
+    expect(html.indexOf('id="ssr-lcp"')).toBeLessThan(html.indexOf('<canvas id="c"'));
+    const c = css(html);
+    const rule = c.match(/\.js #ssr-lcp\{[^}]*\}/)[0];
+    expect(rule).toContain('display:block');
+    expect(rule).toContain('z-index:0');
+    expect(rule).not.toMatch(/opacity:0|visibility:hidden|display:none|width:1px|height:1px|clip/);
+    expect(c).toMatch(/#ssr-lcp \.ssr-title\{[^}]*font:600 84px\/84px/); // same size as the canvas hero title
+    expect(c).toMatch(/#ssr-lcp \.ssr-tagline\{[^}]*color:var\(--mut\)/);
+    // the a11y mirror keeps exactly one <h1>, plus <main> and <nav> landmarks
+    expect(html.match(/<h1[\s>]/g).length).toBe(1);
+    expect(html).toContain('<main id="mirror"');
+    expect(html).toMatch(/<nav [^>]*aria-label="Sections"/);
+  });
+
+  test('static assets are immutable for a year; the manifest and unversioned files stay short-lived', async () => {
+    const year = 'public, max-age=31536000, immutable';
+    expect((await get('/favicon.svg')).headers.get('cache-control')).toBe(year);
+    for (const icon of ['/icon-180.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png']) expect((await get(icon)).headers.get('cache-control')).toBe(year);
+    expect((await get('/manifest.webmanifest')).headers.get('cache-control')).toBe('public, max-age=300');
+    const html = await (await get('/')).text();
+    const path = html.match(/\/client\.[0-9a-f]{8}\.js/)[0];
+    const res = await get(path);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('javascript');
+    expect(res.headers.get('cache-control')).toBe(year);
+    const js = await res.text();
+    expect(() => new Function(js)).not.toThrow();
+    // the hash is content-addressed: /eval shares the same file, /client.js is the short-cache alias
+    expect((await (await get('/eval')).text())).toContain(path);
+    const alias = await get('/client.js');
+    expect(alias.headers.get('cache-control')).toBe('public, max-age=300');
+    expect(await alias.text()).toBe(js);
+    expect((await get('/client.00000000.js')).status).toBe(404);
+  });
+
+  test('agentic browsing: llms.txt alternate link, AI agents allowed in robots.txt, WebMCP registration', async () => {
+    const html = await (await get('/')).text();
+    expect(html).toContain('<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">');
+    expect(html).toContain('<link rel="alternate" type="application/json" href="/status.json" title="status.json">');
+    const robots = await (await get('/robots.txt')).text();
+    for (const bot of ['GPTBot', 'ClaudeBot', 'Claude-User', 'PerplexityBot', 'Google-Extended', 'OAI-SearchBot']) expect(robots).toContain('User-agent: ' + bot);
+    expect(robots).not.toMatch(/Disallow:\s*\//);
+    expect(robots).toContain('/llms.txt');
+    expect(CLIENT_SRC).toContain('navigator.modelContext');
+    expect(CLIENT_SRC).toContain('mc.provideContext(');
+    expect(CLIENT_SRC).toContain('mc.registerTool(t)');
+  });
+});
+
+describe('flip 6: 1:1 native text selection over canvas text', () => {
+  test('the page ships a transparent-ink, user-selectable DOM layer above the canvas', async () => {
+    const html = await (await get('/')).text();
+    expect(html).toContain('<div id="sel-layer" aria-hidden="true"></div>');
+    expect(html.indexOf('<canvas id="c"')).toBeLessThan(html.indexOf('id="sel-layer"'));
+    const c = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
+    const base = c.match(/#sel-layer \.sel\{[^}]*\}/)[0];
+    for (const d of ['color:transparent', '-webkit-text-fill-color:transparent', '-webkit-user-select:text', 'user-select:text', 'cursor:text', 'pointer-events:none', 'white-space:pre']) expect(base).toContain(d);
+    expect(c).toContain('#sel-layer.live .sel{pointer-events:auto}');
+    expect(c).toContain('#sel-layer ::selection{background:rgba(243,128,32,0.35)');
+    // absolute in document coordinates: scrolls natively in lockstep with the page, above the canvas
+    expect(c).toMatch(/\.js #sel-layer\{[^}]*position:absolute[^}]*z-index:1/);
+    expect(c).toMatch(/#sel-layer \.sel-code\{[^}]*overflow:auto/);
+  });
+
+  test('prose twins reuse the exact canvas font, line-height, tracking and line breaks', () => {
+    expect(CLIENT_SRC).toContain("sel: typeof str === 'function' ? null : { kind: 'prose', f, lh, track: o.track || '', get }");
+    expect(CLIENT_SRC).toContain("el.style.font = s.f; el.style.lineHeight = s.lh + 'px'; if (s.track) el.style.letterSpacing = s.track;");
+    expect(CLIENT_SRC).toContain('drawTextWrap(ctx, s.get(), 0, 0, r.w, s.lh, { draw: false }).lines');
+    // the twin is positioned on the very layout rect the canvas paints into
+    expect(CLIENT_SRC).toContain("selBlock('sel-prose', r.x, r.y, r.w, r.h)");
+  });
+
+  test('wrapped lines keep the wrap-eaten space, so Range text / copy rejoins exactly like native prose', () => {
+    const ctx = fakeCtx();
+    const text = CONTENT.hero.tagline;
+    for (const w of [120, 200, 333, 556, 900]) {
+      const { lines } = drawTextWrap(ctx, text, 0, 0, w, 20, { draw: false });
+      const twin = lines.map((l, i) => l + (i < lines.length - 1 ? ' ' : ''));
+      expect(twin.join('')).toBe(text.split(/\s+/).join(' '));
+      for (const l of twin) expect(l.length).toBeGreaterThan(0);
+    }
+  });
+
+  test('code twins are native scrollers driving the canvas inner scroll; reflow holds width while hovered/selected', () => {
+    expect(CLIENT_SRC).toContain("sel: { kind: 'code', id, lh, getSrc }");
+    expect(CLIENT_SRC).toContain('cv.sy = el.scrollTop; cv.sx = el.scrollLeft;');
+    expect(CLIENT_SRC).toContain("pre.style.padding = '0 ' + pad + 'px ' + pad + 'px ' + (pad - 1) + 'px'"); // drawCode text origin = gutter + pad
+    expect(CLIENT_SRC).toContain('const gw = Math.ceil(cw * Math.max(2, String(n).length) + pad * 2);'); // same gutter formula as drawCode
+    expect(CLIENT_SRC).toContain("selTag({ kind: 'reflow' }, mod(");
+    expect(CLIENT_SRC).toContain('if (!RF.hold) RF.ph += st.dt * 0.55;');
+    expect(CLIENT_SRC).toContain("if (run.st === 'code') sp.style.padding = '0 5px';");
+  });
+
+  test('gestures gate hit-testing; copy uses Range text; the layer syncs every frame after the canvas paints', () => {
+    expect(CLIENT_SRC).toMatch(/const busy = !SEL\.down && !!\(pan \|\| pinch \|\| cvDrag \|\| PT\.drag \|\| PT\.pinch \|\| S\.dragging \|\| TOUCH\.size > 1 \|\| PT\.touches\.size > 1 \|\| morphing\)/);
+    expect(CLIENT_SRC).toContain("SEL.layer.classList.toggle('live', SEL.live)");
+    expect(CLIENT_SRC).toMatch(/portalSync\(\);\n\s+selSync\(\);/);
+    expect(CLIENT_SRC).toContain("document.addEventListener('copy'");
+    expect(CLIENT_SRC).toContain("e.clipboardData.setData('text/plain', parts.join('\\n'))");
+    expect(CLIENT_SRC).toContain('if (SEL.layout !== S.layout && !SEL.down) selBuild();');
+    expect(CLIENT_SRC).toContain("document.fonts.addEventListener('loadingdone'");
+    expect(CLIENT_SRC).toContain('get selection()');
   });
 });

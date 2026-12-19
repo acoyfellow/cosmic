@@ -60,6 +60,8 @@ export function clientMain(C) {
     const get = () => (typeof str === 'function' ? str() : str);
     return {
       id, cache: typeof str === 'function' ? undefined : true,
+      // static prose gets a 1:1 transparent-ink DOM twin in the selection layer (same font, lh, tracking, wrap)
+      sel: typeof str === 'function' ? null : { kind: 'prose', f, lh, track: o.track || '', get },
       h: (w) => { ctx.font = f; return drawTextWrap(ctx, get(), 0, 0, w, lh, { draw: false }).height; },
       draw(r) {
         ctx.font = f; ctx.fillStyle = P()[color] || color; ctx.textBaseline = 'top';
@@ -870,6 +872,7 @@ export function clientMain(C) {
     return {
       id, grow: o.grow, h: () => bodyH() + 46,
       onTap: (pt) => tapCode(id, pt),
+      sel: { kind: 'code', id, lh, getSrc },
       // bitmap-cached: repaint only when language, scroll offset, copy flash or theme/size change
       cache: () => { const cv = cvState(id); return getLang() + ':' + Math.round(cv.sy) + ':' + Math.round(cv.sx) + ':' + (performance.now() / 1000 - cv.copiedAt < 1.4 ? 'c' : '-'); },
       pre(r) {
@@ -950,7 +953,7 @@ export function clientMain(C) {
     const lo = Math.min(RF.minW, b.w), hi = Math.max(lo, Math.min(RF.maxW, b.w));
     let u;
     if (S.reduced) u = [0, 0.33, 0.66, 1][RF.step % 4];
-    else { RF.ph += st.dt * 0.55; u = 0.5 - 0.5 * Math.cos(RF.ph); }
+    else { if (!RF.hold) RF.ph += st.dt * 0.55; u = 0.5 - 0.5 * Math.cos(RF.ph); }
     const w = lo + (hi - lo) * u; RF.w = w;
     const lay = reflowLayout(w); RF.lay = lay;
     const over = overflowOf(lay, w); RF.frames++; if (over) RF.bad++;
@@ -966,11 +969,12 @@ export function clientMain(C) {
     ctx.fillText('W ' + Math.round(w) + 'PX · ' + lay.lines.length + ' LINES · ' + over + ' OVERFLOW · ' + (S.reduced ? 'REDUCED MOTION · TAP TO STEP' : 'REFLOW EVERY FRAME'), b.x, y + h + 8);
   }
   function reflowMod() {
-    return mod('reflow', () => 'REFLOW STRESS · ' + Math.round(RF.w) + 'PX', {
+    return selTag({ kind: 'reflow' }, mod('reflow', () => 'REFLOW STRESS · ' + Math.round(RF.w) + 'PX', {
       grow: 1, h: () => reflowLayout(RF.minW).height + 32 + 28 + 44,
       onTap: () => { RF.step = (RF.step + 1) % 4; if (!S.reduced) RF.ph += Math.PI / 2; },
-    }, bodyReflow);
+    }, bodyReflow));
   }
+  function selTag(sel, node) { node.sel = sel; return node; }
 
   // nested WebGL: an SDF orbital reticle shader rendered on a child canvas, composited with drawImage()
   const GL = { c: null, gl: null, u: null, ok: null, mode: 'INIT', frames: 0, err: '' };
@@ -1152,6 +1156,146 @@ export function clientMain(C) {
     const busy = !!(PT.drag || PT.pinch || pan || pinch || cvDrag || S.dragging) || now - S.lastScrollAt < 180 || now - PT.lastMove < 140 || PT.m !== PT.mt;
     const pe = busy ? 'none' : 'auto';
     if (pe !== PT.pe) { portalEl.style.pointerEvents = pe; PT.pe = pe; }
+  }
+
+  // ---------- 1:1 native text selection: transparent-ink DOM text aligned over the canvas text ----------
+  // Every settled prose / code / reflow block gets a real DOM twin with the exact canvas font, size,
+  // line-height, tracking, padding and line breaks, painted with color: transparent. Drag-select,
+  // double-click word, triple-click line, Cmd/Ctrl+C and iOS long-press handles + Copy are the browser's
+  // own. The layer is absolutely positioned in document coordinates, so it scrolls natively in lockstep;
+  // it drops to pointer-events: none while the canvas is panning, pinching, dragging or morphing.
+  const SEL = { layer: $('sel-layer'), layout: null, live: null, down: false, blocks: 0, builds: 0, copies: 0, codes: [], rf: null, rfHover: false, codeFont: '' };
+  function selBlock(cls, x, y, w, h) {
+    const el = document.createElement('div'); el.className = 'sel ' + cls;
+    el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = Math.max(1, w) + 'px'; if (h != null) el.style.height = Math.max(1, h) + 'px';
+    return el;
+  }
+  // prose: exactly the canvas line breaks (drawTextWrap), one block line per canvas line; the wrap-eaten space
+  // stays at the end of each line so Range text / copy rejoins "line one line two" like native prose
+  function selProse(r, s) {
+    const el = selBlock('sel-prose', r.x, r.y, r.w, r.h);
+    el.style.font = s.f; el.style.lineHeight = s.lh + 'px'; if (s.track) el.style.letterSpacing = s.track;
+    ctx.font = s.f; if (s.track) ctx.letterSpacing = s.track;
+    const lines = drawTextWrap(ctx, s.get(), 0, 0, r.w, s.lh, { draw: false }).lines;
+    if (s.track) ctx.letterSpacing = '0px';
+    for (let i = 0; i < lines.length; i++) {
+      const ln = document.createElement('div'); ln.className = 'ln'; ln.style.height = s.lh + 'px';
+      ln.textContent = lines[i] + (i < lines.length - 1 ? ' ' : '');
+      el.appendChild(ln);
+    }
+    return el;
+  }
+  // code: a native overflow scroller over the code column (right of the gutter) whose scrollTop/Left drive
+  // the canvas inner scroll, so touch / wheel / selection-autoscroll all behave like a real <pre>
+  function selCode(r, s) {
+    const cv = cvState(s.id); const src = s.getSrc(); const pad = 10, lh = s.lh;
+    const f = font(S.w < 640 ? 12 : 13, 400, true); ctx.font = f;
+    const cw = ctx.measureText('0').width, n = src.split('\n').length;
+    const gw = Math.ceil(cw * Math.max(2, String(n).length) + pad * 2);
+    const b = { x: r.x + 1, y: r.y + 42, w: r.w - 2, h: r.h - 43 };
+    const el = selBlock('sel-code', b.x + gw + 1, b.y, b.w - gw - 1, b.h);
+    el.style.font = f; el.style.lineHeight = lh + 'px';
+    const pre = document.createElement('pre'); pre.style.padding = '0 ' + pad + 'px ' + pad + 'px ' + (pad - 1) + 'px';
+    pre.textContent = src; el.appendChild(pre);
+    const ent = { el, cv, src, userAt: 0 };
+    el.addEventListener('scroll', () => {
+      if (ent.prog) { ent.prog = false; return; }
+      ent.userAt = performance.now(); cv.sy = el.scrollTop; cv.sx = el.scrollLeft; cv.moved = true; wake('code-scroll');
+    }, { passive: true });
+    SEL.codes.push(ent);
+    return el;
+  }
+  // reflow: the card morphs 220-640px every frame; hovering / touching it holds the width so the twin can
+  // match it run-for-run (bold + code fonts, code padding, hard-broken SHA-256 / URL pieces)
+  function selReflow(r) {
+    const b = { x: r.x + 12, y: r.y + 30, w: r.w - 24, h: r.h - 42 };
+    const el = selBlock('sel-reflow', b.x, b.y + 2, b.w, b.h - 2);
+    SEL.rf = el;
+    el.addEventListener('pointerenter', () => { SEL.rfHover = true; rfHold(); });
+    el.addEventListener('pointerleave', () => { SEL.rfHover = false; rfMaybeRelease(); });
+    // reduced motion: a plain tap (no selection) still steps the width like the canvas card's onTap
+    el.addEventListener('click', () => { const sl = getSelection(); if (S.reduced && (!sl || sl.isCollapsed)) { RF.step = (RF.step + 1) % 4; wake('reflow-step'); requestAnimationFrame(() => requestAnimationFrame(rfFill)); } });
+    return el;
+  }
+  function rfFill() {
+    const el = SEL.rf, lay = RF.lay; if (!el || !lay) return;
+    el.textContent = '';
+    const plain = RF.spans.map((q) => q.s).join(''); let cur = 0;
+    for (let i = 0; i < lay.lines.length; i++) {
+      const ln = document.createElement('div'); ln.className = 'ln'; ln.style.height = '21px';
+      for (const run of lay.lines[i].runs) {
+        const sp = document.createElement('span'); sp.className = 'run';
+        sp.style.font = run.font; sp.style.lineHeight = '21px';
+        sp.style.left = (16 + run.x) + 'px'; sp.style.top = (16 + i * 21) + 'px';
+        if (run.st === 'code') sp.style.padding = '0 5px';
+        const at = plain.indexOf(run.s, cur); if (at >= 0) cur = at + run.s.length;
+        sp.textContent = run.s + (at >= 0 && /\s/.test(plain.charAt(cur)) ? ' ' : '');
+        ln.appendChild(sp);
+      }
+      el.appendChild(ln);
+    }
+  }
+  function rfHold() { if (!RF.hold) { RF.hold = true; rfFill(); wake('select'); } }
+  function selInside(el) {
+    const sl = getSelection && getSelection();
+    return !!(el && sl && sl.rangeCount && !sl.isCollapsed && sl.getRangeAt(0).intersectsNode(el));
+  }
+  function rfMaybeRelease() {
+    if (!RF.hold || SEL.rfHover || selInside(SEL.rf)) return;
+    RF.hold = false; if (SEL.rf) SEL.rf.textContent = ''; wake('select');
+  }
+  document.addEventListener('selectionchange', () => { if (RF.hold && !SEL.rfHover) rfMaybeRelease(); });
+  function selBuild() {
+    const L = SEL.layer; if (!L || !S.layout) return;
+    const hadRf = RF.hold;
+    L.textContent = ''; SEL.codes = []; SEL.rf = null; SEL.blocks = 0;
+    const frag = document.createDocumentFragment();
+    for (const r of S.layout.rects) {
+      const s = r.node.sel; if (!s || r.w < 2 || r.h < 2) continue;
+      const el = s.kind === 'prose' ? selProse(r, s) : s.kind === 'code' ? selCode(r, s) : selReflow(r);
+      el.dataset.sel = r.id || s.kind; frag.appendChild(el); SEL.blocks++;
+    }
+    L.appendChild(frag);
+    L.style.height = Math.ceil(S.layout.height) + 'px';
+    for (const e of SEL.codes) { e.prog = true; e.el.scrollTop = e.cv.sy; e.el.scrollLeft = e.cv.sx; }
+    if (hadRf) rfFill();
+    SEL.layout = S.layout; SEL.builds++;
+  }
+  // Range.toString() concatenates raw text (no layout newlines): lines rejoin with their kept spaces, code
+  // keeps its real \n, separate blocks join with \n -- the same text the browser copies from native markup
+  document.addEventListener('copy', (e) => {
+    const L = SEL.layer, sl = getSelection();
+    if (!L || !sl || !sl.rangeCount || sl.isCollapsed) return;
+    const rg = sl.getRangeAt(0); if (!L.contains(rg.commonAncestorContainer) && !rg.intersectsNode(L)) return;
+    const parts = [];
+    for (const blk of L.children) {
+      if (!rg.intersectsNode(blk)) continue;
+      const sub = document.createRange(); sub.selectNodeContents(blk);
+      if (rg.compareBoundaryPoints(Range.START_TO_START, sub) > 0) sub.setStart(rg.startContainer, rg.startOffset);
+      if (rg.compareBoundaryPoints(Range.END_TO_END, sub) < 0) sub.setEnd(rg.endContainer, rg.endOffset);
+      const t = sub.toString(); if (t) parts.push(t);
+    }
+    if (!parts.length || !e.clipboardData) return;
+    e.clipboardData.setData('text/plain', parts.join('\n')); e.preventDefault(); SEL.copies++;
+  });
+  if (SEL.layer) {
+    SEL.layer.addEventListener('pointerdown', () => { SEL.down = true; wake('select'); });
+    addEventListener('pointerup', () => { SEL.down = false; }, { passive: true });
+    addEventListener('pointercancel', () => { SEL.down = false; }, { passive: true });
+  }
+  // runs once per frame after the canvas paints: rebuild on relayout, follow canvas-driven code scroll,
+  // and gate hit-testing (pointer-events none while panning / pinching / dragging / morphing)
+  function selSync() {
+    if (!SEL.layer || !S.layout) return;
+    if (SEL.layout !== S.layout && !SEL.down) selBuild();
+    const now = performance.now();
+    for (const e of SEL.codes) {
+      if (e.cv.src != null && e.src !== e.cv.src) { SEL.layout = null; break; }
+      if (now - e.userAt > 160 && (Math.abs(e.el.scrollTop - e.cv.sy) > 0.5 || Math.abs(e.el.scrollLeft - e.cv.sx) > 0.5)) { e.prog = true; e.el.scrollTop = e.cv.sy; e.el.scrollLeft = e.cv.sx; }
+    }
+    const morphing = S.limitForce != null && Math.abs(S.limitMorph - S.limitForce) > 0.01;
+    const busy = !SEL.down && !!(pan || pinch || cvDrag || PT.drag || PT.pinch || S.dragging || TOUCH.size > 1 || PT.touches.size > 1 || morphing);
+    if (SEL.live !== !busy) { SEL.live = !busy; SEL.layer.classList.toggle('live', SEL.live); }
   }
   addEventListener('message', (e) => {
     if (e.origin !== location.origin || !e.data || e.data.type !== 'cosmic-embed') return;
@@ -1448,6 +1592,7 @@ export function clientMain(C) {
       // live perf HUD: ACTIVE/IDLE · FPS · frame ms · visible nodes · tiles
       drawHUD(st, api);
       portalSync();
+      selSync();
     },
   });
   APP = app;
@@ -1581,6 +1726,8 @@ export function clientMain(C) {
   });
   if (document.fonts) {
     Promise.all([document.fonts.load(font(84, 600)), document.fonts.load(font(13, 400, true))]).catch(() => {}).then(() => document.fonts.ready).then(() => { TILES.invalidate(); S.dirty = true; wake('fonts'); });
+    // webfont CSS is non-render-blocking (media=print -> all on load): re-measure whenever faces arrive
+    if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { TILES.invalidate(); RF.cache.clear(); S.dirty = true; wake('fonts'); });
   }
   setTheme(S.theme);
   syncMirror();
@@ -1602,6 +1749,7 @@ export function clientMain(C) {
     sinkLayout: setSinkMode, resetCamera: resetCam, engine: eng,
     get eval() { return evalReport(); },
     evalLang: setLang, copyText,
+    get selection() { const sl = getSelection(); return { live: !!SEL.live, blocks: SEL.blocks, builds: SEL.builds, copies: SEL.copies, reflowHold: !!RF.hold, text: sl && SEL.layer && sl.rangeCount && SEL.layer.contains(sl.anchorNode) ? sl.toString() : '' }; },
     layout: () => (S.layout ? S.layout.rects.filter((r) => r.id).map((r) => { const q = r.node.props || r.node; return { id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, dir: r.dir, module: q.module || null }; }) : []),
     navigate, setLimit, setTheme, postNote, toggleMorph, setSleep,
     fill(key, value) { if (!(key in S.form)) return false; S.form[key] = String(value); if (PROMO.active === key) PROMO_EL[key].value = S.form[key]; syncMirror(); return true; },
@@ -1623,6 +1771,13 @@ export function clientMain(C) {
   }
   window.__cosmic = api;
   const mc = navigator.modelContext;
+  const webmcp = () => SCENE.tools.map((t) => ({
+    name: t.name, description: t.description, inputSchema: t.inputSchema,
+    async execute(args) { const out = await act(t.name, args || {}); return { content: [{ type: 'text', text: JSON.stringify(out) }] }; },
+  }));
+  if (mc && typeof mc.provideContext !== 'function' && typeof mc.registerTool === 'function') {
+    for (const t of webmcp()) { try { mc.registerTool(t); } catch (e) { /* duplicate / unavailable */ } }
+  }
   if (mc && typeof mc.provideContext === 'function') {
     try {
       mc.provideContext({

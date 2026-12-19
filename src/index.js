@@ -12,6 +12,7 @@ export const EVAL_BADGES = ['SYNTAX', 'REFLOW', 'WEBGL', 'IFRAME', 'ARIA', '2400
 export const EVAL_LANGS = ['js', 'ts', 'json', 'rust'];
 export const SINK_MODES = ['snap', 'grid', 'ring', 'wave'];
 const REPO = 'https://github.com/acoyfellow/cosmic';
+const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&family=Google+Sans+Code:wght@400;500&display=swap';
 const TITLE = 'cosmic — canvas-native layout for the web';
 const DESCRIPTION = 'cosmic is a tiny zero-dependency canvas layout kit: row/col flex layout with mobile auto-stacking, word-wrapped text, and a DPR-aware render loop — with a 2-way ARIA mirror and agent tools built in.';
 // Explicit names: bundlers may rename functions (row → row2) or wrap them with __name(),
@@ -133,6 +134,19 @@ export function librarySource() {
   return '// cosmic v' + VERSION + ' — ' + REPO + '\n' + NAME_SHIM + '\n' + libDecls('export const') + '\n';
 }
 
+// The client (inlined LIB + SoA engine + clientMain(CONTENT)) ships as one content-hashed, immutable,
+// deferred script: the HTML stays small so the SSR hero paints first, and repeat visits hit the cache.
+export function clientScript() {
+  return CLIENT.js || (CLIENT.js = NAME_SHIM + '\n' + libDecls('var') + '\n' + sinkDecls() + '\n(' + clientMain.toString() + ')(' + jsonScript(CONTENT) + ');\n');
+}
+const CLIENT = { js: null, hash: null };
+function fnv1a(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+export function clientPath() { return '/client.' + (CLIENT.hash || (CLIENT.hash = fnv1a(clientScript()))) + '.js'; }
+
 export function renderPage(path) {
   const C = CONTENT;
   const canon = ORIGIN + (path === '/eval' ? '/eval' : '/');
@@ -150,7 +164,6 @@ export function renderPage(path) {
     author: { '@type': 'Person', name: 'Jordan Coeyman', url: 'https://github.com/acoyfellow' },
     publisher: { '@type': 'Organization', name: 'Customer0', url: 'https://customer0.dev' },
   };
-  const script = NAME_SHIM + '\n' + libDecls('var') + '\n' + sinkDecls() + '\n(' + clientMain.toString() + ')(' + jsonScript(C) + ');';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -182,9 +195,15 @@ export function renderPage(path) {
 <meta name="twitter:description" content="${esc(DESCRIPTION)}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&family=Google+Sans+Code:wght@400;500&display=swap">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="alternate" type="application/json" href="/status.json" title="status.json">
+<!-- non-render-blocking webfonts: preload the CSS, apply it on load, <noscript> fallback -->
+<link rel="preload" as="style" href="${FONTS_CSS}">
+<link rel="stylesheet" href="${FONTS_CSS}" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="${FONTS_CSS}"></noscript>
 <script type="application/ld+json">${jsonScript(ld)}</script>
 <script>document.documentElement.classList.add('js');</script>
+<script defer src="${clientPath()}"></script>
 <style>
 :root{--bg:#141312;--fg:#faf9f7;--mut:#a29d97;--brand:#f38020;color-scheme:dark light}
 @media (prefers-color-scheme:light){:root{--bg:#faf9f7;--fg:#141312;--mut:#6b655f}}
@@ -205,6 +224,23 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
 #mirror a{color:var(--brand)}
 #mirror pre{font-family:"Google Sans Code",ui-monospace,monospace;font-size:13px;overflow:auto;padding:12px;border:1px solid #2c2a27;border-radius:10px}
 #mirror input,#mirror textarea,#mirror button{font:inherit;font-size:16px}
+#ssr-lcp{display:none}
+.js #ssr-lcp{display:block;position:absolute;left:0;right:0;top:0;z-index:0;max-width:1200px;margin:0 auto;padding:192px 28px 0;pointer-events:none;-webkit-user-select:none;user-select:none}
+#ssr-lcp .ssr-eyebrow{margin:0 0 18px;font:500 12px/17px "Google Sans Code",ui-monospace,monospace;letter-spacing:.12em;color:var(--brand)}
+#ssr-lcp .ssr-title{margin:0 0 18px;font:600 84px/84px "Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;color:var(--fg)}
+#ssr-lcp .ssr-tagline{margin:0;max-width:560px;font:400 22px/32px "Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;color:var(--mut)}
+@media (max-width:639px){#ssr-lcp{padding:168px 18px 0}#ssr-lcp .ssr-title{font-size:56px;line-height:56px}#ssr-lcp .ssr-tagline{font-size:19px;line-height:28px}}
+#sel-layer{display:none}
+.js #sel-layer{display:block;position:absolute;left:0;top:0;width:100%;height:0;overflow:visible;z-index:1;pointer-events:none}
+#sel-layer .sel{position:absolute;margin:0;padding:0;color:transparent;-webkit-text-fill-color:transparent;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;cursor:text;pointer-events:none;-webkit-tap-highlight-color:transparent;white-space:pre;overflow:visible}
+#sel-layer.live .sel{pointer-events:auto}
+#sel-layer .ln{display:block;white-space:pre}
+#sel-layer .run{position:absolute;white-space:pre}
+#sel-layer .sel-code{overflow:auto;scrollbar-width:none;overscroll-behavior:auto}
+#sel-layer .sel-code::-webkit-scrollbar{display:none}
+#sel-layer .sel-code pre{display:inline-block;min-width:100%;margin:0;box-sizing:border-box;white-space:pre;font:inherit;line-height:inherit;color:transparent}
+#sel-layer ::selection{background:rgba(243,128,32,0.35);color:transparent}
+#sel-layer::selection{background:rgba(243,128,32,0.35)}
 #portal-clip{display:none}
 .js #portal-clip{display:block;position:fixed;inset:0;pointer-events:none;z-index:1;visibility:hidden}
 #portal{position:absolute;left:0;top:0;width:380px;height:230px;transform-origin:0 0;will-change:transform;pointer-events:none;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--brand)}
@@ -213,7 +249,9 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
 </style>
 </head>
 <body>
+<section id="ssr-lcp" aria-hidden="true"><p class="ssr-eyebrow">${esc(C.hero.eyebrow)}</p><p class="ssr-title">${esc(C.hero.title)}</p><p class="ssr-tagline">${esc(C.hero.tagline)}</p></section>
 <canvas id="c" aria-hidden="true"></canvas>
+<div id="sel-layer" aria-hidden="true"></div>
 <div id="spacer" aria-hidden="true"></div>
 <input id="f-name" class="promo" type="text" maxlength="40" autocomplete="nickname" autocapitalize="words" enterkeyhint="next" aria-label="Name" tabindex="-1">
 <textarea id="f-message" class="promo" maxlength="280" autocapitalize="sentences" enterkeyhint="send" aria-label="Message" tabindex="-1"></textarea>
@@ -279,7 +317,6 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
   <section id="s-hud" aria-label="Render HUD">${aria('hud')}</section>
   <footer><p>${esc(C.footer)} · <a href="${REPO}">github.com/acoyfellow/cosmic</a></p></footer>
 </main>
-<script>${script}</script>
 </body>
 </html>`;
 }
@@ -383,7 +420,8 @@ input[type=range]{flex:1;accent-color:var(--brand)}
 </html>
 `;
 
-const ROBOTS = `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
+export const AI_AGENTS = ['GPTBot', 'ChatGPT-User', 'OAI-SearchBot', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'anthropic-ai', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'CCBot', 'Meta-ExternalAgent', 'Amazonbot', 'DuckAssistBot', 'MistralAI-User'];
+const ROBOTS = `# cosmic welcomes search engines and AI agents. Agent guide: ${ORIGIN}/llms.txt\nUser-agent: *\nAllow: /\n\n${AI_AGENTS.map((a) => 'User-agent: ' + a).join('\n')}\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
 
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -429,6 +467,7 @@ Status: ${ORIGIN}/status.json
 - sinkLayout(engine, 'snap'|'grid'|'ring'|'wave') retargets every node; sinkStep(engine, dt, t) advances the springs.
 - sinkDraw(engine, ctx, view, size, pass) batches visible nodes into one path with frustum culling; sinkGuides draws dashed trajectories.
 - Every canvas section is mirrored by a real sr-only DOM tree (headings, range input, form) that syncs both ways.
+- 1:1 native text selection: prose, code and reflow text have a transparent-ink DOM twin (#sel-layer) with the exact canvas font, line-height, tracking and line breaks, so drag / double-click / triple-click / Cmd+C / iOS long-press select like plain HTML. window.__cosmic.selection → { live, blocks, copies, reflowHold, text }.
 
 ## EVAL view (${ORIGIN}/eval)
 - Syntax highlighter: JS/TS/JSON/Rust, gutter, inner scroll, COPY.
@@ -472,6 +511,8 @@ function b64(s) {
   return out;
 }
 
+// static, content-addressed-by-release assets: favicon + PNG icons never change under the same URL
+export const IMMUTABLE = { 'cache-control': 'public, max-age=31536000, immutable' };
 const PAGES = {};
 export default {
   async fetch(request) {
@@ -495,7 +536,7 @@ export default {
       case '/sw.js':
         return send(SW, 'text/javascript; charset=utf-8', { 'cache-control': 'no-cache', 'service-worker-allowed': '/' });
       case '/favicon.svg':
-        return send(FAVICON, 'image/svg+xml', { 'cache-control': 'public, max-age=86400' });
+        return send(FAVICON, 'image/svg+xml', IMMUTABLE);
       case '/favicon.ico':
         return Response.redirect(url.origin + '/favicon.svg', 301);
       case '/robots.txt':
@@ -506,11 +547,14 @@ export default {
         return send(LLMS, 'text/plain; charset=utf-8', short);
       case '/status.json':
         return send(JSON.stringify(status(), null, 2), 'application/json; charset=utf-8', { 'cache-control': 'no-cache', 'access-control-allow-origin': '*' });
+      case '/client.js':
+        return send(clientScript(), 'text/javascript; charset=utf-8', short);
       case '/cosmic.js':
         return send(librarySource(), 'text/javascript; charset=utf-8', { ...short, 'access-control-allow-origin': '*' });
     }
+    if (p === clientPath()) return send(clientScript(), 'text/javascript; charset=utf-8', IMMUTABLE);
     const icon = p.slice(1);
-    if (ICONS[icon]) return send(b64(ICONS[icon]), 'image/png', { 'cache-control': 'public, max-age=604800, immutable' });
+    if (ICONS[icon]) return send(b64(ICONS[icon]), 'image/png', IMMUTABLE);
     return new Response('not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', ...SEC } });
   },
 };
