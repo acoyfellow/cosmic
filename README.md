@@ -41,10 +41,11 @@ createCosmic(canvas, {
 
 ## The site
 
-Sections: **HERO · DEMO · DOCS · BRAND · BOARD**, all canvas.
+Sections: **HERO · DEMO · DOCS · BRAND · SINK · BOARD**, all canvas. A compact HUD (`FPS · frame ms · visible/total nodes`) shows live render cost.
 
 - **Sentinel-2 hero** — a satellite on a dashed, flowing orbit casts dashed trajectory lines onto a ground footprint that morphs circle → square → triangle → hexagon on a choreographed beat.
 - **Limiter demo** — a rate-limit slider that morphs between horizontal and vertical as its box narrows (or on demand).
+- **Kitchen sink (`SINK`)** — a Sentinel-2-density instrument wall: 23 modules (FFT, mirror spectrum, waterfall, oscilloscope, Lissajous, step matrix, density heatmap, speed histogram, radar, vector table, 4 rotary knobs, vertical↔horizontal limiters, VU, fader bank, status LEDs, mission clock, event log, orthogonal signal bus with traveling pulses) around a field of **2,400 nodes** stored in flat `Float32Array` SoA buffers (`src/sink.js`). `SNAP | GRID | RING | WAVE` spring-morph every node at once with dashed trajectory guides; drag/pinch/ctrl-wheel to pan and zoom with frustum culling. The step costs ~0.01 ms for 2,400 nodes.
 - **Canvas-native form** — tapping a canvas field focuses a transparent `16px` proxy `<input>` over it, so iOS never zooms and the native keyboard works.
 - **2-way ARIA mirror** — a real, semantic `sr-only` DOM (headings, range input, form, live status) is the server-rendered page; it is crawlable, works without JS, and stays in sync with the canvas in both directions.
 - **Agent surfaces** — `window.__cosmic` (`state`, `layout()`, `navigate`, `setLimit`, `setTheme`, `toggleMorph`, `fill`, `submit`, `postNote`) and WebMCP tools via `navigator.modelContext` (`cosmic_get_state`, `cosmic_navigate`, `cosmic_set_limit`, `cosmic_toggle_morph`, `cosmic_set_theme`, `cosmic_post_note`).

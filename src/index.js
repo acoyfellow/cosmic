@@ -1,10 +1,13 @@
 // cosmic — Cloudflare Worker serving the self-rendered cosmic site, PWA shell and indexing files.
 import { row, col, solveLayout, drawTextWrap, createCosmic } from './cosmic.js';
+import { createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides } from './sink.js';
 import { clientMain } from './client.js';
 import { ICONS } from './icons.js';
 
 export const ORIGIN = 'https://cosmic.customer0.dev';
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
+export const SECTIONS = ['hero', 'demo', 'docs', 'brand', 'sink', 'board'];
+export const SINK_MODES = ['snap', 'grid', 'ring', 'wave'];
 const REPO = 'https://github.com/acoyfellow/cosmic';
 const TITLE = 'cosmic — canvas-native layout for the web';
 const DESCRIPTION = 'cosmic is a tiny zero-dependency canvas layout kit: row/col flex layout with mobile auto-stacking, word-wrapped text, and a DPR-aware render loop — with a 2-way ARIA mirror and agent tools built in.';
@@ -13,6 +16,9 @@ const DESCRIPTION = 'cosmic is a tiny zero-dependency canvas layout kit: row/col
 const LIB = { row, col, solveLayout, drawTextWrap, createCosmic };
 const NAME_SHIM = 'var __name = (f) => f;';
 const libDecls = (kw) => Object.entries(LIB).map(([n, f]) => kw + ' ' + n + ' = (' + f.toString() + ');').join('\n\n');
+// Float32Array SoA kitchen-sink engine, inlined into the page the same way.
+export const SINK_LIB = { createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides };
+const sinkDecls = () => Object.entries(SINK_LIB).map(([n, f]) => 'var ' + n + ' = (' + f.toString() + ');').join('\n\n');
 
 export const CONTENT = {
   version: VERSION,
@@ -44,6 +50,11 @@ export const CONTENT = {
   brand: {
     title: 'Warm obsidian, warm paper, one signal.',
     body: 'Customer0 tokens: #141312 and #faf9f7 surfaces, #f38020 for signal, Google Sans Flex for words and Google Sans Mono for machines.',
+  },
+  sink: {
+    title: 'Kitchen sink: 2,400 live nodes.',
+    body: 'A Sentinel-2-density instrument wall: 23 modules over one Float32Array engine. Every node springs between SNAP, GRID, RING and WAVE with dashed trajectory guides. Drag or pinch the field; the HUD shows the exact render cost.',
+    nodes: 2400,
   },
   board: {
     title: 'Leave a note.',
@@ -79,7 +90,7 @@ export function renderPage() {
     author: { '@type': 'Person', name: 'Jordan Coeyman', url: 'https://github.com/acoyfellow' },
     publisher: { '@type': 'Organization', name: 'Customer0', url: 'https://customer0.dev' },
   };
-  const script = NAME_SHIM + '\n' + libDecls('var') + '\n(' + clientMain.toString() + ')(' + jsonScript(C) + ');';
+  const script = NAME_SHIM + '\n' + libDecls('var') + '\n' + sinkDecls() + '\n(' + clientMain.toString() + ')(' + jsonScript(C) + ');';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -141,7 +152,7 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
 <div id="safe" aria-hidden="true"></div>
 <main id="mirror" aria-label="cosmic">
   <nav aria-label="Sections">
-    ${['hero', 'demo', 'docs', 'brand', 'board'].map((s) => `<button type="button" data-nav="${s}">${s.toUpperCase()}</button>`).join('\n    ')}
+    ${SECTIONS.map((s) => `<button type="button" data-nav="${s}">${s.toUpperCase()}</button>`).join('\n    ')}
     <button type="button" id="m-theme">Toggle theme</button>
   </nav>
   <section id="s-hero" aria-labelledby="h-hero">
@@ -169,6 +180,12 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
     <h2 id="h-brand">${esc(C.brand.title)}</h2>
     <p>${esc(C.brand.body)}</p>
     <ul><li>obsidian #141312</li><li>paper #faf9f7</li><li>signal #f38020</li><li>ash #a29d97</li></ul>
+  </section>
+  <section id="s-sink" aria-labelledby="h-sink">
+    <h2 id="h-sink">${esc(C.sink.title)}</h2>
+    <p>${esc(C.sink.body)}</p>
+    <div role="group" aria-label="Kitchen sink layout">${SINK_MODES.map((m) => `<button type="button" data-sink="${m}" aria-pressed="${m === 'snap'}">${m.toUpperCase()}</button>`).join('')}</div>
+    <p>Animated illustration: ${C.sink.nodes} nodes stored in Float32Array buffers morph between layouts, surrounded by FFT spectrums, oscilloscopes, a waterfall, step matrix, rotary knobs, vertical and horizontal limiters, a vector table and an orthogonal signal bus with traveling data pulses. A live HUD reports FPS, frame time and visible nodes.</p>
   </section>
   <section id="s-board" aria-labelledby="h-board">
     <h2 id="h-board">${esc(C.board.title)}</h2>
@@ -267,11 +284,17 @@ Status: ${ORIGIN}/status.json
 
 ## Agent surfaces on the live site
 - window.__cosmic: state, layout(), navigate(section), setLimit(n), setTheme(t), toggleMorph(), fill(key, value), submit(), postNote(name, message).
-- WebMCP (navigator.modelContext): cosmic_get_state, cosmic_navigate, cosmic_set_limit, cosmic_toggle_morph, cosmic_set_theme, cosmic_post_note.
+- window.__cosmic.sinkLayout('snap'|'grid'|'ring'|'wave'), window.__cosmic.perf → { fps, frameMs, stepMs, visible, total }.
+- WebMCP (navigator.modelContext): cosmic_get_state, cosmic_navigate, cosmic_set_limit, cosmic_toggle_morph, cosmic_set_theme, cosmic_sink_layout, cosmic_perf, cosmic_post_note.
+
+## Kitchen sink engine (Float32Array SoA)
+- createSink(n, { w, h }) → engine with flat x/y/vx/vy/tx/ty/ox/oy/ph Float32Array buffers (zero per-frame allocation).
+- sinkLayout(engine, 'snap'|'grid'|'ring'|'wave') retargets every node; sinkStep(engine, dt, t) advances the springs.
+- sinkDraw(engine, ctx, view, size, pass) batches visible nodes into one path with frustum culling; sinkGuides draws dashed trajectories.
 - Every canvas section is mirrored by a real sr-only DOM tree (headings, range input, form) that syncs both ways.
 
 ## Sections
-HERO · DEMO · DOCS · BRAND · BOARD
+HERO · DEMO · DOCS · BRAND · SINK · BOARD
 `;
 
 export function status() {
@@ -282,7 +305,8 @@ export function status() {
     url: ORIGIN + '/',
     repo: REPO,
     exports: Object.keys(LIB),
-    sections: ['hero', 'demo', 'docs', 'brand', 'board'],
+    sections: SECTIONS,
+    sink: { nodes: CONTENT.sink.nodes, layouts: SINK_MODES, engine: Object.keys(SINK_LIB), storage: 'Float32Array SoA' },
     pwa: { manifest: '/manifest.webmanifest', serviceWorker: '/sw.js' },
     indexing: { robots: '/robots.txt', sitemap: '/sitemap.xml', llms: '/llms.txt' },
   };

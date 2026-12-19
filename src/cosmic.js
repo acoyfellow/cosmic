@@ -183,7 +183,7 @@ export function createCosmic(canvas, options) {
     if (!state.running) return;
     state.dt = last ? Math.min(0.1, (ts - last) / 1000) : 0;
     last = ts; state.t = ts / 1000;
-    state.regions = [];
+    state.regions.length = 0;
     ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
     o.render(ctx, state, api);
     canvas.style.cursor = hit(state.pointer.x, state.pointer.y) ? 'pointer' : 'default';
