@@ -2,7 +2,7 @@ import { describe, test, expect } from 'bun:test';
 import { row, col, solveLayout, drawTextWrap, createCosmic, parseInline, layoutRich, drawRich, tokenize, drawCode, syntaxTheme } from '../src/cosmic.js';
 import { tokenize as tokenizeDirect } from '../src/syntax.js';
 import worker, { ORIGIN, librarySource, CONTENT, SINK_MODES, EVAL_BADGES, EVAL_LANGS, EMBED, MODULE_SPECS, SCENE, VERSION, renderPage } from '../src/index.js';
-import { defineModule, compileScene, ariaHTML, ariaSync, createTileCache, projectRect, createPromoter } from '../src/cosmic.js';
+import { defineModule, compileScene, ariaHTML, ariaMount, ariaSync, createTileCache, projectRect, createPromoter } from '../src/cosmic.js';
 import { clientMain } from '../src/client.js';
 import pkg from '../package.json';
 import { readFileSync } from 'node:fs';
@@ -911,5 +911,22 @@ describe('flip 4: damage-tracked idle sleep', () => {
     expect(src).toMatch(/function idle\(st\)[\s\S]*S\.liveRects[\s\S]*return true;/);
     expect(src).toContain("app.wake('api')");
     expect(src).toContain('?sleep=0'.replace('?', '[?&]').slice(0, 0) + "sleep=0");
+  });
+});
+
+describe('serialization', () => {
+  test('every inlined LIB function is self-contained (no sibling references a bundler could rename)', () => {
+    const lib = { row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, defineModule, compileScene, ariaHTML, ariaMount, ariaSync, createTileCache, projectRect, createPromoter };
+    const names = Object.keys(lib);
+    for (const [name, fn] of Object.entries(lib)) {
+      const body = fn.toString().replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g, '');
+      const refs = names.filter((n) => n !== name && new RegExp('(^|[^.\\w])' + n + '\\s*\\(').test(body));
+      expect({ name, refs }).toEqual({ name, refs: [] });
+    }
+    // the promoter still projects identically to projectRect()
+    const e = { style: {}, value: '', classList: { add() {}, remove() {} }, focus() {}, blur() {} };
+    const pr = createPromoter({ elements: { a: e }, read: () => '', write() {} });
+    pr.promote('a', { x: 3.25, y: 900, w: 10, h: 10 }, 120.5);
+    expect(e.style.transform).toBe(projectRect({ x: 3.25, y: 900 }, 120.5));
   });
 });

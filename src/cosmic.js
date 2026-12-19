@@ -651,7 +651,8 @@ export function createPromoter(opts) {
   function place(r, scrollY) {
     const e = el(st.active);
     if (!e || !r) return false;
-    const tf = projectRect(r, scrollY);
+    // same math as projectRect(); inlined so the function serializes standalone (bundlers may rename siblings)
+    const tf = 'translate3d(' + (+r.x).toFixed(2) + 'px,' + (r.y - (scrollY || 0)).toFixed(2) + 'px,0)';
     if (tf !== st.transform) { e.style.transform = tf; st.transform = tf; }
     const size = Math.round(r.w) + 'x' + Math.round(r.h);
     if (size !== st.size) { e.style.width = Math.round(r.w) + 'px'; e.style.height = Math.round(r.h) + 'px'; st.size = size; }
