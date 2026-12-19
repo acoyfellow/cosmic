@@ -39,6 +39,13 @@ createCosmic(canvas, {
 })
 ```
 
+## 0.1 architecture
+
+- **DOM promotion on focus** — fields render on Canvas2D; tapping one promotes a real native `<input>`/`<textarea>` (16px, `translate3d`-aligned to the field's projected rect) for native dictation, selection, autofill and keyboard. Blur, pan, pinch, wheel, navigation or a view morph syncs the value back and demotes to canvas. `createPromoter({ elements, read, write })`, `projectRect(rect, scrollY)`.
+- **Bitmap tile cache** — static/heavy cards (hero copy, headings, docs + eval code blocks, brand, notes) paint once into an offscreen tile keyed by `(id, w, h, theme, contentVersion)` and composite with one `drawImage()`: 0 `fillText()` per frame for cached cards. The HUD shows `TILES <hit%> · TXT <fillText this frame> −<saved>`. `createTileCache()`.
+- **`defineModule(spec)` scene compiler** — one `{ id, role, label, value, actions, render }` spec compiles canvas leaves + hit regions (`node()`, `tag()`, `regions()`), the sr-only ARIA mirror (`ariaHTML`/`ariaMount`/`ariaSync`) and the `window.__cosmic.act()` / WebMCP (`navigator.modelContext`) tools. `compileScene()` rejects duplicates; the Worker prerenders the same specs, so UI ↔ ARIA ↔ agent drift is impossible by construction.
+- **Damage-tracked idle sleep** — `createCosmic(canvas, { idle(state) })` stops requesting frames once nothing is dirty, springing, under the pointer or live (orbit, limiter, SINK, EVAL WebGL). The HUD reads `IDLE · 0 FPS` vs `ACTIVE · 60 FPS`; any pointer, wheel, key, scroll, resize, focus or `window.__cosmic.act()` wakes it instantly. Tap the HUD (or `cosmic_set_sleep`, `?sleep=0`) to toggle.
+
 ## The site
 
 Sections: **HERO · DEMO · DOCS · BRAND · SINK · BOARD**, all canvas. A compact HUD (`FPS · frame ms · visible/total nodes`) shows live render cost.

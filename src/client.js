@@ -1,13 +1,13 @@
 // Browser entry for the cosmic site. Serialized by the Worker via Function.prototype.toString(),
 // so it must only reference its argument, browser globals, and the cosmic library functions
-// (row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic), the syntax
+// (row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, defineModule, compileScene,
+// ariaHTML, ariaMount, ariaSync, createTileCache, projectRect, createPromoter), the syntax
 // highlighter (tokenize, drawCode, syntaxTheme) and the SoA sink engine
 // (createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides), all inlined ahead of it.
-/* global row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, tokenize, drawCode, syntaxTheme, createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides */
+/* global row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, defineModule, compileScene, ariaHTML, ariaMount, ariaSync, createTileCache, projectRect, createPromoter, tokenize, drawCode, syntaxTheme, createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides */
 export function clientMain(C) {
   const canvas = document.getElementById('c');
   const spacer = document.getElementById('spacer');
-  const proxy = document.getElementById('proxy');
   const probe = document.getElementById('safe');
   const $ = (id) => document.getElementById(id);
   const SECTIONS = ['hero', 'demo', 'docs', 'brand', 'sink', 'board', 'eval'];
@@ -25,7 +25,11 @@ export function clientMain(C) {
     form: { name: '', message: '' }, focus: null, status: '',
     notes: loadNotes(), scrollY: 0, layout: null, layoutW: 0, dirty: true,
     safe: { t: 0, r: 0, b: 0, l: 0 }, traffic: 0,
+    sleepMode: /[?&]sleep=0/.test(location.search) ? 'off' : 'auto', liveRects: [], tilesOff: /[?&]tiles=0/.test(location.search),
   };
+  // render-loop handle + compiled scene; assigned once the loop / modules exist
+  let APP = null, SCENE = null;
+  const wake = (why) => { if (APP) APP.wake(why || 'state'); };
   const P = () => PAL[S.theme];
   let ctx = canvas.getContext('2d');
 
@@ -55,7 +59,7 @@ export function clientMain(C) {
     const lh = Math.round(size * (o.lh || 1.4));
     const get = () => (typeof str === 'function' ? str() : str);
     return {
-      id,
+      id, cache: typeof str === 'function' ? undefined : true,
       h: (w) => { ctx.font = f; return drawTextWrap(ctx, get(), 0, 0, w, lh, { draw: false }).height; },
       draw(r) {
         ctx.font = f; ctx.fillStyle = P()[color] || color; ctx.textBaseline = 'top';
@@ -209,23 +213,35 @@ export function clientMain(C) {
     setLimit(Math.round(t * 100));
   }
 
-  // ---------- form fields with an iOS-safe 16px keyboard proxy ----------
+  // ---------- form fields: canvas while idle / morphing, instant DOM promotion on focus ----------
   // Optically centred: textBaseline 'middle' on the box (or line) centre, symmetric 12px padding,
-  // clipped to the box, and a 16px caret centred on the same line.
-  const FIELD_PAD = 12, FIELD_LH = 22, CARET_H = 16;
+  // clipped to the box. Tapping a field promotes a real native <input>/<textarea> (16px, so iOS never
+  // zooms) aligned with translate3d over the field's projected rect: native dictation, selection,
+  // autofill and keyboard. Blur, pan, pinch, wheel or a view morph syncs the value back and demotes.
+  const FIELD_PAD = 12, FIELD_LH = 22;
+  const PROMO_EL = { name: $('f-name'), message: $('f-message') };
+  function styleOverlay(el) { const p = P(); el.style.background = p.bg; el.style.color = p.fg; el.style.borderColor = p.brand; el.style.caretColor = p.brand; }
+  const PROMO = createPromoter({
+    elements: PROMO_EL,
+    read: (k) => S.form[k],
+    write: (k, v) => { S.form[k] = String(v).slice(0, k === 'name' ? 40 : 280); },
+    onPromote: (k, el) => { styleOverlay(el); S.focus = k; logEvent('PROMOTE ' + k.toUpperCase() + ' → NATIVE DOM'); wake('promote'); },
+    onDemote: (k, why) => { S.focus = null; logEvent('DEMOTE ' + k.toUpperCase() + ' → CANVAS · ' + why.toUpperCase()); syncMirror(); wake('demote'); },
+  });
   function field(key, label, h, multi) {
     return {
       id: 'field-' + key, h,
       onTap: () => focusField(key),
-      draw(r, st) {
-        const p = P(); const focused = S.focus === key;
+      draw(r) {
+        const p = P(); const focused = PROMO.active === key;
+        S.fieldRects = S.fieldRects || {}; S.fieldRects[key] = r;
         const bw = focused ? 2 : 1; const inset = bw / 2;
         rr(r.x + inset, r.y + inset, r.w - bw, r.h - bw, 12 - inset);
         ctx.fillStyle = p.bg; ctx.fill();
         ctx.strokeStyle = focused ? p.brand : p.line; ctx.lineWidth = bw; ctx.stroke();
+        if (focused) return; // the promoted native element owns text, caret and selection
         const val = S.form[key];
         const innerW = Math.max(0, r.w - FIELD_PAD * 2);
-        const blink = focused && Math.floor(st.t * 2) % 2 === 0;
         ctx.save();
         rr(r.x + bw, r.y + bw, r.w - bw * 2, r.h - bw * 2, 12 - bw); ctx.clip();
         ctx.font = font(16, 400); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
@@ -233,49 +249,40 @@ export function clientMain(C) {
         if (!multi) {
           const cy = r.y + r.h * 0.5;
           const tw = val ? ctx.measureText(val).width : 0;
-          const shift = Math.max(0, tw + 3 - innerW); // scroll long values so the caret stays visible
+          const shift = Math.max(0, tw + 3 - innerW);
           ctx.fillText(val || label, r.x + FIELD_PAD - shift, cy);
-          if (blink) { ctx.fillStyle = p.brand; ctx.fillRect(Math.round(r.x + FIELD_PAD + tw - shift + 1), Math.round(cy - CARET_H * 0.5), 2, CARET_H); }
         } else {
           const maxLines = Math.max(1, Math.floor((r.h - FIELD_PAD * 2) / FIELD_LH));
           const all = drawTextWrap(ctx, val || label, 0, 0, innerW, FIELD_LH, { draw: false }).lines;
           const lines = all.length > maxLines ? all.slice(all.length - maxLines) : all;
           for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], r.x + FIELD_PAD, r.y + FIELD_PAD + FIELD_LH * (i + 0.5));
-          if (blink) {
-            const li = val ? Math.max(0, lines.length - 1) : 0;
-            const lastW = val ? ctx.measureText(lines[li] || '').width : 0;
-            const cy = r.y + FIELD_PAD + FIELD_LH * (li + 0.5);
-            ctx.fillStyle = p.brand; ctx.fillRect(Math.round(r.x + FIELD_PAD + lastW + 1), Math.round(cy - CARET_H * 0.5), 2, CARET_H);
-          }
         }
         ctx.restore();
-        S.fieldRects = S.fieldRects || {}; S.fieldRects[key] = r;
       },
     };
   }
   function focusField(key) {
-    S.focus = key;
-    proxy.value = S.form[key];
-    proxy.setAttribute('enterkeyhint', key === 'name' ? 'next' : 'send');
-    placeProxy();
-    proxy.focus({ preventScroll: true });
+    const r = S.fieldRects && S.fieldRects[key];
+    if (!r) return null;
+    PROMO_EL[key].setAttribute('placeholder', key === 'name' ? 'your name (optional)' : 'say something to the board…');
+    return PROMO.promote(key, r, S.scrollY);
   }
-  function placeProxy() {
-    const r = S.focus && S.fieldRects && S.fieldRects[S.focus];
-    if (!r) return;
-    Object.assign(proxy.style, { left: r.x + 'px', top: (r.y - S.scrollY) + 'px', width: r.w + 'px', height: r.h + 'px' });
+  function demoteField(why) { if (PROMO.active) PROMO.demote(why); }
+  for (const k of Object.keys(PROMO_EL)) {
+    const el = PROMO_EL[k];
+    el.addEventListener('input', () => { if (PROMO.active === k) { PROMO.sync(); syncMirror(); } });
+    el.addEventListener('blur', () => { if (PROMO.active === k) PROMO.demote('blur'); });
+    el.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.isComposing || (k === 'message' && e.shiftKey)) return;
+      e.preventDefault(); PROMO.sync();
+      if (k === 'name') focusField('message'); else submit();
+    });
   }
-  proxy.addEventListener('input', () => { if (S.focus) { S.form[S.focus] = proxy.value.slice(0, S.focus === 'name' ? 40 : 280); syncMirror(); } });
-  proxy.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
-    if (S.focus === 'name') focusField('message'); else submit();
-  });
-  proxy.addEventListener('blur', () => { S.focus = null; });
 
   // ---------- actions (shared by canvas, ARIA mirror, window.__cosmic and WebMCP) ----------
   function navigate(id) {
     if (!SECTIONS.includes(id)) return false;
+    demoteField('navigate');
     const r = S.layout && S.layout.byId[id];
     window.scrollTo({ top: r ? Math.max(0, r.y - 16) : 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     S.section = id; syncMirror();
@@ -289,6 +296,8 @@ export function clientMain(C) {
     document.documentElement.style.background = P().bg;
     document.querySelector('meta[name="theme-color"]').setAttribute('content', P().bg);
     postTheme();
+    if (PROMO.active) styleOverlay(PROMO_EL[PROMO.active]);
+    syncMirror();
     return S.theme;
   }
   function postNote(name, message) {
@@ -301,8 +310,65 @@ export function clientMain(C) {
   }
   function submit() {
     const n = postNote(S.form.name, S.form.message);
-    if (n) { S.form.message = ''; proxy.value = ''; syncMirror(); }
+    if (n) { S.form.message = ''; PROMO_EL.message.value = ''; syncMirror(); }
   }
+
+  // ---------- single-source modules: canvas leaf + hit regions, ARIA mirror and agent tools ----------
+  // Specs (id, role, label, actions + params) come from the Worker; this table binds behaviour. bind()
+  // throws if a spec action has no implementation or an implementation has no spec, so the canvas,
+  // the sr-only DOM and the WebMCP tool list are compiled from the same object and cannot drift.
+  const MIRROR = $('mirror');
+  const IMPL = {
+    nav: { run: { navigate: (a) => ({ ok: navigate(a.section) }) }, current: { navigate: () => S.section } },
+    theme: { run: { set_theme: (a) => ({ theme: setTheme(a.theme) }) }, current: { set_theme: () => S.theme } },
+    hero: { render: drawOrbit, run: { get_state: () => api.state } },
+    limiter: { render: drawLimiter, value: () => S.limit, run: { set_limit: (a) => ({ limit: setLimit(a.value) }), toggle_morph: () => ({ orientation: toggleMorph() }) }, current: { set_limit: () => S.limit } },
+    docs: { run: { get_docs: () => C.docs.code.map((c) => ({ title: c.title, lang: c.lang || 'js', code: c.code })) } },
+    brand: { run: { get_brand: () => ({ colors: { obsidian: '#141312', paper: '#faf9f7', signal: '#f38020', ash: '#a29d97' }, fonts: { sans: 'Google Sans Flex', mono: 'Google Sans Mono' } }) } },
+    sink: { run: { sink_layout: (a) => ({ mode: setSinkMode(a.mode) }), reset_camera: () => { resetCam(); return { zoom: CAM.zoom }; } }, current: { sink_layout: () => eng.mode } },
+    board: { run: { post_note: (a) => { const note = postNote(a.name, a.message); if (note && String(a.message || '').trim() === S.form.message.trim()) { S.form.message = ''; PROMO_EL.message.value = ''; syncMirror(); } return { note }; } } },
+    eval: {
+      run: { eval_lang: (a) => ({ lang: setLang(a.lang) }), copy_sample: () => { copyText(C.eval.samples[EVS.lang]); S.status = 'copied ' + EVS.lang + ' sample'; syncMirror(); return { lang: EVS.lang, chars: C.eval.samples[EVS.lang].length }; }, eval: () => evalReport() },
+      current: { eval_lang: () => EVS.lang },
+    },
+    hud: { run: { perf: () => api.perf, set_sleep: (a) => ({ mode: setSleep(a.mode) }) }, current: { set_sleep: () => S.sleepMode } },
+  };
+  function bind(spec) {
+    const impl = IMPL[spec.id];
+    if (!impl) throw new Error('cosmic: module ' + spec.id + ' has no implementation');
+    const run = impl.run || {}, cur = impl.current || {}, names = Object.keys(spec.actions || {});
+    for (const k of Object.keys(run)) if (!names.includes(k)) throw new Error('cosmic: ' + spec.id + '.' + k + ' is implemented but not declared');
+    const actions = {};
+    for (const k of names) {
+      if (typeof run[k] !== 'function') throw new Error('cosmic: ' + spec.id + '.' + k + ' is declared but not implemented');
+      actions[k] = { ...spec.actions[k], run: run[k], current: cur[k] };
+    }
+    return defineModule({ ...spec, actions, render: impl.render, value: impl.value });
+  }
+  SCENE = compileScene(C.modules.map(bind));
+  const M = SCENE.byId;
+  // remount every module's ARIA node from the client-compiled scene (same markup the Worker prerendered)
+  for (const m of SCENE.modules) {
+    const el = ariaMount(m.aria, document), old = MIRROR.querySelector('[data-module="' + m.id + '"]');
+    if (old) old.replaceWith(el); else MIRROR.appendChild(el);
+  }
+  function act(name, args) {
+    wake('act');
+    const out = SCENE.act(name, args || {});
+    syncMirror();
+    return out;
+  }
+  const argsOf = (el) => { const a = {}; if (el.dataset.param) a[el.dataset.param] = el.type === 'range' ? Number(el.value) : el.dataset.arg; return a; };
+  MIRROR.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('button[data-module-action]');
+    if (b) { e.preventDefault(); act(b.dataset.moduleAction, argsOf(b)); }
+  });
+  MIRROR.addEventListener('input', (e) => { const el = e.target; if (el && el.type === 'range' && el.dataset.moduleAction) act(el.dataset.moduleAction, argsOf(el)); });
+  MIRROR.addEventListener('submit', (e) => {
+    const f = e.target && e.target.closest && e.target.closest('form[data-module-action]'); if (!f) return;
+    e.preventDefault(); const args = {}; new FormData(f).forEach((v, k) => { args[k] = String(v); });
+    act(f.dataset.moduleAction, args);
+  });
 
   // ---------- 2-way sr-only ARIA mirror ----------
   const mName = $('m-name'), mMsg = $('m-message'), mLimit = $('m-limit'), mStatus = $('m-status'), mNotes = $('m-notes');
@@ -313,21 +379,21 @@ export function clientMain(C) {
     mLimit.setAttribute('aria-valuetext', S.limit + ' requests per second');
     $('m-limit-out').textContent = S.limit + ' req/s';
     if (mStatus.textContent !== S.status) mStatus.textContent = S.status;
-    document.querySelectorAll('[data-sink]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sink === eng.mode)));
-    document.querySelectorAll('[data-nav]').forEach((b) => { if (b.dataset.nav === S.section) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    if (SCENE) for (const m of SCENE.modules) ariaSync(m, MIRROR);
     if (mNotes.childElementCount !== S.notes.length || (S.notes[0] && mNotes.firstElementChild && mNotes.firstElementChild.dataset.at !== String(S.notes[0].at))) {
       mNotes.replaceChildren(...S.notes.map((n) => { const li = document.createElement('li'); li.dataset.at = String(n.at); li.textContent = n.name + ': ' + n.message; return li; }));
     }
+    wake('mirror');
   }
   mName.addEventListener('input', () => { S.form.name = mName.value.slice(0, 40); });
   mMsg.addEventListener('input', () => { S.form.message = mMsg.value.slice(0, 280); });
-  mLimit.addEventListener('input', () => setLimit(mLimit.value));
-  $('m-form').addEventListener('submit', (e) => { e.preventDefault(); submit(); });
-  document.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => navigate(b.dataset.nav)));
-  $('m-theme').addEventListener('click', () => setTheme(S.theme === 'dark' ? 'light' : 'dark'));
-  $('m-morph').addEventListener('click', () => toggleMorph());
-  document.querySelectorAll('[data-sink]').forEach((b) => b.addEventListener('click', () => setSinkMode(b.dataset.sink)));
-  function toggleMorph() { S.limitForce = S.limitMorph > 0.5 ? 0 : 1; return S.limitForce ? 'vertical' : 'horizontal'; }
+  function toggleMorph() { demoteField('morph'); S.limitForce = S.limitMorph > 0.5 ? 0 : 1; wake('morph'); return S.limitForce ? 'vertical' : 'horizontal'; }
+  function setSleep(mode) {
+    S.sleepMode = mode === 'off' ? 'off' : 'auto';
+    if (APP) APP.setAutoSleep(S.sleepMode === 'auto');
+    logEvent('IDLE SLEEP ' + S.sleepMode.toUpperCase());
+    return S.sleepMode;
+  }
 
   // ---------- SINK: Sentinel-2-density instrument wall over a 2,400-node Float32Array SoA engine ----------
   const SINK_MODES = ['snap', 'grid', 'ring', 'wave'];
@@ -338,7 +404,9 @@ export function clientMain(C) {
   const CAM = { zoom: 1, px: 0, py: 0, cx: 0, cy: 0, fit: 1 };
   const FIELD_G = { x: 0, y: 0, w: 0, h: 0, on: false };
   const STEP_G = { x: 0, y: 0, w: 0, h: 0 };
-  const PERF = { fps: 0, ms: 0, step: 0, vis: 0, frames: 0, win: 0, count: 0, hud: '— FPS · — ms · 0/' + fmtN(SINK_N) + ' nodes' };
+  const PERF = { fps: 0, ms: 0, step: 0, vis: 0, frames: 0, win: 0, count: 0, hud: 'ACTIVE · — FPS · — ms', tilesWin: { h: 0, m: 0 }, tileAcc: { h: 0, m: 0 }, tileText: 0, tileSaved: 0 };
+  // offscreen bitmap tiles for static / heavy cards (hero + headings, docs + eval code, brand, notes)
+  const TILES = createTileCache({ max: 64 });
   const KNOB = new Float32Array([0.62, 0.38, 0.5, 0.5]);
   const KNOB_NAMES = ['GAIN', 'FREQ', 'SPRING', 'DAMP'];
   const FFT_N = 48, WF_R = 28;
@@ -362,10 +430,10 @@ export function clientMain(C) {
   logEvent('BOOT ' + SINK_N + ' NODES · 9×F32 SoA');
   function setSinkMode(mode) {
     const m = SINK_MODES.includes(mode) ? mode : 'snap';
-    sinkLayout(eng, m); logEvent('LAYOUT → ' + m.toUpperCase()); syncMirror();
+    demoteField('morph'); sinkLayout(eng, m); logEvent('LAYOUT → ' + m.toUpperCase()); syncMirror();
     return m;
   }
-  function resetCam() { CAM.zoom = 1; CAM.px = 0; CAM.py = 0; logEvent('CAMERA FIT'); }
+  function resetCam() { CAM.zoom = 1; CAM.px = 0; CAM.py = 0; logEvent('CAMERA FIT'); wake('camera'); }
   function panBy(dx, dy) { CAM.px -= dx / VIEW.s; CAM.py -= dy / VIEW.s; VIEW.ox += dx; VIEW.oy += dy; }
   function zoomAt(x, y, z) {
     const nz = Math.max(0.5, Math.min(8, z)); const py = y + S.scrollY;
@@ -719,7 +787,7 @@ export function clientMain(C) {
       row({ h: 220, gap: 12 }, limMod(0, { w: 84 }), col({ grow: 1, gap: 12 }, limMod(1, { h: 104 }), mod('waterfall', 'WATERFALL', { h: 104 }, bodyWaterfall))));
     return col({ id: 'sink', gap: 24 },
       heading('05', 'sink', C.sink.title, C.sink.body),
-      col({ id: 'sink-wall', gap: 12, pad: small ? 10 : 16, draw: (r) => card(r) },
+      M.sink.tag(col({ id: 'sink-wall', gap: 12, pad: small ? 10 : 16, live: true, draw: (r) => card(r) },
         row({ h: 36, gap: 8 }, ...SINK_MODES.map((m) => segBtn(m, small)), segBtn('fit', small), small ? null : { id: 'sink-readout', grow: 1, h: 36, draw: drawSinkReadout }),
         row({ stackBelow: 900, gap: 12, align: 'start' }, field, right),
         mod('bus', 'SIGNAL BUS · 6 LANES · ORTHOGONAL', { h: 120 }, bodyBus),
@@ -731,17 +799,28 @@ export function clientMain(C) {
           row({ grow: 1, h: 150, gap: 12 }, mod('radar', 'RADAR · 24 BLIPS', { grow: 1 }, bodyRadar), mod('table', 'VECTOR TABLE', { grow: 1.3 }, bodyTable))),
         row({ stackBelow: 900, gap: 12, align: 'start' },
           row({ grow: 1, h: 120, gap: 12 }, mod('vu', 'VU', { w: 64 }, bodyVU), mod('faders', 'FADER BANK · 8', { grow: 1 }, bodyFaders), mod('leds', 'STATUS', { grow: 1 }, bodyLeds)),
-          row({ grow: 1, h: 120, gap: 12 }, mod('clock', 'MISSION CLOCK', { grow: 1 }, bodyClock), mod('log', 'EVENT LOG', { grow: 1.4 }, bodyLog)))));
+          row({ grow: 1, h: 120, gap: 12 }, mod('clock', 'MISSION CLOCK', { grow: 1 }, bodyClock), mod('log', 'EVENT LOG', { grow: 1.4 }, bodyLog))))));
   }
-  function drawHUD(st) {
+  // perf HUD: ACTIVE/IDLE · FPS · frame ms · visible nodes · tile-cache hit rate · fillText calls (saved).
+  // Tap it to toggle idle sleep (auto ↔ off).
+  function hudText(st) {
+    const tl = PERF.tilesWin, n = tl.h + tl.m, rate = n ? tl.h / n : TILES.hitRate();
+    const head = st.sleeping ? 'IDLE · 0 FPS' : 'ACTIVE · ' + (PERF.fps ? Math.round(PERF.fps) : '—') + ' FPS';
+    const sleep = S.sleepMode === 'off' ? ' · SLEEP OFF' : '';
+    const nodes = S.w < 640 ? '' : ' · ' + fmtN(PERF.vis) + '/' + fmtN(SINK_N) + ' nodes';
+    return head + ' · ' + PERF.ms.toFixed(1) + ' ms' + nodes + ' · TILES ' + Math.round(rate * 100) + '% · TXT ' + PERF.tileText + ' −' + fmtN(PERF.tileSaved) + sleep;
+  }
+  function drawHUD(st, api) {
     const p = P();
     ctx.font = font(11, 500, true); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     const s = PERF.hud; const w = Math.ceil(ctx.measureText(s).width) + 30, h = 26;
-    const x = st.w - S.safe.r - 12 - w, y = st.h - S.safe.b - 12 - h;
+    const x = Math.max(4, st.w - S.safe.r - 12 - w), y = st.h - S.safe.b - 12 - h;
     rr(x + 0.5, y + 0.5, w, h, 13); ctx.fillStyle = S.theme === 'dark' ? 'rgba(20,19,18,0.88)' : 'rgba(250,249,247,0.92)'; ctx.fill();
-    ctx.strokeStyle = p.line; ctx.lineWidth = 1; ctx.stroke();
-    ctx.beginPath(); ctx.arc(x + 13, y + h / 2 + 0.5, 3, 0, Math.PI * 2); ctx.fillStyle = PERF.fps >= 55 || !PERF.fps ? p.brand : '#e5484d'; ctx.fill();
+    ctx.strokeStyle = st.sleeping ? p.mut : p.line; ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + 13, y + h / 2 + 0.5, 3, 0, Math.PI * 2);
+    ctx.fillStyle = st.sleeping ? p.mut : PERF.fps >= 55 || !PERF.fps ? p.brand : '#e5484d'; ctx.fill();
     ctx.fillStyle = p.fg; ctx.fillText(s, x + 22, y + h / 2 + 1);
+    if (api) api.region({ x, y, w, h, id: 'hud', module: 'hud', role: 'group', label: 'Render HUD', onTap: () => act('hud.set_sleep', { mode: S.sleepMode === 'auto' ? 'off' : 'auto' }) });
   }
 
   // ---------- EVAL: syntax highlighter, reflow stress, nested WebGL, camera-synced <iframe> portal ----------
@@ -765,7 +844,7 @@ export function clientMain(C) {
   function setLang(l) {
     if (!LANGS.includes(l)) return EVS.lang;
     EVS.lang = l; S.dirty = true; logEvent('SYNTAX → ' + l.toUpperCase());
-    document.querySelectorAll('[data-eval-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.evalLang === l)));
+    syncMirror();
     const pre = $('m-eval-code'); if (pre) pre.textContent = C.eval.samples[l];
     return l;
   }
@@ -791,6 +870,13 @@ export function clientMain(C) {
     return {
       id, grow: o.grow, h: () => bodyH() + 46,
       onTap: (pt) => tapCode(id, pt),
+      // bitmap-cached: repaint only when language, scroll offset, copy flash or theme/size change
+      cache: () => { const cv = cvState(id); return getLang() + ':' + Math.round(cv.sy) + ':' + Math.round(cv.sx) + ':' + (performance.now() / 1000 - cv.copiedAt < 1.4 ? 'c' : '-'); },
+      pre(r) {
+        const cv = cvState(id); cv.r = r; cv.on = true;
+        const b = cv.box; b.x = r.x + 1; b.y = r.y + 42; b.w = r.w - 2; b.h = r.h - 43;
+        cv.copy.x = r.x + r.w - 12 - 64; cv.copy.y = r.y + 11; cv.copy.w = 64; cv.copy.h = 22;
+      },
       draw(r, st) {
         const p = P(); const cv = cvState(id); const src = getSrc(); const lang = getLang();
         if (cv.src !== src || cv.lang !== lang) { cv.lines = tokenize(src, lang); cv.src = src; cv.lang = lang; cv.sy = 0; cv.sx = 0; }
@@ -808,7 +894,7 @@ export function clientMain(C) {
             const on = L === lang;
             rr(tx + 0.5, hy + 0.5, lw - 1, 21, 10.5); ctx.fillStyle = on ? p.brand : 'transparent'; ctx.fill(); ctx.strokeStyle = on ? p.brand : p.line; ctx.lineWidth = 1; ctx.stroke();
             ctx.fillStyle = on ? '#141312' : p.mut; ctx.fillText(L.toUpperCase(), tx + 8, hy + 11.5);
-            cv.tabs.push({ L, x: tx, y: hy, w: lw, h: 22 }); tx += lw + 6;
+            cv.tabs.push({ L, dx: tx - r.x, dy: hy - r.y, w: lw, h: 22 }); tx += lw + 6;
           }
         } else { ctx.fillStyle = p.brand; ctx.fillText(title.toUpperCase(), tx, hy + 11.5); }
         rr(cx + 0.5, hy + 0.5, cw - 1, 21, 10.5); ctx.fillStyle = copied ? p.brand : 'transparent'; ctx.fill(); ctx.strokeStyle = copied ? p.brand : p.line; ctx.lineWidth = 1; ctx.stroke();
@@ -836,8 +922,9 @@ export function clientMain(C) {
     const cv = CV[id]; if (!cv || cv.moved) return;
     const px = pt.x, py = pt.y + S.scrollY;
     const hit = (q) => px >= q.x - 4 && px <= q.x + q.w + 4 && py >= q.y - 8 && py <= q.y + q.h + 8;
-    if (hit(cv.copy)) { copyText(cv.src); cv.copiedAt = performance.now() / 1000; logEvent('COPY ' + id.toUpperCase() + ' · ' + cv.src.length + ' CHARS'); return; }
-    for (const t of cv.tabs) if (hit(t)) { setLang(t.L); return; }
+    if (hit(cv.copy)) { copyText(cv.src); cv.copiedAt = performance.now() / 1000; wake('copy'); logEvent('COPY ' + id.toUpperCase() + ' · ' + cv.src.length + ' CHARS'); return; }
+    const o = cv.r || { x: 0, y: 0 };
+    for (const t of cv.tabs) if (hit({ x: o.x + t.dx, y: o.y + t.dy, w: t.w, h: t.h })) { setLang(t.L); return; }
   }
   function copyText(s) {
     const fallback = () => {
@@ -1072,6 +1159,7 @@ export function clientMain(C) {
     if (d.kind === 'ready') { PT.ready = true; logEvent('IFRAME READY · /embed'); postTheme(); }
     else if (d.kind === 'ping') { PT.pings = d.n | 0; logEvent('IFRAME PING ' + PT.pings); }
     else if (d.kind === 'gain') { KNOB[0] = clamp01(Number(d.value) / 100); logEvent('IFRAME → GAIN ' + Math.round(KNOB[0] * 100)); }
+    wake('iframe');
   });
 
   // badge strip + half-second audit (also mirrored into the sr-only list)
@@ -1094,7 +1182,8 @@ export function clientMain(C) {
     const sec = $('s-eval');
     return !!sec && !!sec.querySelector('h2') && document.querySelectorAll('[data-eval-badge]').length === EVAL_KEYS.length &&
       sec.querySelectorAll('[data-eval-module]').length === 4 && canvas.getAttribute('aria-hidden') === 'true' &&
-      !!portalFrame && !!portalFrame.getAttribute('title') && document.querySelectorAll('nav [data-nav="eval"]').length === 1 &&
+      !!portalFrame && !!portalFrame.getAttribute('title') && document.querySelectorAll('nav [data-module-action="nav.navigate"][data-arg="eval"]').length === 1 &&
+      !!SCENE && SCENE.modules.every((m) => !!MIRROR.querySelector('[data-module="' + m.id + '"]') && m.actions.every((a) => !!MIRROR.querySelector('[data-module-action="' + a.key + '"]'))) &&
       $('m-limit').getAttribute('aria-valuetext') != null;
   }
   function evalAudit() {
@@ -1104,7 +1193,7 @@ export function clientMain(C) {
     setBadge('WEBGL', GL.ok === null ? null : GL.mode === 'WEBGL' ? GL.frames > 0 || !PT.box.on : true, GL.mode + (GL.err ? ' (' + GL.err + ')' : ''));
     let same = false; try { same = !!(portalFrame.contentDocument && portalFrame.contentDocument.title === 'cosmic embed'); } catch (e) { same = false; }
     setBadge('IFRAME', PT.ready ? same : null, PT.ready ? 'same-origin /embed · pointer-events ' + (PT.pe || 'auto') : PT.src ? 'loading /embed' : 'mounts when visible');
-    setBadge('ARIA', ariaAudit(), 'mirror section, 6 badges, 4 modules, titled iframe');
+    setBadge('ARIA', ariaAudit(), 'mirror section, 6 badges, 4 modules, titled iframe, ' + (SCENE ? SCENE.tools.length : 0) + ' module actions ↔ ARIA ↔ tools');
     setBadge('2400-SOA', eng.n >= 2400 && PERF.step > 0 ? PERF.step < 4 : null, fmtN(eng.n) + ' nodes · ' + PERF.step.toFixed(3) + ' ms step');
   }
   function evalReport() {
@@ -1124,20 +1213,20 @@ export function clientMain(C) {
     const tall = small ? 300 : 340;
     return col({ id: 'eval', gap: 24 },
       heading('07', 'eval', C.eval.title, C.eval.body),
-      col({ id: 'eval-wall', gap: 12, pad: small ? 10 : 16, draw: (r) => card(r) },
+      M.eval.tag(col({ id: 'eval-wall', gap: 12, pad: small ? 10 : 16, live: true, draw: (r) => card(r) },
         { id: 'eval-badges', h: (w) => Math.ceil(EVAL_KEYS.length / badgeCols(w)) * 38 - 8, draw: drawBadges },
         row({ stackBelow: 900, gap: 12, align: 'start' },
           codeView('eval-code', 'syntax', () => C.eval.samples[EVS.lang], () => EVS.lang, { grow: 1, tabs: true, maxBody: small ? 260 : 300 }),
           reflowMod()),
         row({ stackBelow: 900, gap: 12, align: 'start' },
           mod('webgl', () => 'NESTED WEBGL · ' + GL.mode, { grow: 1, h: tall }, bodyGL),
-          mod('portal', 'IFRAME PORTAL', { grow: 1, h: tall, onTap: tapPortal }, bodyPortal))));
+          mod('portal', 'IFRAME PORTAL', { grow: 1, h: tall, onTap: tapPortal }, bodyPortal)))));
   }
 
   // ---------- layout tree ----------
   function swatch(name, hex, ink) {
     return {
-      id: 'swatch-' + name, h: 128, grow: 1,
+      id: 'swatch-' + name, h: 128, grow: 1, cache: true,
       draw(r) {
         rr(r.x, r.y, r.w, r.h, 16); ctx.fillStyle = hex; ctx.fill(); ctx.strokeStyle = P().line; ctx.lineWidth = 1; ctx.stroke();
         ctx.fillStyle = ink; ctx.textBaseline = 'top';
@@ -1149,7 +1238,7 @@ export function clientMain(C) {
   function noteCard(n, i) {
     const f = font(15, 400);
     return {
-      id: 'note-' + i,
+      id: 'note-' + i, cache: () => n.at + ':' + ago(n.at),
       h: (w) => { ctx.font = f; return drawTextWrap(ctx, n.message, 0, 0, w - 32, 21, { draw: false }).height + 56; },
       draw(r) {
         const p = P(); card(r);
@@ -1168,7 +1257,7 @@ export function clientMain(C) {
     S.w = W;
     const small = W < 640;
     const logo = {
-      id: 'logo', w: 132, h: 44,
+      id: 'logo', w: 132, h: 44, live: true,
       onTap: () => navigate('hero'),
       draw(r, st) {
         const p = P(); const cx = r.x + 16, cy = r.y + r.h / 2;
@@ -1188,17 +1277,17 @@ export function clientMain(C) {
         if (on) { ctx.fillStyle = p.brand; ctx.fillRect(r.x + r.w / 2 - 10, r.y + r.h - 4, 20, 2); }
       },
     }));
-    const themeBtn = {
+    const themeBtn = M.theme.tag({
       id: 'theme', w: 36, h: 36, onTap: () => setTheme(S.theme === 'dark' ? 'light' : 'dark'),
       draw(r) {
         const p = P(); const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
         ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.strokeStyle = p.fg; ctx.lineWidth = 1.5; ctx.stroke();
         ctx.beginPath(); ctx.arc(cx, cy, 8, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fillStyle = p.fg; ctx.fill();
       },
-    };
-    const nav = small
+    });
+    const nav = M.nav.tag(small
       ? col({ id: 'nav', gap: 4 }, row({ h: 44 }, logo, { grow: 1, h: 44 }, { ...themeBtn, h: 44 }), row({ h: 36 }, ...tabs))
-      : row({ id: 'nav', h: 44, gap: 4 }, logo, { grow: 1, h: 44 }, row({ w: 640, h: 44, pad: [4, 0, 4, 0] }, ...tabs), { ...themeBtn, h: 44 });
+      : row({ id: 'nav', h: 44, gap: 4 }, logo, { grow: 1, h: 44 }, row({ w: 640, h: 44, pad: [4, 0, 4, 0] }, ...tabs), { ...themeBtn, h: 44 }));
 
     const hero = row({ id: 'hero', stackBelow: 820, gap: 32, align: 'start' },
       col({ grow: 1, gap: 18, pad: [small ? 8 : 40, 0, 0, 0] },
@@ -1209,27 +1298,27 @@ export function clientMain(C) {
           button('cta-demo', 'try the demo', { w: 148, primary: true, onTap: () => navigate('demo') }),
           button('cta-github', 'github', { w: 104, onTap: () => window.open(C.repo, '_blank', 'noopener') }),
           { grow: 1, h: 44 })),
-      { id: 'orbit', grow: 1, h: small ? 300 : 380, draw: drawOrbit });
+      M.hero.node({ id: 'orbit', grow: 1, h: small ? 300 : 380, live: true }));
 
     const demo = col({ id: 'demo', gap: 24 },
       heading('02', 'demo', C.demo.title, C.demo.body),
       row({ stackBelow: 820, gap: 24, align: 'start' },
-        { id: 'limiter', grow: 3, h: W < 820 ? 380 : 260, draw: drawLimiter },
+        M.limiter.node({ id: 'limiter', grow: 3, h: W < 820 ? 380 : 260, live: true }),
         col({ grow: 2, gap: 14 },
           ...C.demo.points.map((pt, i) => text('demo-pt-' + i, '→ ' + pt, 15, 400, 'fg', { lh: 1.5 })),
           row({ h: 40, gap: 12 }, button('morph', () => (S.limitMorph > 0.5 ? 'morph horizontal' : 'morph vertical'), { w: 170, h: 40, onTap: toggleMorph }), { grow: 1, h: 40 }))));
 
-    const docs = col({ id: 'docs', gap: 24 },
+    const docs = M.docs.tag(col({ id: 'docs', gap: 24 },
       heading('03', 'docs', C.docs.title, C.docs.body),
       row({ stackBelow: 820, gap: 16, align: 'start' }, ...C.docs.code.slice(0, 2).map((c, i) => codeView('code-' + i, c.title, () => c.code, () => c.lang || 'js', { grow: 1 }))),
-      row({ stackBelow: 820, gap: 16, align: 'start' }, ...C.docs.code.slice(2, 4).map((c, i) => codeView('code-' + (i + 2), c.title, () => c.code, () => c.lang || 'js', { grow: 1 }))));
+      row({ stackBelow: 820, gap: 16, align: 'start' }, ...C.docs.code.slice(2, 4).map((c, i) => codeView('code-' + (i + 2), c.title, () => c.code, () => c.lang || 'js', { grow: 1 })))));
 
-    const brand = col({ id: 'brand', gap: 24 },
+    const brand = M.brand.tag(col({ id: 'brand', gap: 24 },
       heading('04', 'brand', C.brand.title, C.brand.body),
       row({ stackBelow: 640, gap: 12 }, swatch('obsidian', '#141312', '#faf9f7'), swatch('paper', '#faf9f7', '#141312'), swatch('signal', '#f38020', '#141312'), swatch('ash', '#a29d97', '#141312')),
       row({ stackBelow: 640, gap: 16, align: 'start' },
         col({ grow: 1, gap: 6 }, text('type-sans-l', 'GOOGLE SANS FLEX', 11, 500, 'brand', { mono: true, track: '0.12em' }), text('type-sans', 'Aa — calm, warm, legible.', small ? 30 : 40, 600, 'fg', { lh: 1.15 })),
-        col({ grow: 1, gap: 6 }, text('type-mono-l', 'GOOGLE SANS MONO', 11, 500, 'brand', { mono: true, track: '0.12em' }), text('type-mono', 'row(col(), col())', small ? 22 : 28, 500, 'fg', { mono: true, lh: 1.3 }))));
+        col({ grow: 1, gap: 6 }, text('type-mono-l', 'GOOGLE SANS MONO', 11, 500, 'brand', { mono: true, track: '0.12em' }), text('type-mono', 'row(col(), col())', small ? 22 : 28, 500, 'fg', { mono: true, lh: 1.3 })))));
 
     const sink = buildSink(W, small);
 
@@ -1237,7 +1326,7 @@ export function clientMain(C) {
     const board = col({ id: 'board', gap: 24 },
       heading('06', 'board', C.board.title, C.board.body),
       row({ stackBelow: 820, gap: 24, align: 'start' },
-        col({ id: 'board-form', grow: 1, gap: 20, pad: small ? 20 : 24, draw: (r) => card(r) },
+        M.board.tag(col({ id: 'board-form', grow: 1, gap: 20, pad: small ? 20 : 24, draw: (r) => card(r) },
           col({ gap: 8 },
             text('lbl-name', 'NAME', 11, 500, 'mut', { mono: true, track: '0.12em' }),
             field('name', 'your name (optional)', 48)),
@@ -1247,7 +1336,7 @@ export function clientMain(C) {
           row({ h: 44, gap: 12 },
             button('submit', 'post note', { w: 140, primary: true, onTap: submit }),
             { id: 'msg-count', grow: 1, h: 44, draw(r) { ctx.font = font(11, 500, true); ctx.textBaseline = 'middle'; ctx.textAlign = 'right'; ctx.fillStyle = P().mut; ctx.fillText(S.form.message.length + ' / 280', r.x + r.w, r.y + r.h / 2); ctx.textAlign = 'left'; } }),
-          text('status', () => S.status || ' ', 13, 500, 'brand', { mono: true })),
+          text('status', () => S.status || ' ', 13, 500, 'brand', { mono: true }))),
         col({ grow: 1, gap: 10 }, ...S.notes.slice(0, 6).map(noteCard))));
 
     const footer = row({ id: 'footer', stackBelow: 640, gap: 8, align: 'start' },
@@ -1264,7 +1353,13 @@ export function clientMain(C) {
     const maxW = 1200; const w = Math.min(W, maxW); const x = (W - w) / 2;
     RF.cache.clear(); PT.box.on = false; for (const id in CV) CV[id].on = false;
     S.layout = solveLayout(build(W), { x, y: 0, w });
-    for (const r of S.layout.rects) if (r.node.onTap) r.region = { x: r.x, y: r.y, w: r.w, h: r.h, onTap: r.node.onTap, id: r.id };
+    S.liveRects = [];
+    for (const r of S.layout.rects) {
+      const q = r.node.props || r.node;
+      if (q.live) S.liveRects.push(r);
+      // compiled hit regions carry their module metadata (id / role / label) from defineModule().tag()/node()
+      if (r.node.onTap) r.region = { x: r.x, y: r.y, w: r.w, h: r.h, onTap: r.node.onTap, id: r.id, module: q.module || null, role: q.moduleRole || null, label: q.moduleLabel || null };
+    }
     S.layoutW = W; S.dirty = false;
     spacer.style.height = Math.ceil(S.layout.height) + 'px';
     if (S.pendingNav) {
@@ -1275,13 +1370,38 @@ export function clientMain(C) {
   }
 
   // ---------- render loop ----------
+  // Cached leaves (node.cache) paint once into an offscreen tile keyed by (id, w, h, theme, version) and
+  // composite with a single drawImage(); everything else draws live. node.pre() runs every frame for
+  // geometry side effects (hit boxes) that must not depend on whether the tile was a hit.
+  function drawNode(n, d, r, st) {
+    if (n.pre) n.pre(r, st);
+    const v = n.cache ? (typeof n.cache === 'function' ? n.cache() : 0) : false;
+    if (v === false || S.tilesOff) { d(r, st); return; }
+    TILES.draw(ctx, n.id || 'leaf', r, S.theme + (S.w < 640 ? '/s' : ''), v, st.dpr, (tc) => {
+      const prev = ctx; ctx = tc; tc.translate(-r.x, -r.y);
+      try { d(r, st); } finally { ctx = prev; }
+    });
+  }
+  // damage tracking: the loop may sleep only when nothing visible can change on its own
+  function idle(st) {
+    if (S.sleepMode !== 'auto' || S.dirty || S.pendingNav || PERF.count < 30) return false;
+    if (S.dragging || pan || pinch || cvDrag || PT.drag || PT.pinch || TOUCH.size || PT.touches.size) return false;
+    if (performance.now() - S.lastScrollAt < 250) return false;
+    const now = performance.now() / 1000;
+    for (const id in CV) if (now - CV[id].copiedAt < 1.6) return false;
+    const top = S.scrollY - 8, bot = S.scrollY + st.h + 8;
+    for (let i = 0; i < S.liveRects.length; i++) { const r = S.liveRects[i]; if (r.y + r.h > top && r.y < bot) return false; }
+    return true;
+  }
   const app = createCosmic(canvas, {
     onResize: () => { S.dirty = true; },
+    idle, autoSleep: S.sleepMode === 'auto', settleFrames: 3,
     render(c, st, api) {
       const t0 = performance.now();
       ctx = c; S.pointer = st.pointer;
       S.scrollY = window.scrollY; S.viewW = st.w; S.viewH = st.h;
       if (S.dirty || S.layoutW !== st.w) relayout(st.w);
+      TILES.frame();
       // SoA spring step for every node (timed for the HUD), then derived telemetry
       const s0 = performance.now();
       sinkStep(eng, st.dt, st.t);
@@ -1297,7 +1417,7 @@ export function clientMain(C) {
         if (r.y + r.h < top || r.y > bot) continue; // viewport culling
         const n = r.node;
         const d = n.draw || (n.props && n.props.draw);
-        if (d) d(r, st);
+        if (d) drawNode(n, d, r, st);
         if (r.region) { r.region.y = r.y - S.scrollY; api.region(r.region); }
       }
       c.restore();
@@ -1308,21 +1428,29 @@ export function clientMain(C) {
       let cur = 'hero';
       for (const s of SECTIONS) { const r = S.layout.byId[s]; if (r && r.y <= S.scrollY + st.h * 0.35) cur = s; }
       if (cur !== S.section) { S.section = cur; syncMirror(); }
-      if (S.focus) placeProxy();
-      const t = $('m-status'); if (t && S.status && !S._statusTimer) { S._statusTimer = setTimeout(() => { S.status = ''; S._statusTimer = null; syncMirror(); }, 3000); }
-      // live perf HUD: FPS · frame ms · visible/total nodes
-      drawHUD(st);
-      portalSync();
+      // promoted native field follows the field's projected rect (scroll / relayout) via translate3d
+      if (PROMO.active && S.fieldRects) PROMO.place(S.fieldRects[PROMO.active], S.scrollY);
+      if (S.status && !S._statusTimer) { S._statusTimer = setTimeout(() => { S.status = ''; S._statusTimer = null; syncMirror(); }, 3000); }
+      // tile-cache telemetry: fillText calls issued by cached cards this frame (0 when every tile hits) + saved
+      const tf = TILES.stats.frame;
+      PERF.tileAcc.h += tf.hits; PERF.tileAcc.m += tf.misses; PERF.tileText = tf.painted; PERF.tileSaved = tf.saved;
       const ms = performance.now() - t0;
       PERF.ms = PERF.ms ? PERF.ms * 0.9 + ms * 0.1 : ms;
       PERF.frames++; PERF.count++; PERF.win += st.dt;
       if (PERF.win >= 0.5) {
         PERF.fps = PERF.frames / PERF.win; PERF.frames = 0; PERF.win = 0;
+        PERF.tilesWin = PERF.tileAcc; PERF.tileAcc = { h: 0, m: 0 };
         evalAudit();
-        PERF.hud = Math.round(PERF.fps) + ' FPS · ' + PERF.ms.toFixed(1) + ' ms · ' + fmtN(PERF.vis) + '/' + fmtN(SINK_N) + ' nodes';
+        PERF.hud = hudText(st);
       }
+      if (st.sleeping) { PERF.fps = 0; PERF.frames = 0; PERF.win = 0; evalAudit(); PERF.hud = hudText(st); }
+      else if (PERF.hud.startsWith('IDLE')) PERF.hud = hudText(st);
+      // live perf HUD: ACTIVE/IDLE · FPS · frame ms · visible nodes · tiles
+      drawHUD(st, api);
+      portalSync();
     },
   });
+  APP = app;
 
   // limiter drag: pointer + non-passive touch so vertical drags don't scroll the page
   const inLimiter = (x, y) => { const g = S.limGeom; return g && x >= g.r.x && x <= g.r.x + g.r.w && y >= g.r.y && y <= g.r.y + g.r.h; };
@@ -1361,6 +1489,10 @@ export function clientMain(C) {
   canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
   canvas.addEventListener('touchstart', (e) => { if (e.touches.length >= 2) { const [x, y] = local(e.touches[0]); if (inField(x, y)) e.preventDefault(); } }, { passive: false });
   canvas.addEventListener('touchmove', (e) => { if (pinch) e.preventDefault(); }, { passive: false });
+  // any pan, pinch or wheel on the canvas demotes a promoted native field back to canvas
+  canvas.addEventListener('touchmove', (e) => demoteField(e.touches.length > 1 ? 'pinch' : 'pan'), { passive: true });
+  canvas.addEventListener('wheel', (e) => demoteField(e.ctrlKey || e.metaKey ? 'pinch' : 'wheel'), { passive: true });
+  canvas.addEventListener('pointermove', (e) => { if (pan || pinch || S.dragging || (PT.drag && PT.drag.moved > 4)) demoteField('pan'); });
   canvas.addEventListener('wheel', (e) => {
     const [x, y] = local(e); if (!inField(x, y) || !(e.ctrlKey || e.metaKey)) return;
     e.preventDefault(); zoomAt(x, y, CAM.zoom * Math.exp(-e.deltaY * 0.005));
@@ -1432,8 +1564,6 @@ export function clientMain(C) {
     e.preventDefault(); ptZoomAt(x, y, PT.zoom * Math.exp(-e.deltaY * 0.005));
   }, { passive: false });
   canvas.addEventListener('dblclick', (e) => { const [x, y] = local(e); if (inStage(x, y)) { PT.zoom = 1; PT.px = 0; PT.py = 0; PT.lastMove = performance.now(); } });
-  document.querySelectorAll('[data-eval-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.evalLang)));
-  if ($('m-eval-copy')) $('m-eval-copy').addEventListener('click', () => { copyText(C.eval.samples[EVS.lang]); S.status = 'copied ' + EVS.lang + ' sample'; syncMirror(); });
   // /eval opens directly on the EVAL view; re-pinned across font-load relayouts until the user takes over
   S.pendingNav = /^\/eval\/?$/.test(location.pathname) ? 'eval' : null;
   S.pendingUntil = performance.now() + 2500;
@@ -1450,46 +1580,56 @@ export function clientMain(C) {
     if (S.section === 'sink' && e.key === '0') resetCam();
   });
   if (document.fonts) {
-    Promise.all([document.fonts.load(font(84, 600)), document.fonts.load(font(13, 400, true))]).catch(() => {}).then(() => document.fonts.ready).then(() => { S.dirty = true; });
+    Promise.all([document.fonts.load(font(84, 600)), document.fonts.load(font(13, 400, true))]).catch(() => {}).then(() => document.fonts.ready).then(() => { TILES.invalidate(); S.dirty = true; wake('fonts'); });
   }
   setTheme(S.theme);
   syncMirror();
 
-  // ---------- agent surfaces ----------
+  // ---------- agent surfaces (tools compiled from the same defineModule() specs as the canvas + ARIA) ----------
   const api = {
     version: C.version,
-    get state() { return { section: S.section, theme: S.theme, limit: S.limit, orientation: (S.limitForce != null ? S.limitForce : S.limitMorph >= 0 ? S.limitMorph : (S.w < 860 ? 1 : 0)) > 0.5 ? 'vertical' : 'horizontal', form: { ...S.form }, notes: S.notes.slice(), sink: { mode: eng.mode, nodes: SINK_N, settled: eng.settled, zoom: CAM.zoom } }; },
-    get perf() { return { fps: PERF.fps, frameMs: PERF.ms, stepMs: PERF.step, visible: PERF.vis, total: SINK_N }; },
+    get state() { return { section: S.section, theme: S.theme, limit: S.limit, orientation: (S.limitForce != null ? S.limitForce : S.limitMorph >= 0 ? S.limitMorph : (S.w < 860 ? 1 : 0)) > 0.5 ? 'vertical' : 'horizontal', form: { ...S.form }, focus: PROMO.active, notes: S.notes.slice(), sink: { mode: eng.mode, nodes: SINK_N, settled: eng.settled, zoom: CAM.zoom }, sleep: { mode: S.sleepMode, sleeping: app.state.sleeping } }; },
+    get perf() {
+      const st = app.state, ts = TILES.stats;
+      return {
+        mode: st.sleeping ? 'IDLE' : 'ACTIVE', sleeping: st.sleeping, autoSleep: st.autoSleep, sleepMode: S.sleepMode,
+        fps: st.sleeping ? 0 : PERF.fps, frameMs: PERF.ms, stepMs: PERF.step, visible: PERF.vis, total: SINK_N,
+        frames: st.frames, sleeps: st.sleeps, wakes: st.wakes, wakeReason: st.wakeReason, hud: PERF.hud,
+        tiles: { size: TILES.size, hits: ts.hits, misses: ts.misses, hitRate: TILES.hitRate(), savedFillText: ts.saved, paintedFillText: ts.painted, cachedFillTextLastFrame: PERF.tileText, savedFillTextLastFrame: PERF.tileSaved },
+        promotion: { active: PROMO.active, promotions: PROMO.state.promotions, demotions: PROMO.state.demotions, last: PROMO.state.last, transform: PROMO.state.transform },
+      };
+    },
     sinkLayout: setSinkMode, resetCamera: resetCam, engine: eng,
     get eval() { return evalReport(); },
     evalLang: setLang, copyText,
-    layout: () => (S.layout ? S.layout.rects.filter((r) => r.id).map((r) => ({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, dir: r.dir })) : []),
-    navigate, setLimit, setTheme, postNote, toggleMorph,
-    fill(key, value) { if (!(key in S.form)) return false; S.form[key] = String(value); syncMirror(); return true; },
+    layout: () => (S.layout ? S.layout.rects.filter((r) => r.id).map((r) => { const q = r.node.props || r.node; return { id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, dir: r.dir, module: q.module || null }; }) : []),
+    navigate, setLimit, setTheme, postNote, toggleMorph, setSleep,
+    fill(key, value) { if (!(key in S.form)) return false; S.form[key] = String(value); if (PROMO.active === key) PROMO_EL[key].value = S.form[key]; syncMirror(); return true; },
     submit() { submit(); return api.state.notes[0] || null; },
-    lib: { row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, tokenize, drawCode, syntaxTheme, createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides },
+    // one entry point for every module action: tool name ("cosmic_set_limit") or "<module>.<action>"
+    act,
+    get tools() { return SCENE.tools.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema, module: t.module, action: t.action })); },
+    get modules() { return SCENE.modules.map((m) => ({ id: m.id, role: m.role, label: m.label, actions: m.actions.map((a) => ({ name: a.name, key: a.key, tool: a.tool, read: a.read })) })); },
+    hit: (x, y) => { const g = app.hit(x, y); return g ? { id: g.id || null, module: g.module || null, role: g.role || null } : null; },
+    focusField, demote: (why) => demoteField(why || 'api'),
+    wake: (why) => app.wake(why || 'api'), tiles: TILES,
+    lib: { row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, defineModule, compileScene, ariaHTML, ariaMount, ariaSync, createTileCache, projectRect, createPromoter, tokenize, drawCode, syntaxTheme, createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides },
     app,
   };
+  // every imperative entry point wakes a sleeping render loop first
+  for (const k of Object.keys(api)) {
+    const d = Object.getOwnPropertyDescriptor(api, k);
+    if (d && typeof d.value === 'function' && k !== 'wake' && k !== 'hit' && k !== 'layout') { const f = d.value; api[k] = function () { app.wake('api'); return f.apply(this, arguments); }; }
+  }
   window.__cosmic = api;
   const mc = navigator.modelContext;
   if (mc && typeof mc.provideContext === 'function') {
-    const tool = (name, description, properties, required, run) => ({
-      name, description, inputSchema: { type: 'object', properties, required },
-      async execute(args) { const out = await run(args || {}); return { content: [{ type: 'text', text: JSON.stringify(out) }] }; },
-    });
     try {
       mc.provideContext({
-        tools: [
-          tool('cosmic_get_state', 'Read the current cosmic page state (section, theme, limiter, form, board notes).', {}, [], () => api.state),
-          tool('cosmic_navigate', 'Scroll to a section of the cosmic site.', { section: { type: 'string', enum: SECTIONS } }, ['section'], (a) => ({ ok: navigate(a.section) })),
-          tool('cosmic_set_limit', 'Set the demo rate limiter (0-100 req/s).', { value: { type: 'number', minimum: 0, maximum: 100 } }, ['value'], (a) => ({ limit: setLimit(a.value) })),
-          tool('cosmic_toggle_morph', 'Morph the limiter between vertical and horizontal.', {}, [], () => ({ orientation: toggleMorph() })),
-          tool('cosmic_set_theme', 'Switch between dark (obsidian) and light (paper) themes.', { theme: { type: 'string', enum: ['dark', 'light'] } }, ['theme'], (a) => ({ theme: setTheme(a.theme) })),
-          tool('cosmic_sink_layout', 'Spring-morph all ' + SINK_N + ' kitchen-sink nodes into a sub-layout.', { mode: { type: 'string', enum: SINK_MODES } }, ['mode'], (a) => ({ mode: setSinkMode(a.mode) })),
-          tool('cosmic_eval', 'Read the live EVAL gate: SYNTAX, REFLOW, WEBGL, IFRAME, ARIA and 2400-SOA badges with benchmark numbers.', {}, [], () => evalReport()),
-          tool('cosmic_perf', 'Read the live render HUD: FPS, frame ms, SoA step ms, visible/total nodes.', {}, [], () => api.perf),
-          tool('cosmic_post_note', 'Post a note to the local board.', { name: { type: 'string' }, message: { type: 'string' } }, ['message'], (a) => ({ note: postNote(a.name, a.message) })),
-        ],
+        tools: SCENE.tools.map((t) => ({
+          name: t.name, description: t.description, inputSchema: t.inputSchema,
+          async execute(args) { const out = await act(t.name, args || {}); return { content: [{ type: 'text', text: JSON.stringify(out) }] }; },
+        })),
       });
     } catch (e) { /* WebMCP unavailable */ }
   }

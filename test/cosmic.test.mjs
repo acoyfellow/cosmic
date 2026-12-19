@@ -1,7 +1,12 @@
 import { describe, test, expect } from 'bun:test';
 import { row, col, solveLayout, drawTextWrap, createCosmic, parseInline, layoutRich, drawRich, tokenize, drawCode, syntaxTheme } from '../src/cosmic.js';
 import { tokenize as tokenizeDirect } from '../src/syntax.js';
-import worker, { ORIGIN, librarySource, CONTENT, SINK_MODES, EVAL_BADGES, EVAL_LANGS, EMBED } from '../src/index.js';
+import worker, { ORIGIN, librarySource, CONTENT, SINK_MODES, EVAL_BADGES, EVAL_LANGS, EMBED, MODULE_SPECS, SCENE, VERSION, renderPage } from '../src/index.js';
+import { defineModule, compileScene, ariaHTML, ariaSync, createTileCache, projectRect, createPromoter } from '../src/cosmic.js';
+import { clientMain } from '../src/client.js';
+import pkg from '../package.json';
+import { readFileSync } from 'node:fs';
+const CLIENT_SRC = readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
 import { createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides } from '../src/sink.js';
 import { writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -173,7 +178,8 @@ describe('worker', () => {
     expect(res.status).toBe(200);
     const s = await res.json();
     expect(s).toMatchObject({ name: 'cosmic', ok: true, url: 'https://cosmic.customer0.dev/' });
-    expect(s.exports).toEqual(['row', 'col', 'solveLayout', 'drawTextWrap', 'parseInline', 'layoutRich', 'drawRich', 'createCosmic', 'tokenize', 'drawCode', 'syntaxTheme']);
+    expect(s.exports).toEqual(['row', 'col', 'solveLayout', 'drawTextWrap', 'parseInline', 'layoutRich', 'drawRich', 'createCosmic', 'tokenize', 'drawCode', 'syntaxTheme', 'defineModule', 'compileScene', 'ariaHTML', 'ariaMount', 'ariaSync', 'createTileCache', 'projectRect', 'createPromoter']);
+    expect(s.version).toBe('0.1.0');
   });
 
   test('GET /cosmic.js ships an importable ESM library', async () => {
@@ -303,9 +309,9 @@ describe('sink engine (Float32Array SoA, 2,400 nodes)', () => {
 
   test('the page inlines the engine, SINK nav, HUD and centred inputs', async () => {
     const html = await (await get('/')).text();
-    for (const n of ['var createSink = (', 'var sinkStep = (', 'var sinkDraw = (', 'var sinkGuides = (', 'data-sink="wave"', '>SINK</button>', 'r.h * 0.5', 'CARET_H * 0.5', 'cosmic_sink_layout', 'cosmic_perf']) expect(html).toContain(n);
+    for (const n of ['var createSink = (', 'var sinkStep = (', 'var sinkDraw = (', 'var sinkGuides = (', 'data-arg="wave"', '>SINK</button>', 'r.h * 0.5', 'id="f-message"', 'cosmic_sink_layout', 'cosmic_perf']) expect(html).toContain(n);
     expect(html).toMatch(/textBaseline = ["']middle["']/);
-    expect(html).toMatch(/["'] FPS /);
+    expect(html).toMatch(/ FPS["']/);
     expect(html).toMatch(/nodes["']/);
     const s = await (await get('/status.json')).json();
     expect(s.sections).toEqual(['hero', 'demo', 'docs', 'brand', 'sink', 'board', 'eval']);
@@ -539,5 +545,371 @@ describe('2400-SOA benchmark', () => {
     console.log(`[soa] 2,400-node step: ${ms.toFixed(4)} ms`);
     expect(e.n).toBe(2400);
     expect(ms).toBeLessThan(2);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// cosmic 0.1 architectural flips
+// ---------------------------------------------------------------------------------------------
+
+describe('version', () => {
+  test('stays on 0.1.0 everywhere (package, worker, footer, service-worker cache)', async () => {
+    expect(pkg.version).toBe('0.1.0');
+    expect(VERSION).toBe('0.1.0');
+    expect(CONTENT.footer).toContain('v0.1.0');
+    expect(await (await get('/sw.js')).text()).toContain("'cosmic-0.1.0");
+    expect(librarySource().startsWith('// cosmic v0.1.0')).toBe(true);
+  });
+});
+
+// fake DOM element for the promoter: style bag, classList, focus/blur bookkeeping
+const fakeEl = () => {
+  const cls = new Set();
+  return { value: '', style: {}, focused: 0, blurred: 0, classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), has: (c) => cls.has(c) }, focus() { this.focused++; }, blur() { this.blurred++; } };
+};
+
+describe('flip 1: instant DOM promotion on focus', () => {
+  test('projectRect maps a page rect to a fixed translate3d under the current scroll', () => {
+    expect(projectRect({ x: 24, y: 900, w: 300, h: 48 }, 400)).toBe('translate3d(24.00px,500.00px,0)');
+    expect(projectRect({ x: 1.5, y: 10, w: 1, h: 1 }, 0, 2)).toBe('translate3d(1.50px,10.00px,0) scale(2.0000)');
+  });
+
+  test('promote overlays a native element on the exact field rect, place() follows scroll, demote() syncs back', () => {
+    const form = { name: 'ada', message: 'hello' };
+    const els = { name: fakeEl(), message: fakeEl() };
+    const log = [];
+    const pr = createPromoter({ elements: els, read: (k) => form[k], write: (k, v) => { form[k] = v; }, onPromote: (k) => log.push('+' + k), onDemote: (k, why) => log.push('-' + k + ':' + why) });
+    expect(pr.active).toBe(null);
+    const el = pr.promote('name', { x: 40, y: 1200, w: 320, h: 48 }, 1000);
+    expect(el).toBe(els.name);
+    expect(pr.active).toBe('name');
+    expect(el.value).toBe('ada');
+    expect(el.style.transform).toBe('translate3d(40.00px,200.00px,0)');
+    expect(el.style.width).toBe('320px');
+    expect(el.style.height).toBe('48px');
+    expect(el.style.visibility).toBe('visible');
+    expect(el.classList.has('on')).toBe(true);
+    expect(el.focused).toBe(1);
+    // scrolling keeps the overlay glued to the canvas field
+    pr.place({ x: 40, y: 1200, w: 320, h: 48 }, 1100);
+    expect(el.style.transform).toBe('translate3d(40.00px,100.00px,0)');
+    // native typing → sync writes state
+    el.value = 'ada lovelace';
+    expect(pr.sync()).toBe('ada lovelace');
+    expect(form.name).toBe('ada lovelace');
+    // switching fields demotes the first, promotes the second
+    pr.promote('message', { x: 40, y: 1280, w: 320, h: 112 }, 1100);
+    expect(pr.active).toBe('message');
+    expect(els.name.style.visibility).toBe('hidden');
+    expect(els.name.classList.has('on')).toBe(false);
+    els.message.value = 'dictated on iOS';
+    const out = pr.demote('pan');
+    expect(out).toEqual({ key: 'message', value: 'dictated on iOS', reason: 'pan' });
+    expect(form.message).toBe('dictated on iOS');
+    expect(pr.active).toBe(null);
+    expect(els.message.style.transform).toBe('translate3d(-9999px,0,0)');
+    expect(pr.demote('again')).toBe(null);
+    expect(pr.state.promotions).toBe(2);
+    expect(pr.state.demotions).toBe(2);
+    expect(log).toEqual(['+name', '-name:switch', '+message', '-message:pan']);
+  });
+
+  test('the page ships real 16px native <input>/<textarea> overlays instead of a hidden proxy', async () => {
+    const html = await (await get('/')).text();
+    expect(html).toContain('<input id="f-name" class="promo"');
+    expect(html).toContain('<textarea id="f-message" class="promo"');
+    expect(html).toMatch(/\.js \.promo\{[^}]*font-size:16px[^}]*translate3d\(-9999px,0,0\)/);
+    expect(html).not.toContain('id="proxy"');
+    const src = CLIENT_SRC;
+    for (const why of ["'blur'", "'pan'", "'pinch'", "'wheel'", "'morph'", "'navigate'"]) expect(src).toContain(why);
+    expect(src).toContain('PROMO.place(');
+  });
+});
+
+describe('flip 2: offscreen text / card bitmap cache', () => {
+  // fake canvas + 2D context that count fillText / drawImage
+  const mk = () => {
+    const made = [];
+    const create = (w, h) => {
+      const c = { w, h, calls: { fillText: 0, drawImage: 0 } };
+      c.getContext = () => ({ setTransform() {}, translate() {}, save() {}, restore() {}, fillText() { c.calls.fillText++; }, measureText: (s) => ({ width: s.length * 8 }) });
+      made.push(c);
+      return c;
+    };
+    return { made, create };
+  };
+  const mainCtx = () => { const m = { fillText: 0, drawImage: 0, args: null }; return { m, ctx: { fillText() { m.fillText++; }, drawImage(...a) { m.drawImage++; m.args = a; }, save() {}, restore() {}, translate() {} } }; };
+  const paintCard = (lines) => (c) => { for (let i = 0; i < lines; i++) c.fillText('line ' + i, 0, i * 20); };
+
+  test('a cached card paints once, then composites with one drawImage and zero fillText per frame', () => {
+    const { made, create } = mk();
+    const T = createTileCache({ create });
+    const { m, ctx } = mainCtx();
+    const r = { x: 100, y: 2000, w: 480, h: 220 };
+    for (let f = 0; f < 120; f++) {
+      T.frame();
+      T.draw(ctx, 'hero-title', r, 'dark', 0, 2, paintCard(7));
+      if (f === 0) { expect(T.stats.frame.misses).toBe(1); expect(T.stats.frame.painted).toBe(7); }
+      else { expect(T.stats.frame.hits).toBe(1); expect(T.stats.frame.painted).toBe(0); expect(T.stats.frame.saved).toBe(7); }
+    }
+    expect(made.length).toBe(1);
+    expect(made[0].calls.fillText).toBe(7);
+    expect(made[0].w).toBe(Math.ceil((480 + 8) * 2));
+    expect(m.fillText).toBe(0); // main context never sees fillText for a cached card
+    expect(m.drawImage).toBe(120);
+    expect(m.args.slice(1)).toEqual([96, 1996, 488, 228]);
+    expect(T.stats.hits).toBe(119);
+    expect(T.stats.saved).toBe(119 * 7);
+    expect(T.hitRate()).toBeCloseTo(119 / 120, 6);
+    console.log(`[tiles] 120 frames · hit rate ${(T.hitRate() * 100).toFixed(1)}% · fillText saved ${T.stats.saved}`);
+  });
+
+  test('tiles key on (moduleId, rounded w, rounded h, theme, contentVersion)', () => {
+    const { made, create } = mk();
+    const T = createTileCache({ create });
+    const { ctx } = mainCtx();
+    const draw = (w, h, theme, v) => T.draw(ctx, 'docs-code-0', { x: 0, y: 0, w, h }, theme, v, 1, paintCard(3));
+    draw(300.2, 200, 'dark', 0); draw(300.4, 200.3, 'dark', 0); // rounds to the same tile
+    expect(made.length).toBe(1);
+    draw(301, 200, 'dark', 0); expect(made.length).toBe(2); // width change
+    draw(301, 210, 'dark', 0); expect(made.length).toBe(3); // height change
+    draw(301, 210, 'light', 0); expect(made.length).toBe(4); // theme change
+    draw(301, 210, 'light', 'js:40:0:-'); expect(made.length).toBe(5); // content (scroll) change
+    draw(301, 210, 'light', 'js:40:0:-'); expect(made.length).toBe(5);
+    expect(T.key('a', 10.4, 20.6, 'dark', 3)).toBe('a|10|21|dark|3');
+    expect(T.invalidate('docs-code-0|301|210|light')).toBe(2);
+  });
+
+  test('LRU eviction caps memory and oversize tiles fall back to live painting', () => {
+    const { create } = mk();
+    const T = createTileCache({ create, max: 3, maxPixels: 1000 * 1000 });
+    const { m, ctx } = mainCtx();
+    for (let i = 0; i < 5; i++) T.draw(ctx, 'note-' + i, { x: 0, y: 0, w: 100, h: 50 }, 'dark', 0, 1, paintCard(2));
+    expect(T.size).toBe(3);
+    expect(T.stats.evictions).toBe(2);
+    T.frame();
+    expect(T.draw(ctx, 'huge', { x: 0, y: 0, w: 2000, h: 2000 }, 'dark', 0, 1, paintCard(4))).toBe(false);
+    expect(T.stats.bypass).toBe(1);
+    expect(m.fillText).toBe(4); // painted live, still counted
+    expect(T.stats.frame.painted).toBe(4);
+  });
+
+  test('client caches hero/headings/docs/brand/code/notes and reports hit rate + saved fillText in the HUD', () => {
+    const src = CLIENT_SRC;
+    expect(src).toContain('createTileCache(');
+    expect(src).toContain("cache: typeof str === 'function' ? undefined : true"); // static text leaves (hero, headings, brand type)
+    expect(src).toContain("id: 'swatch-' + name, h: 128, grow: 1, cache: true");
+    expect(src).toMatch(/cache: \(\) => \{ const cv = cvState\(id\)/); // syntax-highlighted code views
+    expect(src).toContain("' · TILES ' +");
+    expect(src).toContain("'% · TXT ' + PERF.tileText");
+  });
+});
+
+describe('flip 3: single-source scene compiler (defineModule)', () => {
+  const html = renderPage('/');
+  const mirror = html.slice(html.indexOf('<main id="mirror"'), html.indexOf('</main>'));
+  const count = (needle) => mirror.split(needle).length - 1;
+
+  test('every module spec compiles and emits matching ARIA nodes and WebMCP tools (parity)', () => {
+    expect(SCENE.modules.length).toBe(MODULE_SPECS.length);
+    const ariaKeys = new Set([...mirror.matchAll(/data-module-action="([^"]+)"/g)].map((m) => m[1]));
+    const toolKeys = new Set(SCENE.tools.map((t) => t.module + '.' + t.action));
+    const actionKeys = new Set(SCENE.modules.flatMap((m) => m.actions.map((a) => a.key)));
+    expect([...ariaKeys].sort()).toEqual([...actionKeys].sort());
+    expect([...toolKeys].sort()).toEqual([...actionKeys].sort());
+    for (const spec of MODULE_SPECS) {
+      const m = SCENE.byId[spec.id];
+      expect(count(`data-module="${spec.id}"`)).toBe(1);
+      expect(mirror).toContain(`aria-label="${spec.label}"`);
+      for (const name of Object.keys(spec.actions)) {
+        const a = m.actions.find((x) => x.name === name);
+        const p = Object.values(spec.actions[name].params || {});
+        const expected = p.length === 1 && Array.isArray(p[0].enum) ? p[0].enum.length : 1;
+        expect(count(`data-module-action="${spec.id}.${name}"`)).toBe(expected);
+        const tool = SCENE.byTool[a.tool];
+        expect(tool.key).toBe(`${spec.id}.${name}`);
+        expect(mirror).toContain(`data-tool="${a.tool}"`);
+      }
+    }
+    console.log(`[scene] ${SCENE.modules.length} modules · ${SCENE.tools.length} actions ↔ ARIA ↔ WebMCP`);
+  });
+
+  test('legacy tool names and mirror ids survive the compile', () => {
+    const names = SCENE.tools.map((t) => t.name);
+    for (const n of ['cosmic_get_state', 'cosmic_navigate', 'cosmic_set_limit', 'cosmic_toggle_morph', 'cosmic_set_theme', 'cosmic_sink_layout', 'cosmic_eval', 'cosmic_perf', 'cosmic_post_note', 'cosmic_set_sleep']) expect(names).toContain(n);
+    expect(new Set(names).size).toBe(names.length);
+    for (const id of ['m-limit', 'm-limit-out', 'm-morph', 'm-form', 'm-name', 'm-message', 'm-eval-copy']) expect(mirror).toContain(`id="${id}"`);
+    expect(mirror).toMatch(/<nav data-module="nav" aria-label="Sections">/);
+    expect(mirror).toContain('data-arg="hero" aria-current="true">HERO</button>');
+    expect(mirror).not.toContain('data-arg="eval" aria-current');
+    const tool = SCENE.byTool.cosmic_set_limit;
+    expect(SCENE.tools.find((t) => t.name === 'cosmic_set_limit').inputSchema).toEqual({ type: 'object', properties: { value: { type: 'number', minimum: 0, maximum: 100 } }, required: ['value'] });
+    expect(SCENE.tools.find((t) => t.name === 'cosmic_post_note').inputSchema.required).toEqual(['message']);
+    expect(tool.run).toBe(null); // server compile is data-only
+    expect(() => SCENE.act('cosmic_set_limit', { value: 3 })).toThrow('not bound');
+  });
+
+  test('llms.txt and status.json list the compiled tools', async () => {
+    const llms = await (await get('/llms.txt')).text();
+    const st = await (await get('/status.json')).json();
+    for (const t of SCENE.tools) { expect(llms).toContain(t.name); expect(st.tools).toContain(t.name); }
+    expect(llms).toContain('window.__cosmic.act(');
+    expect(st.modules.map((m) => m.id)).toEqual(MODULE_SPECS.map((m) => m.id));
+  });
+
+  test('the client binds an implementation for exactly the declared actions', () => {
+    const src = CLIENT_SRC;
+    expect(src).toContain('SCENE = compileScene(C.modules.map(bind))');
+    expect(src).toContain('is declared but not implemented');
+    expect(src).toContain('tools: SCENE.tools.map(');
+    const impl = src.slice(src.indexOf('const IMPL = {'), src.indexOf('function bind(spec)'));
+    for (const spec of MODULE_SPECS) {
+      expect(impl).toMatch(new RegExp('\\n\\s+' + spec.id + ': \\{'));
+      for (const name of Object.keys(spec.actions)) expect(impl).toMatch(new RegExp('\\b' + name + ': \\('));
+    }
+  });
+
+  test('defineModule compiles canvas leaves, tagged subtrees and hit regions with module metadata', () => {
+    const calls = [];
+    const m = defineModule({
+      id: 'dial', role: 'group', label: 'Dial', value: () => 7, render: () => calls.push('render'),
+      actions: { spin: { tap: true, run: (a) => { calls.push(['spin', a.x]); return 'spun'; } }, read_it: { read: true, run: () => 42 } },
+    });
+    const leaf = m.node({ id: 'dial-canvas', grow: 1, h: 120 });
+    expect(leaf).toMatchObject({ id: 'dial-canvas', grow: 1, h: 120, module: 'dial', moduleRole: 'group', moduleLabel: 'Dial' });
+    leaf.draw(); leaf.onTap({ x: 5, y: 6 });
+    expect(calls).toEqual(['render', ['spin', 5]]);
+    const regs = m.regions({ x: 1, y: 2, w: 3, h: 4 });
+    expect(regs[0]).toMatchObject({ id: 'dial', module: 'dial', role: 'group', label: 'Dial', x: 1, y: 2, w: 3, h: 4 });
+    const tree = m.tag(col({ id: 'wrap' }, { id: 'a', h: 10 }, row({ h: 5 }, { id: 'b', grow: 1 })));
+    const { byId } = solveLayout(tree, { x: 0, y: 0, w: 100 });
+    expect(byId.a.node.module).toBe('dial');
+    expect(byId.b.node.module).toBe('dial');
+    expect(byId.wrap.node.props.module).toBe('dial');
+    expect(m.value()).toBe(7);
+    expect(m.run('read_it')).toBe(42);
+    expect(compileScene([m]).act('dial.spin', { x: 9 })).toBe('spun');
+    expect(ariaHTML(m.aria)).toBe('<div data-module="dial" role="group" aria-label="Dial"><button data-module-action="dial.spin" type="button" data-tool="cosmic_spin">spin</button><p data-module-action="dial.read_it" data-read="true" data-tool="cosmic_read_it">read it — agent tool cosmic_read_it: Dial: read it</p></div>');
+  });
+
+  test('defineModule / compileScene reject drift-prone specs', () => {
+    expect(() => defineModule({ role: 'group', label: 'x' })).toThrow('kebab-case');
+    expect(() => defineModule({ id: 'a', label: 'x' })).toThrow('role');
+    expect(() => defineModule({ id: 'a', role: 'group' })).toThrow('label');
+    expect(() => defineModule({ id: 'a', role: 'group', label: 'x', actions: { 'Bad-Name': {} } })).toThrow('bad action');
+    const a = defineModule({ id: 'a', role: 'group', label: 'A', actions: { go: {} } });
+    const b = defineModule({ id: 'b', role: 'group', label: 'B', actions: { go: {} } });
+    expect(() => compileScene([a, b])).toThrow('duplicate tool cosmic_go');
+    expect(() => compileScene([a, a])).toThrow('duplicate module');
+  });
+
+  test('ariaHTML escapes and ariaSync reflects live state into the mirror', () => {
+    const m = defineModule({ id: 'mode', role: 'group', label: 'Mode <&>', actions: { pick: { current: () => 'b', params: { v: { type: 'string', enum: ['a', 'b'] } } }, level: { current: () => 30, params: { n: { type: 'number', minimum: 0, maximum: 50 } } } } });
+    const out = ariaHTML(m.aria);
+    expect(out).toContain('aria-label="Mode &lt;&amp;&gt;"');
+    expect(out).toContain('type="range" min="0" max="50"');
+    const btn = (arg) => { const at = {}; return { dataset: { arg }, setAttribute: (k, v) => { at[k] = v; }, removeAttribute: (k) => { delete at[k]; }, at }; };
+    const A = btn('a'), B = btn('b'), R = { dataset: {}, type: 'range', value: '0' };
+    const root = { querySelectorAll: (sel) => (sel.includes('mode.pick') ? [A, B] : sel.includes('mode.level') ? [R] : []) };
+    ariaSync(m, root);
+    expect(A.at['aria-pressed']).toBe('false');
+    expect(B.at['aria-pressed']).toBe('true');
+    expect(R.value).toBe(30);
+  });
+});
+
+describe('flip 4: damage-tracked idle sleep', () => {
+  // minimal browser stubs: a manual rAF queue + captured window listeners
+  function harness(opts) {
+    const saved = { raf: globalThis.requestAnimationFrame, ael: globalThis.addEventListener, dpr: globalThis.devicePixelRatio };
+    const q = [], listeners = {};
+    globalThis.requestAnimationFrame = (f) => { q.push(f); return q.length; };
+    globalThis.addEventListener = (ev, f) => { (listeners[ev] = listeners[ev] || []).push(f); };
+    globalThis.devicePixelRatio = 2;
+    const canvasL = {};
+    const canvas = {
+      width: 0, height: 0, style: {},
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 300 }),
+      getContext: () => ({ setTransform() {} }),
+      addEventListener: (ev, f) => { canvasL[ev] = f; },
+    };
+    const frames = [];
+    let busy = false;
+    const app = createCosmic(canvas, { ...opts, idle: () => !busy, render: (ctx, st) => frames.push(st.sleeping) });
+    let t = 0;
+    const tick = (n) => { for (let i = 0; i < n && q.length; i++) { const f = q.shift(); t += 16.7; f(t); } };
+    const restore = () => { globalThis.requestAnimationFrame = saved.raf; globalThis.addEventListener = saved.ael; globalThis.devicePixelRatio = saved.dpr; };
+    return { app, q, tick, frames, listeners, canvasL, setBusy: (b) => { busy = b; }, restore };
+  }
+
+  test('settles to 0 FPS: the last frame paints with sleeping=true and no further rAF is scheduled', () => {
+    const h = harness({ settleFrames: 3 });
+    try {
+      
+      h.tick(10);
+      expect(h.frames).toEqual([false, false, true]);
+      expect(h.q.length).toBe(0); // 0% CPU: nothing scheduled
+      expect(h.app.state.sleeping).toBe(true);
+      expect(h.app.state.sleeps).toBe(1);
+      h.tick(100);
+      expect(h.app.state.frames).toBe(3);
+    } finally { h.restore(); }
+  });
+
+  test('wakes instantly on pointer, wheel, key, scroll, resize and api.wake()', () => {
+    const h = harness({ settleFrames: 2 });
+    try {
+      h.tick(5);
+      expect(h.app.state.sleeping).toBe(true);
+      for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart', 'scroll', 'focusin']) expect(h.listeners[ev] && h.listeners[ev].length).toBeGreaterThan(0);
+      let n = 0;
+      for (const ev of ['wheel', 'keydown', 'pointermove', 'scroll']) {
+        h.listeners[ev][0]({});
+        expect(h.app.state.sleeping).toBe(false);
+        expect(h.q.length).toBe(1);
+        h.tick(10);
+        expect(h.app.state.sleeping).toBe(true);
+        expect(h.app.state.wakeReason).toBe(ev);
+        n++;
+      }
+      h.listeners.resize[0]({});
+      expect(h.app.state.wakeReason).toBe('resize');
+      h.tick(10);
+      h.app.wake('act');
+      expect(h.app.state.wakeReason).toBe('act');
+      expect(h.q.length).toBe(1);
+      h.tick(10);
+      expect(h.app.state.wakes).toBe(n + 2);
+      // repeated wake() while awake never double-schedules
+      h.app.wake(); h.app.wake(); h.app.wake();
+      expect(h.q.length).toBe(1);
+    } finally { h.restore(); }
+  });
+
+  test('stays awake while anything is live, and setAutoSleep(false) keeps 60 FPS', () => {
+    const h = harness({ settleFrames: 2 });
+    try {
+      h.setBusy(true);
+      h.tick(50);
+      expect(h.app.state.sleeping).toBe(false);
+      expect(h.q.length).toBe(1);
+      h.setBusy(false);
+      h.app.setAutoSleep(false);
+      h.tick(50);
+      expect(h.app.state.sleeping).toBe(false);
+      h.app.setAutoSleep(true);
+      h.tick(50);
+      expect(h.app.state.sleeping).toBe(true);
+    } finally { h.restore(); }
+  });
+
+  test('client wires damage tracking: live views, gestures, scroll, HUD IDLE/ACTIVE + agent wake', () => {
+    const src = CLIENT_SRC;
+    expect(src).toContain("'IDLE · 0 FPS'");
+    expect(src).toContain("'ACTIVE · '");
+    for (const live of ["id: 'logo', w: 132, h: 44, live: true", "id: 'orbit', grow: 1", "id: 'limiter', grow: 3", "id: 'sink-wall', gap: 12, pad: small ? 10 : 16, live: true", "id: 'eval-wall', gap: 12, pad: small ? 10 : 16, live: true"]) expect(src).toContain(live);
+    expect(src).toMatch(/function idle\(st\)[\s\S]*S\.liveRects[\s\S]*return true;/);
+    expect(src).toContain("app.wake('api')");
+    expect(src).toContain('?sleep=0'.replace('?', '[?&]').slice(0, 0) + "sleep=0");
   });
 });

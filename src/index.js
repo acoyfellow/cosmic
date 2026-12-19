@@ -1,12 +1,12 @@
 // cosmic — Cloudflare Worker serving the self-rendered cosmic site, PWA shell and indexing files.
-import { row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, tokenize, drawCode, syntaxTheme } from './cosmic.js';
+import { row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, tokenize, drawCode, syntaxTheme, defineModule, compileScene, ariaHTML, ariaMount, ariaSync, createTileCache, projectRect, createPromoter } from './cosmic.js';
 import { createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides } from './sink.js';
 import { clientMain } from './client.js';
 import { ICONS } from './icons.js';
 import { SAMPLES, REFLOW_TEXT } from './samples.js';
 
 export const ORIGIN = 'https://cosmic.customer0.dev';
-export const VERSION = '0.3.0';
+export const VERSION = '0.1.0';
 export const SECTIONS = ['hero', 'demo', 'docs', 'brand', 'sink', 'board', 'eval'];
 export const EVAL_BADGES = ['SYNTAX', 'REFLOW', 'WEBGL', 'IFRAME', 'ARIA', '2400-SOA'];
 export const EVAL_LANGS = ['js', 'ts', 'json', 'rust'];
@@ -16,12 +16,57 @@ const TITLE = 'cosmic — canvas-native layout for the web';
 const DESCRIPTION = 'cosmic is a tiny zero-dependency canvas layout kit: row/col flex layout with mobile auto-stacking, word-wrapped text, and a DPR-aware render loop — with a 2-way ARIA mirror and agent tools built in.';
 // Explicit names: bundlers may rename functions (row → row2) or wrap them with __name(),
 // so the browser source is emitted as `var <name> = (<fn source>);` with a no-op __name shim.
-const LIB = { row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, tokenize, drawCode, syntaxTheme };
+const LIB = { row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, tokenize, drawCode, syntaxTheme, defineModule, compileScene, ariaHTML, ariaMount, ariaSync, createTileCache, projectRect, createPromoter };
 const NAME_SHIM = 'var __name = (f) => f;';
 const libDecls = (kw) => Object.entries(LIB).map(([n, f]) => kw + ' ' + n + ' = (' + f.toString() + ');').join('\n\n');
 // Float32Array SoA kitchen-sink engine, inlined into the page the same way.
 export const SINK_LIB = { createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides };
 const sinkDecls = () => Object.entries(SINK_LIB).map(([n, f]) => 'var ' + n + ' = (' + f.toString() + ');').join('\n\n');
+
+export const MODULE_SPECS = [
+  { id: 'nav', role: 'navigation', label: 'Sections', actions: {
+    navigate: { label: 'Go to section', description: 'Scroll to a section of the cosmic site.', params: { section: { type: 'string', enum: SECTIONS, default: 'hero' } } },
+  } },
+  { id: 'theme', role: 'group', label: 'Colour theme', actions: {
+    set_theme: { label: 'Theme', description: 'Switch between dark (obsidian) and light (paper) themes.', params: { theme: { type: 'string', enum: ['dark', 'light'] } } },
+  } },
+  { id: 'hero', role: 'group', label: 'Sentinel-2 orbit illustration', actions: {
+    get_state: { read: true, label: 'Page state', description: 'Read the current cosmic page state (section, theme, limiter, form, board notes, sink, idle sleep).' },
+  } },
+  { id: 'limiter', role: 'group', label: 'Rate limiter', actions: {
+    set_limit: { label: 'Rate limit (requests per second)', description: 'Set the demo rate limiter (0-100 req/s).', domId: 'm-limit', params: { value: { type: 'number', minimum: 0, maximum: 100, default: 64 } } },
+    toggle_morph: { label: 'Morph limiter orientation', description: 'Morph the limiter between vertical and horizontal.', domId: 'm-morph' },
+  } },
+  { id: 'docs', role: 'group', label: 'Code samples', actions: {
+    get_docs: { read: true, label: 'Code samples', description: 'Read the four cosmic API code samples (title, language, source).' },
+  } },
+  { id: 'brand', role: 'group', label: 'Brand tokens', actions: {
+    get_brand: { read: true, label: 'Brand tokens', description: 'Read the Customer0 colour and type tokens.' },
+  } },
+  { id: 'sink', role: 'group', label: 'Kitchen sink layout', actions: {
+    sink_layout: { label: 'Layout', description: 'Spring-morph all 2400 kitchen-sink nodes into a sub-layout.', params: { mode: { type: 'string', enum: SINK_MODES, default: 'snap' } } },
+    reset_camera: { label: 'Fit camera', description: 'Reset the node-field camera (zoom 1, centred).' },
+  } },
+  { id: 'board', role: 'group', label: 'Leave a note', actions: {
+    post_note: { label: 'Post note', description: 'Post a note to the local board.', domId: 'm-form', params: {
+      name: { type: 'string', maxLength: 40, optional: true, label: 'Name', domId: 'm-name', autocomplete: 'nickname' },
+      message: { type: 'string', maxLength: 280, label: 'Message', domId: 'm-message', multiline: true },
+    } },
+  } },
+  { id: 'eval', role: 'group', label: 'Eval gate', actions: {
+    eval_lang: { label: 'Sample language', description: 'Switch the EVAL syntax-highlighter sample language.', params: { lang: { type: 'string', enum: EVAL_LANGS, default: 'js' } } },
+    copy_sample: { label: 'Copy code sample', description: 'Copy the current EVAL code sample to the clipboard.', domId: 'm-eval-copy' },
+    eval: { read: true, label: 'Eval report', description: 'Read the live EVAL gate: SYNTAX, REFLOW, WEBGL, IFRAME, ARIA and 2400-SOA badges with benchmark numbers.' },
+  } },
+  { id: 'hud', role: 'group', label: 'Render HUD', actions: {
+    perf: { read: true, label: 'Render stats', description: 'Read the live render HUD: ACTIVE/IDLE, FPS, frame ms, SoA step ms, visible nodes, tile-cache hit rate and saved fillText calls.' },
+    set_sleep: { label: 'Idle sleep', description: 'Idle-sleep mode: auto stops the render loop (0 FPS) once nothing on screen moves and wakes on any input; off keeps rendering every frame.', params: { mode: { type: 'string', enum: ['auto', 'off'], default: 'auto' } } },
+  } },
+];
+// Server-side compile of the same specs (no run/render bound): drives the prerendered ARIA mirror,
+// llms.txt and status.json, so the HTML, the agent manifest and the client can never disagree.
+export const SCENE = compileScene(MODULE_SPECS.map(defineModule));
+const aria = (id) => ariaHTML(SCENE.byId[id].aria);
 
 export const CONTENT = {
   version: VERSION,
@@ -72,6 +117,9 @@ export const CONTENT = {
     reflow: REFLOW_TEXT,
   },
   footer: 'cosmic v' + VERSION + ' · customer0 · MIT',
+  // Single source of truth for every interactive surface: defineModule() compiles each spec into the
+  // canvas leaf + hit regions, the sr-only ARIA mirror controls and the WebMCP / window.__cosmic tools.
+  modules: MODULE_SPECS,
   seedNotes: [
     { name: 'sentinel-2', message: 'Ground track nominal. Footprint morphing on schedule.', at: Date.UTC(2026, 11, 19, 12) },
     { name: 'jordan', message: 'Everything on this page is drawn on one canvas. Turn on VoiceOver — it still reads.', at: Date.UTC(2026, 11, 19, 9) },
@@ -147,7 +195,9 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
 #c{display:none}
 .js #c{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:pan-y;-webkit-tap-highlight-color:transparent;outline:none}
 #spacer{width:1px;pointer-events:none}
-#proxy{position:fixed;left:-9999px;top:0;width:1px;height:1px;font-size:16px;opacity:0;border:0;padding:0;margin:0;background:transparent;color:transparent;caret-color:transparent;z-index:2}
+.promo{display:none}
+.js .promo{display:block;position:fixed;left:0;top:0;width:1px;height:1px;margin:0;box-sizing:border-box;font:400 16px/22px "Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;font-size:16px;padding:0 10px;border:2px solid var(--brand);border-radius:12px;background:var(--bg);color:var(--fg);caret-color:var(--brand);outline:none;resize:none;-webkit-appearance:none;appearance:none;visibility:hidden;transform:translate3d(-9999px,0,0);will-change:transform;z-index:2}
+.js textarea.promo{padding:10px;overflow:auto}
 #safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .sr-only,.js #mirror{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}
 .js #mirror:focus-within{position:fixed!important;left:12px;right:12px;bottom:12px;width:auto;height:auto;clip:auto;clip-path:none;white-space:normal;overflow:auto;max-height:50vh;padding:16px;margin:0;background:var(--bg);border:1px solid var(--brand);border-radius:12px;z-index:3}
@@ -165,56 +215,49 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
 <body>
 <canvas id="c" aria-hidden="true"></canvas>
 <div id="spacer" aria-hidden="true"></div>
-<input id="proxy" type="text" aria-hidden="true" tabindex="-1" autocomplete="off" autocapitalize="sentences" spellcheck="false">
+<input id="f-name" class="promo" type="text" maxlength="40" autocomplete="nickname" autocapitalize="words" enterkeyhint="next" aria-label="Name" tabindex="-1">
+<textarea id="f-message" class="promo" maxlength="280" autocapitalize="sentences" enterkeyhint="send" aria-label="Message" tabindex="-1"></textarea>
 <div id="safe" aria-hidden="true"></div>
 <div id="portal-clip"><div id="portal"><iframe id="portal-frame" title="cosmic embed: a same-origin interactive mini-page mounted in a canvas card" referrerpolicy="same-origin"></iframe></div></div>
 <main id="mirror" aria-label="cosmic">
-  <nav aria-label="Sections">
-    ${SECTIONS.map((s) => `<button type="button" data-nav="${s}">${s.toUpperCase()}</button>`).join('\n    ')}
-    <button type="button" id="m-theme">Toggle theme</button>
-  </nav>
+  ${aria('nav')}
+  ${aria('theme')}
   <section id="s-hero" aria-labelledby="h-hero">
     <p>${esc(C.hero.eyebrow)}</p>
     <h1 id="h-hero">${esc(C.hero.title)}</h1>
     <p>${esc(C.hero.tagline)}</p>
     <p><a href="${REPO}">Source on GitHub</a> · <a href="/cosmic.js">cosmic.js</a> · <a href="/llms.txt">llms.txt</a></p>
     <p>Animated illustration: a Sentinel-2 satellite on a dashed orbit casts dashed trajectory lines onto a ground footprint that morphs between circle, square, triangle and hexagon.</p>
+    ${aria('hero')}
   </section>
   <section id="s-demo" aria-labelledby="h-demo">
     <h2 id="h-demo">${esc(C.demo.title)}</h2>
     <p>${esc(C.demo.body)}</p>
     <ul>${C.demo.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
-    <label for="m-limit">Rate limit (requests per second)</label>
-    <input id="m-limit" type="range" min="0" max="100" step="1" value="64">
-    <output id="m-limit-out" for="m-limit">64 req/s</output>
-    <button type="button" id="m-morph">Morph limiter orientation</button>
+    ${aria('limiter')}
   </section>
   <section id="s-docs" aria-labelledby="h-docs">
     <h2 id="h-docs">${esc(C.docs.title)}</h2>
     <p>${esc(C.docs.body)}</p>
     ${C.docs.code.map((c) => `<h3>${esc(c.title)}</h3>\n    <pre><code>${esc(c.code)}</code></pre>`).join('\n    ')}
+    ${aria('docs')}
   </section>
   <section id="s-brand" aria-labelledby="h-brand">
     <h2 id="h-brand">${esc(C.brand.title)}</h2>
     <p>${esc(C.brand.body)}</p>
     <ul><li>obsidian #141312</li><li>paper #faf9f7</li><li>signal #f38020</li><li>ash #a29d97</li></ul>
+    ${aria('brand')}
   </section>
   <section id="s-sink" aria-labelledby="h-sink">
     <h2 id="h-sink">${esc(C.sink.title)}</h2>
     <p>${esc(C.sink.body)}</p>
-    <div role="group" aria-label="Kitchen sink layout">${SINK_MODES.map((m) => `<button type="button" data-sink="${m}" aria-pressed="${m === 'snap'}">${m.toUpperCase()}</button>`).join('')}</div>
+    ${aria('sink')}
     <p>Animated illustration: ${C.sink.nodes} nodes stored in Float32Array buffers morph between layouts, surrounded by FFT spectrums, oscilloscopes, a waterfall, step matrix, rotary knobs, vertical and horizontal limiters, a vector table and an orthogonal signal bus with traveling data pulses. A live HUD reports FPS, frame time and visible nodes.</p>
   </section>
   <section id="s-board" aria-labelledby="h-board">
     <h2 id="h-board">${esc(C.board.title)}</h2>
     <p>${esc(C.board.body)}</p>
-    <form id="m-form">
-      <label for="m-name">Name</label>
-      <input id="m-name" name="name" type="text" maxlength="40" autocomplete="nickname">
-      <label for="m-message">Message</label>
-      <textarea id="m-message" name="message" maxlength="280" rows="3"></textarea>
-      <button type="submit">Post note</button>
-    </form>
+    ${aria('board')}
     <p id="m-status" role="status" aria-live="polite"></p>
     <ul id="m-notes" aria-label="Board notes">${C.seedNotes.map((n) => `<li data-at="${n.at}">${esc(n.name)}: ${esc(n.message)}</li>`).join('')}</ul>
   </section>
@@ -224,9 +267,8 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
     <ul id="m-eval-badges" aria-label="Eval gate badges">${EVAL_BADGES.map((b) => `<li data-eval-badge="${b}">${b}: pending</li>`).join('')}</ul>
     <h3 data-eval-module="syntax">Syntax highlighter</h3>
     <p>Single-pass tokenizer for JavaScript, TypeScript, JSON and Rust with a line-number gutter, inner scroll and a copy button.</p>
-    <div role="group" aria-label="Sample language">${EVAL_LANGS.map((l) => `<button type="button" data-eval-lang="${l}" aria-pressed="${l === 'js'}">${l.toUpperCase()}</button>`).join('')}</div>
     <pre><code id="m-eval-code">${esc(C.eval.samples.js)}</code></pre>
-    <button type="button" id="m-eval-copy">Copy code sample</button>
+    ${aria('eval')}
     <h3 data-eval-module="reflow">Reflow stress</h3>
     <p>${esc(C.eval.reflow.replace(/[*\u0060]/g, ''))}</p>
     <h3 data-eval-module="webgl">Nested WebGL canvas</h3>
@@ -234,6 +276,7 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
     <h3 data-eval-module="iframe">Live iframe portal</h3>
     <p>A same-origin page is mounted in an iframe that tracks the card's projected rect every frame. <a href="/embed">Open the embed page</a>.</p>
   </section>
+  <section id="s-hud" aria-label="Render HUD">${aria('hud')}</section>
   <footer><p>${esc(C.footer)} · <a href="${REPO}">github.com/acoyfellow/cosmic</a></p></footer>
 </main>
 <script>${script}</script>
@@ -267,7 +310,7 @@ export function manifest() {
 }
 
 export const SW = `// cosmic service worker — network-first with offline fallback.
-const CACHE = 'cosmic-${VERSION}';
+const CACHE = 'cosmic-${VERSION}-flips';
 const PRECACHE = ['/', '/eval', '/embed', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -366,7 +409,10 @@ Status: ${ORIGIN}/status.json
 - Leaves are plain objects: { id, w?, h? (number or (w) => number), grow?, draw?, onTap? }.
 - solveLayout(tree, { x, y, w, h? }) → { rects: [{ id, x, y, w, h, dir, node }], byId, width, height }.
 - drawTextWrap(ctx, text, x, y, maxW, lineH, { draw?, maxLines? }) → { lines, height, width }.
-- createCosmic(canvas, { render(ctx, state, api), onResize? }) → { ctx, state, resize, hit, region, stop }.
+- createCosmic(canvas, { render(ctx, state, api), onResize?, idle?(state), settleFrames? }) → { ctx, state, resize, hit, region, wake, setAutoSleep, stop }. With idle() the loop sleeps at 0 FPS once settled and wakes on any input or api.wake().
+- defineModule({ id, role, label, value?, render?, actions }) → { node(), tag(), regions(), aria, tools, run() }; compileScene(modules) → { tools, act(), byId }; ariaHTML / ariaMount / ariaSync render the sr-only mirror.
+- createTileCache({ max }) → draw(ctx, id, rect, theme, version, dpr, paint): static cards paint once into an OffscreenCanvas and composite with one drawImage (0 fillText per frame).
+- createPromoter({ elements, read, write }) → promote(key, rect, scrollY) / place() / demote(reason): native <input>/<textarea> overlay aligned with translate3d over a canvas field; projectRect(rect, scrollY).
 - parseInline('regular **bold** \`code\`') → spans; layoutRich(ctx, spans, maxW, { fonts, lineH, codePad, cache }) → { lines, height } (hard-breaks unbroken SHA-256 / URLs); drawRich(ctx, layout, x, y, { colors }).
 - tokenize(src, 'js'|'ts'|'json'|'rust') → lines of { k, s } tokens (keyword, string, number, comment, fn, type, punct, plain); drawCode(ctx, lines, box, { font, lineH, pal, scrollY, scrollX }); syntaxTheme('dark'|'light').
 
@@ -374,7 +420,9 @@ Status: ${ORIGIN}/status.json
 - window.__cosmic: state, layout(), navigate(section), setLimit(n), setTheme(t), toggleMorph(), fill(key, value), submit(), postNote(name, message).
 - window.__cosmic.sinkLayout('snap'|'grid'|'ring'|'wave'), window.__cosmic.perf → { fps, frameMs, stepMs, visible, total }.
 - window.__cosmic.eval → live EVAL gate report (badges SYNTAX, REFLOW, WEBGL, IFRAME, ARIA, 2400-SOA + benchmark numbers); window.__cosmic.evalLang('rust').
-- WebMCP (navigator.modelContext): cosmic_get_state, cosmic_navigate, cosmic_set_limit, cosmic_toggle_morph, cosmic_set_theme, cosmic_sink_layout, cosmic_perf, cosmic_eval, cosmic_post_note.
+- window.__cosmic.act(name, args) runs any module action by tool name or "<module>.<action>" (and wakes the render loop).
+- WebMCP (navigator.modelContext), compiled from defineModule() specs: ${SCENE.tools.map((t) => t.name).join(', ')}.
+- Modules: ${SCENE.modules.map((m) => m.id + ' [' + m.actions.map((a) => a.name).join(', ') + ']').join(' · ')}.
 
 ## Kitchen sink engine (Float32Array SoA)
 - createSink(n, { w, h }) → engine with flat x/y/vx/vy/tx/ty/ox/oy/ph Float32Array buffers (zero per-frame allocation).
@@ -400,6 +448,8 @@ export function status() {
     url: ORIGIN + '/',
     repo: REPO,
     exports: Object.keys(LIB),
+    modules: SCENE.modules.map((m) => ({ id: m.id, role: m.role, label: m.label, actions: m.actions.map((a) => a.name) })),
+    tools: SCENE.tools.map((t) => t.name),
     sections: SECTIONS,
     sink: { nodes: CONTENT.sink.nodes, layouts: SINK_MODES, engine: Object.keys(SINK_LIB), storage: 'Float32Array SoA' },
     eval: { url: ORIGIN + '/eval', embed: '/embed', badges: EVAL_BADGES, languages: EVAL_LANGS },
