@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'bun:test';
-import { row, col, solveLayout, drawTextWrap, createCosmic } from '../src/cosmic.js';
-import worker, { ORIGIN, librarySource, CONTENT, SINK_MODES } from '../src/index.js';
+import { row, col, solveLayout, drawTextWrap, createCosmic, parseInline, layoutRich, drawRich, tokenize, drawCode, syntaxTheme } from '../src/cosmic.js';
+import { tokenize as tokenizeDirect } from '../src/syntax.js';
+import worker, { ORIGIN, librarySource, CONTENT, SINK_MODES, EVAL_BADGES, EVAL_LANGS, EMBED } from '../src/index.js';
 import { createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides } from '../src/sink.js';
 import { writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -100,7 +101,7 @@ describe('worker', () => {
       'window.__cosmic', 'modelContext', 'serviceWorker',
       'var solveLayout = (', 'var createCosmic = (', 'var __name',
     ]) expect(html).toContain(needle);
-    for (const s of ['HERO', 'DEMO', 'DOCS', 'BRAND', 'SINK', 'BOARD']) expect(html).toContain(`>${s}</button>`);
+    for (const s of ['HERO', 'DEMO', 'DOCS', 'BRAND', 'SINK', 'BOARD', 'EVAL']) expect(html).toContain(`>${s}</button>`);
     // the inlined client must be valid JavaScript
     const start = html.lastIndexOf('<script>') + 8;
     const script = html.slice(start, html.indexOf('</script>', start));
@@ -172,7 +173,7 @@ describe('worker', () => {
     expect(res.status).toBe(200);
     const s = await res.json();
     expect(s).toMatchObject({ name: 'cosmic', ok: true, url: 'https://cosmic.customer0.dev/' });
-    expect(s.exports).toEqual(['row', 'col', 'solveLayout', 'drawTextWrap', 'createCosmic']);
+    expect(s.exports).toEqual(['row', 'col', 'solveLayout', 'drawTextWrap', 'parseInline', 'layoutRich', 'drawRich', 'createCosmic', 'tokenize', 'drawCode', 'syntaxTheme']);
   });
 
   test('GET /cosmic.js ships an importable ESM library', async () => {
@@ -307,7 +308,236 @@ describe('sink engine (Float32Array SoA, 2,400 nodes)', () => {
     expect(html).toMatch(/["'] FPS /);
     expect(html).toMatch(/nodes["']/);
     const s = await (await get('/status.json')).json();
-    expect(s.sections).toEqual(['hero', 'demo', 'docs', 'brand', 'sink', 'board']);
+    expect(s.sections).toEqual(['hero', 'demo', 'docs', 'brand', 'sink', 'board', 'eval']);
     expect(s.sink.nodes).toBeGreaterThanOrEqual(2400);
+  });
+});
+
+describe('syntax highlighter (tokenize + drawCode)', () => {
+  const kinds = (lines, k) => lines.flat().filter((t) => t.k === k).map((t) => t.s);
+  const roundTrip = (lines) => lines.map((l) => l.map((t) => t.s).join('')).join('\n');
+
+  test('cosmic.js re-exports the zero-dep highlighter', () => {
+    for (const f of [tokenize, drawCode, syntaxTheme, parseInline, layoutRich, drawRich]) expect(typeof f).toBe('function');
+    expect(tokenize).toBe(tokenizeDirect);
+  });
+
+  test('JavaScript: keywords, strings, template literals, numbers, comments, calls, types', () => {
+    const src = "// head\nconst a = foo(0x1F, 1.5e-3, 'x', `t ${a}`); /* multi\nline */ class Orbit extends Array {}";
+    const lines = tokenize(src, 'js');
+    expect(lines.length).toBe(3);
+    expect(roundTrip(lines)).toBe(src);
+    expect(kinds(lines, 'comment')).toEqual(['// head', '/* multi', 'line */']);
+    expect(kinds(lines, 'keyword')).toEqual(['const', 'class', 'extends']);
+    expect(kinds(lines, 'number')).toEqual(['0x1F', '1.5e-3']);
+    expect(kinds(lines, 'string')).toEqual(["'x'", '`t ${a}`']);
+    expect(kinds(lines, 'fn')).toEqual(['foo']);
+    expect(kinds(lines, 'type')).toEqual(['Orbit', 'Array']);
+  });
+
+  test('TypeScript adds type keywords and primitive types', () => {
+    const lines = tokenize('interface Sink { n: number; mode: Mode }\ntype Mode = "snap";', 'ts');
+    expect(kinds(lines, 'keyword')).toEqual(['interface', 'type']);
+    expect(kinds(lines, 'type')).toEqual(['Sink', 'number', 'Mode', 'Mode']);
+    expect(kinds(lines, 'string')).toEqual(['"snap"']);
+  });
+
+  test('JSON: keys vs string values, numbers, literals', () => {
+    const lines = tokenize('{ "nodes": 2400, "ok": true, "name": "cosmic", "x": null }', 'json');
+    expect(kinds(lines, 'fn')).toEqual(['"nodes"', '"ok"', '"name"', '"x"']);
+    expect(kinds(lines, 'string')).toEqual(['"cosmic"']);
+    expect(kinds(lines, 'number')).toEqual(['2400']);
+    expect(kinds(lines, 'keyword')).toEqual(['true', 'null']);
+  });
+
+  test("Rust: fn names, macros, lifetimes vs char literals, ranges, primitive types", () => {
+    const src = "pub fn step<'a>(x: &'a [f32]) -> u32 {\n    for i in 0..10 { println!(\"{}\", '\\n'); let c = 'x'; }\n    0\n}";
+    const lines = tokenize(src, 'rust');
+    expect(roundTrip(lines)).toBe(src);
+    expect(kinds(lines, 'fn')).toEqual(['step', 'println']);
+    expect(kinds(lines, 'type')).toEqual(["'a", "'a", 'f32', 'u32']);
+    expect(kinds(lines, 'string')).toEqual(['"{}"', "'\\n'", "'x'"]);
+    expect(kinds(lines, 'number')).toEqual(['0', '10', '0']);
+    expect(kinds(lines, 'keyword')).toContain('pub');
+  });
+
+  test('every shipped sample round-trips exactly in its language', () => {
+    for (const l of EVAL_LANGS) {
+      const src = CONTENT.eval.samples[l];
+      const lines = tokenize(src, l);
+      expect(roundTrip(lines)).toBe(src);
+      expect(lines.length).toBe(src.split('\n').length);
+      expect(lines.flat().some((t) => t.k === 'keyword' || t.k === 'fn')).toBe(true);
+    }
+  });
+
+  test('tokenizes 60 lines in under 1 ms', () => {
+    const src = EVAL_LANGS.map((l) => CONTENT.eval.samples[l]).join('\n').split('\n').slice(0, 60).join('\n');
+    expect(src.split('\n').length).toBe(60);
+    for (let i = 0; i < 50; i++) tokenize(src, 'ts'); // warm up the JIT
+    const N = 400; let out;
+    const t0 = performance.now();
+    for (let i = 0; i < N; i++) out = tokenize(src, 'ts');
+    const ms = (performance.now() - t0) / N;
+    console.log(`[syntax] tokenize 60 lines: ${ms.toFixed(4)} ms`);
+    expect(out.length).toBe(60);
+    expect(ms).toBeLessThan(1);
+  });
+
+  test('drawCode paints a gutter, colours tokens and culls by inner scroll', () => {
+    const drawn = [];
+    const ctx = { font: '', fillStyle: '', textAlign: 'left', textBaseline: 'top', save() {}, restore() {}, beginPath() {}, rect() {}, clip() {}, fillRect() {}, measureText: (s) => ({ width: s.length * 8 }), fillText(s, x, y) { drawn.push({ s, x, y, c: this.fillStyle, a: this.textAlign }); } };
+    const pal = syntaxTheme('dark');
+    expect(pal.keyword).toBe('#f38020');
+    const lines = tokenize(Array.from({ length: 30 }, (_, i) => 'const v' + i + ' = ' + i + ';').join('\n'), 'js');
+    const res = drawCode(ctx, lines, { x: 0, y: 0, w: 300, h: 100 }, { lineH: 20, pal, scrollY: 200, pad: 10 });
+    expect(res.first).toBe(10);
+    expect(res.last).toBe(15);
+    expect(res.contentH).toBe(600);
+    const nums = drawn.filter((d) => d.a === 'right').map((d) => d.s);
+    expect(nums).toEqual(['11', '12', '13', '14', '15']);
+    expect(drawn.find((d) => d.s === 'const').c).toBe(pal.keyword);
+    expect(drawn.find((d) => d.s === '10').c).toBe(pal.number);
+  });
+});
+
+describe('word reflow (parseInline + layoutRich)', () => {
+  // fake ctx whose glyph width depends on the active font: plain 8px, bold 9px, code 7px
+  const fontCtx = () => { const c = { font: 'p', measureText: (s) => ({ width: s.length * (c.font === 'b' ? 9 : c.font === 'c' ? 7 : 8) }) }; return c; };
+  const FONTS = { plain: 'p', bold: 'b', code: 'c' };
+  const SHA = '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08';
+  const strip = (s) => s.replace(/\s+/g, '');
+
+  test('parseInline splits regular, **bold** and `code` spans', () => {
+    expect(parseInline('a **b c** `d` e')).toEqual([{ s: 'a ' }, { s: 'b c', b: true }, { s: ' ' }, { s: 'd', code: true }, { s: ' e' }]);
+    expect(parseInline('no ** close and ` tick')).toEqual([{ s: 'no ** close and ` tick' }]);
+  });
+
+  test('mixed spans + unbroken SHA-256 + long URL never overflow at any width 220–640px', () => {
+    const spans = parseInline(CONTENT.eval.reflow);
+    const ctx = fontCtx(); const cache = new Map();
+    let checked = 0;
+    for (let w = 220; w <= 640; w += 2) {
+      const maxW = w - 32;
+      const lay = layoutRich(ctx, spans, maxW, { fonts: FONTS, lineH: 21, codePad: 5, cache });
+      for (const ln of lay.lines) {
+        let prevEnd = -1;
+        for (const r of ln.runs) {
+          if (r.x + r.w > maxW + 1e-6) throw new Error(`overflow at ${w}px: ${r.s}`);
+          expect(r.s.length).toBeGreaterThan(0);
+          expect(r.x).toBeGreaterThanOrEqual(prevEnd);
+          prevEnd = r.x + r.w;
+        }
+        expect(ln.w).toBeLessThanOrEqual(maxW + 1e-6);
+      }
+      // nothing lost, nothing reordered
+      expect(lay.lines.flatMap((l) => l.runs.map((r) => r.s)).join('')).toBe(strip(spans.map((s) => s.s).join('')));
+      expect(lay.height).toBe(lay.lines.length * 21);
+      checked++;
+    }
+    expect(checked).toBe(211);
+  });
+
+  test('an unbroken 64-char SHA-256 hard-wraps by character and rejoins exactly', () => {
+    const ctx = fontCtx();
+    const lay = layoutRich(ctx, [{ s: 'hash ' }, { s: SHA, code: true }, { s: ' done' }], 188, { fonts: FONTS, codePad: 5 });
+    const pieces = lay.lines.flatMap((l) => l.runs).filter((r) => r.st === 'code');
+    expect(pieces.length).toBeGreaterThanOrEqual(3);
+    expect(pieces.map((r) => r.s).join('')).toBe(SHA);
+    for (const r of pieces) { expect(r.w).toBe(r.s.length * 7 + 10); expect(r.x + r.w).toBeLessThanOrEqual(188); }
+    const plain = layoutRich(ctx, [{ s: SHA }], 100, { fonts: FONTS });
+    expect(plain.lines.map((l) => l.runs[0].s)).toEqual([SHA.slice(0, 12), SHA.slice(12, 24), SHA.slice(24, 36), SHA.slice(36, 48), SHA.slice(48, 60), SHA.slice(60)]);
+  });
+
+  test('bold and code runs are measured in their own fonts', () => {
+    const ctx = fontCtx();
+    const lay = layoutRich(ctx, parseInline('ab **cd** `ef`'), 640, { fonts: FONTS, codePad: 4 });
+    const [a, b, c] = lay.lines[0].runs;
+    expect(a).toMatchObject({ s: 'ab', st: 'plain', x: 0, w: 16 });
+    expect(b).toMatchObject({ s: 'cd', st: 'bold', w: 18 });
+    expect(b.x).toBe(16 + 8); // plain space
+    expect(c).toMatchObject({ s: 'ef', st: 'code', w: 14 + 8 });
+    expect(c.x).toBe(b.x + 18 + 8); // the separating space is its own plain span
+  });
+
+  test('drawRich paints code pills and every run', () => {
+    const calls = { pills: 0, text: [] };
+    const ctx = Object.assign(fontCtx(), { textBaseline: '', fillStyle: '', beginPath() {}, roundRect() { calls.pills++; }, rect() { calls.pills++; }, fill() {}, fillText(s) { calls.text.push(s); } });
+    const lay = layoutRich(ctx, parseInline('x `y z` w'), 400, { fonts: FONTS });
+    drawRich(ctx, lay, 0, 0, { colors: { plain: '#fff', bold: '#f38020', code: '#fff', codeBg: '#333' } });
+    expect(calls.pills).toBe(1); // adjacent code runs share one pill
+    expect(calls.text).toEqual(['x', 'y', 'z', 'w']);
+  });
+});
+
+describe('EVAL view routes', () => {
+  test('GET /eval serves the page with its own canonical URL and the EVAL mirror', async () => {
+    const res = await get('/eval');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/html');
+    const html = await res.text();
+    for (const needle of [
+      '<link rel="canonical" href="https://cosmic.customer0.dev/eval">',
+      '>EVAL</button>', 'id="s-eval"', 'id="portal-clip"', 'id="portal-frame"', 'transform-origin:0 0',
+      'data-eval-module="syntax"', 'data-eval-module="reflow"', 'data-eval-module="webgl"', 'data-eval-module="iframe"',
+      'var tokenize = (', 'var drawCode = (', 'var layoutRich = (', 'var drawRich = (', 'var parseInline = (',
+      'prefers-reduced-motion', 'translate3d(', 'pointerEvents', 'drawImage(', 'cosmic_eval',
+    ]) expect(html).toContain(needle);
+    expect(html).toMatch(/getContext\(["']webgl["']/);
+    for (const b of EVAL_BADGES) expect(html).toContain(`data-eval-badge="${b}"`);
+    const start = html.lastIndexOf('<script>') + 8;
+    expect(() => new Function(html.slice(start, html.indexOf('</script>', start)))).not.toThrow();
+    expect((await get('/eval/')).status).toBe(200);
+  });
+
+  test('GET /embed is a same-origin, frame-ancestors-locked interactive mini-page', async () => {
+    const res = await get('/embed');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/html');
+    expect(res.headers.get('content-security-policy')).toBe("frame-ancestors 'self'");
+    expect(res.headers.get('x-frame-options')).toBe('SAMEORIGIN');
+    const html = await res.text();
+    expect(html).toBe(EMBED);
+    for (const n of ['<title>cosmic embed</title>', 'noindex', "parent.postMessage(m, location.origin)", "kind: 'ready'", "kind: 'ping'", "'cosmic-theme'", 'type="range"']) expect(html).toContain(n);
+    expect(html).not.toMatch(/<script[^>]+src=|<link[^>]+stylesheet/); // zero third-party requests
+    const start = html.indexOf('<script>') + 8;
+    expect(() => new Function(html.slice(start, html.indexOf('</script>', start)))).not.toThrow();
+  });
+
+  test('sitemap, service worker and status advertise /eval and /embed', async () => {
+    expect(await (await get('/sitemap.xml')).text()).toContain('<loc>https://cosmic.customer0.dev/eval</loc>');
+    const sw = await (await get('/sw.js')).text();
+    expect(sw).toContain("'/eval'");
+    expect(sw).toContain("'/embed'");
+    const s = await (await get('/status.json')).json();
+    expect(s.eval).toMatchObject({ url: 'https://cosmic.customer0.dev/eval', embed: '/embed', badges: EVAL_BADGES });
+    expect(await (await get('/llms.txt')).text()).toContain('/eval');
+  });
+
+  test('/cosmic.js ships the highlighter and rich-text reflow as importable ESM', async () => {
+    const body = await (await get('/cosmic.js')).text();
+    const file = join(tmpdir(), `cosmic-lib-eval-${process.pid}-${Date.now()}.mjs`);
+    writeFileSync(file, body);
+    const mod = await import(pathToFileURL(file).href);
+    rmSync(file);
+    expect(mod.tokenize('let x = 1', 'js')[0].map((t) => t.k)).toEqual(['keyword', 'plain', 'punct', 'plain', 'number']);
+    expect(mod.parseInline('**a**')).toEqual([{ s: 'a', b: true }]);
+    expect(typeof mod.layoutRich).toBe('function');
+    expect(mod.syntaxTheme('light').keyword).toBe('#c25a07');
+  });
+});
+
+describe('2400-SOA benchmark', () => {
+  test('one SoA spring step over 2,400 nodes stays under 2 ms', () => {
+    const e = createSink(2400, { w: 1200, h: 720 });
+    sinkLayout(e, 'ring');
+    for (let f = 0; f < 120; f++) sinkStep(e, 1 / 60, f / 60);
+    sinkLayout(e, 'wave');
+    const frames = 600, t0 = performance.now();
+    for (let f = 0; f < frames; f++) sinkStep(e, 1 / 60, f / 60);
+    const ms = (performance.now() - t0) / frames;
+    console.log(`[soa] 2,400-node step: ${ms.toFixed(4)} ms`);
+    expect(e.n).toBe(2400);
+    expect(ms).toBeLessThan(2);
   });
 });

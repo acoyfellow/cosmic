@@ -2,6 +2,9 @@
 // Every export is self-contained so the Worker can ship it verbatim to the browser
 // via Function.prototype.toString().
 
+// Zero-dep syntax highlighter (tokenize → drawCode with a line-number gutter).
+export { tokenize, drawCode, syntaxTheme } from './syntax.js';
+
 /** Horizontal container. row(props?, ...children). Auto-stacks to a column below props.stackBelow px. */
 export function row(props, ...children) {
   if (props && (props.type === 'row' || props.type === 'col' || props.type === 'box' || Array.isArray(props))) {
@@ -153,6 +156,131 @@ export function drawTextWrap(ctx, text, x, y, maxW, lineH, opts) {
     if (o.draw !== false && ctx.fillText) ctx.fillText(ln, x, y + i * lineH);
   });
   return { lines, height: lines.length * lineH, width };
+}
+
+/** Parse a tiny inline-markdown subset into spans: **bold** → { s, b: true }, `code` → { s, code: true }, else { s }. */
+export function parseInline(src) {
+  const s = String(src == null ? '' : src);
+  const out = [];
+  let i = 0, buf = '';
+  const flush = () => { if (buf) { out.push({ s: buf }); buf = ''; } };
+  while (i < s.length) {
+    if (s[i] === '`') {
+      const j = s.indexOf('`', i + 1);
+      if (j > i + 1) { flush(); out.push({ s: s.slice(i + 1, j), code: true }); i = j + 1; continue; }
+    }
+    if (s[i] === '*' && s[i + 1] === '*') {
+      const j = s.indexOf('**', i + 2);
+      if (j > i + 2) { flush(); out.push({ s: s.slice(i + 2, j), b: true }); i = j + 2; continue; }
+    }
+    buf += s[i++];
+  }
+  flush();
+  return out;
+}
+
+/**
+ * Word-wrap mixed inline spans ([{ s, b?, code? }]) into lines no wider than maxW.
+ * Breaks at whitespace; any unbroken run wider than the box (SHA-256 hashes, long URLs) is
+ * hard-broken by character via binary search, so nothing ever overflows the clip rect.
+ * opts: { fonts: { plain, bold, code }, lineH, codePad, cache (Map of measured widths) }.
+ * Returns { lines: [{ runs: [{ s, st, x, w, font }], w }], height, width, lineH }.
+ */
+export function layoutRich(ctx, spans, maxW, opts) {
+  const o = opts || {};
+  const fonts = o.fonts || {};
+  const fPlain = fonts.plain || ctx.font, fBold = fonts.bold || fPlain, fCode = fonts.code || fPlain;
+  const lh = o.lineH || 20, pad = o.codePad == null ? 4 : o.codePad, cache = o.cache;
+  const W = Math.max(1, maxW);
+  let curFont = null;
+  const meas = (f, str, keep) => {
+    const key = keep && cache ? f + '\u0001' + str : null;
+    if (key) { const v = cache.get(key); if (v !== undefined) return v; }
+    if (curFont !== f) { ctx.font = f; curFont = f; }
+    const w = ctx.measureText(str).width;
+    if (key) { if (cache.size > 4000) cache.clear(); cache.set(key, w); }
+    return w;
+  };
+  const lines = [];
+  let line = { runs: [], w: 0 }, x = 0, gap = 0;
+  const brk = () => { line.w = x; lines.push(line); line = { runs: [], w: 0 }; x = 0; gap = 0; };
+  const place = (str, st, f, w, ex) => {
+    const rx = line.runs.length ? x + gap : 0;
+    line.runs.push({ s: str, st, x: rx, w: w + ex, font: f });
+    x = rx + w + ex; gap = 0;
+  };
+  const list = spans || [];
+  for (let si = 0; si < list.length; si++) {
+    const sp = list[si];
+    const st = sp.code ? 'code' : sp.b ? 'bold' : 'plain';
+    const f = st === 'code' ? fCode : st === 'bold' ? fBold : fPlain;
+    const ex = st === 'code' ? pad * 2 : 0;
+    const parts = String(sp.s == null ? '' : sp.s).split(/(\s+)/);
+    for (let pi = 0; pi < parts.length; pi++) {
+      const part = parts[pi];
+      if (!part) continue;
+      if (!part.trim()) {
+        if (part.indexOf('\n') !== -1) brk();
+        else if (line.runs.length) gap = meas(f, ' ', true);
+        continue;
+      }
+      const w = meas(f, part, true);
+      const g = line.runs.length ? gap : 0;
+      if (x + g + w + ex <= W) { place(part, st, f, w, ex); continue; }
+      if (w + ex <= W) { brk(); place(part, st, f, w, ex); continue; }
+      // unbroken run wider than the box (SHA-256, long URL): hard-break by character
+      let rest = part;
+      while (rest) {
+        const g2 = line.runs.length ? gap : 0;
+        const avail = W - x - g2 - ex;
+        let lo = 0, hi = rest.length;
+        while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (meas(f, rest.slice(0, mid), false) <= avail) lo = mid; else hi = mid - 1; }
+        if (line.runs.length && lo < Math.min(6, rest.length)) { brk(); continue; }
+        if (lo === 0) lo = 1;
+        const piece = rest.slice(0, lo);
+        place(piece, st, f, meas(f, piece, false), ex);
+        rest = rest.slice(lo);
+        if (rest) brk();
+      }
+    }
+  }
+  if (line.runs.length || !lines.length) brk();
+  let width = 0;
+  for (let i = 0; i < lines.length; i++) if (lines[i].w > width) width = lines[i].w;
+  return { lines, height: lines.length * lh, width, lineH: lh };
+}
+
+/**
+ * Paint a layoutRich() result at (x, y). Adjacent code runs share one rounded pill.
+ * opts: { colors: { plain, bold, code, codeBg }, codePad, codeH }. Returns the painted height.
+ */
+export function drawRich(ctx, lay, x, y, opts) {
+  const o = opts || {};
+  const c = o.colors || {};
+  const lh = lay.lineH || 20, pad = o.codePad == null ? 4 : o.codePad;
+  const ph = Math.min(lh - 2, o.codeH || lh - 4);
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < lay.lines.length; i++) {
+    const runs = lay.lines[i].runs, cy = y + i * lh + lh / 2;
+    if (c.codeBg) {
+      ctx.beginPath();
+      for (let j = 0; j < runs.length; j++) {
+        if (runs[j].st !== 'code') continue;
+        let k = j;
+        while (k + 1 < runs.length && runs[k + 1].st === 'code') k++;
+        const x0 = x + runs[j].x, x1 = x + runs[k].x + runs[k].w;
+        if (ctx.roundRect) ctx.roundRect(x0, cy - ph / 2, x1 - x0, ph, 4); else ctx.rect(x0, cy - ph / 2, x1 - x0, ph);
+        j = k;
+      }
+      ctx.fillStyle = c.codeBg; ctx.fill();
+    }
+    for (let j = 0; j < runs.length; j++) {
+      const r = runs[j];
+      ctx.font = r.font; ctx.fillStyle = c[r.st] || c.plain || ctx.fillStyle;
+      ctx.fillText(r.s, x + r.x + (r.st === 'code' ? pad : 0), cy);
+    }
+  }
+  return lay.height;
 }
 
 /**

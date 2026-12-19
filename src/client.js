@@ -1,15 +1,16 @@
 // Browser entry for the cosmic site. Serialized by the Worker via Function.prototype.toString(),
 // so it must only reference its argument, browser globals, and the cosmic library functions
-// (row, col, solveLayout, drawTextWrap, createCosmic) plus the SoA sink engine
+// (row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic), the syntax
+// highlighter (tokenize, drawCode, syntaxTheme) and the SoA sink engine
 // (createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides), all inlined ahead of it.
-/* global row, col, solveLayout, drawTextWrap, createCosmic, createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides */
+/* global row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, tokenize, drawCode, syntaxTheme, createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides */
 export function clientMain(C) {
   const canvas = document.getElementById('c');
   const spacer = document.getElementById('spacer');
   const proxy = document.getElementById('proxy');
   const probe = document.getElementById('safe');
   const $ = (id) => document.getElementById(id);
-  const SECTIONS = ['hero', 'demo', 'docs', 'brand', 'sink', 'board'];
+  const SECTIONS = ['hero', 'demo', 'docs', 'brand', 'sink', 'board', 'eval'];
   const PAL = {
     dark: { bg: '#141312', fg: '#faf9f7', mut: '#a29d97', line: '#2c2a27', card: '#1b1a18', brand: '#f38020', soft: 'rgba(243,128,32,0.14)' },
     light: { bg: '#faf9f7', fg: '#141312', mut: '#6b655f', line: '#e6e1db', card: '#ffffff', brand: '#f38020', soft: 'rgba(243,128,32,0.12)' },
@@ -278,6 +279,7 @@ export function clientMain(C) {
     const r = S.layout && S.layout.byId[id];
     window.scrollTo({ top: r ? Math.max(0, r.y - 16) : 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     S.section = id; syncMirror();
+    try { const path = id === 'eval' ? '/eval' : '/'; if (location.pathname !== path) history.replaceState(null, '', path + location.search); } catch (e) { /* ignore */ }
     return true;
   }
   function setLimit(n) { S.limit = Math.max(0, Math.min(100, Math.round(Number(n) || 0))); syncMirror(); return S.limit; }
@@ -286,6 +288,7 @@ export function clientMain(C) {
     try { localStorage.setItem('cosmic-theme', S.theme); } catch (e) { /* ignore */ }
     document.documentElement.style.background = P().bg;
     document.querySelector('meta[name="theme-color"]').setAttribute('content', P().bg);
+    postTheme();
     return S.theme;
   }
   function postNote(name, message) {
@@ -741,22 +744,397 @@ export function clientMain(C) {
     ctx.fillStyle = p.fg; ctx.fillText(s, x + 22, y + h / 2 + 1);
   }
 
-  // ---------- layout tree ----------
-  function codeCard(id, title, code) {
-    const lh = 20; const lines = code.split('\n');
+  // ---------- EVAL: syntax highlighter, reflow stress, nested WebGL, camera-synced <iframe> portal ----------
+  const RM = matchMedia('(prefers-reduced-motion: reduce)');
+  S.reduced = RM.matches;
+  if (RM.addEventListener) RM.addEventListener('change', (e) => { S.reduced = e.matches; });
+  S.lastScrollAt = 0;
+  addEventListener('scroll', () => { S.lastScrollAt = performance.now(); }, { passive: true });
+  const EVAL_KEYS = ['SYNTAX', 'REFLOW', 'WEBGL', 'IFRAME', 'ARIA', '2400-SOA'];
+  const EV = {};
+  for (const k of EVAL_KEYS) EV[k] = { ok: null, note: 'pending' };
+  function setBadge(k, ok, note) {
+    const b = EV[k]; if (b.ok === ok && b.note === note) return;
+    b.ok = ok; b.note = note;
+    const li = document.querySelector('[data-eval-badge="' + k + '"]');
+    if (li) li.textContent = k + ': ' + (ok == null ? 'pending' : ok ? 'pass' : 'fail') + ' — ' + note;
+  }
+  const SYN = { dark: syntaxTheme('dark'), light: syntaxTheme('light') };
+  const LANGS = ['js', 'ts', 'json', 'rust'];
+  const EVS = { lang: 'js', ms: 0, lines: 0, ok: null };
+  function setLang(l) {
+    if (!LANGS.includes(l)) return EVS.lang;
+    EVS.lang = l; S.dirty = true; logEvent('SYNTAX → ' + l.toUpperCase());
+    document.querySelectorAll('[data-eval-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.evalLang === l)));
+    const pre = $('m-eval-code'); if (pre) pre.textContent = C.eval.samples[l];
+    return l;
+  }
+  // 60-line mixed-language benchmark: tokenize must round-trip exactly and stay under 1 ms
+  function syntaxBench() {
+    const all = LANGS.map((l) => C.eval.samples[l]).join('\n').split('\n').slice(0, 60).join('\n');
+    for (let i = 0; i < 8; i++) tokenize(all, 'ts');
+    const N = 40; let out = null;
+    const t0 = performance.now();
+    for (let i = 0; i < N; i++) out = tokenize(all, 'ts');
+    EVS.ms = (performance.now() - t0) / N; EVS.lines = out.length;
+    EVS.ok = EVS.lines === 60 && out.map((l) => l.map((t) => t.s).join('')).join('\n') === all && EVS.ms < 1;
+  }
+
+  // code view: highlighted tokens, line-number gutter, inner scroll, 1-tap COPY (+ optional language tabs)
+  const CV = {};
+  function cvState(id) {
+    return CV[id] || (CV[id] = { id, src: null, lang: null, lines: null, sy: 0, sx: 0, maxY: 0, maxX: 0, box: { x: 0, y: 0, w: 0, h: 0 }, copy: { x: 0, y: 0, w: 0, h: 0 }, tabs: [], copiedAt: -10, moved: false, on: false });
+  }
+  function codeView(id, title, getSrc, getLang, opts) {
+    const o = opts || {}; const lh = 20;
+    const bodyH = () => Math.min(o.maxBody || 1e9, getSrc().split('\n').length * lh + 14);
     return {
-      id, h: lines.length * lh + 64,
-      draw(r) {
-        const p = P(); card(r);
-        ctx.font = font(11, 500, true); ctx.fillStyle = p.brand; ctx.textBaseline = 'top';
-        ctx.fillText(title.toUpperCase(), r.x + 18, r.y + 18);
+      id, grow: o.grow, h: () => bodyH() + 46,
+      onTap: (pt) => tapCode(id, pt),
+      draw(r, st) {
+        const p = P(); const cv = cvState(id); const src = getSrc(); const lang = getLang();
+        if (cv.src !== src || cv.lang !== lang) { cv.lines = tokenize(src, lang); cv.src = src; cv.lang = lang; cv.sy = 0; cv.sx = 0; }
+        card(r);
+        ctx.font = font(11, 500, true); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.letterSpacing = '0.08em';
+        const copied = st.t - cv.copiedAt < 1.4, cw = 64, cx = r.x + r.w - 12 - cw, hy = r.y + 11;
+        cv.tabs.length = 0;
+        let tx = r.x + 16;
+        if (o.tabs) {
+          let need = 0; for (const L of LANGS) need += ctx.measureText(L.toUpperCase()).width + 22;
+          const T = title.toUpperCase(); const tw = ctx.measureText(T).width + 14;
+          if (tx + tw + need < cx - 8) { ctx.fillStyle = p.brand; ctx.fillText(T, tx, hy + 11.5); tx += tw; }
+          for (const L of LANGS) {
+            const lw = ctx.measureText(L.toUpperCase()).width + 16; if (tx + lw > cx - 6) break;
+            const on = L === lang;
+            rr(tx + 0.5, hy + 0.5, lw - 1, 21, 10.5); ctx.fillStyle = on ? p.brand : 'transparent'; ctx.fill(); ctx.strokeStyle = on ? p.brand : p.line; ctx.lineWidth = 1; ctx.stroke();
+            ctx.fillStyle = on ? '#141312' : p.mut; ctx.fillText(L.toUpperCase(), tx + 8, hy + 11.5);
+            cv.tabs.push({ L, x: tx, y: hy, w: lw, h: 22 }); tx += lw + 6;
+          }
+        } else { ctx.fillStyle = p.brand; ctx.fillText(title.toUpperCase(), tx, hy + 11.5); }
+        rr(cx + 0.5, hy + 0.5, cw - 1, 21, 10.5); ctx.fillStyle = copied ? p.brand : 'transparent'; ctx.fill(); ctx.strokeStyle = copied ? p.brand : p.line; ctx.lineWidth = 1; ctx.stroke();
+        ctx.textAlign = 'center'; ctx.fillStyle = copied ? '#141312' : p.fg; ctx.fillText(copied ? 'COPIED' : 'COPY', cx + cw / 2 + 1, hy + 11.5);
+        ctx.textAlign = 'left'; ctx.letterSpacing = '0px';
+        cv.copy.x = cx; cv.copy.y = hy; cv.copy.w = cw; cv.copy.h = 22;
+        const b = cv.box; b.x = r.x + 1; b.y = r.y + 42; b.w = r.w - 2; b.h = r.h - 43; cv.on = true;
         ctx.save(); rr(r.x, r.y, r.w, r.h, 16); ctx.clip();
-        ctx.font = font(S.w < 640 ? 11.5 : 13, 400, true);
-        lines.forEach((ln, i) => { ctx.fillStyle = /^\s*\/\//.test(ln) ? p.mut : p.fg; ctx.fillText(ln, r.x + 18, r.y + 44 + i * lh); });
+        const res = drawCode(ctx, cv.lines, b, { font: font(S.w < 640 ? 12 : 13, 400, true), lineH: lh, pal: SYN[S.theme], scrollY: cv.sy, scrollX: cv.sx, pad: 10 });
+        cv.maxY = Math.max(0, res.contentH + 10 - b.h); cv.maxX = Math.max(0, res.contentW - b.w);
+        cv.sy = Math.min(cv.sy, cv.maxY); cv.sx = Math.min(cv.sx, cv.maxX);
+        if (cv.maxY > 0) {
+          const th = Math.max(24, (b.h * b.h) / (b.h + cv.maxY)), ty = b.y + 4 + (b.h - 8 - th) * (cv.sy / cv.maxY);
+          rr(b.x + b.w - 7, ty, 3, th, 1.5); ctx.fillStyle = p.brand; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1;
+        }
+        if (cv.maxX > 0) {
+          const tw2 = Math.max(24, (b.w * b.w) / (b.w + cv.maxX)), tx2 = b.x + 4 + (b.w - 8 - tw2) * (cv.sx / cv.maxX);
+          rr(tx2, b.y + b.h - 6, tw2, 3, 1.5); ctx.fillStyle = p.mut; ctx.globalAlpha = 0.5; ctx.fill(); ctx.globalAlpha = 1;
+        }
         ctx.restore();
       },
     };
   }
+  function tapCode(id, pt) {
+    const cv = CV[id]; if (!cv || cv.moved) return;
+    const px = pt.x, py = pt.y + S.scrollY;
+    const hit = (q) => px >= q.x - 4 && px <= q.x + q.w + 4 && py >= q.y - 8 && py <= q.y + q.h + 8;
+    if (hit(cv.copy)) { copyText(cv.src); cv.copiedAt = performance.now() / 1000; logEvent('COPY ' + id.toUpperCase() + ' · ' + cv.src.length + ' CHARS'); return; }
+    for (const t of cv.tabs) if (hit(t)) { setLang(t.L); return; }
+  }
+  function copyText(s) {
+    const fallback = () => {
+      const ta = document.createElement('textarea'); ta.value = s; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;font-size:16px'; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+      ta.remove();
+    };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).catch(fallback); else fallback(); } catch (e) { fallback(); }
+  }
+  function cvAt(x, y) {
+    const py = y + S.scrollY;
+    for (const id in CV) { const cv = CV[id], b = cv.box; if (cv.on && x >= b.x && x <= b.x + b.w && py >= b.y && py <= b.y + b.h) return cv; }
+    return null;
+  }
+
+  // reflow stress: mixed prose + **bold** + `code` + unbroken SHA-256 / URL, width morphing 220 ↔ 640px
+  const RF = { spans: parseInline(C.eval.reflow), cache: new Map(), fonts: { plain: font(14, 400), bold: font(14, 600), code: font(12.5, 500, true) }, minW: 220, maxW: 640, w: 220, ph: 0, step: 1, lay: null, frames: 0, bad: 0, sweepBad: -1, sweepN: 0 };
+  const reflowLayout = (w) => layoutRich(ctx, RF.spans, w - 32, { fonts: RF.fonts, lineH: 21, codePad: 5, cache: RF.cache });
+  const overflowOf = (lay, w) => { let n = 0; const lim = w - 32 + 0.5; for (const ln of lay.lines) for (const run of ln.runs) if (run.x + run.w > lim) n++; return n; };
+  function reflowSweep() { let bad = 0, n = 0; for (let w = 220; w <= 640; w += 5) { bad += overflowOf(reflowLayout(w), w); n++; } RF.sweepBad = bad; RF.sweepN = n; }
+  function bodyReflow(b, st, r, p) {
+    const lo = Math.min(RF.minW, b.w), hi = Math.max(lo, Math.min(RF.maxW, b.w));
+    let u;
+    if (S.reduced) u = [0, 0.33, 0.66, 1][RF.step % 4];
+    else { RF.ph += st.dt * 0.55; u = 0.5 - 0.5 * Math.cos(RF.ph); }
+    const w = lo + (hi - lo) * u; RF.w = w;
+    const lay = reflowLayout(w); RF.lay = lay;
+    const over = overflowOf(lay, w); RF.frames++; if (over) RF.bad++;
+    const h = lay.height + 32, x = b.x, y = b.y + 2;
+    rr(x + 0.5, y + 0.5, w - 1, h - 1, 12); ctx.fillStyle = p.card; ctx.fill(); ctx.strokeStyle = over ? '#e5484d' : p.brand; ctx.lineWidth = 1; ctx.stroke();
+    ctx.save(); rr(x + 1, y + 1, w - 2, h - 2, 11); ctx.clip();
+    drawRich(ctx, lay, x + 16, y + 16, { colors: { plain: p.fg, bold: p.brand, code: p.fg, codeBg: p.soft }, codePad: 5 });
+    ctx.restore();
+    // clip-rect guide at the wrap edge
+    ctx.setLineDash([3, 4]); ctx.strokeStyle = p.mut; ctx.globalAlpha = 0.6; ctx.beginPath();
+    ctx.moveTo(Math.round(x + w - 16) + 0.5, y + 8); ctx.lineTo(Math.round(x + w - 16) + 0.5, y + h - 8); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    ctx.font = font(10, 500, true); ctx.textBaseline = 'top'; ctx.fillStyle = p.mut; ctx.textAlign = 'left';
+    ctx.fillText('W ' + Math.round(w) + 'PX · ' + lay.lines.length + ' LINES · ' + over + ' OVERFLOW · ' + (S.reduced ? 'REDUCED MOTION · TAP TO STEP' : 'REFLOW EVERY FRAME'), b.x, y + h + 8);
+  }
+  function reflowMod() {
+    return mod('reflow', () => 'REFLOW STRESS · ' + Math.round(RF.w) + 'PX', {
+      grow: 1, h: () => reflowLayout(RF.minW).height + 32 + 28 + 44,
+      onTap: () => { RF.step = (RF.step + 1) % 4; if (!S.reduced) RF.ph += Math.PI / 2; },
+    }, bodyReflow);
+  }
+
+  // nested WebGL: an SDF orbital reticle shader rendered on a child canvas, composited with drawImage()
+  const GL = { c: null, gl: null, u: null, ok: null, mode: 'INIT', frames: 0, err: '' };
+  const FRAG = [
+    'precision mediump float;',
+    'uniform vec2 uRes; uniform float uT; uniform float uLight;',
+    'void main(){',
+    '  vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);',
+    '  vec3 bg = mix(vec3(0.078, 0.075, 0.071), vec3(0.98, 0.976, 0.969), uLight);',
+    '  vec3 brand = vec3(0.953, 0.502, 0.125);',
+    '  vec3 ink = mix(vec3(0.635, 0.616, 0.592), vec3(0.42, 0.396, 0.373), uLight);',
+    '  float r = length(p); float a = atan(p.y, p.x);',
+    '  vec3 col = bg + brand * 0.05 * smoothstep(0.6, 0.0, r);',
+    '  float w = sin(p.x * 14.0 + uT * 1.6) * 0.025 + sin(p.x * 5.0 - uT * 0.9) * 0.04;',
+    '  col = mix(col, brand, 0.55 * smoothstep(0.01, 0.0, abs(p.y + 0.36 - w)));',
+    '  col = mix(col, brand, 0.25 * smoothstep(0.01, 0.0, abs(p.y + 0.42 - w * 0.6)));',
+    '  for (int i = 1; i <= 3; i++) {',
+    '    float fi = float(i); float d = abs(r - 0.105 * fi);',
+    '    float dash = step(0.5, fract(a * 3.0 * fi / 3.14159 + uT * 0.15 * fi));',
+    '    col = mix(col, ink, smoothstep(0.005, 0.0, d) * mix(0.25, 0.85, dash));',
+    '  }',
+    '  float cr = min(abs(p.x), abs(p.y));',
+    '  col = mix(col, ink, 0.35 * smoothstep(0.003, 0.0, cr) * step(r, 0.4) * step(0.05, r));',
+    '  float sw = mod(a - uT * 1.2, 6.28318);',
+    '  col = mix(col, brand, 0.28 * exp(-sw * 2.5) * step(r, 0.33));',
+    '  vec2 sat = vec2(cos(uT * 0.9) * 0.3, sin(uT * 0.9) * 0.165);',
+    '  float ds = length(p - sat) - 0.022;',
+    '  col = mix(col, brand, smoothstep(0.006, 0.0, ds));',
+    '  col += brand * 0.05 / (1.0 + 80.0 * max(ds, 0.0));',
+    '  col = mix(col, brand, smoothstep(0.03, 0.025, r));',
+    '  gl_FragColor = vec4(col, 1.0);',
+    '}',
+  ].join('\n');
+  function glInit() {
+    GL.ok = false; GL.mode = '2D FALLBACK';
+    if (/[?&]webgl=0/.test(location.search)) { GL.err = 'disabled by ?webgl=0'; return; }
+    try {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+      const o = { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: 'low-power' };
+      const gl = c.getContext('webgl', o) || c.getContext('experimental-webgl', o);
+      if (!gl) { GL.err = 'no webgl context'; return; }
+      const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader'); return s; };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }'));
+      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link failed');
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      GL.u = { res: gl.getUniformLocation(prog, 'uRes'), t: gl.getUniformLocation(prog, 'uT'), light: gl.getUniformLocation(prog, 'uLight') };
+      c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); GL.ok = false; GL.mode = '2D FALLBACK'; GL.err = 'context lost'; });
+      GL.c = c; GL.gl = gl; GL.ok = true; GL.mode = 'WEBGL';
+    } catch (e) { GL.err = String((e && e.message) || e).slice(0, 120); GL.ok = false; GL.mode = '2D FALLBACK'; }
+  }
+  function glDraw(x, y, w, h, t, dpr) {
+    const gl = GL.gl, c = GL.c;
+    if (!gl || gl.isContextLost()) return false;
+    const d = Math.min(2, dpr || 1), pw = Math.max(1, Math.round(w * d)), ph = Math.max(1, Math.round(h * d));
+    // grow-only backing store: the morphing card renders into a viewport sub-rect, so no per-frame realloc
+    if (c.width < pw || c.height < ph) { c.width = Math.max(c.width, Math.ceil(pw / 64) * 64); c.height = Math.max(c.height, Math.ceil(ph / 64) * 64); }
+    gl.viewport(0, 0, pw, ph);
+    gl.uniform2f(GL.u.res, pw, ph); gl.uniform1f(GL.u.t, t); gl.uniform1f(GL.u.light, S.theme === 'light' ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    ctx.drawImage(c, 0, c.height - ph, pw, ph, x, y, w, h);
+    return true;
+  }
+  function glFallback(x, y, w, h, t, p) {
+    ctx.fillStyle = S.theme === 'light' ? '#faf9f7' : '#141312'; ctx.fillRect(x, y, w, h);
+    const cx = x + w / 2, cy = y + h / 2, m = Math.min(w, h);
+    ctx.beginPath(); for (let i = 1; i <= 3; i++) { const R = m * 0.105 * i; ctx.moveTo(cx + R, cy); ctx.arc(cx, cy, R, 0, Math.PI * 2); }
+    ctx.setLineDash([4, 4]); ctx.lineDashOffset = -t * 8; ctx.strokeStyle = p.mut; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(cx - m * 0.4, cy); ctx.lineTo(cx + m * 0.4, cy); ctx.moveTo(cx, cy - m * 0.4); ctx.lineTo(cx, cy + m * 0.4);
+    ctx.globalAlpha = 0.35; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.beginPath();
+    for (let k = 0; k <= 64; k++) { const xx = x + (w * k) / 64, u = (xx - cx) / m; const yy = cy + m * 0.36 - (Math.sin(u * 14 + t * 1.6) * 0.025 + Math.sin(u * 5 - t * 0.9) * 0.04) * m; if (k) ctx.lineTo(xx, yy); else ctx.moveTo(xx, yy); }
+    ctx.strokeStyle = p.brand; ctx.globalAlpha = 0.6; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(cx + Math.cos(t * 0.9) * m * 0.3, cy - Math.sin(t * 0.9) * m * 0.165, m * 0.022, 0, Math.PI * 2);
+    ctx.moveTo(cx + m * 0.028, cy); ctx.arc(cx, cy, m * 0.028, 0, Math.PI * 2); ctx.fillStyle = p.brand; ctx.fill();
+  }
+  function bodyGL(b, st, r, p) {
+    if (GL.ok === null) glInit();
+    const u = S.reduced ? 0.5 : 0.5 - 0.5 * Math.cos(st.t * 0.7), t = S.reduced ? 2.2 : st.t;
+    const H = b.h - 18;
+    const cw = lerp(Math.min(b.w, 170), b.w, u), ch = lerp(H, Math.min(H, 150), u);
+    const x = b.x + (b.w - cw) / 2, y = b.y + (H - ch) / 2;
+    rr(x, y, cw, ch, 14); ctx.fillStyle = p.card; ctx.fill();
+    ctx.save(); rr(x + 5, y + 5, cw - 10, ch - 10, 10); ctx.clip();
+    let drew = false;
+    if (GL.ok) { try { drew = glDraw(x + 5, y + 5, cw - 10, ch - 10, t, st.dpr); } catch (e) { GL.ok = false; GL.mode = '2D FALLBACK'; GL.err = String(e && e.message); } }
+    if (!drew) glFallback(x + 5, y + 5, cw - 10, ch - 10, t, p);
+    ctx.restore();
+    rr(x + 0.5, y + 0.5, cw - 1, ch - 1, 14); ctx.strokeStyle = p.brand; ctx.lineWidth = 1; ctx.stroke();
+    GL.frames++;
+    ctx.font = font(10, 500, true); ctx.textBaseline = 'bottom'; ctx.textAlign = 'left'; ctx.fillStyle = p.mut;
+    ctx.fillText('COSMIC CARD ' + Math.round(cw) + '×' + Math.round(ch) + ' · ' + (drew ? 'GLSL → drawImage()' : 'CANVAS 2D') + (S.reduced ? ' · STILL' : ''), b.x, b.y + b.h);
+  }
+
+  // camera-synced <iframe> portal: a DOM overlay that follows the module's projected rect every frame
+  const portalClip = $('portal-clip'), portalEl = $('portal'), portalFrame = $('portal-frame');
+  const PT = {
+    world: { w: 560, h: 320 }, a: { w: 380, h: 230 }, z: { w: 280, h: 270 }, card: { x: 0, y: 0, w: 380, h: 230 },
+    m: 0, mt: 0, zoom: 1, px: 0, py: 0, fit: 1, s: 1, ox: 0, oy: 0, box: { x: 0, y: 0, w: 0, h: 0, on: false },
+    chips: [{ k: 'morph', x: 0, y: 0, w: 0, h: 0 }, { k: 'fit', x: 0, y: 0, w: 0, h: 0 }],
+    drag: null, touches: new Map(), pinch: null, lastMove: 0, pe: '', tf: '', clip: '', size: '', vis: false, src: false, ready: false, pings: 0,
+  };
+  function bodyPortal(b, st, r, p) {
+    const W = PT.world.w, H = PT.world.h, bh = b.h - 18;
+    PT.fit = Math.min(b.w / W, bh / H); const s = PT.fit * PT.zoom; PT.s = s;
+    PT.ox = b.x + b.w / 2 - (W / 2 + PT.px) * s; PT.oy = b.y + bh / 2 - (H / 2 + PT.py) * s;
+    PT.box.x = b.x; PT.box.y = b.y; PT.box.w = b.w; PT.box.h = bh; PT.box.on = true;
+    PT.m += (PT.mt - PT.m) * (S.reduced ? 1 : Math.min(1, st.dt * 5)); if (Math.abs(PT.mt - PT.m) < 0.002) PT.m = PT.mt;
+    const e = ease(clamp01(PT.m));
+    PT.card.w = lerp(PT.a.w, PT.z.w, e); PT.card.h = lerp(PT.a.h, PT.z.h, e); PT.card.x = (W - PT.card.w) / 2; PT.card.y = (H - PT.card.h) / 2;
+    ctx.save(); rr(b.x, b.y, b.w, bh, 8); ctx.clip();
+    ctx.beginPath();
+    for (let gx = 0; gx <= W; gx += 40) { const sx = Math.round(PT.ox + gx * s) + 0.5; ctx.moveTo(sx, PT.oy); ctx.lineTo(sx, PT.oy + H * s); }
+    for (let gy = 0; gy <= H; gy += 40) { const sy = Math.round(PT.oy + gy * s) + 0.5; ctx.moveTo(PT.ox, sy); ctx.lineTo(PT.ox + W * s, sy); }
+    ctx.strokeStyle = p.line; ctx.lineWidth = 1; ctx.stroke();
+    const cx = PT.ox + PT.card.x * s, cy = PT.oy + PT.card.y * s, cw = PT.card.w * s, ch = PT.card.h * s;
+    rr(cx - 4, cy - 4, cw + 8, ch + 8, 12); ctx.setLineDash([4, 4]); ctx.lineDashOffset = S.reduced ? 0 : -st.t * 12; ctx.strokeStyle = p.brand; ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = p.card; ctx.fillRect(cx, cy, cw, ch);
+    ctx.font = font(11, 500, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = p.mut;
+    ctx.fillText(PT.ready ? '/embed' : 'loading /embed…', cx + cw / 2, cy + ch / 2); ctx.textAlign = 'left';
+    ctx.restore();
+    // header chips (MORPH · FIT), drawn in the module title bar
+    ctx.font = font(10, 500, true); ctx.textBaseline = 'middle'; ctx.letterSpacing = '0.08em';
+    let hx = r.x + r.w - 28;
+    for (const c of PT.chips) {
+      const label = c.k.toUpperCase(), w = ctx.measureText(label).width + 16; hx -= w;
+      c.x = hx; c.y = r.y + 6; c.w = w; c.h = 20;
+      rr(c.x + 0.5, c.y + 0.5, w - 1, 19, 9.5); ctx.strokeStyle = p.line; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = p.fg; ctx.fillText(label, c.x + 8, c.y + 10.5); hx -= 6;
+    }
+    ctx.letterSpacing = '0px';
+    ctx.textBaseline = 'bottom'; ctx.fillStyle = p.mut;
+    ctx.fillText('POINTER ' + (PT.pe || 'auto').toUpperCase() + ' · ZOOM ' + PT.zoom.toFixed(2) + '× · PINGS ' + PT.pings + ' · DRAG / PINCH STAGE', b.x, b.y + b.h);
+  }
+  function tapPortal(pt) {
+    if (PT.drag && PT.drag.moved > 4) return;
+    const px = pt.x, py = pt.y + S.scrollY;
+    for (const c of PT.chips) {
+      if (px < c.x - 4 || px > c.x + c.w + 4 || py < c.y - 8 || py > c.y + c.h + 8) continue;
+      if (c.k === 'fit') { PT.zoom = 1; PT.px = 0; PT.py = 0; PT.lastMove = performance.now(); logEvent('PORTAL FIT'); }
+      else { PT.mt = PT.mt > 0.5 ? 0 : 1; logEvent('PORTAL MORPH → ' + (PT.mt ? 'TALL' : 'WIDE')); }
+      return;
+    }
+  }
+  function ptZoomAt(x, y, z) {
+    const nz = Math.max(0.5, Math.min(4, z)), py = y + S.scrollY, W = PT.world.w, H = PT.world.h;
+    const wx = (x - PT.ox) / PT.s, wy = (py - PT.oy) / PT.s, s2 = PT.fit * nz;
+    const cx = PT.box.x + PT.box.w / 2, cy = PT.box.y + PT.box.h / 2;
+    PT.zoom = nz; PT.px = (cx - x) / s2 + wx - W / 2; PT.py = (cy - py) / s2 + wy - H / 2;
+    PT.s = s2; PT.ox = x - wx * s2; PT.oy = py - wy * s2; PT.lastMove = performance.now();
+  }
+  function postTheme() {
+    if (!PT.ready) return;
+    try { portalFrame.contentWindow.postMessage({ type: 'cosmic-theme', theme: S.theme }, location.origin); } catch (e) { /* ignore */ }
+  }
+  // runs once per frame after the canvas paints, so the DOM portal and the canvas move in lockstep
+  function portalSync() {
+    if (!portalEl) return;
+    const sy = S.scrollY, b = PT.box;
+    const by = b.y - sy;
+    const vis = b.on && by + b.h > 0 && by < S.viewH;
+    const lr = S.layout && S.layout.byId['m-portal'];
+    if (!PT.src && lr && lr.y - sy < S.viewH * 3 && lr.y + lr.h - sy > -S.viewH * 3) { PT.src = true; portalFrame.src = '/embed?theme=' + S.theme; }
+    if (!vis) { if (PT.vis) { portalClip.style.visibility = 'hidden'; PT.vis = false; } return; }
+    if (!PT.src) { PT.src = true; portalFrame.src = '/embed?theme=' + S.theme; }
+    if (!PT.vis) { portalClip.style.visibility = 'visible'; PT.vis = true; }
+    const clip = 'inset(' + by.toFixed(1) + 'px ' + (S.viewW - b.x - b.w).toFixed(1) + 'px ' + (S.viewH - by - b.h).toFixed(1) + 'px ' + b.x.toFixed(1) + 'px round 8px)';
+    if (clip !== PT.clip) { portalClip.style.clipPath = clip; portalClip.style.webkitClipPath = clip; PT.clip = clip; }
+    const tf = 'translate3d(' + (PT.ox + PT.card.x * PT.s).toFixed(2) + 'px,' + (PT.oy + PT.card.y * PT.s - sy).toFixed(2) + 'px,0) scale(' + PT.s.toFixed(4) + ')';
+    if (tf !== PT.tf) { portalEl.style.transform = tf; PT.tf = tf; }
+    const size = Math.round(PT.card.w) + 'x' + Math.round(PT.card.h);
+    if (size !== PT.size) { portalEl.style.width = Math.round(PT.card.w) + 'px'; portalEl.style.height = Math.round(PT.card.h) + 'px'; PT.size = size; }
+    const now = performance.now();
+    const busy = !!(PT.drag || PT.pinch || pan || pinch || cvDrag || S.dragging) || now - S.lastScrollAt < 180 || now - PT.lastMove < 140 || PT.m !== PT.mt;
+    const pe = busy ? 'none' : 'auto';
+    if (pe !== PT.pe) { portalEl.style.pointerEvents = pe; PT.pe = pe; }
+  }
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'cosmic-embed') return;
+    const d = e.data;
+    if (d.kind === 'ready') { PT.ready = true; logEvent('IFRAME READY · /embed'); postTheme(); }
+    else if (d.kind === 'ping') { PT.pings = d.n | 0; logEvent('IFRAME PING ' + PT.pings); }
+    else if (d.kind === 'gain') { KNOB[0] = clamp01(Number(d.value) / 100); logEvent('IFRAME → GAIN ' + Math.round(KNOB[0] * 100)); }
+  });
+
+  // badge strip + half-second audit (also mirrored into the sr-only list)
+  const badgeCols = (w) => (w < 420 ? 2 : w < 820 ? 3 : 6);
+  function drawBadges(r) {
+    const p = P(), per = badgeCols(r.w), gap = 8, bh = 30, bw = (r.w - gap * (per - 1)) / per;
+    ctx.font = font(10.5, 500, true); ctx.textBaseline = 'middle'; ctx.letterSpacing = '0.08em';
+    for (let i = 0; i < EVAL_KEYS.length; i++) {
+      const k = EVAL_KEYS[i], b = EV[k], x = r.x + (i % per) * (bw + gap), y = r.y + Math.floor(i / per) * (bh + 8);
+      const col2 = b.ok === true ? p.brand : b.ok === false ? '#e5484d' : p.mut;
+      rr(x + 0.5, y + 0.5, bw - 1, bh - 1, 15); ctx.fillStyle = b.ok === true ? p.soft : 'transparent'; ctx.fill();
+      ctx.strokeStyle = b.ok == null ? p.line : col2; ctx.lineWidth = 1; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x + 14, y + bh / 2, 3.5, 0, Math.PI * 2); ctx.fillStyle = b.ok === true ? '#8fb573' : col2; ctx.fill();
+      ctx.textAlign = 'left'; ctx.fillStyle = p.fg; ctx.fillText(k, x + 24, y + bh / 2 + 0.5);
+      ctx.textAlign = 'right'; ctx.fillStyle = col2; ctx.fillText(b.ok === true ? 'PASS' : b.ok === false ? 'FAIL' : '…', x + bw - 12, y + bh / 2 + 0.5);
+    }
+    ctx.textAlign = 'left'; ctx.letterSpacing = '0px';
+  }
+  function ariaAudit() {
+    const sec = $('s-eval');
+    return !!sec && !!sec.querySelector('h2') && document.querySelectorAll('[data-eval-badge]').length === EVAL_KEYS.length &&
+      sec.querySelectorAll('[data-eval-module]').length === 4 && canvas.getAttribute('aria-hidden') === 'true' &&
+      !!portalFrame && !!portalFrame.getAttribute('title') && document.querySelectorAll('nav [data-nav="eval"]').length === 1 &&
+      $('m-limit').getAttribute('aria-valuetext') != null;
+  }
+  function evalAudit() {
+    setBadge('SYNTAX', EVS.ok, EVS.ms.toFixed(3) + ' ms / ' + EVS.lines + ' lines');
+    const live = RF.frames ? ' · ' + RF.frames + ' live reflows' : '';
+    setBadge('REFLOW', RF.sweepBad < 0 ? null : RF.sweepBad === 0 && RF.bad === 0, RF.sweepN + ' widths 220–640px · ' + (RF.sweepBad + RF.bad) + ' overflow' + live);
+    setBadge('WEBGL', GL.ok === null ? null : GL.mode === 'WEBGL' ? GL.frames > 0 || !PT.box.on : true, GL.mode + (GL.err ? ' (' + GL.err + ')' : ''));
+    let same = false; try { same = !!(portalFrame.contentDocument && portalFrame.contentDocument.title === 'cosmic embed'); } catch (e) { same = false; }
+    setBadge('IFRAME', PT.ready ? same : null, PT.ready ? 'same-origin /embed · pointer-events ' + (PT.pe || 'auto') : PT.src ? 'loading /embed' : 'mounts when visible');
+    setBadge('ARIA', ariaAudit(), 'mirror section, 6 badges, 4 modules, titled iframe');
+    setBadge('2400-SOA', eng.n >= 2400 && PERF.step > 0 ? PERF.step < 4 : null, fmtN(eng.n) + ' nodes · ' + PERF.step.toFixed(3) + ' ms step');
+  }
+  function evalReport() {
+    const badges = {};
+    for (const k of EVAL_KEYS) badges[k] = { ok: EV[k].ok, note: EV[k].note };
+    return {
+      badges, pass: EVAL_KEYS.every((k) => EV[k].ok === true),
+      syntax: { ms: EVS.ms, lines: EVS.lines, lang: EVS.lang },
+      reflow: { width: RF.w, lines: RF.lay ? RF.lay.lines.length : 0, liveFrames: RF.frames, liveOverflow: RF.bad, sweepWidths: RF.sweepN, sweepOverflow: RF.sweepBad },
+      webgl: { mode: GL.mode, ok: GL.ok, frames: GL.frames, error: GL.err },
+      iframe: { ready: PT.ready, src: PT.src, pointerEvents: PT.pe, transform: PT.tf, pings: PT.pings },
+      soa: { nodes: eng.n, stepMs: PERF.step },
+      reducedMotion: S.reduced,
+    };
+  }
+  function buildEval(W, small) {
+    const tall = small ? 300 : 340;
+    return col({ id: 'eval', gap: 24 },
+      heading('07', 'eval', C.eval.title, C.eval.body),
+      col({ id: 'eval-wall', gap: 12, pad: small ? 10 : 16, draw: (r) => card(r) },
+        { id: 'eval-badges', h: (w) => Math.ceil(EVAL_KEYS.length / badgeCols(w)) * 38 - 8, draw: drawBadges },
+        row({ stackBelow: 900, gap: 12, align: 'start' },
+          codeView('eval-code', 'syntax', () => C.eval.samples[EVS.lang], () => EVS.lang, { grow: 1, tabs: true, maxBody: small ? 260 : 300 }),
+          reflowMod()),
+        row({ stackBelow: 900, gap: 12, align: 'start' },
+          mod('webgl', () => 'NESTED WEBGL · ' + GL.mode, { grow: 1, h: tall }, bodyGL),
+          mod('portal', 'IFRAME PORTAL', { grow: 1, h: tall, onTap: tapPortal }, bodyPortal))));
+  }
+
+  // ---------- layout tree ----------
   function swatch(name, hex, ink) {
     return {
       id: 'swatch-' + name, h: 128, grow: 1,
@@ -804,8 +1182,8 @@ export function clientMain(C) {
       id: 'tab-' + s, grow: 1, h: 36, onTap: () => navigate(s),
       draw(r) {
         const p = P(); const on = S.section === s;
-        ctx.font = font(12, 500, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.letterSpacing = '0.1em'; ctx.fillStyle = on ? p.fg : p.mut;
+        ctx.font = font(small ? 11 : 12, 500, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.letterSpacing = small ? '0.06em' : '0.1em'; ctx.fillStyle = on ? p.fg : p.mut;
         ctx.fillText(s.toUpperCase(), r.x + r.w / 2, r.y + r.h / 2); ctx.letterSpacing = '0px'; ctx.textAlign = 'left';
         if (on) { ctx.fillStyle = p.brand; ctx.fillRect(r.x + r.w / 2 - 10, r.y + r.h - 4, 20, 2); }
       },
@@ -820,7 +1198,7 @@ export function clientMain(C) {
     };
     const nav = small
       ? col({ id: 'nav', gap: 4 }, row({ h: 44 }, logo, { grow: 1, h: 44 }, { ...themeBtn, h: 44 }), row({ h: 36 }, ...tabs))
-      : row({ id: 'nav', h: 44, gap: 4 }, logo, { grow: 1, h: 44 }, row({ w: 552, h: 44, pad: [4, 0, 4, 0] }, ...tabs), { ...themeBtn, h: 44 });
+      : row({ id: 'nav', h: 44, gap: 4 }, logo, { grow: 1, h: 44 }, row({ w: 640, h: 44, pad: [4, 0, 4, 0] }, ...tabs), { ...themeBtn, h: 44 });
 
     const hero = row({ id: 'hero', stackBelow: 820, gap: 32, align: 'start' },
       col({ grow: 1, gap: 18, pad: [small ? 8 : 40, 0, 0, 0] },
@@ -843,8 +1221,8 @@ export function clientMain(C) {
 
     const docs = col({ id: 'docs', gap: 24 },
       heading('03', 'docs', C.docs.title, C.docs.body),
-      row({ stackBelow: 820, gap: 16, align: 'start' }, ...C.docs.code.slice(0, 2).map((c, i) => ({ ...codeCard('code-' + i, c.title, c.code), grow: 1 }))),
-      row({ stackBelow: 820, gap: 16, align: 'start' }, ...C.docs.code.slice(2, 4).map((c, i) => ({ ...codeCard('code-' + (i + 2), c.title, c.code), grow: 1 }))));
+      row({ stackBelow: 820, gap: 16, align: 'start' }, ...C.docs.code.slice(0, 2).map((c, i) => codeView('code-' + i, c.title, () => c.code, () => c.lang || 'js', { grow: 1 }))),
+      row({ stackBelow: 820, gap: 16, align: 'start' }, ...C.docs.code.slice(2, 4).map((c, i) => codeView('code-' + (i + 2), c.title, () => c.code, () => c.lang || 'js', { grow: 1 }))));
 
     const brand = col({ id: 'brand', gap: 24 },
       heading('04', 'brand', C.brand.title, C.brand.body),
@@ -878,16 +1256,22 @@ export function clientMain(C) {
         draw(r) { ctx.font = font(12, 500, true); ctx.fillStyle = P().brand; ctx.textBaseline = 'top'; ctx.textAlign = small ? 'left' : 'right'; ctx.fillText('github.com/acoyfellow/cosmic ↗', small ? r.x : r.x + r.w, r.y + 2); ctx.textAlign = 'left'; } });
 
     const pad = small ? 18 : 28;
-    return col({ gap: small ? 64 : 96, pad: [S.safe.t + 12, pad + S.safe.r, S.safe.b + 48, pad + S.safe.l] }, nav, hero, demo, docs, brand, sink, board, footer);
+    return col({ gap: small ? 64 : 96, pad: [S.safe.t + 12, pad + S.safe.r, S.safe.b + 48, pad + S.safe.l] }, nav, hero, demo, docs, brand, sink, board, buildEval(W, small), footer);
   }
   function relayout(W) {
     const cs = getComputedStyle(probe);
     S.safe = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
     const maxW = 1200; const w = Math.min(W, maxW); const x = (W - w) / 2;
+    RF.cache.clear(); PT.box.on = false; for (const id in CV) CV[id].on = false;
     S.layout = solveLayout(build(W), { x, y: 0, w });
     for (const r of S.layout.rects) if (r.node.onTap) r.region = { x: r.x, y: r.y, w: r.w, h: r.h, onTap: r.node.onTap, id: r.id };
     S.layoutW = W; S.dirty = false;
     spacer.style.height = Math.ceil(S.layout.height) + 'px';
+    if (S.pendingNav) {
+      const r = S.layout.byId[S.pendingNav];
+      if (r) { window.scrollTo(0, Math.max(0, r.y - 16)); S.scrollY = window.scrollY; S.section = S.pendingNav; }
+      if (performance.now() > S.pendingUntil) S.pendingNav = null;
+    }
   }
 
   // ---------- render loop ----------
@@ -928,11 +1312,13 @@ export function clientMain(C) {
       const t = $('m-status'); if (t && S.status && !S._statusTimer) { S._statusTimer = setTimeout(() => { S.status = ''; S._statusTimer = null; syncMirror(); }, 3000); }
       // live perf HUD: FPS · frame ms · visible/total nodes
       drawHUD(st);
+      portalSync();
       const ms = performance.now() - t0;
       PERF.ms = PERF.ms ? PERF.ms * 0.9 + ms * 0.1 : ms;
       PERF.frames++; PERF.count++; PERF.win += st.dt;
       if (PERF.win >= 0.5) {
         PERF.fps = PERF.frames / PERF.win; PERF.frames = 0; PERF.win = 0;
+        evalAudit();
         PERF.hud = Math.round(PERF.fps) + ' FPS · ' + PERF.ms.toFixed(1) + ' ms · ' + fmtN(PERF.vis) + '/' + fmtN(SINK_N) + ' nodes';
       }
     },
@@ -980,6 +1366,82 @@ export function clientMain(C) {
     e.preventDefault(); zoomAt(x, y, CAM.zoom * Math.exp(-e.deltaY * 0.005));
   }, { passive: false });
   canvas.addEventListener('dblclick', (e) => { const [x, y] = local(e); if (inField(x, y)) resetCam(); });
+  // EVAL gestures: code views scroll inside themselves (wheel / drag) without moving the page;
+  // the portal stage pans (drag), pinch-zooms (two fingers / ctrl+wheel) and fits (double-click).
+  let cvDrag = null;
+  canvas.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.metaKey) return;
+    const [x, y] = local(e); const cv = cvAt(x, y); if (!cv) return;
+    let dx = e.deltaX, dy = e.deltaY;
+    if (e.deltaMode === 1) { dx *= 20; dy *= 20; }
+    if (e.shiftKey && !dx) { dx = dy; dy = 0; }
+    const vertical = Math.abs(dy) >= Math.abs(dx);
+    if (vertical ? cv.maxY <= 0 : cv.maxX <= 0) return;
+    e.preventDefault();
+    cv.sy = Math.max(0, Math.min(cv.maxY, cv.sy + dy)); cv.sx = Math.max(0, Math.min(cv.maxX, cv.sx + dx));
+  }, { passive: false });
+  canvas.addEventListener('touchstart', (e) => { const [x, y] = local(e.touches[0]); const cv = cvAt(x, y); if (cv && cv.maxY > 0) e.preventDefault(); }, { passive: false });
+  canvas.addEventListener('pointerdown', (e) => {
+    const [x, y] = local(e); const cv = cvAt(x, y);
+    for (const id in CV) CV[id].moved = false;
+    if (!cv || (cv.maxY <= 0 && cv.maxX <= 0)) return;
+    cvDrag = { cv, x, y, sx: cv.sx, sy: cv.sy };
+    if (e.pointerType !== 'touch' || cv.maxY > 0) { try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!cvDrag) return;
+    const [x, y] = local(e); const cv = cvDrag.cv, dx = x - cvDrag.x, dy = y - cvDrag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) cv.moved = true;
+    cv.sx = Math.max(0, Math.min(cv.maxX, cvDrag.sx - dx)); cv.sy = Math.max(0, Math.min(cv.maxY, cvDrag.sy - dy));
+  });
+  const endCv = () => { cvDrag = null; };
+  canvas.addEventListener('pointerup', endCv); canvas.addEventListener('pointercancel', endCv);
+
+  const inStage = (x, y) => { const b = PT.box, py = y + S.scrollY; return b.on && x >= b.x && x <= b.x + b.w && py >= b.y && py <= b.y + b.h; };
+  function ptPinchStart() {
+    const it = PT.touches.values(); const a = it.next().value, b = it.next().value;
+    PT.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: PT.zoom, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+  }
+  function ptPan(dx, dy) { PT.px -= dx / PT.s; PT.py -= dy / PT.s; PT.ox += dx; PT.oy += dy; PT.lastMove = performance.now(); }
+  canvas.addEventListener('pointerdown', (e) => {
+    const [x, y] = local(e); if (!inStage(x, y)) { PT.drag = null; return; }
+    if (e.pointerType === 'touch') { PT.touches.set(e.pointerId, { x, y }); if (PT.touches.size === 2) { PT.drag = null; ptPinchStart(); } else PT.drag = { x, y, moved: 0, touch: true }; }
+    else { PT.drag = { x, y, moved: 0, touch: false }; try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const [x, y] = local(e);
+    const tp = PT.touches.get(e.pointerId); if (tp) { tp.x = x; tp.y = y; }
+    if (PT.pinch && PT.touches.size >= 2) {
+      const it = PT.touches.values(); const a = it.next().value, b = it.next().value;
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      ptPan(mx - PT.pinch.mx, my - PT.pinch.my); PT.pinch.mx = mx; PT.pinch.my = my;
+      ptZoomAt(mx, my, PT.pinch.z * (Math.hypot(a.x - b.x, a.y - b.y) / PT.pinch.d));
+      return;
+    }
+    if (!PT.drag) return;
+    const dx = x - PT.drag.x, dy = PT.drag.touch ? 0 : y - PT.drag.y; // one finger pans horizontally; the page keeps vertical scroll
+    PT.drag.moved += Math.abs(dx) + Math.abs(dy); PT.drag.x = x; PT.drag.y = y;
+    if (PT.drag.moved > 2) ptPan(dx, dy);
+  });
+  const endPt = (e) => { PT.touches.delete(e.pointerId); if (PT.touches.size < 2) PT.pinch = null; PT.drag = null; };
+  canvas.addEventListener('pointerup', endPt); canvas.addEventListener('pointercancel', endPt);
+  canvas.addEventListener('touchstart', (e) => { if (e.touches.length >= 2) { const [x, y] = local(e.touches[0]); if (inStage(x, y)) e.preventDefault(); } }, { passive: false });
+  canvas.addEventListener('touchmove', (e) => { if (PT.pinch) e.preventDefault(); }, { passive: false });
+  canvas.addEventListener('wheel', (e) => {
+    const [x, y] = local(e); if (!inStage(x, y) || !(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault(); ptZoomAt(x, y, PT.zoom * Math.exp(-e.deltaY * 0.005));
+  }, { passive: false });
+  canvas.addEventListener('dblclick', (e) => { const [x, y] = local(e); if (inStage(x, y)) { PT.zoom = 1; PT.px = 0; PT.py = 0; PT.lastMove = performance.now(); } });
+  document.querySelectorAll('[data-eval-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.evalLang)));
+  if ($('m-eval-copy')) $('m-eval-copy').addEventListener('click', () => { copyText(C.eval.samples[EVS.lang]); S.status = 'copied ' + EVS.lang + ' sample'; syncMirror(); });
+  // /eval opens directly on the EVAL view; re-pinned across font-load relayouts until the user takes over
+  S.pendingNav = /^\/eval\/?$/.test(location.pathname) ? 'eval' : null;
+  S.pendingUntil = performance.now() + 2500;
+  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((ev) => addEventListener(ev, () => { S.pendingNav = null; }, { passive: true, capture: true }));
+  syntaxBench();
+  reflowSweep();
+  glInit();
+  evalAudit();
   addEventListener('keydown', (e) => {
     if (document.activeElement && /INPUT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { if (S.section === 'demo') { setLimit(S.limit + 5); e.preventDefault(); } }
@@ -999,11 +1461,13 @@ export function clientMain(C) {
     get state() { return { section: S.section, theme: S.theme, limit: S.limit, orientation: (S.limitForce != null ? S.limitForce : S.limitMorph >= 0 ? S.limitMorph : (S.w < 860 ? 1 : 0)) > 0.5 ? 'vertical' : 'horizontal', form: { ...S.form }, notes: S.notes.slice(), sink: { mode: eng.mode, nodes: SINK_N, settled: eng.settled, zoom: CAM.zoom } }; },
     get perf() { return { fps: PERF.fps, frameMs: PERF.ms, stepMs: PERF.step, visible: PERF.vis, total: SINK_N }; },
     sinkLayout: setSinkMode, resetCamera: resetCam, engine: eng,
+    get eval() { return evalReport(); },
+    evalLang: setLang, copyText,
     layout: () => (S.layout ? S.layout.rects.filter((r) => r.id).map((r) => ({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, dir: r.dir })) : []),
     navigate, setLimit, setTheme, postNote, toggleMorph,
     fill(key, value) { if (!(key in S.form)) return false; S.form[key] = String(value); syncMirror(); return true; },
     submit() { submit(); return api.state.notes[0] || null; },
-    lib: { row, col, solveLayout, drawTextWrap, createCosmic, createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides },
+    lib: { row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, tokenize, drawCode, syntaxTheme, createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides },
     app,
   };
   window.__cosmic = api;
@@ -1022,6 +1486,7 @@ export function clientMain(C) {
           tool('cosmic_toggle_morph', 'Morph the limiter between vertical and horizontal.', {}, [], () => ({ orientation: toggleMorph() })),
           tool('cosmic_set_theme', 'Switch between dark (obsidian) and light (paper) themes.', { theme: { type: 'string', enum: ['dark', 'light'] } }, ['theme'], (a) => ({ theme: setTheme(a.theme) })),
           tool('cosmic_sink_layout', 'Spring-morph all ' + SINK_N + ' kitchen-sink nodes into a sub-layout.', { mode: { type: 'string', enum: SINK_MODES } }, ['mode'], (a) => ({ mode: setSinkMode(a.mode) })),
+          tool('cosmic_eval', 'Read the live EVAL gate: SYNTAX, REFLOW, WEBGL, IFRAME, ARIA and 2400-SOA badges with benchmark numbers.', {}, [], () => evalReport()),
           tool('cosmic_perf', 'Read the live render HUD: FPS, frame ms, SoA step ms, visible/total nodes.', {}, [], () => api.perf),
           tool('cosmic_post_note', 'Post a note to the local board.', { name: { type: 'string' }, message: { type: 'string' } }, ['message'], (a) => ({ note: postNote(a.name, a.message) })),
         ],

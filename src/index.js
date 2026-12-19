@@ -1,19 +1,22 @@
 // cosmic — Cloudflare Worker serving the self-rendered cosmic site, PWA shell and indexing files.
-import { row, col, solveLayout, drawTextWrap, createCosmic } from './cosmic.js';
+import { row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, tokenize, drawCode, syntaxTheme } from './cosmic.js';
 import { createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides } from './sink.js';
 import { clientMain } from './client.js';
 import { ICONS } from './icons.js';
+import { SAMPLES, REFLOW_TEXT } from './samples.js';
 
 export const ORIGIN = 'https://cosmic.customer0.dev';
-export const VERSION = '0.2.0';
-export const SECTIONS = ['hero', 'demo', 'docs', 'brand', 'sink', 'board'];
+export const VERSION = '0.3.0';
+export const SECTIONS = ['hero', 'demo', 'docs', 'brand', 'sink', 'board', 'eval'];
+export const EVAL_BADGES = ['SYNTAX', 'REFLOW', 'WEBGL', 'IFRAME', 'ARIA', '2400-SOA'];
+export const EVAL_LANGS = ['js', 'ts', 'json', 'rust'];
 export const SINK_MODES = ['snap', 'grid', 'ring', 'wave'];
 const REPO = 'https://github.com/acoyfellow/cosmic';
 const TITLE = 'cosmic — canvas-native layout for the web';
 const DESCRIPTION = 'cosmic is a tiny zero-dependency canvas layout kit: row/col flex layout with mobile auto-stacking, word-wrapped text, and a DPR-aware render loop — with a 2-way ARIA mirror and agent tools built in.';
 // Explicit names: bundlers may rename functions (row → row2) or wrap them with __name(),
 // so the browser source is emitted as `var <name> = (<fn source>);` with a no-op __name shim.
-const LIB = { row, col, solveLayout, drawTextWrap, createCosmic };
+const LIB = { row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, tokenize, drawCode, syntaxTheme };
 const NAME_SHIM = 'var __name = (f) => f;';
 const libDecls = (kw) => Object.entries(LIB).map(([n, f]) => kw + ' ' + n + ' = (' + f.toString() + ');').join('\n\n');
 // Float32Array SoA kitchen-sink engine, inlined into the page the same way.
@@ -60,6 +63,14 @@ export const CONTENT = {
     title: 'Leave a note.',
     body: 'A canvas-native form. Tapping a field focuses a 16px proxy input so iOS never zooms, and the ARIA mirror keeps a real form in sync.',
   },
+  eval: {
+    title: 'Edge cases, graded live.',
+    body: 'Four stress modules on one canvas: a zero-dep syntax highlighter, mid-morph word reflow with unbroken SHA-256 hashes, a nested WebGL shader composited with drawImage(), and a camera-synced <iframe> portal. The badge strip re-grades every half second.',
+    badges: EVAL_BADGES,
+    langs: EVAL_LANGS,
+    samples: SAMPLES,
+    reflow: REFLOW_TEXT,
+  },
   footer: 'cosmic v' + VERSION + ' · customer0 · MIT',
   seedNotes: [
     { name: 'sentinel-2', message: 'Ground track nominal. Footprint morphing on schedule.', at: Date.UTC(2026, 11, 19, 12) },
@@ -74,8 +85,9 @@ export function librarySource() {
   return '// cosmic v' + VERSION + ' — ' + REPO + '\n' + NAME_SHIM + '\n' + libDecls('export const') + '\n';
 }
 
-export function renderPage() {
+export function renderPage(path) {
   const C = CONTENT;
+  const canon = ORIGIN + (path === '/eval' ? '/eval' : '/');
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareSourceCode',
@@ -98,7 +110,7 @@ export function renderPage() {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(TITLE)}</title>
 <meta name="description" content="${esc(DESCRIPTION)}">
-<link rel="canonical" href="${ORIGIN}/">
+<link rel="canonical" href="${canon}">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#141312">
 <meta name="color-scheme" content="dark light">
@@ -115,7 +127,7 @@ export function renderPage() {
 <meta property="og:site_name" content="cosmic">
 <meta property="og:title" content="${esc(TITLE)}">
 <meta property="og:description" content="${esc(DESCRIPTION)}">
-<meta property="og:url" content="${ORIGIN}/">
+<meta property="og:url" content="${canon}">
 <meta property="og:image" content="${ORIGIN}/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="${esc(TITLE)}">
@@ -143,6 +155,11 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
 #mirror a{color:var(--brand)}
 #mirror pre{font-family:"Google Sans Code",ui-monospace,monospace;font-size:13px;overflow:auto;padding:12px;border:1px solid #2c2a27;border-radius:10px}
 #mirror input,#mirror textarea,#mirror button{font:inherit;font-size:16px}
+#portal-clip{display:none}
+.js #portal-clip{display:block;position:fixed;inset:0;pointer-events:none;z-index:1;visibility:hidden}
+#portal{position:absolute;left:0;top:0;width:380px;height:230px;transform-origin:0 0;will-change:transform;pointer-events:none;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--brand)}
+#portal iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
+@media (prefers-reduced-motion:reduce){#portal{will-change:auto}}
 </style>
 </head>
 <body>
@@ -150,6 +167,7 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
 <div id="spacer" aria-hidden="true"></div>
 <input id="proxy" type="text" aria-hidden="true" tabindex="-1" autocomplete="off" autocapitalize="sentences" spellcheck="false">
 <div id="safe" aria-hidden="true"></div>
+<div id="portal-clip"><div id="portal"><iframe id="portal-frame" title="cosmic embed: a same-origin interactive mini-page mounted in a canvas card" referrerpolicy="same-origin"></iframe></div></div>
 <main id="mirror" aria-label="cosmic">
   <nav aria-label="Sections">
     ${SECTIONS.map((s) => `<button type="button" data-nav="${s}">${s.toUpperCase()}</button>`).join('\n    ')}
@@ -200,6 +218,22 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
     <p id="m-status" role="status" aria-live="polite"></p>
     <ul id="m-notes" aria-label="Board notes">${C.seedNotes.map((n) => `<li data-at="${n.at}">${esc(n.name)}: ${esc(n.message)}</li>`).join('')}</ul>
   </section>
+  <section id="s-eval" aria-labelledby="h-eval">
+    <h2 id="h-eval">${esc(C.eval.title)}</h2>
+    <p>${esc(C.eval.body)}</p>
+    <ul id="m-eval-badges" aria-label="Eval gate badges">${EVAL_BADGES.map((b) => `<li data-eval-badge="${b}">${b}: pending</li>`).join('')}</ul>
+    <h3 data-eval-module="syntax">Syntax highlighter</h3>
+    <p>Single-pass tokenizer for JavaScript, TypeScript, JSON and Rust with a line-number gutter, inner scroll and a copy button.</p>
+    <div role="group" aria-label="Sample language">${EVAL_LANGS.map((l) => `<button type="button" data-eval-lang="${l}" aria-pressed="${l === 'js'}">${l.toUpperCase()}</button>`).join('')}</div>
+    <pre><code id="m-eval-code">${esc(C.eval.samples.js)}</code></pre>
+    <button type="button" id="m-eval-copy">Copy code sample</button>
+    <h3 data-eval-module="reflow">Reflow stress</h3>
+    <p>${esc(C.eval.reflow.replace(/[*\u0060]/g, ''))}</p>
+    <h3 data-eval-module="webgl">Nested WebGL canvas</h3>
+    <p>An orbital reticle fragment shader renders on a child WebGL canvas and is composited into a morphing card with drawImage(); without WebGL it falls back to Canvas 2D.</p>
+    <h3 data-eval-module="iframe">Live iframe portal</h3>
+    <p>A same-origin page is mounted in an iframe that tracks the card's projected rect every frame. <a href="/embed">Open the embed page</a>.</p>
+  </section>
   <footer><p>${esc(C.footer)} · <a href="${REPO}">github.com/acoyfellow/cosmic</a></p></footer>
 </main>
 <script>${script}</script>
@@ -234,7 +268,7 @@ export function manifest() {
 
 export const SW = `// cosmic service worker — network-first with offline fallback.
 const CACHE = 'cosmic-${VERSION}';
-const PRECACHE = ['/', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png'];
+const PRECACHE = ['/', '/eval', '/embed', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
 });
@@ -255,11 +289,63 @@ self.addEventListener('fetch', (e) => {
 
 export const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#141312"/><circle cx="32" cy="32" r="20" fill="none" stroke="#5e5a55" stroke-width="3"/><circle cx="32" cy="32" r="9" fill="#f38020"/><circle cx="46.1" cy="17.9" r="6" fill="#141312"/><circle cx="46.1" cy="17.9" r="3.8" fill="#faf9f7"/></svg>`;
 
+export const EMBED = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark light">
+<title>cosmic embed</title>
+<style>
+:root{--bg:#141312;--card:#1b1a18;--fg:#faf9f7;--mut:#a29d97;--line:#2c2a27;--brand:#f38020;color-scheme:dark}
+:root[data-theme=light]{--bg:#ffffff;--card:#faf9f7;--fg:#141312;--mut:#6b655f;--line:#e6e1db;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.45 "Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;overflow:hidden}
+main{height:100%;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.k{font:500 10px/1 "Google Sans Code",ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--brand)}
+h1{margin:0;font-size:18px;font-weight:600;line-height:1.2}
+.row{display:flex;align-items:center;gap:10px}
+button{font:600 13px/1 inherit;font-family:inherit;background:var(--brand);color:#141312;border:0;border-radius:999px;padding:9px 14px;cursor:pointer}
+button:active{transform:scale(.97)}
+output,.m{font:500 11px/1.3 "Google Sans Code",ui-monospace,Menlo,monospace;color:var(--mut)}
+label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
+input[type=range]{flex:1;accent-color:var(--brand)}
+</style>
+</head>
+<body>
+<main>
+<div class="k">IFRAME · SAME-ORIGIN · /embed</div>
+<h1>Live DOM inside a canvas card.</h1>
+<div class="row"><button id="b" type="button">ping canvas</button><output id="n">0 pings</output></div>
+<label for="r">gain <input id="r" type="range" min="0" max="100" value="62"> <output id="rv">62</output></label>
+<p class="m" id="t"></p>
+</main>
+<script>
+(function () {
+  var n = 0, root = document.documentElement, q = new URLSearchParams(location.search);
+  function theme(t) { root.dataset.theme = t === 'light' ? 'light' : 'dark'; }
+  theme(q.get('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+  function send(m) { m.type = 'cosmic-embed'; if (parent !== window) parent.postMessage(m, location.origin); }
+  document.getElementById('b').addEventListener('click', function () { n++; document.getElementById('n').textContent = n + (n === 1 ? ' ping' : ' pings'); send({ kind: 'ping', n: n }); });
+  document.getElementById('r').addEventListener('input', function (e) { document.getElementById('rv').textContent = e.target.value; send({ kind: 'gain', value: Number(e.target.value) }); });
+  addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'cosmic-theme') theme(e.data.theme); });
+  var t = document.getElementById('t');
+  function tick() { t.textContent = 'DOM clock ' + new Date().toISOString().slice(11, 19) + ' UTC · pointer-events follow the canvas camera'; }
+  tick(); setInterval(tick, 1000);
+  send({ kind: 'ready' });
+})();
+</script>
+</body>
+</html>
+`;
+
 const ROBOTS = `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
 
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${ORIGIN}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>${ORIGIN}/eval</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>${ORIGIN}/llms.txt</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
   <url><loc>${ORIGIN}/cosmic.js</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
 </urlset>
@@ -281,11 +367,14 @@ Status: ${ORIGIN}/status.json
 - solveLayout(tree, { x, y, w, h? }) → { rects: [{ id, x, y, w, h, dir, node }], byId, width, height }.
 - drawTextWrap(ctx, text, x, y, maxW, lineH, { draw?, maxLines? }) → { lines, height, width }.
 - createCosmic(canvas, { render(ctx, state, api), onResize? }) → { ctx, state, resize, hit, region, stop }.
+- parseInline('regular **bold** \`code\`') → spans; layoutRich(ctx, spans, maxW, { fonts, lineH, codePad, cache }) → { lines, height } (hard-breaks unbroken SHA-256 / URLs); drawRich(ctx, layout, x, y, { colors }).
+- tokenize(src, 'js'|'ts'|'json'|'rust') → lines of { k, s } tokens (keyword, string, number, comment, fn, type, punct, plain); drawCode(ctx, lines, box, { font, lineH, pal, scrollY, scrollX }); syntaxTheme('dark'|'light').
 
 ## Agent surfaces on the live site
 - window.__cosmic: state, layout(), navigate(section), setLimit(n), setTheme(t), toggleMorph(), fill(key, value), submit(), postNote(name, message).
 - window.__cosmic.sinkLayout('snap'|'grid'|'ring'|'wave'), window.__cosmic.perf → { fps, frameMs, stepMs, visible, total }.
-- WebMCP (navigator.modelContext): cosmic_get_state, cosmic_navigate, cosmic_set_limit, cosmic_toggle_morph, cosmic_set_theme, cosmic_sink_layout, cosmic_perf, cosmic_post_note.
+- window.__cosmic.eval → live EVAL gate report (badges SYNTAX, REFLOW, WEBGL, IFRAME, ARIA, 2400-SOA + benchmark numbers); window.__cosmic.evalLang('rust').
+- WebMCP (navigator.modelContext): cosmic_get_state, cosmic_navigate, cosmic_set_limit, cosmic_toggle_morph, cosmic_set_theme, cosmic_sink_layout, cosmic_perf, cosmic_eval, cosmic_post_note.
 
 ## Kitchen sink engine (Float32Array SoA)
 - createSink(n, { w, h }) → engine with flat x/y/vx/vy/tx/ty/ox/oy/ph Float32Array buffers (zero per-frame allocation).
@@ -293,8 +382,14 @@ Status: ${ORIGIN}/status.json
 - sinkDraw(engine, ctx, view, size, pass) batches visible nodes into one path with frustum culling; sinkGuides draws dashed trajectories.
 - Every canvas section is mirrored by a real sr-only DOM tree (headings, range input, form) that syncs both ways.
 
+## EVAL view (${ORIGIN}/eval)
+- Syntax highlighter: JS/TS/JSON/Rust, gutter, inner scroll, COPY.
+- Reflow stress: mixed regular/bold/code spans + 64-char SHA-256 + long URL, width morphing 220–640px every frame.
+- Nested WebGL: SDF orbital reticle shader on a child canvas, composited via drawImage(), Canvas 2D fallback (?webgl=0).
+- iframe portal: same-origin ${ORIGIN}/embed synced to the card's projected rect with translate3d + scale; pointer-events none while panning, pinching, scrolling or morphing.
+
 ## Sections
-HERO · DEMO · DOCS · BRAND · SINK · BOARD
+HERO · DEMO · DOCS · BRAND · SINK · BOARD · EVAL
 `;
 
 export function status() {
@@ -307,6 +402,7 @@ export function status() {
     exports: Object.keys(LIB),
     sections: SECTIONS,
     sink: { nodes: CONTENT.sink.nodes, layouts: SINK_MODES, engine: Object.keys(SINK_LIB), storage: 'Float32Array SoA' },
+    eval: { url: ORIGIN + '/eval', embed: '/embed', badges: EVAL_BADGES, languages: EVAL_LANGS },
     pwa: { manifest: '/manifest.webmanifest', serviceWorker: '/sw.js' },
     indexing: { robots: '/robots.txt', sitemap: '/sitemap.xml', llms: '/llms.txt' },
   };
@@ -326,7 +422,7 @@ function b64(s) {
   return out;
 }
 
-let PAGE;
+const PAGES = {};
 export default {
   async fetch(request) {
     const url = new URL(request.url);
@@ -336,8 +432,14 @@ export default {
     switch (p) {
       case '/':
       case '/index.html':
-        PAGE = PAGE || renderPage();
-        return send(PAGE, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', link: `<${ORIGIN}/>; rel="canonical"` });
+      case '/eval':
+      case '/eval/': {
+        const key = p.startsWith('/eval') ? '/eval' : '/';
+        PAGES[key] = PAGES[key] || renderPage(key);
+        return send(PAGES[key], 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', link: `<${ORIGIN}${key}>; rel="canonical"` });
+      }
+      case '/embed':
+        return send(EMBED, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=300', 'content-security-policy': "frame-ancestors 'self'", 'x-frame-options': 'SAMEORIGIN' });
       case '/manifest.webmanifest':
         return send(JSON.stringify(manifest(), null, 2), 'application/manifest+json; charset=utf-8', short);
       case '/sw.js':
