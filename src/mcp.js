@@ -11,7 +11,22 @@ export const MCP_UI_MIME = 'text/html;profile=mcp-app';
 export const MCP_PROTOCOL = '2025-03-26';
 export const MCP_PROTOCOLS = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'];
 export const MCP_SERVER_INFO = { name: 'cosmic', version: '0.1.0' };
-export const MCP_NODE_TYPES = ['col', 'row', 'heading', 'text', 'metric', 'sparkline', 'slider', 'button', 'swarm', 'field', 'table', 'scene3d'];
+export const MCP_NODE_TYPES = ['col', 'row', 'heading', 'text', 'metric', 'sparkline', 'slider', 'button', 'swarm', 'field', 'table', 'scene3d',
+  'toggle', 'select', 'tabs', 'checkbox', 'textarea', 'bar', 'progress', 'badge', 'code', 'kv', 'divider'];
+export const TONES = ['brand', 'good', 'warn', 'bad', 'mut'];
+export const PROGRESS_TONES = ['brand', 'good', 'warn', 'bad'];
+export const CODE_LANGS = ['js', 'ts', 'json', 'rust', 'diff', 'text'];
+/** Controls whose current local value a button `submit` list can collect. */
+export const VALUE_TYPES = ['field', 'textarea', 'toggle', 'select', 'checkbox', 'slider'];
+const CODE_ALIASES = { javascript: 'js', mjs: 'js', jsx: 'js', typescript: 'ts', tsx: 'ts', rs: 'rust', patch: 'diff', txt: 'text', plain: 'text' };
+const MAX_OPTIONS = 24;
+const MAX_TABS = 12;
+const MAX_BARS = 64;
+const MAX_KV = 24;
+const MAX_SUBMIT = 32;
+const BAR_ROW = 26;
+const CODE_LINE = 18;
+const ID_RE = /^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,63}$/;
 export const SCENE_MODES = ['galaxy', 'terrain', 'boids', 'sdf'];
 export const FIELD_INPUTS = ['text', 'search', 'email', 'url', 'number', 'tel'];
 export const EVENT_TOOL = 'cosmic_emit_event';
@@ -40,7 +55,7 @@ const nodeSchema = {
   type: 'object',
   description: 'A declarative cosmic node. Containers (col/row) take children; leaves render on canvas.',
   properties: {
-    type: { type: 'string', enum: MCP_NODE_TYPES, description: 'col = vertical stack, row = horizontal (auto-stacks below stackBelow px), heading, text, metric (label/value/unit/delta), sparkline (data[], live), slider (id/min/max/step/value), button (id/label/variant), swarm (animated particle field), field (canvas input that promotes a native <input> on focus; Enter submits), table (columns[] + rows[][], virtualized, click headers to sort), scene3d (WebGL2 viewport: mode galaxy|terrain|boids|sdf, drag to orbit).' },
+    type: { type: 'string', enum: MCP_NODE_TYPES, description: 'col = vertical stack, row = horizontal (auto-stacks below stackBelow px), heading, text, metric (label/value/unit/delta), sparkline (data[], live), slider (id/min/max/step/value), button (id/label/variant), swarm (animated particle field), field (canvas input that promotes a native <input> on focus; Enter submits), table (columns[] + rows[][], virtualized, click headers to sort), scene3d (WebGL2 viewport: mode galaxy|terrain|boids|sdf, drag to orbit), toggle (animated pill switch), select (segmented option picker), tabs (local tab panels, zero round-trips), checkbox, textarea (canvas box → native 16px <textarea> on focus; Ctrl/Cmd+Enter submits), bar (horizontal bar chart), progress, badge, code (syntax/diff colored block with copy button), kv (key-value strip), divider (1px rule).' },
     children: { type: 'array', items: { type: 'object' }, description: 'col/row only: child nodes (same shape, recursive).' },
     gap: { type: 'number', minimum: 0, maximum: 64, description: 'col/row: spacing between children (px, default 12).' },
     pad: { type: 'number', minimum: 0, maximum: 64, description: 'col/row: inner padding (px).' },
@@ -50,9 +65,9 @@ const nodeSchema = {
     w: { type: 'number', minimum: 1, maximum: 4000, description: 'Fixed width in a row (px).' },
     text: { type: 'string', description: 'heading/text: content (text wraps).' },
     size: { type: 'number', minimum: 12, maximum: 48, description: 'heading: font size (px, default 22).' },
-    tone: { type: 'string', enum: ['fg', 'mut', 'acc'], description: 'text: color tone.' },
+    tone: { type: 'string', enum: ['fg', 'mut', 'acc', 'brand', 'good', 'warn', 'bad'], description: 'text: fg|mut|acc; progress: brand|good|warn|bad; badge: brand|good|warn|bad|mut.' },
     label: { type: 'string', description: 'metric/sparkline/slider/button/swarm label.' },
-    value: { type: ['string', 'number'], description: 'metric: display value; slider: initial numeric value; field: initial text.' },
+    value: { type: ['string', 'number', 'boolean'], description: 'metric: display value; slider/progress: numeric value; field/textarea: initial text; toggle: on (boolean); select: initially selected option.' },
     unit: { type: 'string', description: 'metric: unit suffix.' },
     delta: { type: 'number', description: 'metric: percent change (green when positive, red when negative).' },
     data: { type: 'array', items: { type: 'number' }, description: 'sparkline: series (<= 500 points).' },
@@ -69,9 +84,18 @@ const nodeSchema = {
     sortable: { type: 'boolean', description: 'table: click headers to sort asc/desc (default true).' },
     mode: { type: 'string', enum: SCENE_MODES, description: 'scene3d: galaxy (spiral star field), terrain (animated height field), boids (3D flocking), sdf (raymarched signed-distance scene). Default galaxy.' },
     speed: { type: 'number', minimum: 0, maximum: 4, description: 'scene3d: animation speed (default 1).' },
+    checked: { type: 'boolean', description: 'checkbox: initial state.' },
+    options: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: MAX_OPTIONS, description: 'select: option labels, painted as a segmented control.' },
+    tabs: { type: 'array', minItems: 1, maxItems: MAX_TABS, items: { type: 'object', properties: { id: { type: 'string' }, label: { type: 'string' }, child: { type: 'object', description: 'Any cosmic node (recursive).' } }, required: ['id', 'label', 'child'] }, description: 'tabs: panels. Switching happens locally in the canvas at 60 FPS (zero round-trips); an optional event reports the switch.' },
+    active: { type: 'string', description: 'tabs: initially active tab id (default first).' },
+    items: { type: 'array', items: { type: 'object' }, description: 'bar: [{ label, value, max?, tone? }] (<= 64); kv: [{ k, v, tone? }] (<= 24).' },
+    code: { type: 'string', description: 'code: source text (<= 20000 chars), painted monospace with syntax / diff colors and a copy button.' },
+    lang: { type: 'string', enum: CODE_LANGS, description: 'code: language for coloring (default text).' },
+    filterTable: { type: 'string', description: 'field: id of a table in this spec whose visible rows are filtered locally on every keystroke (case-insensitive substring over all cells).' },
+    submit: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: MAX_SUBMIT, description: 'button: ids of field/textarea/toggle/select/checkbox/slider controls; a tap sends ONE structured JSON payload { cosmic: "submit", id, label, values: { <id>: value } } via ui/message (and tools/call when event is set).' },
     event: {
       type: 'object',
-      description: 'button/slider/field: two-way event config. On tap / slider release / field submit the app sends an MCP Apps tools/call back to the host — cosmic_emit_event (when webhookUrl is set) or a custom tool — and/or a ui/message.',
+      description: 'button/slider/field/textarea/toggle/select/checkbox/tabs: two-way event config. On tap / slider release / field submit / toggle / select / tab switch the app sends an MCP Apps tools/call back to the host — cosmic_emit_event (when webhookUrl is set) or a custom tool — and/or a ui/message.',
       properties: {
         webhookUrl: { type: 'string', description: 'HTTPS my-ax MCP Events webhook URL; the app calls cosmic_emit_event with it.' },
         eventType: { type: 'string', description: 'SEP-3415 event type (default cosmic.<kind>, e.g. cosmic.button).' },
@@ -87,7 +111,7 @@ const nodeSchema = {
 export const COSMIC_RENDER_TOOL = {
   name: 'cosmic_render',
   title: 'cosmic: render a live canvas UI',
-  description: 'Render a declarative, interactive UI (metrics, live sparklines, sliders, buttons, particle swarms, text fields, sortable virtualized tables and WebGL2 3D scenes in col/row layouts) as an MCP App painted on <canvas> by cosmic at 60 FPS. Omit spec for a live telemetry dashboard. Button taps, slider commits and field submits come back to the conversation as user messages; give them an `event` config to also fire a tools/call (cosmic_emit_event → MCP Events webhook, or any tool).',
+  description: 'Render a declarative, interactive UI (metrics, live sparklines, sliders, buttons, toggles, selects, checkboxes, tabs, text fields and areas, bar charts, progress bars, badges, code blocks, key-value strips, sortable filterable virtualized tables and WebGL2 3D scenes in col/row layouts) as an MCP App painted on <canvas> by cosmic at 60 FPS. Omit spec for a live telemetry dashboard. Local bindings are pure JSON: field.filterTable filters a table on every keystroke, button.submit collects listed controls into one JSON payload, tabs switch locally. Button taps, slider commits and field submits come back to the conversation as user messages; give them an `event` config to also fire a tools/call (cosmic_emit_event → MCP Events webhook, or any tool).',
   inputSchema: {
     type: 'object',
     properties: {
@@ -224,7 +248,19 @@ function normalizeEvent(ev, path) {
 }
 
 /** Validate + normalize a declarative cosmic node tree. Throws SpecError with a JSON-pointer-ish path. */
+function checkBindings(ctx) {
+  const types = ctx.idTypes || {};
+  for (const { path, n } of ctx.binds || []) {
+    if (n.filterTable && types[n.filterTable] !== 'table') throw new SpecError(`${path}.filterTable ${JSON.stringify(n.filterTable)} must name a table id in this spec`);
+    for (const id of n.submit || []) if (!VALUE_TYPES.includes(types[id])) throw new SpecError(`${path}.submit ${JSON.stringify(id)} must name a ${VALUE_TYPES.join('|')} id in this spec`);
+  }
+}
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const toneOr = (v, list, d) => (list.includes(v) ? v : d);
+const numVal = (v) => (v !== '' && v != null && typeof v !== 'boolean' && isNum(Number(v)) ? Number(v) : undefined);
+
 export function normalizeSpec(node, ctx, depth, path) {
+  const top = !ctx;
   ctx = ctx || { count: 0, ids: 0, scenes: 0 };
   depth = depth || 0;
   path = path || 'spec';
@@ -275,6 +311,15 @@ export function normalizeSpec(node, ctx, depth, path) {
     out.id = strOr(node.id, 64, autoId());
     out.label = strOr(node.label ?? node.text, 60, 'Button');
     out.variant = node.variant === 'ghost' ? 'ghost' : 'primary';
+    if (node.submit != null) {
+      if (!Array.isArray(node.submit) || !node.submit.length || node.submit.length > MAX_SUBMIT) throw new SpecError(`${path}.submit must be a non-empty array of up to ${MAX_SUBMIT} control ids`);
+      const ids = [];
+      node.submit.forEach((id, i) => {
+        if (typeof id !== 'string' || !ID_RE.test(id)) throw new SpecError(`${path}.submit[${i}] must be a control id string`);
+        if (!ids.includes(id)) ids.push(id);
+      });
+      out.submit = ids;
+    }
     out.event = normalizeEvent(node.event, path);
   } else if (t === 'swarm') {
     out.label = strOr(node.label, 120, undefined);
@@ -286,6 +331,10 @@ export function normalizeSpec(node, ctx, depth, path) {
     out.placeholder = strOr(node.placeholder, 120, undefined);
     out.value = strOr(node.value, 2000, '');
     out.input = FIELD_INPUTS.includes(node.input) ? node.input : 'text';
+    if (node.filterTable != null) {
+      if (typeof node.filterTable !== 'string' || !ID_RE.test(node.filterTable)) throw new SpecError(`${path}.filterTable must be a table id string`);
+      out.filterTable = node.filterTable;
+    }
     out.event = normalizeEvent(node.event, path);
   } else if (t === 'table') {
     if (node.columns != null && !Array.isArray(node.columns)) throw new SpecError(`${path}.columns must be an array of strings`);
@@ -312,8 +361,87 @@ export function normalizeSpec(node, ctx, depth, path) {
     if (out.mode === 'galaxy') out.count = Math.round(numOr(node.count, 1000, 60000, 24000));
     if (out.mode === 'boids') out.count = Math.round(numOr(node.count, 20, 800, 320));
     out.speed = numOr(node.speed, 0, 4, 1);
+  } else if (t === 'toggle') {
+    out.id = strOr(node.id, 64, autoId());
+    out.label = strOr(node.label, 80, out.id);
+    out.value = node.value === true || node.value === 'true';
+    out.event = normalizeEvent(node.event, path);
+  } else if (t === 'checkbox') {
+    out.id = strOr(node.id, 64, autoId());
+    out.label = strOr(node.label, 120, out.id);
+    const c = node.checked ?? node.value;
+    out.checked = c === true || c === 'true';
+    out.event = normalizeEvent(node.event, path);
+  } else if (t === 'select') {
+    if (!Array.isArray(node.options) || !node.options.length) throw new SpecError(`${path}.options must be a non-empty array of strings`);
+    const opts = [];
+    for (const o of node.options.slice(0, MAX_OPTIONS)) { const v = o == null ? '' : String(o).slice(0, 60); if (v && !opts.includes(v)) opts.push(v); }
+    if (!opts.length) throw new SpecError(`${path}.options must contain at least one non-empty string`);
+    out.id = strOr(node.id, 64, autoId());
+    out.label = strOr(node.label, 80, undefined);
+    out.options = opts;
+    out.value = node.value != null && opts.includes(String(node.value)) ? String(node.value) : opts[0];
+    out.event = normalizeEvent(node.event, path);
+  } else if (t === 'tabs') {
+    if (!Array.isArray(node.tabs) || !node.tabs.length) throw new SpecError(`${path}.tabs must be a non-empty array of { id, label, child }`);
+    if (node.tabs.length > MAX_TABS) throw new SpecError(`${path}.tabs has more than ${MAX_TABS} tabs`);
+    out.id = strOr(node.id, 64, autoId());
+    const seen = [];
+    out.tabs = node.tabs.map((tb, i) => {
+      const p = `${path}.tabs[${i}]`;
+      if (!isObj(tb)) throw new SpecError(`${p} must be an object { id, label, child }`);
+      const id = strOr(tb.id, 64, 'tab' + (i + 1));
+      if (seen.includes(id)) throw new SpecError(`${p}.id ${JSON.stringify(id)} is duplicated`);
+      seen.push(id);
+      return { id, label: strOr(tb.label, 40, id), child: normalizeSpec(tb.child == null ? { type: 'col' } : tb.child, ctx, depth + 1, `${p}.child`) };
+    });
+    out.active = node.active != null && seen.includes(String(node.active)) ? String(node.active) : seen[0];
+    out.event = normalizeEvent(node.event, path);
+  } else if (t === 'textarea') {
+    out.id = strOr(node.id, 64, autoId());
+    out.label = strOr(node.label, 80, undefined);
+    out.placeholder = strOr(node.placeholder, 120, undefined);
+    out.value = strOr(node.value, 8000, '');
+    out.h = numOr(node.h, 60, 600, 112);
+    out.event = normalizeEvent(node.event, path);
+  } else if (t === 'bar') {
+    if (!Array.isArray(node.items)) throw new SpecError(`${path}.items must be an array of { label, value, max?, tone? }`);
+    out.label = strOr(node.label, 120, undefined);
+    out.items = node.items.slice(0, MAX_BARS).map((it, i) => {
+      if (!isObj(it)) throw new SpecError(`${path}.items[${i}] must be an object { label, value, max?, tone? }`);
+      return clean({ label: strOr(it.label, 60, ''), value: numVal(it.value) ?? 0, max: isNum(it.max) && it.max > 0 ? it.max : undefined, tone: TONES.includes(it.tone) ? it.tone : undefined });
+    });
+    out.h = numOr(node.h, 24, 1200, Math.max(BAR_ROW, out.items.length * BAR_ROW));
+  } else if (t === 'progress') {
+    const max = isNum(node.max) && node.max > 0 ? node.max : 100;
+    out.label = strOr(node.label, 120, undefined);
+    out.value = clamp(numVal(node.value) ?? 0, 0, max);
+    out.max = max;
+    out.tone = toneOr(node.tone, PROGRESS_TONES, 'brand');
+  } else if (t === 'badge') {
+    out.text = strOr(node.text ?? node.label, 40, 'badge');
+    out.tone = toneOr(node.tone, TONES, 'brand');
+  } else if (t === 'code') {
+    if (node.code != null && typeof node.code !== 'string') throw new SpecError(`${path}.code must be a string`);
+    const lang = node.lang == null ? 'text' : CODE_ALIASES[String(node.lang).toLowerCase()] || String(node.lang).toLowerCase();
+    if (!CODE_LANGS.includes(lang)) throw new SpecError(`${path}.lang must be one of ${CODE_LANGS.join('|')} (got ${JSON.stringify(node.lang)})`);
+    out.code = String(node.code ?? node.text ?? '').slice(0, 20000);
+    out.lang = lang;
+    out.label = strOr(node.label, 120, undefined);
+    out.h = numOr(node.h, 40, 1200, clamp(out.code.split('\n').length * CODE_LINE + 20, 48, 420));
+  } else if (t === 'kv') {
+    if (!Array.isArray(node.items)) throw new SpecError(`${path}.items must be an array of { k, v, tone? }`);
+    out.items = node.items.slice(0, MAX_KV).map((it, i) => {
+      if (!isObj(it)) throw new SpecError(`${path}.items[${i}] must be an object { k, v, tone? }`);
+      const v = it.v ?? it.value;
+      return clean({ k: strOr(it.k ?? it.key, 40, ''), v: v == null ? '' : String(v).slice(0, 200), tone: TONES.includes(it.tone) ? it.tone : undefined });
+    });
   }
-  return clean(out);
+  if (out.id != null) { ctx.idTypes = ctx.idTypes || {}; if (!(out.id in ctx.idTypes)) ctx.idTypes[out.id] = t; }
+  if (out.filterTable || out.submit) (ctx.binds = ctx.binds || []).push({ path, n: out });
+  const res = clean(out);
+  if (top) checkBindings(ctx);
+  return res;
 }
 
 /** Normalize cosmic_render arguments → { title, theme, height, spec }. */
@@ -330,7 +458,7 @@ export function normalizeRenderArgs(args) {
   };
 }
 
-function countNodes(n) { return 1 + (n.children || []).reduce((s, k) => s + countNodes(k), 0); }
+function countNodes(n) { return 1 + (n.children || []).reduce((s, k) => s + countNodes(k), 0) + (n.tabs || []).reduce((s, t) => s + countNodes(t.child), 0); }
 
 export function callCosmicRender(args) {
   try {
@@ -392,8 +520,8 @@ export async function callEmitEvent(args, opts) {
 export function appMain() {
   var W = window, D = document;
   var PAL = {
-    dark: { bg: '#141312', card: '#1c1a18', line: '#2e2a26', fg: '#f1ede6', mut: '#9a928a', acc: '#f38020', good: '#5fbf7f', bad: '#e0605a', track: '#33302c' },
-    light: { bg: '#faf9f7', card: '#ffffff', line: '#e6e1da', fg: '#1c1a18', mut: '#6f6860', acc: '#f38020', good: '#2f8f4f', bad: '#c0392b', track: '#e6e1da' },
+    dark: { bg: '#141312', card: '#1c1a18', line: '#2e2a26', fg: '#f1ede6', mut: '#9a928a', acc: '#f38020', good: '#5fbf7f', bad: '#e0605a', warn: '#e0a93a', blue: '#8ab4f8', track: '#33302c' },
+    light: { bg: '#faf9f7', card: '#ffffff', line: '#e6e1da', fg: '#1c1a18', mut: '#6f6860', acc: '#f38020', good: '#2f8f4f', bad: '#c0392b', warn: '#b7791f', blue: '#2563eb', track: '#e6e1da' },
   };
   var SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   var MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace';
@@ -402,8 +530,10 @@ export function appMain() {
   var sr = D.getElementById('sr');
   var hasParent = W.parent && W.parent !== W;
   var st = { title: '', theme: 'dark', height: 0, spec: null, source: 'none', host: false, hostInfo: null, values: {}, live: {}, swarms: {}, pressed: null, drag: null, toast: '', toastT: 0, frames: 0, sent: [], w: 0, h: 0, reported: 0,
-    fields: {}, focus: null, tables: {}, scenes: {}, calls: [], results: [], tdrag: null, orbit: null, pressCol: -1 };
-  var ROW_H = 28, HEAD_H = 32, promo = null;
+    fields: {}, focus: null, tables: {}, scenes: {}, calls: [], results: [], tdrag: null, orbit: null, pressCol: -1,
+    bools: {}, choice: {}, tabs: {}, filters: {}, ease: {}, ctl: {}, ctxSent: [], submits: [], copied: [], copyT: {}, codeTok: {}, moving: false };
+  var ROW_H = 28, HEAD_H = 32, promo = null, promoEls = {}, lastCtx = '';
+  var VALUED = { field: 1, textarea: 1, toggle: 1, select: 1, checkbox: 1, slider: 1 };
   var lay = null, specs = {}, raf = 0, anim = false, dpr = 1, rid = 0, pending = {};
 
   function post(m) { if (hasParent) { try { W.parent.postMessage(m, '*'); } catch (e) { /* host gone */ } } }
@@ -435,8 +565,97 @@ export function appMain() {
     if (n.type === 'swarm') return n.h || 180;
     if (n.type === 'field') return (n.label ? 20 : 0) + 44;
     if (n.type === 'table' || n.type === 'scene3d') return (n.label ? 20 : 0) + (n.h || 260);
+    if (n.type === 'toggle') return 36;
+    if (n.type === 'checkbox') return 30;
+    if (n.type === 'select') return (n.label ? 20 : 0) + selRows(n, w) * 40 - 4;
+    if (n.type === 'textarea') return (n.label ? 20 : 0) + (n.h || 112);
+    if (n.type === 'bar') return (n.label ? 20 : 0) + (n.h || Math.max(26, n.items.length * 26));
+    if (n.type === 'progress') return n.label ? 32 : 10;
+    if (n.type === 'badge') return 24;
+    if (n.type === 'code') return (n.label ? 20 : 0) + (n.h || 60);
+    if (n.type === 'kv') return kvLayout(n, w).h;
+    if (n.type === 'divider') return 1;
+    if (n.type === 'tabbar') return 40;
     return 0;
   }
+  // -------- v3 control state: every control (even ones inside inactive tabs) gets its local value up-front --------
+  function activeTab(n) { var id = st.tabs[n.id]; for (var i = 0; i < n.tabs.length; i++) if (n.tabs[i].id === id) return n.tabs[i]; return n.tabs[0]; }
+  function initCtl(n) {
+    if (!n) return;
+    var t = n.type;
+    if (n.id != null && VALUED[t] && !st.ctl[n.id]) st.ctl[n.id] = n;
+    if (t === 'slider' && st.values[n.id] == null) st.values[n.id] = n.value;
+    if ((t === 'field' || t === 'textarea') && st.fields[n.id] == null) st.fields[n.id] = n.value == null ? '' : String(n.value);
+    if (t === 'field' && n.filterTable && st.filters[n.filterTable] == null) st.filters[n.filterTable] = st.fields[n.id] || '';
+    if (t === 'toggle' && st.bools[n.id] == null) st.bools[n.id] = !!n.value;
+    if (t === 'checkbox' && st.bools[n.id] == null) st.bools[n.id] = !!n.checked;
+    if (t === 'select' && st.choice[n.id] == null) st.choice[n.id] = n.value == null ? n.options[0] : n.value;
+    if (t === 'tabs' && st.tabs[n.id] == null) st.tabs[n.id] = n.active || n.tabs[0].id;
+    (n.children || []).forEach(initCtl);
+    if (t === 'tabs') n.tabs.forEach(function (tb) { initCtl(tb.child); });
+  }
+  function ctlValue(id) {
+    var n = st.ctl[id]; if (!n) return null;
+    var t = n.type;
+    if (t === 'field' || t === 'textarea') return st.fields[id] == null ? '' : String(st.fields[id]);
+    if (t === 'toggle' || t === 'checkbox') return !!st.bools[id];
+    if (t === 'select') return st.choice[id] == null ? null : st.choice[id];
+    if (t === 'slider') return st.values[id] == null ? null : st.values[id];
+    return null;
+  }
+  function collect(ids) { var o = {}; for (var i = 0; i < (ids || []).length; i++) o[ids[i]] = ctlValue(ids[i]); return o; }
+  function ctxState() {
+    var s = { tabs: {}, select: {}, toggle: {}, checkbox: {}, filter: {} }, k;
+    for (k in st.ctl) { var t = st.ctl[k].type; if (t === 'select') s.select[k] = st.choice[k]; else if (t === 'toggle') s.toggle[k] = !!st.bools[k]; else if (t === 'checkbox') s.checkbox[k] = !!st.bools[k]; }
+    for (k in st.tabs) s.tabs[k] = st.tabs[k];
+    for (k in st.filters) if (st.filters[k]) s.filter[k] = st.filters[k];
+    for (k in s) if (!Object.keys(s[k]).length) delete s[k];
+    return s;
+  }
+  // ui/update-model-context: silent fire-and-forget notification (hosts that ignore it simply drop it); deduped.
+  function modelContext(reason) {
+    var s = ctxState(), j = JSON.stringify(s);
+    if (j === lastCtx) return false;
+    lastCtx = j;
+    st.ctxSent.push({ reason: reason || 'change', state: s });
+    notify('ui/update-model-context', { content: [{ type: 'text', text: 'cosmic UI state' + (st.title ? ' (' + st.title + ')' : '') + ': ' + j }], structuredContent: { cosmic: s } });
+    return true;
+  }
+  function ease(key, target, dt, eps, init) {
+    var c = st.ease[key];
+    if (c == null || !isFinite(c)) { if (init == null) { st.ease[key] = target; return target; } c = init; }
+    var d = target - c;
+    if (Math.abs(d) <= (eps || 0.002)) { st.ease[key] = target; return target; }
+    c += d * Math.min(1, (dt || 16) / 55); st.ease[key] = c; st.moving = true;
+    return c;
+  }
+  function toneC(t, P) { return t === 'good' ? P.good : t === 'bad' ? P.bad : t === 'warn' ? P.warn : t === 'mut' ? P.mut : P.acc; }
+  function selPer(n, w) { return Math.max(1, Math.min(n.options.length, Math.floor(w / 64))); }
+  function selRows(n, w) { return Math.ceil(n.options.length / selPer(n, w)); }
+  function selGeom(r, n) { var per = selPer(n, r.w), top = r.y + (n.label ? 20 : 0), sw = r.w / per, out = []; for (var i = 0; i < n.options.length; i++) out.push({ x: r.x + (i % per) * sw, y: top + Math.floor(i / per) * 40, w: sw, h: 36 }); return out; }
+  function tabGeom(r, n) {
+    ctx.font = font(13, 650);
+    var ws = [], tot = 0, i, x = r.x + 4, out = [];
+    for (i = 0; i < n.tabs.length; i++) { ws.push(ctx.measureText(n.tabs[i].label).width + 28); tot += ws[i]; }
+    var fit = tot <= r.w - 8;
+    for (i = 0; i < n.tabs.length; i++) { var w = fit ? ws[i] : (r.w - 8) / n.tabs.length; out.push({ x: x, y: r.y + 4, w: w, h: r.h - 8, id: n.tabs[i].id }); x += w; }
+    return out;
+  }
+  function kvLayout(n, w) {
+    var x = 0, y = 0, out = [];
+    for (var i = 0; i < n.items.length; i++) {
+      var it = n.items[i];
+      ctx.font = font(11, 650); var kw = ctx.measureText(String(it.k).toUpperCase()).width;
+      ctx.font = font(13, 500, true); var iw = kw + 8 + ctx.measureText(it.v).width;
+      if (x > 0 && x + iw > w) { x = 0; y += 22; }
+      out.push({ x: x, y: y, kw: kw, iw: iw }); x += iw + 20;
+    }
+    return { items: out, h: n.items.length ? y + 22 : 0 };
+  }
+  function taBox(r, n) { return { x: r.x, y: r.y + (n.label ? 20 : 0), w: r.w, h: n.h || 112 }; }
+  function codeBox(r, n) { var top = r.y + (n.label ? 20 : 0); return { x: r.x, y: top, w: r.w, h: r.h - (top - r.y) }; }
+  function copyBox(r, n) { var b = codeBox(r, n); return { x: b.x + b.w - 62, y: b.y + 6, w: 54, h: 22 }; }
+  function inBox(b, px, py) { return px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h; }
   function build(n, path) {
     specs[path] = n;
     if (n.type === 'row' || n.type === 'col') {
@@ -447,17 +666,26 @@ export function appMain() {
       if (n.type === 'row') { p.stackBelow = n.stackBelow == null ? 480 : n.stackBelow; p.align = 'start'; return row(p, kids); }
       return col(p, kids);
     }
+    if (n.type === 'tabs') {
+      var at = activeTab(n), ti = n.tabs.indexOf(at);
+      specs[path + '.h'] = { type: 'tabbar', tabs: n, id: n.id };
+      var tp = { id: path, gap: 12, pad: 0 };
+      if (n.grow != null) tp.grow = n.grow;
+      if (n.w != null) tp.w = n.w;
+      return col(tp, [{ id: path + '.h', grow: 1, h: function () { return 40; } }, build(at.child, path + '.t' + ti)]);
+    }
     if (n.type === 'slider' && st.values[n.id] == null) st.values[n.id] = n.value;
     if (n.type === 'field' && st.fields[n.id] == null) st.fields[n.id] = n.value == null ? '' : String(n.value);
     var leaf = { id: path, grow: n.grow == null ? 1 : n.grow, h: function (w) { return measure(n, w); } };
     if (n.w != null) leaf.w = n.w;
     return leaf;
   }
-  function hasAnim(n) { return !!n && (n.type === 'swarm' || n.type === 'scene3d' || (n.type === 'sparkline' && n.live) || (n.children || []).some(hasAnim)); }
+  function hasAnim(n) { return !!n && (n.type === 'swarm' || n.type === 'scene3d' || (n.type === 'sparkline' && n.live) || (n.children || []).some(hasAnim) || (n.type === 'tabs' && hasAnim(activeTab(n).child))); }
 
   function relayout() {
     var w = Math.max(160, Math.round(D.documentElement.clientWidth || W.innerWidth || 600));
     specs = {};
+    st.ctl = {}; initCtl(st.spec);
     var kids = [];
     if (st.title) kids.push(build({ type: 'heading', text: st.title, size: 20 }, 'title'));
     if (st.spec) kids.push(build(st.spec, 'spec'));
@@ -482,8 +710,20 @@ export function appMain() {
     var out = [];
     (function walk(n) {
       if (!n) return;
-      if (n.type === 'field') out.push((n.label || n.placeholder || n.id) + ' field: ' + (st.fields[n.id] || 'empty'));
-      else if (n.type === 'table') out.push((n.label ? n.label + ' — ' : '') + 'table, ' + n.rows.length + ' rows, columns ' + n.columns.join(', '));
+      var t = n.type;
+      if (t === 'field') out.push((n.label || n.placeholder || n.id) + ' field: ' + (st.fields[n.id] || 'empty'));
+      else if (t === 'textarea') out.push((n.label || n.placeholder || n.id) + ' text area: ' + (st.fields[n.id] || 'empty'));
+      else if (t === 'table') { var fq = st.filters[n.id]; out.push((n.label ? n.label + ' — ' : '') + 'table, ' + (fq ? tableOrder(tableState(tablePath(n), n)).length + ' of ' : '') + n.rows.length + ' rows' + (fq ? ' matching "' + fq + '"' : '') + ', columns ' + n.columns.join(', ')); }
+      else if (t === 'toggle') out.push(n.label + ' switch: ' + (st.bools[n.id] ? 'on' : 'off'));
+      else if (t === 'checkbox') out.push(n.label + ' checkbox: ' + (st.bools[n.id] ? 'checked' : 'unchecked'));
+      else if (t === 'select') out.push((n.label || n.id) + ': ' + st.choice[n.id] + ' (options ' + n.options.join(', ') + ')');
+      else if (t === 'tabs') { var at = activeTab(n); out.push('tabs ' + n.tabs.map(function (x) { return x.label; }).join(', ') + '; active tab ' + at.label); walk(at.child); return; }
+      else if (t === 'bar') out.push((n.label ? n.label + ' — ' : '') + 'bar chart: ' + n.items.map(function (it) { return it.label + ' ' + fmtCell(it.value); }).join(', '));
+      else if (t === 'progress') out.push((n.label || 'progress') + ': ' + fmtCell(n.value) + ' of ' + fmtCell(n.max));
+      else if (t === 'badge') out.push(n.text);
+      else if (t === 'code') out.push((n.label ? n.label + ' — ' : '') + n.lang + ' code, ' + n.code.split('\n').length + ' lines');
+      else if (t === 'kv') out.push(n.items.map(function (it) { return it.k + ': ' + it.v; }).join(', '));
+      else if (t === 'divider') { /* decorative */ }
       else if (n.type === 'scene3d') out.push((n.label ? n.label + ' — ' : '') + '3D ' + n.mode + ' viewport, drag to orbit');
       else { if (n.text) out.push(n.text); if (n.label) out.push(n.label + (n.value != null ? ': ' + (n.type === 'slider' ? st.values[n.id] : n.value) + (n.unit || '') : '')); }
       (n.children || []).forEach(walk);
@@ -500,6 +740,16 @@ export function appMain() {
     if (n.type === 'field') return drawField(r, n, path, P);
     if (n.type === 'table') return drawTable(r, n, path, P);
     if (n.type === 'scene3d') return drawScene(r, n, path, P, dt);
+    if (n.type === 'tabbar') return drawTabbar(r, n, P, dt);
+    if (n.type === 'toggle' || n.type === 'checkbox') return drawBool(r, n, P, dt);
+    if (n.type === 'select') return drawSelect(r, n, P, dt);
+    if (n.type === 'textarea') return drawTextarea(r, n, path, P);
+    if (n.type === 'bar') return drawBar(r, n, path, P, dt);
+    if (n.type === 'progress') return drawProgress(r, n, path, P, dt);
+    if (n.type === 'badge') return drawBadge(r, n, P);
+    if (n.type === 'code') return drawCode(r, n, path, P);
+    if (n.type === 'kv') return drawKV(r, n, P);
+    if (n.type === 'divider') { ctx.fillStyle = P.line; ctx.fillRect(x, y, w, 1); return; }
     if (n.type === 'heading') { ctx.fillStyle = P.fg; ctx.font = font(n.size || 22, 650); ctx.textBaseline = 'top'; drawTextWrap(ctx, n.text, x, y, w, Math.round((n.size || 22) * 1.25)); return; }
     if (n.type === 'text') { ctx.fillStyle = n.tone === 'mut' ? P.mut : n.tone === 'acc' ? P.acc : P.fg; ctx.font = font(14, 400); ctx.textBaseline = 'top'; drawTextWrap(ctx, n.text, x, y + 2, w, 21); return; }
     if (n.type === 'metric') {
@@ -568,6 +818,202 @@ export function appMain() {
     }
   }
 
+
+  // -------- v3 primitives: toggle / checkbox / select / tabs / textarea / bar / progress / badge / code / kv --------
+  function drawTabbar(r, sn, P, dt) {
+    var n = sn.tabs, g = tabGeom(r, n), act = activeTab(n).id, ai = 0, i;
+    for (i = 0; i < g.length; i++) if (g[i].id === act) ai = i;
+    rr(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 10); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.stroke();
+    var ex = ease('tx:' + n.id, g[ai].x, dt, 0.3), ew = ease('tw:' + n.id, g[ai].w, dt, 0.3);
+    rr(ex, g[ai].y, ew, g[ai].h, 8); ctx.fillStyle = P.acc; ctx.fill();
+    ctx.font = font(13, 650); ctx.textBaseline = 'middle';
+    for (i = 0; i < g.length; i++) {
+      var lb = n.tabs[i].label, lw = ctx.measureText(lb).width;
+      ctx.save(); ctx.beginPath(); ctx.rect(g[i].x, g[i].y, g[i].w, g[i].h); ctx.clip();
+      ctx.fillStyle = i === ai ? '#141312' : P.mut; ctx.fillText(lb, g[i].x + Math.max(6, (g[i].w - lw) / 2), g[i].y + g[i].h / 2);
+      ctx.restore();
+    }
+  }
+  function drawBool(r, n, P, dt) {
+    var on = !!st.bools[n.id], x = r.x, y = r.y, w = r.w, h = r.h;
+    ctx.textBaseline = 'middle'; ctx.fillStyle = P.fg;
+    if (n.type === 'toggle') {
+      var k = ease('tg:' + n.id, on ? 1 : 0, dt), pw = 44, ph = 24, px = x + w - pw, py = y + (h - ph) / 2;
+      ctx.font = font(14, 600); ctx.fillText(n.label, x, y + h / 2);
+      rr(px, py, pw, ph, 12); ctx.fillStyle = P.track; ctx.fill();
+      if (k > 0.001) { ctx.globalAlpha = k; rr(px, py, pw, ph, 12); ctx.fillStyle = P.acc; ctx.fill(); ctx.globalAlpha = 1; }
+      ctx.beginPath(); ctx.arc(px + 12 + k * (pw - 24), py + 12, 9, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+      return;
+    }
+    var c = ease('cb:' + n.id, on ? 1 : 0, dt), bx = x + 0.5, by = y + (h - 20) / 2 + 0.5;
+    rr(bx, by, 19, 19, 5); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = on ? P.acc : P.line; ctx.lineWidth = 1.5; ctx.stroke();
+    if (c > 0.001) {
+      ctx.globalAlpha = c; rr(bx, by, 19, 19, 5); ctx.fillStyle = P.acc; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(bx + 4.5, by + 10); ctx.lineTo(bx + 8, by + 13.5); ctx.lineTo(bx + 4.5 + 10 * c, by + 13.5 - 8 * c); ctx.strokeStyle = '#141312'; ctx.lineWidth = 2.2; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = P.fg; ctx.font = font(14, 500); ctx.fillText(n.label, x + 30, y + h / 2);
+  }
+  function drawSelect(r, n, P, dt) {
+    var g = selGeom(r, n), ci = Math.max(0, n.options.indexOf(st.choice[n.id])), rows = selRows(n, r.w), i;
+    if (n.label) { ctx.textBaseline = 'top'; ctx.fillStyle = P.fg; ctx.font = font(13, 600); ctx.fillText(n.label, r.x, r.y + 2); }
+    for (i = 0; i < rows; i++) { rr(r.x + 0.5, g[0].y + i * 40 + 0.5, r.w - 1, 35, 10); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.stroke(); }
+    var sx = ease('sx:' + n.id, g[ci].x, dt, 0.3), sy = ease('sy:' + n.id, g[ci].y, dt, 0.3);
+    rr(sx + 3, sy + 3, g[ci].w - 6, 30, 8); ctx.fillStyle = P.acc; ctx.fill();
+    ctx.font = font(13, 600); ctx.textBaseline = 'middle';
+    for (i = 0; i < g.length; i++) {
+      var o = n.options[i], ow = ctx.measureText(o).width;
+      ctx.save(); ctx.beginPath(); ctx.rect(g[i].x + 4, g[i].y, g[i].w - 8, g[i].h); ctx.clip();
+      ctx.fillStyle = i === ci ? '#141312' : P.fg; ctx.fillText(o, g[i].x + Math.max(8, (g[i].w - ow) / 2), g[i].y + 18);
+      ctx.restore();
+    }
+  }
+  function drawTextarea(r, n, path, P) {
+    var b = taBox(r, n), foc = st.focus === path, v = st.fields[n.id], empty = v == null || v === '';
+    if (n.label) { ctx.textBaseline = 'top'; ctx.fillStyle = P.fg; ctx.font = font(13, 600); ctx.fillText(n.label, r.x, r.y + 2); }
+    rr(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1, 10); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = foc ? P.acc : P.line; ctx.lineWidth = foc ? 2 : 1; ctx.stroke();
+    if (!foc) {
+      ctx.save(); ctx.beginPath(); ctx.rect(b.x + 8, b.y + 4, Math.max(0, b.w - 16), b.h - 8); ctx.clip();
+      ctx.font = font(16, 400); ctx.textBaseline = 'top'; ctx.fillStyle = empty ? P.mut : P.fg;
+      drawTextWrap(ctx, empty ? (n.placeholder || '') : String(v), b.x + 13, b.y + 11, Math.max(10, b.w - 26), 22);
+      ctx.restore();
+    }
+    ctx.fillStyle = P.mut; ctx.font = font(10, 600, true); ctx.textBaseline = 'alphabetic'; ctx.fillText('\u2318\u21b5', b.x + b.w - 26, b.y + b.h - 8);
+  }
+  function drawBar(r, n, path, P, dt) {
+    var top = r.y + (n.label ? 20 : 0), its = n.items, rh = its.length ? (r.h - (top - r.y)) / its.length : 0, gmax = 0, i;
+    if (n.label) { ctx.textBaseline = 'top'; ctx.fillStyle = P.mut; ctx.font = font(12, 600); ctx.fillText(n.label, r.x, r.y); }
+    for (i = 0; i < its.length; i++) gmax = Math.max(gmax, its[i].value);
+    var labW = Math.min(140, r.w * 0.3), valW = 58, tx = r.x + labW + 8, tw = Math.max(10, r.w - labW - valW - 16);
+    ctx.textBaseline = 'middle';
+    for (i = 0; i < its.length; i++) {
+      var it = its[i], m = it.max || gmax || 1, f = clampN(it.value / m, 0, 1), k = ease('bar:' + path + ':' + i, f, dt, 0.001, 0), cy = top + i * rh + rh / 2;
+      ctx.save(); ctx.beginPath(); ctx.rect(r.x, cy - rh / 2, labW, rh); ctx.clip(); ctx.fillStyle = P.fg; ctx.font = font(12.5, 500); ctx.fillText(it.label, r.x, cy); ctx.restore();
+      rr(tx, cy - 5, tw, 10, 5); ctx.fillStyle = P.track; ctx.fill();
+      if (k > 0) { rr(tx, cy - 5, Math.max(6, tw * k), 10, 5); ctx.fillStyle = toneC(it.tone, P); ctx.fill(); }
+      var vs = fmtCell(it.value); ctx.font = font(12, 600, true); ctx.fillStyle = P.mut; ctx.fillText(vs, r.x + r.w - ctx.measureText(vs).width, cy);
+    }
+  }
+  function drawProgress(r, n, path, P, dt) {
+    var f = n.max ? clampN(n.value / n.max, 0, 1) : 0, k = ease('pg:' + path, f, dt, 0.001, 0), ty = r.y + (n.label ? 22 : 1);
+    if (n.label) {
+      ctx.textBaseline = 'top'; ctx.fillStyle = P.fg; ctx.font = font(13, 600); ctx.fillText(n.label, r.x, r.y + 1);
+      var pc = Math.round(f * 100) + '%'; ctx.font = font(12, 600, true); ctx.fillStyle = toneC(n.tone, P); ctx.fillText(pc, r.x + r.w - ctx.measureText(pc).width, r.y + 2);
+    }
+    rr(r.x, ty, r.w, 8, 4); ctx.fillStyle = P.track; ctx.fill();
+    if (k > 0) { rr(r.x, ty, Math.max(8, r.w * k), 8, 4); ctx.fillStyle = toneC(n.tone, P); ctx.fill(); }
+  }
+  function drawBadge(r, n, P) {
+    ctx.font = font(12, 700); var c = toneC(n.tone, P), bw = Math.min(r.w, ctx.measureText(n.text).width + 22);
+    rr(r.x + 0.5, r.y + 0.5, bw - 1, 23, 12); ctx.globalAlpha = 0.16; ctx.fillStyle = c; ctx.fill(); ctx.globalAlpha = 0.7; ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle = c; ctx.textBaseline = 'middle'; ctx.fillText(n.text, r.x + 11, r.y + 12.5);
+  }
+  var KW_BASE = 'const let var function return if else for while do break continue new class extends ' + 'IMPORT EXPORT'.toLowerCase() + ' from default async await try catch finally throw typeof instanceof in of this null undefined true false switch case yield delete void';
+  var KW = { js: KW_BASE, ts: KW_BASE + ' interface type enum implements public private protected readonly as declare namespace keyof any number string boolean never unknown satisfies',
+    rust: 'fn let mut pub struct enum impl trait use mod crate self Self super match if else loop while for in return break continue as ref move where async await dyn const static unsafe type true false Some None Ok Err', json: 'true false null', text: '', diff: '' };
+  var KWS = {};
+  function kwFor(lang) { if (!KWS[lang]) { KWS[lang] = {}; String(KW[lang] || '').split(' ').forEach(function (k) { if (k) KWS[lang][k] = 1; }); } return KWS[lang]; }
+  function codeLine(line, lang) {
+    if (lang === 'diff') { var c0 = line.charAt(0); return [[line, line.slice(0, 2) === '@@' ? 'hunk' : line.slice(0, 3) === '+++' || line.slice(0, 3) === '---' ? 'meta' : c0 === '+' ? 'add' : c0 === '-' ? 'del' : 'fg']]; }
+    if (lang === 'text' || !lang) return [[line, 'fg']];
+    var re = /(\/\/.*$|\/\*.*?\*\/)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`?)|(\b\d[\w.]*)|([A-Za-z_$][\w$]*)|(\s+|.)/g, out = [], m, ks = kwFor(lang);
+    while ((m = re.exec(line))) {
+      if (m[1]) out.push([m[1], 'com']);
+      else if (m[2]) out.push([m[2], lang === 'json' && /^\s*:/.test(line.slice(re.lastIndex)) ? 'key' : 'str']);
+      else if (m[3]) out.push([m[3], 'num']);
+      else if (m[4]) out.push([m[4], ks[m[4]] ? 'kw' : /^[A-Z]/.test(m[4]) && lang !== 'json' ? 'type' : 'fg']);
+      else out.push([m[5], 'fg']);
+      if (!m[0]) re.lastIndex++;
+    }
+    return out;
+  }
+  function codeColor(k, P) { return k === 'kw' ? P.acc : k === 'str' ? P.good : k === 'num' ? P.warn : k === 'com' ? P.mut : k === 'key' || k === 'type' || k === 'hunk' ? P.blue : k === 'add' ? P.good : k === 'del' ? P.bad : k === 'meta' ? P.mut : P.fg; }
+  function codeTokens(path, n) {
+    var c = st.codeTok[path];
+    if (!c || c.src !== n.code || c.lang !== n.lang) c = st.codeTok[path] = { src: n.code, lang: n.lang, lines: n.code.split('\n').map(function (l) { return codeLine(l, n.lang); }) };
+    return c.lines;
+  }
+  function drawCode(r, n, path, P) {
+    var b = codeBox(r, n), lines = codeTokens(path, n), cb = copyBox(r, n), i, j;
+    if (n.label) { ctx.textBaseline = 'top'; ctx.fillStyle = P.mut; ctx.font = font(12, 600); ctx.fillText(n.label + ' \u00b7 ' + n.lang, r.x, r.y); }
+    rr(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1, 10); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.stroke();
+    ctx.save(); rr(b.x, b.y, b.w, b.h, 10); ctx.clip();
+    ctx.font = font(12.5, 400, true); ctx.textBaseline = 'middle';
+    var max = Math.min(lines.length, Math.ceil((b.h - 10) / 18));
+    for (i = 0; i < max; i++) {
+      var ly = b.y + 10 + i * 18, tk = lines[i], x = b.x + 12;
+      if (n.lang === 'diff' && (tk[0][1] === 'add' || tk[0][1] === 'del')) { ctx.globalAlpha = 0.1; ctx.fillStyle = codeColor(tk[0][1], P); ctx.fillRect(b.x, ly, b.w, 18); ctx.globalAlpha = 1; }
+      for (j = 0; j < tk.length; j++) { ctx.fillStyle = codeColor(tk[j][1], P); ctx.fillText(tk[j][0], x, ly + 9); x += ctx.measureText(tk[j][0]).width; if (x > b.x + b.w) break; }
+    }
+    ctx.restore();
+    var done = st.copyT[path] && performance.now() - st.copyT[path] < 1500, lb = done ? '\u2713 copied' : 'copy';
+    rr(cb.x, cb.y, cb.w, cb.h, 6); ctx.fillStyle = P.track; ctx.fill();
+    ctx.font = font(11, 650); ctx.fillStyle = done ? P.good : P.fg; ctx.textBaseline = 'middle'; ctx.fillText(lb, cb.x + (cb.w - ctx.measureText(lb).width) / 2, cb.y + cb.h / 2);
+  }
+  function copyCode(n, path) {
+    var s = n.code, ok = false, nav = W.navigator;
+    try { if (nav && nav.clipboard && nav.clipboard.writeText) { var pr = nav.clipboard.writeText(s); if (pr && pr.catch) pr.catch(function () { /* blocked */ }); ok = true; } } catch (e) { ok = false; }
+    if (!ok && D.createElement && D.body && D.execCommand) {
+      try { var ta = D.createElement('textarea'); ta.value = s; ta.style.position = 'fixed'; ta.style.opacity = '0'; D.body.appendChild(ta); if (ta.select) ta.select(); ok = !!D.execCommand('copy'); D.body.removeChild(ta); } catch (e2) { ok = false; }
+    }
+    st.copied.push({ path: path, chars: s.length, ok: ok });
+    st.copyT[path] = performance.now();
+    st.toast = ok ? '\u2713 copied ' + s.split('\n').length + ' lines' : 'copy blocked by host'; st.toastT = performance.now();
+    wake();
+    return ok;
+  }
+  function drawKV(r, n, P) {
+    var L = kvLayout(n, r.w), i;
+    ctx.textBaseline = 'middle';
+    for (i = 0; i < n.items.length; i++) {
+      var it = n.items[i], p = L.items[i], x = r.x + p.x, cy = r.y + p.y + 11;
+      ctx.font = font(11, 650); ctx.fillStyle = P.mut; ctx.fillText(String(it.k).toUpperCase(), x, cy);
+      ctx.font = font(13, 500, true); ctx.fillStyle = it.tone ? toneC(it.tone, P) : P.fg; ctx.fillText(it.v, x + p.kw + 8, cy);
+    }
+  }
+  // local interactions (zero round-trips); events fire only when the node has an event config
+  function flipCtl(n) {
+    var v = !st.bools[n.id]; st.bools[n.id] = v;
+    modelContext(n.type);
+    if (n.event) fire(n, n.type, v, 'cosmic: ' + n.label + ' (' + n.id + ') ' + (n.type === 'toggle' ? (v ? 'on' : 'off') : (v ? 'checked' : 'unchecked')));
+    mirror(); wake();
+  }
+  function chooseCtl(n, opt) {
+    if (n.options.indexOf(opt) < 0 || st.choice[n.id] === opt) return false;
+    st.choice[n.id] = opt;
+    modelContext('select');
+    if (n.event) fire(n, 'select', opt, 'cosmic: ' + (n.label || n.id) + ' (' + n.id + ') = ' + JSON.stringify(opt));
+    mirror(); wake();
+    return true;
+  }
+  function switchTab(n, id) {
+    var tb = null; for (var i = 0; i < n.tabs.length; i++) if (n.tabs[i].id === id) tb = n.tabs[i];
+    if (!tb || activeTab(n).id === id) return false;
+    if (promo && promo.path) commitField(false);
+    st.tabs[n.id] = id;
+    relayout();
+    modelContext('tabs');
+    if (n.event) fire(n, 'tabs', id, 'cosmic: ' + n.id + ' tab \u2192 ' + tb.label + ' (' + id + ')');
+    return true;
+  }
+  function findTabs(id) { var f = null; (function walk(n) { if (!n || f) return; if (n.type === 'tabs' && n.id === id) f = n; (n.children || []).forEach(walk); if (n.type === 'tabs') n.tabs.forEach(function (t) { walk(t.child); }); })(st.spec); return f; }
+  function tablePath(n) { for (var k in specs) if (specs[k] === n) return k; for (var j in st.tables) if (st.tables[j].n === n) return j; return 'tbl:' + n.id; }
+  function setFilter(tid, q) {
+    q = q == null ? '' : String(q);
+    if ((st.filters[tid] || '') === q) return false;
+    st.filters[tid] = q;
+    for (var k in st.tables) if (st.tables[k].n.id === tid) { st.tables[k].order = null; st.tables[k].scroll = 0; }
+    modelContext('filter');
+    mirror(); wake();
+    return true;
+  }
+  function submitCtl(n) {
+    if (promo && promo.path) commitField(false);
+    var values = collect(n.submit);
+    st.submits.push({ id: n.id, values: values });
+    fire(n, 'submit', values, JSON.stringify({ cosmic: 'submit', id: n.id, label: n.label, values: values }));
+    return values;
+  }
+
   // -------- field: canvas-painted box → real native <input> on focus (16px: no iOS zoom) --------
   function fieldBox(r, n) { return { x: r.x, y: r.y + (n.label ? 20 : 0), w: r.w, h: 44 }; }
   function drawField(r, n, path, P) {
@@ -585,36 +1031,45 @@ export function appMain() {
   function placeField() {
     if (!promo || !promo.path || !lay) return;
     var r = lay.byId && lay.byId[promo.path], n = specs[promo.path];
-    if (!r || !n || n.type !== 'field') { commitField(false); return; }
-    var b = fieldBox(r, n), s = promo.el.style, P = pal();
+    if (!r || !n || (n.type !== 'field' && n.type !== 'textarea')) { commitField(false); return; }
+    var b = n.type === 'textarea' ? taBox(r, n) : fieldBox(r, n), s = promo.el.style, P = pal();
     s.left = (b.x + 2) + 'px'; s.top = (b.y + 2) + 'px'; s.width = Math.max(0, b.w - 4) + 'px'; s.height = (b.h - 4) + 'px';
     s.color = P.fg; s.caretColor = P.acc;
   }
+  function promoEl(kind) {
+    if (promoEls[kind]) return promoEls[kind];
+    var el = kind === 'textarea' ? D.createElement('textarea') : D.createElement('input');
+    el.className = kind === 'textarea' ? 'cf cta' : 'cf';
+    if (el.setAttribute) { el.setAttribute('autocomplete', 'off'); if (kind === 'input') el.setAttribute('enterkeyhint', 'send'); }
+    el.addEventListener('input', function () {
+      if (!promo || !promo.path || promo.el !== el) return;
+      st.fields[promo.n.id] = el.value;
+      if (promo.n.filterTable) setFilter(promo.n.filterTable, el.value); // local binding: filter on every keystroke
+      mirror();
+    });
+    el.addEventListener('keydown', function (e) {
+      if (!promo || promo.el !== el) return;
+      if (e.key === 'Escape') commitField(false);
+      else if (e.key === 'Enter' && (kind === 'input' || e.metaKey || e.ctrlKey)) { if (e.preventDefault) e.preventDefault(); commitField(true); }
+    });
+    el.addEventListener('blur', function () { if (promo && promo.el === el) commitField(false); });
+    D.body.appendChild(el);
+    return (promoEls[kind] = el);
+  }
   function promote(h) {
     if (!D.createElement || !D.body) return false;
-    if (!promo) {
-      var el = D.createElement('input');
-      el.className = 'cf';
-      if (el.setAttribute) { el.setAttribute('autocomplete', 'off'); el.setAttribute('enterkeyhint', 'send'); }
-      el.addEventListener('input', function () { if (promo && promo.path) { st.fields[promo.n.id] = el.value; mirror(); } });
-      el.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') { if (e.preventDefault) e.preventDefault(); commitField(true); }
-        else if (e.key === 'Escape') commitField(false);
-      });
-      el.addEventListener('blur', function () { commitField(false); });
-      D.body.appendChild(el);
-      promo = { el: el, path: null, n: null };
-    }
-    var n = h.n;
-    promo.path = h.path; promo.n = n;
-    promo.el.type = n.input || 'text';
-    promo.el.value = st.fields[n.id] == null ? '' : String(st.fields[n.id]);
-    promo.el.placeholder = n.placeholder || '';
-    if (promo.el.setAttribute) promo.el.setAttribute('aria-label', n.label || n.placeholder || n.id);
+    var n = h.n, ta = n.type === 'textarea', el = promoEl(ta ? 'textarea' : 'input');
+    if (promo && promo.path && promo.el !== el) commitField(false);
+    promo = promo || { el: el, path: null, n: null };
+    promo.el = el; promo.path = h.path; promo.n = n;
+    if (!ta) el.type = n.input || 'text';
+    el.value = st.fields[n.id] == null ? '' : String(st.fields[n.id]);
+    el.placeholder = n.placeholder || '';
+    if (el.setAttribute) el.setAttribute('aria-label', n.label || n.placeholder || n.id);
     st.focus = h.path;
     placeField();
-    promo.el.style.display = 'block';
-    try { promo.el.focus({ preventScroll: true }); } catch (e) { if (promo.el.focus) promo.el.focus(); }
+    el.style.display = 'block';
+    try { el.focus({ preventScroll: true }); } catch (e) { if (el.focus) el.focus(); }
     wake();
     return true;
   }
@@ -625,18 +1080,22 @@ export function appMain() {
     promo.path = null; st.focus = null;
     promo.el.style.display = 'none';
     if (promo.el.blur && D.activeElement === promo.el) promo.el.blur();
-    if (submit) fire(n, 'field', v, 'cosmic: ' + (n.label || n.id) + ' (' + n.id + ') = ' + JSON.stringify(v));
+    if (n.filterTable) setFilter(n.filterTable, v);
+    if (submit) fire(n, n.type, v, 'cosmic: ' + (n.label || n.id) + ' (' + n.id + ') = ' + JSON.stringify(v));
     mirror(); wake();
   }
 
   // -------- table: canvas-painted, virtualized (only visible rows paint), click headers to sort --------
   function tableState(path, n) { var t = st.tables[path]; if (!t || t.n !== n) t = st.tables[path] = { n: n, scroll: 0, col: -1, dir: 1, order: null, first: 0, last: 0 }; return t; }
   function tableBox(r, n) { var top = r.y + (n.label ? 20 : 0); return { x: r.x, y: top, w: r.w, h: r.h - (top - r.y) }; }
-  function tableMax(t, b) { return Math.max(0, t.n.rows.length * ROW_H - (b.h - HEAD_H)); }
+  function tableMax(t, b) { return Math.max(0, tableOrder(t).length * ROW_H - (b.h - HEAD_H)); }
+  function rowMatches(row, q) { for (var c = 0; c < row.length; c++) { var v = row[c]; if (String(v).toLowerCase().indexOf(q) >= 0 || (typeof v === 'number' && fmtCell(v).toLowerCase().indexOf(q) >= 0)) return true; } return false; }
   function tableOrder(t) {
-    if (t.order) return t.order;
+    var q = String(st.filters[t.n.id] || '').trim().toLowerCase();
+    if (t.order && t.fq === q) return t.order;
+    t.fq = q;
     var n = t.n, o = [], i;
-    for (i = 0; i < n.rows.length; i++) o.push(i);
+    for (i = 0; i < n.rows.length; i++) if (!q || rowMatches(n.rows[i], q)) o.push(i);
     if (t.col >= 0) {
       var c = t.col, d = t.dir;
       o.sort(function (a, b) {
@@ -656,7 +1115,7 @@ export function appMain() {
   }
   function drawTable(r, n, path, P) {
     var t = tableState(path, n), b = tableBox(r, n), cols = n.columns, nc = cols.length, cw = b.w / nc, ord = tableOrder(t), c, ri;
-    if (n.label) { ctx.textBaseline = 'top'; ctx.fillStyle = P.mut; ctx.font = font(12, 600); ctx.fillText(n.label, r.x, r.y); }
+    if (n.label) { ctx.textBaseline = 'top'; ctx.fillStyle = P.mut; ctx.font = font(12, 600); ctx.fillText(n.label + (t.fq ? ' \u00b7 ' + ord.length + ' / ' + n.rows.length : ''), r.x, r.y); }
     rr(b.x, b.y, b.w, b.h, 12); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.stroke();
     ctx.save(); rr(b.x, b.y, b.w, b.h, 12); ctx.clip();
     ctx.fillStyle = P.track; ctx.globalAlpha = 0.45; ctx.fillRect(b.x, b.y, b.w, HEAD_H); ctx.globalAlpha = 1;
@@ -680,7 +1139,7 @@ export function appMain() {
       ctx.restore();
     }
     ctx.fillStyle = P.line; ctx.fillRect(b.x, bodyY - 1, b.w, 1);
-    if (!ord.length) { ctx.fillStyle = P.mut; ctx.font = font(13, 400); ctx.fillText('no rows', b.x + 12, bodyY + 18); }
+    if (!ord.length) { ctx.fillStyle = P.mut; ctx.font = font(13, 400); ctx.fillText(t.fq ? 'no rows match \u201c' + t.fq + '\u201d' : 'no rows', b.x + 12, bodyY + 18); }
     if (max > 0) {
       var th = Math.max(24, bodyH * bodyH / (ord.length * ROW_H)), ty = bodyY + (bodyH - th) * (t.scroll / max);
       rr(b.x + b.w - 7, ty + 3, 4, th - 6, 2); ctx.fillStyle = P.mut; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1;
@@ -927,10 +1386,11 @@ export function appMain() {
     var P = pal();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = P.bg; ctx.fillRect(0, 0, st.w, st.h);
+    st.moving = false;
     for (var i = 0; i < lay.rects.length; i++) {
       var r = lay.rects[i], n = specs[r.id];
       if (!n) continue;
-      if (n.type === 'row' || n.type === 'col') { if (n.card) card(r, P); continue; }
+      if (n.type === 'row' || n.type === 'col' || n.type === 'tabs') { if (n.card) card(r, P); continue; }
       drawLeaf(r, n, r.id, P, now, dt);
     }
     if (st.toast && now - st.toastT < 2200) {
@@ -944,13 +1404,13 @@ export function appMain() {
     raf = 0;
     draw(now || performance.now());
     var toastLive = st.toast && performance.now() - st.toastT < 2300;
-    if ((anim || st.drag || toastLive) && !D.hidden) raf = requestAnimationFrame(frame); // idle-sleep: static specs paint once
+    if ((anim || st.drag || toastLive || st.moving) && !D.hidden) raf = requestAnimationFrame(frame); // idle-sleep: static specs paint once
     else lastT = 0;
   }
   function wake() { if (!raf) raf = requestAnimationFrame(frame); }
 
   // -------- input → host --------
-  var INTERACTIVE = { button: 1, slider: 1, field: 1, table: 1, scene3d: 1 };
+  var INTERACTIVE = { button: 1, slider: 1, field: 1, table: 1, scene3d: 1, toggle: 1, checkbox: 1, select: 1, tabbar: 1, textarea: 1, code: 1 };
   function hit(px, py) {
     if (!lay) return null;
     for (var i = lay.rects.length - 1; i >= 0; i--) {
@@ -987,7 +1447,7 @@ export function appMain() {
     else if (t === 'slider') { st.drag = { id: h.n.id, h: h }; setSlider(h, p.x); }
     else st.pressed = h.path;
     if (cv.setPointerCapture) { try { cv.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } }
-    if (t !== 'field' && e.preventDefault) e.preventDefault();
+    if (t !== 'field' && t !== 'textarea' && e.preventDefault) e.preventDefault();
     wake();
   });
   cv.addEventListener('pointermove', function (e) {
@@ -996,7 +1456,7 @@ export function appMain() {
     if (st.tdrag) { st.tdrag.t.scroll = clampN(st.tdrag.s - (p.y - st.tdrag.y), 0, tableMax(st.tdrag.t, st.tdrag.b)); wake(); return; }
     if (st.orbit) { orbitMove(st.orbit, p.x, p.y); return; }
     var h = hit(p.x, p.y);
-    cv.style.cursor = !h ? 'default' : h.n.type === 'field' ? 'text' : h.n.type === 'scene3d' ? 'grab' : h.n.type === 'table' && !inTableHead(h, p.y) ? 'default' : 'pointer';
+    cv.style.cursor = !h ? 'default' : h.n.type === 'field' || h.n.type === 'textarea' ? 'text' : h.n.type === 'code' && !inBox(copyBox(h.r, h.n), p.x, p.y) ? 'default' : h.n.type === 'scene3d' ? 'grab' : h.n.type === 'table' && !inTableHead(h, p.y) ? 'default' : 'pointer';
   });
   function up(e) {
     var p = pos(e);
@@ -1009,8 +1469,14 @@ export function appMain() {
       var path = st.pressed; st.pressed = null;
       var h = hit(p.x, p.y);
       if (h && h.path === path) {
-        if (h.n.type === 'field') promote(h); // focus inside the pointerup gesture so iOS opens the keyboard
-        else if (h.n.type === 'table') { if (inTableHead(h, p.y) && tableCol(h, p.x) === st.pressCol) sortTable(h.path, st.pressCol); }
+        var ht = h.n.type, gi;
+        if (ht === 'field' || ht === 'textarea') promote(h); // focus inside the pointerup gesture so iOS opens the keyboard
+        else if (ht === 'table') { if (inTableHead(h, p.y) && tableCol(h, p.x) === st.pressCol) sortTable(h.path, st.pressCol); }
+        else if (ht === 'toggle' || ht === 'checkbox') flipCtl(h.n);
+        else if (ht === 'select') { var sg = selGeom(h.r, h.n); for (gi = 0; gi < sg.length; gi++) if (inBox(sg[gi], p.x, p.y)) { chooseCtl(h.n, h.n.options[gi]); break; } }
+        else if (ht === 'tabbar') { var tg = tabGeom(h.r, h.n.tabs); for (gi = 0; gi < tg.length; gi++) if (p.x >= tg[gi].x && p.x < tg[gi].x + tg[gi].w) { switchTab(h.n.tabs, tg[gi].id); break; } }
+        else if (ht === 'code') { if (inBox(copyBox(h.r, h.n), p.x, p.y)) copyCode(h.n, h.path); }
+        else if (h.n.submit) submitCtl(h.n);
         else fire(h.n, 'button', h.n.id, 'cosmic: tapped ' + h.n.label + ' (' + h.n.id + ')');
       }
     }
@@ -1061,13 +1527,15 @@ export function appMain() {
       if (promo && promo.path) commitField(false);
       for (var sk in st.scenes) dropScene(st.scenes[sk]);
       st.spec = a.spec; st.live = {}; st.swarms = {}; st.values = {}; st.fields = {}; st.tables = {}; st.scenes = {}; st.tdrag = null; st.orbit = null;
+      st.bools = {}; st.choice = {}; st.tabs = {}; st.filters = {}; st.ease = {}; st.codeTok = {}; st.copyT = {}; lastCtx = null;
     }
-    else if (!st.spec) st.spec = COSMIC_DEFAULT.spec;
+    else if (!st.spec) { st.spec = COSMIC_DEFAULT.spec; lastCtx = null; }
     if (a.title != null) st.title = String(a.title); else if (!a.spec && !st.title) st.title = COSMIC_DEFAULT.title;
     if (a.theme === 'dark' || a.theme === 'light') st.theme = a.theme;
     if (typeof a.height === 'number' && isFinite(a.height)) st.height = Math.max(0, Math.min(4000, a.height));
     st.source = source;
     relayout();
+    if (lastCtx == null) lastCtx = JSON.stringify(ctxState()); // baseline: only real changes notify the model
   }
   W.addEventListener('message', function (e) {
     var m = e.data;
@@ -1081,7 +1549,8 @@ export function appMain() {
   });
   W.addEventListener('resize', function () { relayout(); });
   D.addEventListener('visibilitychange', function () { if (!D.hidden) wake(); });
-  W.__cosmicApp = { state: st, apply: apply, relayout: relayout, layout: function () { return lay; }, sortTable: sortTable, fire: fire, input: function () { return promo && promo.el; } };
+  W.__cosmicApp = { state: st, apply: apply, relayout: relayout, layout: function () { return lay; }, sortTable: sortTable, fire: fire, input: function () { return promo && promo.el; },
+    switchTab: function (tabsId, id) { var n = findTabs(tabsId); return n ? switchTab(n, id) : false; }, setFilter: setFilter, values: collect, context: ctxState, codeLine: codeLine, tableOrder: function (path) { var t = st.tables[path]; return t ? tableOrder(t) : null; } };
 
   relayout();
   rpc('ui/initialize', { protocolVersion: '2025-11-21', appInfo: { name: 'cosmic', version: '0.1.0' }, appCapabilities: { availableDisplayModes: ['inline'] } }).then(function (res) {
@@ -1107,7 +1576,7 @@ export function appHTML() {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>cosmic Gen-UI Runtime</title>
-<style>html,body{margin:0;padding:0;background:#141312;overflow:hidden}html[data-theme=light],html[data-theme=light] body{background:#faf9f7}canvas{display:block;width:100%;height:60px;touch-action:pan-y;outline:none;-webkit-tap-highlight-color:transparent}canvas.g3{position:absolute;width:auto;height:auto;border-radius:12px;touch-action:none;cursor:grab}.cf{position:absolute;display:none;box-sizing:border-box;margin:0;border:0;outline:none;background:transparent;font:400 16px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 34px 0 11px;border-radius:8px;-webkit-appearance:none;appearance:none}.sr{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden}</style>
+<style>html,body{margin:0;padding:0;background:#141312;overflow:hidden}html[data-theme=light],html[data-theme=light] body{background:#faf9f7}canvas{display:block;width:100%;height:60px;touch-action:pan-y;outline:none;-webkit-tap-highlight-color:transparent}canvas.g3{position:absolute;width:auto;height:auto;border-radius:12px;touch-action:none;cursor:grab}.cf{position:absolute;display:none;box-sizing:border-box;margin:0;border:0;outline:none;background:transparent;font:400 16px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 34px 0 11px;border-radius:8px;-webkit-appearance:none;appearance:none}.cf.cta{padding:10px 12px;line-height:22px;resize:none;white-space:pre-wrap;overflow:auto}.sr{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden}</style>
 </head>
 <body>
 <canvas id="c" tabindex="0" role="img" aria-label="cosmic generative UI"></canvas>
@@ -1146,7 +1615,7 @@ export async function handleRpc(msg, opts) {
         protocolVersion: v,
         capabilities: { tools: {}, resources: {}, extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: [MCP_UI_MIME] } } },
         serverInfo: MCP_SERVER_INFO,
-        instructions: 'Call cosmic_render to show a live, interactive canvas UI (metrics, live sparklines, sliders, buttons, particle swarms, fields, sortable tables and WebGL2 scene3d viewports in col/row layouts). The host renders it with the ui://cosmic/app MCP App; taps, slider commits and field submits arrive back as user messages, and controls with an event config call tools back (cosmic_emit_event POSTs a SEP-3415 MCP Events webhook).',
+        instructions: 'Call cosmic_render to show a live, interactive canvas UI (metrics, live sparklines, sliders, buttons, toggles, selects, checkboxes, tabs, fields, textareas, bar charts, progress, badges, code blocks, kv strips, dividers, sortable filterable tables and WebGL2 scene3d viewports in col/row layouts). Local bindings: field.filterTable filters a table per keystroke; button.submit sends the listed controls as one JSON payload; tabs switch locally. The host renders it with the ui://cosmic/app MCP App; taps, slider commits and field submits arrive back as user messages, and controls with an event config call tools back (cosmic_emit_event POSTs a SEP-3415 MCP Events webhook).',
       });
     }
     case 'ping': return rpcOk(msg.id, {});
@@ -1193,6 +1662,7 @@ export function mcpDiscovery(origin) {
       toolsList: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'`,
       render: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"cosmic_render","arguments":{"title":"Hello","spec":{"type":"row","children":[{"type":"metric","label":"RPS","value":"12k"},{"type":"button","id":"go","label":"Go"}]}}}}'`,
       gadgets: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"cosmic_render","arguments":{"spec":{"type":"col","children":[{"type":"field","id":"q","label":"Ask","placeholder":"type and press Enter"},{"type":"table","columns":["city","rps"],"rows":[["SFO",1200],["LHR",980]]},{"type":"scene3d","mode":"galaxy"}]}}}}'`,
+      controls: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"cosmic_render","arguments":{"spec":{"type":"tabs","id":"main","tabs":[{"id":"form","label":"Form","child":{"type":"col","children":[{"type":"field","id":"q","label":"Filter","filterTable":"t"},{"type":"table","id":"t","columns":["city","rps"],"rows":[["SFO",1200],["LHR",980]]},{"type":"toggle","id":"on","label":"Live"},{"type":"select","id":"env","options":["dev","prod"]},{"type":"button","id":"go","label":"Apply","submit":["q","on","env"]}]}},{"id":"stats","label":"Stats","child":{"type":"bar","items":[{"label":"SFO","value":1200},{"label":"LHR","value":980}]}}]}}}}'`,
       emitEvent: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"${EVENT_TOOL}","arguments":{"webhookUrl":"https://my.ax.cloudflare.dev/api/mcp-events/hook/mev_…","eventType":"cosmic.button","payload":{"id":"go"}}}}'`,
       readApp: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":4,"method":"resources/read","params":{"uri":"${MCP_UI_URI}"}}'`,
     },

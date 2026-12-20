@@ -1440,7 +1440,7 @@ describe('MCP server (Streamable HTTP) + MCP Apps ui://cosmic/app', () => {
     expect(s.properties.title.type).toBe('string');
     expect(s.properties.theme.enum).toEqual(['dark', 'light']);
     expect(s.properties.height.type).toBe('number');
-    expect(s.properties.spec.properties.type.enum).toEqual(['col', 'row', 'heading', 'text', 'metric', 'sparkline', 'slider', 'button', 'swarm', 'field', 'table', 'scene3d']);
+    expect(s.properties.spec.properties.type.enum.slice(0, 12)).toEqual(['col', 'row', 'heading', 'text', 'metric', 'sparkline', 'slider', 'button', 'swarm', 'field', 'table', 'scene3d']); // v1/v2 order kept; v3 appends
     expect(s.properties.spec.properties.mode.enum).toEqual(['galaxy', 'terrain', 'boids', 'sdf']);
     expect(Object.keys(s.properties.spec.properties.event.properties)).toEqual(['webhookUrl', 'eventType', 'tool', 'args', 'message']);
     const e = json.result.tools[1];
@@ -2087,5 +2087,595 @@ describe('COST: 4.75× cheaper for agents to draw (pure cosmic canvas)', () => {
     const llms = await (await get('/llms.txt')).text();
     for (const n of ['## COST section (https://cosmic.customer0.dev/#cost)', 'MCP App token cost', 'OUTPUT TOKENS: cosmic_render 1,128 vs Raw HTML+CSS+JS 5,363 (4.75× fewer)', 'LATENCY: cosmic_render 10.9 s vs Raw HTML+CSS+JS 41.0 s (3.76× faster)', 'OUTPUT COST: cosmic_render $0.023 vs Raw HTML+CSS+JS $0.107 (79% cheaper)', 'PAYLOAD: cosmic_render 2.38 KB JSON vs Raw HTML+CSS+JS 7.42 KB raw HTML/CSS/JS (3.1× smaller)', 'cosmic_copy_mcp_url', 'cosmic_cost_replay', 'cosmic_cost_speed', 'REPLAY RACE, 3× FAST / 1× REAL TIME and COPY MCP URL are canvas buttons.']) expect(llms).toContain(n);
     expect(llms).not.toContain('\\n- OUTPUT');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------
+// cosmic_render v3: toggle / select / tabs / checkbox / textarea / bar / progress / badge / code / kv / divider
+// + declarative local bindings (field.filterTable, button.submit) + ui/update-model-context
+import { MCP_NODE_TYPES, VALUE_TYPES, CODE_LANGS, TONES } from '../src/mcp.js';
+
+const V3_TYPES = ['toggle', 'select', 'tabs', 'checkbox', 'textarea', 'bar', 'progress', 'badge', 'code', 'kv', 'divider'];
+const tapAt = (b, x, y) => { b.pointer('pointerdown', x, y); b.pointer('pointerup', x, y); };
+const tap = (b, r, dx, dy) => tapAt(b, r.x + (dx ?? r.w / 2), r.y + (dy ?? r.h / 2));
+const settle = (b, max) => { for (let i = 0; i < (max || 400) && b.pending(); i++) b.tick(1); };
+const sent = (b, method) => b.posted.filter((m) => m.method === method);
+const texts = (b) => sent(b, 'ui/message').map((m) => m.params.content[0].text);
+
+describe('cosmic_render v3: schema + normalizer', () => {
+  test('MCP_NODE_TYPES, tools/list schema and GET /mcp advertise every v3 primitive and binding', async () => {
+    expect(MCP_NODE_TYPES.length).toBe(23);
+    expect(MCP_NODE_TYPES.slice(12)).toEqual(V3_TYPES);
+    expect(VALUE_TYPES).toEqual(['field', 'textarea', 'toggle', 'select', 'checkbox', 'slider']);
+    expect(CODE_LANGS).toEqual(['js', 'ts', 'json', 'rust', 'diff', 'text']);
+    expect(TONES).toEqual(['brand', 'good', 'warn', 'bad', 'mut']);
+    const { json } = await mcp({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+    const t = json.result.tools[0];
+    const p = t.inputSchema.properties.spec.properties;
+    expect(p.type.enum.slice(12)).toEqual(V3_TYPES);
+    for (const k of ['checked', 'options', 'tabs', 'active', 'items', 'code', 'lang', 'filterTable', 'submit']) expect(p[k]).toBeTruthy();
+    expect(p.lang.enum).toEqual(CODE_LANGS);
+    expect(p.value.type).toEqual(['string', 'number', 'boolean']);
+    expect(p.tone.enum).toEqual(expect.arrayContaining(['fg', 'mut', 'acc', 'brand', 'good', 'warn', 'bad']));
+    expect(p.tabs.items.required).toEqual(['id', 'label', 'child']);
+    expect(p.submit.maxItems).toBe(32);
+    expect(t.description).toContain('filterTable');
+    for (const ty of V3_TYPES) expect(p.type.description).toContain(ty);
+    const d = await (await get('/mcp')).json();
+    expect(d.nodeTypes).toEqual(expect.arrayContaining(V3_TYPES));
+    expect(d.examples.controls).toContain('"filterTable":"t"');
+    expect(d.examples.controls).toContain('"submit":["q","on","env"]');
+    const body = JSON.parse(d.examples.controls.match(/-d '(.*)'$/)[1]);
+    const res = (await mcp(body)).json.result;
+    expect(res.isError).toBeUndefined();
+    expect(res.structuredContent.spec.type).toBe('tabs');
+    expect(res.content[0].text).toContain('8 nodes'); // nested tab panels are counted
+    const init = (await mcp({ jsonrpc: '2.0', id: 2, method: 'initialize', params: {} })).json.result;
+    expect(init.instructions).toContain('button.submit');
+    const llms = await (await get('/llms.txt')).text();
+    for (const s of ['toggle { id, label, value: boolean', 'select { id, label?, options: string[]', 'tabs { id, tabs: [{ id, label, child }]', 'code { code, lang?: js|ts|json|rust|diff|text', 'field.filterTable', 'button.submit', 'ui/update-model-context']) expect(llms).toContain(s);
+    const st = await (await get('/status.json')).json();
+    expect(st.mcp.nodeTypes).toEqual(MCP_NODE_TYPES);
+  });
+
+  test('toggle + checkbox normalize (booleans, auto ids, labels, events)', () => {
+    const n = normalizeSpec({ type: 'col', children: [
+      { type: 'toggle', id: 'live', label: 'Live', value: true, event: { tool: 'set_live', message: false } },
+      { type: 'toggle', value: 'yes' },
+      { type: 'checkbox', id: 'tos', label: 'I agree', checked: true },
+      { type: 'checkbox', value: 'true' },
+      { type: 'toggle', id: 't', value: 'true', grow: 2 },
+    ] });
+    expect(n.children[0]).toEqual({ type: 'toggle', id: 'live', label: 'Live', value: true, event: { tool: 'set_live', message: false } });
+    expect(n.children[1]).toEqual({ type: 'toggle', id: 'toggle_2', label: 'toggle_2', value: false }); // auto ids share one per-spec sequence
+    expect(n.children[1].id).toBe('toggle_2');
+    expect(n.children[2]).toEqual({ type: 'checkbox', id: 'tos', label: 'I agree', checked: true });
+    expect(n.children[3]).toEqual({ type: 'checkbox', id: 'checkbox_4', label: 'checkbox_4', checked: true });
+    expect(n.children[4]).toEqual({ type: 'toggle', id: 't', label: 't', value: true, grow: 2 });
+    expect(() => normalizeSpec({ type: 'toggle', event: { tool: 'bad tool' } })).toThrow('event.tool must be a tool name');
+    expect(() => normalizeSpec({ type: 'checkbox', event: { webhookUrl: 'https://10.0.0.1/x' } })).toThrow('SSRF guard');
+  });
+
+  test('select normalizes options (dedupe, stringify, cap 24) and falls back to the first option', () => {
+    expect(normalizeSpec({ type: 'select', id: 'env', label: 'Env', options: ['dev', 'staging', 'prod', 'prod', '', null, 42], value: 'prod' }))
+      .toEqual({ type: 'select', id: 'env', label: 'Env', options: ['dev', 'staging', 'prod', '42'], value: 'prod' });
+    expect(normalizeSpec({ type: 'select', options: ['a', 'b'], value: 'zzz' }).value).toBe('a');
+    expect(normalizeSpec({ type: 'select', options: [1, 2], value: 2 }).value).toBe('2');
+    const big = normalizeSpec({ type: 'select', options: Array.from({ length: 40 }, (_, i) => 'o' + i) });
+    expect(big.options.length).toBe(24);
+    expect(big.id).toBe('select_1');
+    expect(big.label).toBeUndefined();
+    expect(() => normalizeSpec({ type: 'select' })).toThrow('spec.options must be a non-empty array of strings');
+    expect(() => normalizeSpec({ type: 'select', options: [] })).toThrow('spec.options must be a non-empty array');
+    expect(() => normalizeSpec({ type: 'select', options: 'a,b' })).toThrow('spec.options must be a non-empty array');
+    expect(() => normalizeSpec({ type: 'select', options: ['', null] })).toThrow('at least one non-empty string');
+  });
+
+  test('tabs normalize recursively (ids, labels, active fallback, empty panels, node budget) and reject bad tabs', async () => {
+    const t = normalizeSpec({ type: 'tabs', id: 'main', active: 'b', tabs: [
+      { id: 'a', label: 'Alpha', child: { type: 'text', text: 'A' } },
+      { id: 'b', label: 'Beta', child: { type: 'col', children: [{ type: 'metric', label: 'x', value: 1 }] } },
+      { label: 'Gamma' },
+    ] });
+    expect(t.id).toBe('main');
+    expect(t.active).toBe('b');
+    expect(t.tabs.map((x) => [x.id, x.label])).toEqual([['a', 'Alpha'], ['b', 'Beta'], ['tab3', 'Gamma']]);
+    expect(t.tabs[0].child).toEqual({ type: 'text', text: 'A', tone: 'fg' });
+    expect(t.tabs[1].child.children[0]).toEqual({ type: 'metric', label: 'x', value: '1' });
+    expect(t.tabs[2].child).toEqual({ type: 'col', gap: 12, pad: 0, children: [] });
+    expect(normalizeSpec({ type: 'tabs', tabs: [{ id: 'x', label: 'X', child: { type: 'divider' } }], active: 'nope' })).toEqual({ type: 'tabs', id: 'tabs_1', tabs: [{ id: 'x', label: 'X', child: { type: 'divider' } }], active: 'x' });
+    expect(() => normalizeSpec({ type: 'tabs' })).toThrow('spec.tabs must be a non-empty array of { id, label, child }');
+    expect(() => normalizeSpec({ type: 'tabs', tabs: [] })).toThrow('spec.tabs must be a non-empty array');
+    expect(() => normalizeSpec({ type: 'tabs', tabs: ['x'] })).toThrow('spec.tabs[0] must be an object');
+    expect(() => normalizeSpec({ type: 'tabs', tabs: [{ id: 'a' }, { id: 'a' }] })).toThrow('spec.tabs[1].id "a" is duplicated');
+    expect(() => normalizeSpec({ type: 'tabs', tabs: [{ id: 'a', child: { type: 'iframe' } }] })).toThrow('spec.tabs[0].child.type must be one of');
+    expect(() => normalizeSpec({ type: 'tabs', tabs: Array.from({ length: 13 }, (_, i) => ({ id: 't' + i })) })).toThrow('more than 12 tabs');
+    const fat = { type: 'col', children: Array.from({ length: 200 }, () => ({ type: 'text', text: '.' })) };
+    expect(() => normalizeSpec({ type: 'tabs', tabs: [{ id: 'a', child: fat }, { id: 'b', child: fat }] })).toThrow('more than 400 nodes');
+    const r = await renderSpec({ type: 'tabs', tabs: [{ id: 'a', label: 'A', child: { type: 'row', children: [{ type: 'badge', text: 'x' }, { type: 'badge', text: 'y' }] } }] });
+    expect(r.content[0].text).toContain('4 nodes');
+    expect((await renderSpec({ type: 'tabs', tabs: [{ id: 'a', child: { type: 'scene3d', mode: 'voxel' } }] })).content[0].text).toContain('spec.tabs[0].child.mode must be one of');
+  });
+
+  test('textarea normalizes (value <= 8000, h clamp 60..600, default 112)', () => {
+    expect(normalizeSpec({ type: 'textarea', id: 'notes', label: 'Notes', placeholder: 'write…', value: 'hi\nthere', h: 5000 }))
+      .toEqual({ type: 'textarea', id: 'notes', label: 'Notes', placeholder: 'write…', value: 'hi\nthere', h: 600 });
+    const d = normalizeSpec({ type: 'textarea' });
+    expect(d).toEqual({ type: 'textarea', id: 'textarea_1', value: '', h: 112 });
+    expect(normalizeSpec({ type: 'textarea', value: 'x'.repeat(9000), h: 10 })).toMatchObject({ h: 60 });
+    expect(normalizeSpec({ type: 'textarea', value: 'x'.repeat(9000) }).value.length).toBe(8000);
+  });
+
+  test('bar / progress / badge normalize values, maxes and tones', () => {
+    expect(normalizeSpec({ type: 'bar', label: 'RPS', items: [{ label: 'SFO', value: 1200, tone: 'good' }, { label: 'LHR', value: '980', max: 2000 }, { label: 'NRT', value: 'x', tone: 'nope', max: -1 }] }))
+      .toEqual({ type: 'bar', label: 'RPS', items: [{ label: 'SFO', value: 1200, tone: 'good' }, { label: 'LHR', value: 980, max: 2000 }, { label: 'NRT', value: 0 }], h: 78 });
+    expect(normalizeSpec({ type: 'bar', items: [] }).h).toBe(26);
+    expect(normalizeSpec({ type: 'bar', items: [{ value: 1 }], h: 3 }).h).toBe(24);
+    expect(normalizeSpec({ type: 'bar', items: Array.from({ length: 100 }, (_, i) => ({ label: 'b' + i, value: i })) }).items.length).toBe(64);
+    expect(() => normalizeSpec({ type: 'bar' })).toThrow('spec.items must be an array of { label, value, max?, tone? }');
+    expect(() => normalizeSpec({ type: 'bar', items: ['x'] })).toThrow('spec.items[0] must be an object');
+    expect(normalizeSpec({ type: 'progress', label: 'Deploy', value: 150, max: 120, tone: 'warn' })).toEqual({ type: 'progress', label: 'Deploy', value: 120, max: 120, tone: 'warn' });
+    expect(normalizeSpec({ type: 'progress', value: -5, tone: 'mut' })).toEqual({ type: 'progress', value: 0, max: 100, tone: 'brand' });
+    expect(normalizeSpec({ type: 'progress', value: '40', max: 0 })).toEqual({ type: 'progress', value: 40, max: 100, tone: 'brand' });
+    expect(normalizeSpec({ type: 'progress', value: true }).value).toBe(0);
+    for (const tone of ['brand', 'good', 'warn', 'bad']) expect(normalizeSpec({ type: 'progress', value: 1, tone }).tone).toBe(tone);
+    expect(normalizeSpec({ type: 'badge', text: 'LIVE', tone: 'good' })).toEqual({ type: 'badge', text: 'LIVE', tone: 'good' });
+    expect(normalizeSpec({ type: 'badge', label: 'beta', tone: 'mut' })).toEqual({ type: 'badge', text: 'beta', tone: 'mut' });
+    expect(normalizeSpec({ type: 'badge' })).toEqual({ type: 'badge', text: 'badge', tone: 'brand' });
+    expect(normalizeSpec({ type: 'badge', text: 'x'.repeat(99), tone: 'pink' })).toEqual({ type: 'badge', text: 'x'.repeat(40), tone: 'brand' });
+  });
+
+  test('code / kv / divider normalize (lang aliases, auto height, item coercion)', () => {
+    expect(normalizeSpec({ type: 'code', code: 'const a = 1;\nconsole.log(a);', lang: 'javascript', label: 'snippet' }))
+      .toEqual({ type: 'code', code: 'const a = 1;\nconsole.log(a);', lang: 'js', label: 'snippet', h: 2 * 18 + 20 });
+    expect(normalizeSpec({ type: 'code', code: 'x' })).toEqual({ type: 'code', code: 'x', lang: 'text', h: 48 });
+    expect(normalizeSpec({ type: 'code', code: 'a\n'.repeat(100) }).h).toBe(420);
+    expect(normalizeSpec({ type: 'code', code: 'a', h: 900 }).h).toBe(900);
+    for (const lang of CODE_LANGS) expect(normalizeSpec({ type: 'code', code: '', lang }).lang).toBe(lang);
+    for (const [a, b] of [['TypeScript', 'ts'], ['rs', 'rust'], ['patch', 'diff'], ['JSON', 'json']]) expect(normalizeSpec({ type: 'code', lang: a }).lang).toBe(b);
+    expect(normalizeSpec({ type: 'code', code: 'z'.repeat(30000) }).code.length).toBe(20000);
+    expect(() => normalizeSpec({ type: 'code', code: 'x', lang: 'cobol' })).toThrow('spec.lang must be one of js|ts|json|rust|diff|text');
+    expect(() => normalizeSpec({ type: 'code', code: 42 })).toThrow('spec.code must be a string');
+    expect(normalizeSpec({ type: 'kv', items: [{ k: 'region', v: 'SFO' }, { key: 'rps', value: 1200, tone: 'good' }, { k: 'x', v: null, tone: 'zz' }] }))
+      .toEqual({ type: 'kv', items: [{ k: 'region', v: 'SFO' }, { k: 'rps', v: '1200', tone: 'good' }, { k: 'x', v: '' }] });
+    expect(normalizeSpec({ type: 'kv', items: Array.from({ length: 30 }, (_, i) => ({ k: 'k' + i, v: i })) }).items.length).toBe(24);
+    expect(() => normalizeSpec({ type: 'kv' })).toThrow('spec.items must be an array of { k, v, tone? }');
+    expect(() => normalizeSpec({ type: 'kv', items: [3] })).toThrow('spec.items[0] must be an object');
+    expect(normalizeSpec({ type: 'divider', text: 'ignored', label: 'x' })).toEqual({ type: 'divider' });
+  });
+
+  test('local bindings validate: filterTable must name a table, submit must name value controls (anywhere, incl. tabs)', async () => {
+    const ok = normalizeSpec({ type: 'col', children: [
+      { type: 'field', id: 'q', filterTable: 't' },
+      { type: 'table', id: 't', columns: ['a'], rows: [['x']] },
+      { type: 'button', id: 'go', submit: ['q', 'q', 'on', 's', 'r', 'n', 'c'] },
+      { type: 'tabs', tabs: [{ id: 'x', label: 'X', child: { type: 'col', children: [{ type: 'toggle', id: 'on' }, { type: 'select', id: 's', options: ['a'] }, { type: 'slider', id: 'r' }, { type: 'textarea', id: 'n' }, { type: 'checkbox', id: 'c' }] } }] },
+    ] });
+    expect(ok.children[0].filterTable).toBe('t');
+    expect(ok.children[2].submit).toEqual(['q', 'on', 's', 'r', 'n', 'c']);
+    const bad = [
+      [{ type: 'col', children: [{ type: 'field', filterTable: 'nope' }] }, 'spec.children[0].filterTable "nope" must name a table id in this spec'],
+      [{ type: 'col', children: [{ type: 'field', id: 'f', filterTable: 'f' }] }, 'spec.children[0].filterTable "f" must name a table id'],
+      [{ type: 'field', filterTable: 42 }, 'spec.filterTable must be a table id string'],
+      [{ type: 'field', filterTable: 'has space' }, 'spec.filterTable must be a table id string'],
+      [{ type: 'button', submit: [] }, 'spec.submit must be a non-empty array of up to 32 control ids'],
+      [{ type: 'button', submit: 'q' }, 'spec.submit must be a non-empty array'],
+      [{ type: 'button', submit: Array.from({ length: 33 }, (_, i) => 'c' + i) }, 'up to 32'],
+      [{ type: 'button', submit: [42] }, 'spec.submit[0] must be a control id string'],
+      [{ type: 'col', children: [{ type: 'button', submit: ['ghost'] }] }, 'spec.children[0].submit "ghost" must name a field|textarea|toggle|select|checkbox|slider id in this spec'],
+      [{ type: 'col', children: [{ type: 'table', id: 't', rows: [] }, { type: 'button', submit: ['t'] }] }, 'spec.children[1].submit "t" must name a field|textarea'],
+      [{ type: 'col', children: [{ type: 'button', id: 'b1', label: 'B' }, { type: 'button', submit: ['b1'] }] }, 'submit "b1" must name'],
+    ];
+    for (const [spec, msg] of bad) {
+      expect(() => normalizeSpec(spec)).toThrow(msg);
+      const r = await renderSpec(spec);
+      expect(r.isError).toBe(true);
+      expect(r.content[0].text).toContain(msg);
+    }
+    const legacy = JSON.stringify(normalizeSpec(DEFAULT_SPEC));
+    for (const k of ['submit', 'filterTable', 'tabs', 'checked']) expect(legacy).not.toContain('"' + k + '"');
+  });
+});
+
+describe('cosmic_render v3: ui://cosmic/app runtime', () => {
+  test('toggle: tap flips locally, animates the pill at 60 FPS then idle-sleeps, notifies model context; event → tools/call', async () => {
+    const hook = 'https://my.ax.cloudflare.dev/api/mcp-events/hook/mev_t';
+    const { b, app, rect } = await bootApp({ type: 'col', children: [
+      { type: 'toggle', id: 'live', label: 'Live mode' },
+      { type: 'toggle', id: 'dark', label: 'Dark', value: true, event: { webhookUrl: hook } },
+    ] });
+    const r0 = rect('spec.0');
+    expect(r0.h).toBe(36);
+    settle(b);
+    expect(b.pending()).toBe(0);
+    expect(app.state.bools).toEqual({ live: false, dark: true });
+    expect(sent(b, 'ui/update-model-context').length).toBe(0); // render alone is silent
+    tap(b, r0);
+    expect(app.state.bools.live).toBe(true);
+    expect(sent(b, 'ui/message').length).toBe(0);
+    expect(sent(b, 'tools/call').length).toBe(0);
+    const ctx = sent(b, 'ui/update-model-context');
+    expect(ctx.length).toBe(1);
+    expect(ctx[0].id).toBeUndefined(); // a notification: never awaits a host reply
+    expect(ctx[0].params.structuredContent).toEqual({ cosmic: { toggle: { live: true, dark: true } } });
+    expect(ctx[0].params.content[0].text).toContain('"live":true');
+    b.tick(1);
+    expect(app.state.moving).toBe(true);
+    expect(app.state.ease['tg:live']).toBeGreaterThan(0);
+    expect(app.state.ease['tg:live']).toBeLessThan(1);
+    settle(b);
+    expect(app.state.ease['tg:live']).toBe(1);
+    expect(app.state.moving).toBe(false);
+    expect(b.pending()).toBe(0);
+    expect(b.sr.textContent).toContain('Live mode switch: on');
+    tap(b, rect('spec.1'));
+    expect(sent(b, 'tools/call').map((c) => c.params)).toEqual([{ name: 'cosmic_emit_event', arguments: { webhookUrl: hook, eventType: 'cosmic.toggle', payload: { id: 'dark', kind: 'toggle', value: false, label: 'Dark' } } }]);
+    expect(texts(b)).toEqual(['cosmic: Dark (dark) off']);
+    expect(sent(b, 'ui/update-model-context').length).toBe(2);
+  });
+
+  test('checkbox: tap toggles the check, event {} sends a ui/message only, mirror + context reflect state', async () => {
+    const { b, app, rect } = await bootApp({ type: 'col', children: [{ type: 'checkbox', id: 'tos', label: 'I agree', event: {} }, { type: 'checkbox', id: 'news', label: 'News', checked: true }] });
+    expect(rect('spec.0').h).toBe(30);
+    tap(b, rect('spec.0'), 10);
+    expect(app.state.bools.tos).toBe(true);
+    expect(texts(b)).toEqual(['cosmic: I agree (tos) checked']);
+    expect(sent(b, 'tools/call').length).toBe(0);
+    tap(b, rect('spec.1'), 10);
+    expect(app.state.bools.news).toBe(false);
+    expect(texts(b).length).toBe(1); // no event → purely local
+    expect(sent(b, 'ui/update-model-context').pop().params.structuredContent.cosmic.checkbox).toEqual({ tos: true, news: false });
+    expect(b.sr.textContent).toContain('I agree checkbox: checked');
+    expect(b.sr.textContent).toContain('News checkbox: unchecked');
+    b.tick(1);
+    expect(app.state.ease['cb:news']).toBeLessThan(1);
+    settle(b);
+    expect(app.state.ease['cb:news']).toBe(0);
+  });
+
+  test('select: segmented control picks by tap (wraps rows when narrow), slides the highlight, fires custom tool', async () => {
+    const { b, app, rect } = await bootApp({ type: 'select', id: 'env', label: 'Environment', options: ['dev', 'staging', 'prod'], value: 'staging', event: { tool: 'set_env', message: false } });
+    const r = rect('spec');
+    expect(r.h).toBe(20 + 36);
+    settle(b);
+    expect(app.state.ease['sx:env']).toBeCloseTo(r.x + r.w / 3, 6);
+    tapAt(b, r.x + r.w * 5 / 6, r.y + 20 + 18);
+    expect(app.state.choice.env).toBe('prod');
+    expect(sent(b, 'tools/call').map((c) => c.params)).toEqual([{ name: 'set_env', arguments: { id: 'env', kind: 'select', value: 'prod' } }]);
+    expect(sent(b, 'ui/message').length).toBe(0);
+    expect(sent(b, 'ui/update-model-context').pop().params.structuredContent).toEqual({ cosmic: { select: { env: 'prod' } } });
+    b.tick(1);
+    const mid = app.state.ease['sx:env'];
+    expect(mid).toBeGreaterThan(r.x + r.w / 3);
+    expect(mid).toBeLessThan(r.x + r.w * 2 / 3);
+    settle(b);
+    expect(app.state.ease['sx:env']).toBeCloseTo(r.x + r.w * 2 / 3, 6);
+    tapAt(b, r.x + r.w * 5 / 6, r.y + 20 + 18); // same option → no-op
+    expect(sent(b, 'tools/call').length).toBe(1);
+    tapAt(b, r.x + 5, r.y + 5); // the label row is not a segment
+    expect(app.state.choice.env).toBe('prod');
+    expect(b.sr.textContent).toContain('Environment: prod (options dev, staging, prod)');
+    const many = await bootApp({ type: 'select', id: 'm', options: Array.from({ length: 20 }, (_, i) => 'o' + i) });
+    const mr = many.rect('spec');
+    const per = Math.floor(mr.w / 64);
+    expect(mr.h).toBe(Math.ceil(20 / per) * 40 - 4);
+    tapAt(many.b, mr.x + 1.5 * (mr.w / per), mr.y + 40 + 18);
+    expect(many.app.state.choice.m).toBe('o' + (per + 1));
+  });
+
+  test('tabs: switch panels locally (zero round-trips), slide the indicator, drop hidden 3D viewports, optional event', async () => {
+    const { b, app, rect } = await bootApp({ type: 'tabs', id: 'main', tabs: [
+      { id: 'over', label: 'Overview', child: { type: 'metric', label: 'RPS', value: '12k' } },
+      { id: 'logs', label: 'Logs', child: { type: 'col', children: [{ type: 'text', text: 'log line' }, { type: 'scene3d', mode: 'galaxy', count: 1000, h: 140 }] } },
+    ] }, { webgl: true });
+    const hr = rect('spec.h');
+    expect(hr.h).toBe(40);
+    expect(rect('spec.t0')).toBeTruthy();
+    expect(rect('spec.t1')).toBeUndefined();
+    expect(Object.keys(app.state.scenes).length).toBe(0);
+    settle(b);
+    expect(app.state.ease['tx:main']).toBe(hr.x + 4);
+    const before = b.posted.length;
+    tapAt(b, hr.x + 4 + 84 + 20, hr.y + 20); // 'Overview' = 8 chars × 7px + 28 → second tab starts at +84
+    expect(app.state.tabs.main).toBe('logs');
+    expect(rect('spec.t0')).toBeUndefined();
+    expect(rect('spec.t1.0')).toBeTruthy();
+    expect(Object.keys(app.state.scenes)).toEqual(['spec.t1.1']);
+    const after = b.posted.slice(before);
+    expect(after.every((m) => m.id === undefined)).toBe(true); // no requests: zero round-trips
+    expect(after.map((m) => m.method).filter((m) => m !== 'ui/notifications/size-changed')).toEqual(['ui/update-model-context']);
+    expect(after.find((m) => m.method === 'ui/update-model-context').params.structuredContent).toEqual({ cosmic: { tabs: { main: 'logs' } } });
+    b.tick(1);
+    expect(app.state.ease['tx:main']).toBeGreaterThan(hr.x + 4);
+    expect(app.state.ease['tx:main']).toBeLessThan(hr.x + 4 + 84);
+    expect(b.sr.textContent).toContain('tabs Overview, Logs; active tab Logs');
+    expect(b.sr.textContent).toContain('log line');
+    expect(b.sr.textContent).not.toContain('RPS');
+    expect(app.switchTab('main', 'over')).toBe(true);
+    expect(Object.keys(app.state.scenes).length).toBe(0);
+    expect(app.switchTab('main', 'over')).toBe(false);
+    expect(app.switchTab('nope', 'x')).toBe(false);
+    expect(app.switchTab('main', 'ghost')).toBe(false);
+    expect(sent(b, 'ui/message').length + sent(b, 'tools/call').length).toBe(0);
+    const e = await bootApp({ type: 'tabs', id: 't2', event: { tool: 'on_tab' }, tabs: [{ id: 'a', label: 'A', child: { type: 'text', text: 'a' } }, { id: 'b', label: 'B', child: { type: 'text', text: 'b' } }] });
+    e.app.switchTab('t2', 'b');
+    expect(sent(e.b, 'tools/call').map((c) => c.params)).toEqual([{ name: 'on_tab', arguments: { id: 't2', kind: 'tabs', value: 'b' } }]);
+    expect(texts(e.b)).toEqual(['cosmic: t2 tab \u2192 B (b)']);
+  });
+
+  test('textarea: canvas box → native 16px <textarea> on tap; Enter = newline, Ctrl/Cmd+Enter submits; blur syncs', async () => {
+    const { b, app, rect } = await bootApp({ type: 'col', children: [{ type: 'textarea', id: 'notes', label: 'Notes', placeholder: 'write…', value: 'line 1', h: 120 }, { type: 'field', id: 'q' }] });
+    const r = rect('spec.0');
+    expect(r.h).toBe(20 + 120);
+    b.tick(1);
+    expect(b.elements.length).toBe(0);
+    tapAt(b, r.x + 20, r.y + 60);
+    const el = app.input();
+    expect(el.tagName).toBe('TEXTAREA');
+    expect(el.className).toBe('cf cta');
+    expect(b.document.activeElement).toBe(el);
+    expect(el.value).toBe('line 1');
+    expect(el.placeholder).toBe('write…');
+    expect(el.attrs['aria-label']).toBe('Notes');
+    expect(el.attrs.enterkeyhint).toBeUndefined();
+    expect(el.style.display).toBe('block');
+    expect(el.style.left).toBe((r.x + 2) + 'px');
+    expect(el.style.top).toBe((r.y + 20 + 2) + 'px');
+    expect(el.style.width).toBe((r.w - 4) + 'px');
+    expect(el.style.height).toBe((120 - 4) + 'px');
+    expect(app.state.focus).toBe('spec.0');
+    el.value = 'line 1\nline 2'; el.fire('input');
+    expect(app.state.fields.notes).toBe('line 1\nline 2');
+    let pd = 0;
+    el.fire('keydown', { key: 'Enter', preventDefault() { pd++; } });
+    expect(pd).toBe(0);
+    expect(app.state.focus).toBe('spec.0');
+    expect(sent(b, 'ui/message').length).toBe(0);
+    el.fire('keydown', { key: 'Enter', metaKey: true, preventDefault() { pd++; } });
+    expect(pd).toBe(1);
+    expect(app.state.focus).toBe(null);
+    expect(el.style.display).toBe('none');
+    expect(texts(b)).toEqual(['cosmic: Notes (notes) = "line 1\\nline 2"']);
+    expect(b.sr.textContent).toContain('Notes text area: line 1');
+    const fr = rect('spec.1');
+    tapAt(b, fr.x + 10, fr.y + 10);
+    expect(app.input().tagName).toBe('INPUT');
+    expect(b.elements.length).toBe(2);
+    tapAt(b, r.x + 20, r.y + 60);
+    expect(app.input()).toBe(el);
+    expect(el.style.display).toBe('block');
+    el.value = 'draft'; el.fire('keydown', { key: 'Escape' });
+    expect(app.state.fields.notes).toBe('draft');
+    tapAt(b, r.x + 20, r.y + 60);
+    el.value = 'blurred'; el.blur();
+    expect(app.state.fields.notes).toBe('blurred');
+    expect(texts(b).length).toBe(1);
+    const c = await bootApp({ type: 'textarea', id: 'cmd', event: { tool: 'run', message: false } });
+    tapAt(c.b, c.rect('spec').x + 10, c.rect('spec').y + 10);
+    const ta = c.app.input(); ta.value = 'ls -la'; ta.fire('keydown', { key: 'Enter', ctrlKey: true, preventDefault() {} });
+    expect(sent(c.b, 'tools/call').map((x) => x.params)).toEqual([{ name: 'run', arguments: { id: 'cmd', kind: 'textarea', value: 'ls -la' } }]);
+    expect(appHTML()).toContain('.cf.cta{padding:10px 12px;line-height:22px;resize:none');
+  });
+
+  test('field.filterTable filters the table locally on every keystroke (sort + scroll aware) and notifies model context', async () => {
+    const rows = [['SFO', 1200, 'us'], ['LHR', 980, 'eu'], ['FRA', 870, 'eu'], ['NRT', 1500, 'apac'], ['SYD', 640, 'apac']];
+    const { b, app, rect } = await bootApp({ type: 'col', children: [{ type: 'field', id: 'q', label: 'Filter', filterTable: 'edge' }, { type: 'table', id: 'edge', label: 'Edge', columns: ['city', 'rps', 'region'], rows }] });
+    b.tick(1);
+    expect(app.tableOrder('spec.1')).toEqual([0, 1, 2, 3, 4]);
+    const fr = rect('spec.0');
+    tapAt(b, fr.x + 10, fr.y + 30);
+    const el = app.input();
+    const type = (v) => { el.value = v; el.fire('input'); };
+    type('e');
+    expect(app.state.filters.edge).toBe('e');
+    expect(app.tableOrder('spec.1')).toEqual([1, 2]);
+    type('AP');
+    expect(app.tableOrder('spec.1')).toEqual([3, 4]); // case-insensitive
+    type('15');
+    expect(app.tableOrder('spec.1')).toEqual([3]); // numbers match too
+    type('zzz');
+    expect(app.tableOrder('spec.1')).toEqual([]);
+    expect(b.sr.textContent).toContain('0 of 5 rows matching "zzz"');
+    const ctx = sent(b, 'ui/update-model-context');
+    expect(ctx.map((m) => m.params.structuredContent.cosmic.filter.edge)).toEqual(['e', 'AP', '15', 'zzz']);
+    type('zzz'); // unchanged → deduped
+    expect(sent(b, 'ui/update-model-context').length).toBe(4);
+    type('');
+    expect(app.tableOrder('spec.1')).toEqual([0, 1, 2, 3, 4]);
+    expect(sent(b, 'ui/update-model-context').pop().params.structuredContent).toEqual({ cosmic: {} });
+    expect(sent(b, 'ui/message').length + sent(b, 'tools/call').length).toBe(0); // typing never round-trips
+    app.sortTable('spec.1', 1);
+    type('eu');
+    b.tick(1);
+    expect(app.tableOrder('spec.1')).toEqual([2, 1]); // FRA 870 < LHR 980
+    el.fire('keydown', { key: 'Enter', preventDefault() {} });
+    expect(texts(b)).toEqual(['cosmic: Filter (q) = "eu"']);
+    const pre = await bootApp({ type: 'col', children: [{ type: 'field', id: 'q', value: 'apac', filterTable: 'edge' }, { type: 'table', id: 'edge', columns: ['city', 'rps', 'region'], rows }] });
+    pre.b.tick(1);
+    expect(pre.app.tableOrder('spec.1')).toEqual([3, 4]);
+    expect(pre.app.context()).toEqual({ filter: { edge: 'apac' } });
+    const big = await bootApp({ type: 'col', children: [{ type: 'field', id: 'f', filterTable: 'tb' }, { type: 'table', id: 'tb', columns: ['n'], rows: Array.from({ length: 1000 }, (_, i) => ['row ' + i]), h: 300 }] });
+    big.b.tick(1);
+    const t = big.app.state.tables['spec.1'];
+    t.scroll = 5000;
+    expect(big.app.setFilter('tb', 'row 99')).toBe(true);
+    expect(t.scroll).toBe(0);
+    big.b.tick(1);
+    expect(big.app.tableOrder('spec.1').length).toBe(11); // row 99, row 990..999
+    expect(big.app.setFilter('tb', 'row 99')).toBe(false);
+  });
+
+  test('button.submit collects every listed control (even inside an inactive tab) into ONE JSON payload; event adds ONE tools/call', async () => {
+    const hook = 'https://my.ax.cloudflare.dev/api/mcp-events/hook/mev_form';
+    const { b, app, rect } = await bootApp({ type: 'col', children: [
+      { type: 'field', id: 'name', label: 'Name', value: 'Ada' },
+      { type: 'textarea', id: 'bio', value: 'hello' },
+      { type: 'toggle', id: 'live', label: 'Live' },
+      { type: 'select', id: 'env', options: ['dev', 'prod'], value: 'dev' },
+      { type: 'checkbox', id: 'tos', label: 'Agree', checked: true },
+      { type: 'slider', id: 'rate', min: 0, max: 10, step: 1, value: 3 },
+      { type: 'tabs', id: 'adv', tabs: [{ id: 'basic', label: 'Basic', child: { type: 'text', text: '-' } }, { id: 'more', label: 'Advanced', child: { type: 'toggle', id: 'hidden_flag', label: 'Hidden', value: true } }] },
+      { type: 'button', id: 'save', label: 'Save', submit: ['name', 'bio', 'live', 'env', 'tos', 'rate', 'hidden_flag'] },
+      { type: 'button', id: 'ship', label: 'Ship', submit: ['name', 'env'], event: { webhookUrl: hook, eventType: 'form.submitted' } },
+    ] });
+    tap(b, rect('spec.2'));
+    const sel = rect('spec.3');
+    tapAt(b, sel.x + sel.w * 0.75, sel.y + 18);
+    const fr = rect('spec.0');
+    tapAt(b, fr.x + 10, fr.y + 30);
+    const el = app.input(); el.value = 'Ada Lovelace'; el.fire('input'); // typed, never pressed Enter
+    tap(b, rect('spec.7'));
+    expect(app.state.focus).toBe(null);
+    expect(texts(b).length).toBe(1);
+    expect(JSON.parse(texts(b)[0])).toEqual({ cosmic: 'submit', id: 'save', label: 'Save', values: { name: 'Ada Lovelace', bio: 'hello', live: true, env: 'prod', tos: true, rate: 3, hidden_flag: true } });
+    expect(sent(b, 'tools/call').length).toBe(0);
+    expect(app.state.submits).toEqual([{ id: 'save', values: { name: 'Ada Lovelace', bio: 'hello', live: true, env: 'prod', tos: true, rate: 3, hidden_flag: true } }]);
+    const art = b.posted.filter((m) => m.type === 'my-ax:artifact-submit').pop();
+    expect(JSON.parse(art.value).values.env).toBe('prod');
+    tap(b, rect('spec.8'));
+    const calls = sent(b, 'tools/call');
+    expect(calls.map((c) => c.params)).toEqual([{ name: 'cosmic_emit_event', arguments: { webhookUrl: hook, eventType: 'form.submitted', payload: { id: 'ship', kind: 'submit', value: { name: 'Ada Lovelace', env: 'prod' }, label: 'Ship' } } }]);
+    expect(texts(b).length).toBe(2);
+    expect(JSON.parse(texts(b)[1])).toEqual({ cosmic: 'submit', id: 'ship', label: 'Ship', values: { name: 'Ada Lovelace', env: 'prod' } });
+    const got = [];
+    const res = await callEmitEvent(calls[0].params.arguments, { fetch: async (u, init) => { got.push(JSON.parse(init.body)); return new Response('ok', { status: 202 }); }, now: 0 });
+    expect(res.isError).toBeUndefined();
+    expect(got[0]).toEqual({ type: 'form.submitted', source: 'cosmic', timestamp: '1970-01-01T00:00:00.000Z', data: { id: 'ship', kind: 'submit', value: { name: 'Ada Lovelace', env: 'prod' }, label: 'Ship' } });
+    const c2 = await bootApp({ type: 'col', children: [{ type: 'checkbox', id: 'a', label: 'A' }, { type: 'button', id: 'go', label: 'Go', submit: ['a'], event: { tool: 'apply_form', args: { form: 'x' }, message: false } }] });
+    tap(c2.b, c2.rect('spec.1'));
+    expect(sent(c2.b, 'tools/call').map((c) => c.params)).toEqual([{ name: 'apply_form', arguments: { form: 'x', id: 'go', kind: 'submit', value: { a: false } } }]);
+    expect(sent(c2.b, 'ui/message').length).toBe(0);
+    expect(c2.app.values(['a', 'missing'])).toEqual({ a: false, missing: null });
+    const plain = await bootApp({ type: 'button', id: 'p', label: 'Plain' });
+    tap(plain.b, plain.rect('spec'));
+    expect(texts(plain.b)).toEqual(['cosmic: tapped Plain (p)']); // buttons without submit are unchanged
+  });
+
+  test('code: lossless js/ts/json/rust/diff tokenizer, colored paint, copy button uses the clipboard (and degrades safely)', async () => {
+    const src = 'const x = 42; // answer\nconsole.log("hi", x);';
+    const { b, app, rect } = await bootApp({ type: 'col', children: [{ type: 'code', code: src, lang: 'js', label: 'snippet' }, { type: 'code', lang: 'diff', code: '@@ -1 +1 @@\n-old\n+new\n same' }] });
+    const r = rect('spec.0');
+    expect(r.h).toBe(20 + 56);
+    const cl = app.codeLine;
+    const kind = (toks, s) => (toks.find((t) => t[0] === s) || [])[1];
+    const js = cl('const x = 42; // answer', 'js');
+    expect(js.map((t) => t[0]).join('')).toBe('const x = 42; // answer');
+    expect(kind(js, 'const')).toBe('kw');
+    expect(kind(js, '42')).toBe('num');
+    expect(kind(js, '// answer')).toBe('com');
+    expect(kind(js, 'x')).toBe('fg');
+    const str = cl('let s = "a\\"b" + `t`;', 'js');
+    expect(str.filter((t) => t[1] === 'str').map((t) => t[0])).toEqual(['"a\\"b"', '`t`']);
+    expect(kind(cl('interface Foo { a: number }', 'ts'), 'interface')).toBe('kw');
+    expect(kind(cl('interface Foo { a: number }', 'ts'), 'Foo')).toBe('type');
+    expect(kind(cl('interface Foo', 'js'), 'interface')).toBe('fg');
+    const j = cl('{"a": 1, "b": true, "c": "x"}', 'json');
+    expect(kind(j, '"a"')).toBe('key');
+    expect(kind(j, '"x"')).toBe('str');
+    expect(kind(j, '1')).toBe('num');
+    expect(kind(j, 'true')).toBe('kw');
+    const rs = cl('fn main() { let mut v: Vec<u8> = Vec::new(); }', 'rust');
+    expect([kind(rs, 'fn'), kind(rs, 'mut'), kind(rs, 'Vec')]).toEqual(['kw', 'kw', 'type']);
+    expect(rs.map((t) => t[0]).join('')).toBe('fn main() { let mut v: Vec<u8> = Vec::new(); }');
+    expect(cl('+new', 'diff')).toEqual([['+new', 'add']]);
+    expect(cl('-old', 'diff')).toEqual([['-old', 'del']]);
+    expect(cl('@@ -1 +1 @@', 'diff')).toEqual([['@@ -1 +1 @@', 'hunk']]);
+    expect(cl('+++ b/src/x.js', 'diff')).toEqual([['+++ b/src/x.js', 'meta']]);
+    expect(cl(' same', 'diff')).toEqual([[' same', 'fg']]);
+    expect(cl('const x', 'text')).toEqual([['const x', 'fg']]);
+    expect(cl('', 'js')).toEqual([]);
+    b.tick(1);
+    expect(app.state.codeTok['spec.0'].lines.length).toBe(2);
+    expect(app.state.codeTok['spec.1'].lines.map((l) => l[0][1])).toEqual(['hunk', 'del', 'add', 'fg']);
+    const copied = [];
+    b.sandbox.window.navigator = { clipboard: { writeText: (s) => { copied.push(s); return Promise.resolve(); } } };
+    tapAt(b, r.x + r.w - 30, r.y + 20 + 6 + 11);
+    expect(copied).toEqual([src]);
+    expect(app.state.copied).toEqual([{ path: 'spec.0', chars: src.length, ok: true }]);
+    expect(app.state.toast).toBe('\u2713 copied 2 lines');
+    tapAt(b, r.x + 20, r.y + 50); // body taps do nothing
+    expect(copied.length).toBe(1);
+    b.sandbox.window.navigator = undefined;
+    tapAt(b, r.x + r.w - 30, r.y + 20 + 6 + 11);
+    expect(app.state.copied[1]).toEqual({ path: 'spec.0', chars: src.length, ok: false });
+    expect(app.state.toast).toBe('copy blocked by host');
+    expect(sent(b, 'ui/message').length).toBe(0);
+    expect(b.sr.textContent).toContain('snippet \u2014 js code, 2 lines');
+    expect(b.sr.textContent).toContain('diff code, 4 lines');
+  });
+
+  test('bar / progress / badge / kv / divider: layout heights, grow-in animation then idle sleep, mirror, non-interactive', async () => {
+    const { b, app, rect } = await bootApp({ type: 'col', children: [
+      { type: 'bar', label: 'RPS by city', items: [{ label: 'SFO', value: 1200, tone: 'good' }, { label: 'LHR', value: 600 }, { label: 'NRT', value: 50, max: 100, tone: 'bad' }] },
+      { type: 'progress', label: 'Deploy', value: 42, tone: 'warn' },
+      { type: 'progress', value: 10, max: 20 },
+      { type: 'row', children: [{ type: 'badge', text: 'LIVE', tone: 'good' }, { type: 'badge', text: 'beta', tone: 'mut' }] },
+      { type: 'divider' },
+      { type: 'kv', items: [{ k: 'region', v: 'SFO' }, { k: 'build', v: 'a1b2c3', tone: 'warn' }] },
+    ] });
+    expect(rect('spec.0').h).toBe(20 + 78);
+    expect(rect('spec.1').h).toBe(32);
+    expect(rect('spec.2').h).toBe(10);
+    expect(rect('spec.3.0').h).toBe(24);
+    expect(rect('spec.4').h).toBe(1);
+    expect(rect('spec.5').h).toBe(22);
+    b.tick(1); b.tick(1);
+    const e = app.state.ease;
+    expect(e['bar:spec.0:0']).toBeGreaterThan(0);
+    expect(e['bar:spec.0:0']).toBeLessThan(1);
+    expect(e['pg:spec.1']).toBeLessThan(0.42);
+    settle(b);
+    expect([e['bar:spec.0:0'], e['bar:spec.0:1'], e['bar:spec.0:2']]).toEqual([1, 0.5, 0.5]);
+    expect(e['pg:spec.1']).toBe(0.42);
+    expect(e['pg:spec.2']).toBe(0.5);
+    expect(b.pending()).toBe(0);
+    const sr = b.sr.textContent;
+    for (const s of ['RPS by city \u2014 bar chart: SFO 1200, LHR 600, NRT 50', 'Deploy: 42 of 100', 'progress: 10 of 20', 'LIVE', 'beta', 'region: SFO, build: a1b2c3']) expect(sr).toContain(s);
+    for (const id of ['spec.0', 'spec.1', 'spec.3.0', 'spec.4', 'spec.5']) { const q = rect(id); tapAt(b, q.x + 2, q.y + 1); }
+    expect(sent(b, 'ui/message').length + sent(b, 'tools/call').length + sent(b, 'ui/update-model-context').length).toBe(0);
+    const many = await bootApp({ type: 'kv', items: Array.from({ length: 12 }, (_, i) => ({ k: 'key' + i, v: 'value-' + i })) });
+    expect(many.rect('spec').h).toBe(66); // wraps at the 608px content width
+  });
+
+  test('kitchen sink: all 23 node types boot, paint in dark + light, and a new spec resets local state + context baseline', async () => {
+    const spec = { type: 'col', children: [
+      { type: 'heading', text: 'Sink' }, { type: 'text', text: 't' }, { type: 'metric', label: 'm', value: '1' }, { type: 'sparkline', data: [1, 2, 3] },
+      { type: 'row', children: [{ type: 'slider', id: 'sl' }, { type: 'button', id: 'bt', label: 'B', submit: ['sl', 'tg', 'se', 'cb', 'ta', 'fi'] }] },
+      { type: 'swarm', count: 50, h: 80 }, { type: 'field', id: 'fi', filterTable: 'tb' }, { type: 'table', id: 'tb', columns: ['a'], rows: [['x'], ['y']] },
+      { type: 'scene3d', mode: 'sdf', h: 140 },
+      { type: 'tabs', id: 'tabs', tabs: [{ id: 'a', label: 'A', child: { type: 'col', children: [{ type: 'toggle', id: 'tg', label: 'T' }, { type: 'select', id: 'se', options: ['x', 'y'] }, { type: 'checkbox', id: 'cb', label: 'C' }] } }, { id: 'b', label: 'B', child: { type: 'textarea', id: 'ta' } }] },
+      { type: 'bar', items: [{ label: 'a', value: 1 }] }, { type: 'progress', value: 5 }, { type: 'badge', text: 'ok' }, { type: 'code', code: '{"a":1}', lang: 'json' }, { type: 'kv', items: [{ k: 'a', v: 'b' }] }, { type: 'divider' },
+    ] };
+    const types = new Set();
+    (function walk(n) { types.add(n.type); (n.children || []).forEach(walk); (n.tabs || []).forEach((t) => walk(t.child)); })(spec);
+    expect([...types].sort()).toEqual([...MCP_NODE_TYPES].sort());
+    const { b, app, call } = await bootApp(spec);
+    b.tick(3);
+    expect(app.state.frames).toBeGreaterThan(1);
+    app.apply({ ...call.structuredContent, theme: 'light' }, 'test');
+    b.tick(3);
+    expect(app.state.theme).toBe('light');
+    expect(app.values(['sl', 'tg', 'se', 'cb', 'ta', 'fi'])).toEqual({ sl: 0, tg: false, se: 'x', cb: false, ta: '', fi: '' });
+    expect(app.context()).toEqual({ tabs: { tabs: 'a' }, select: { se: 'x' }, toggle: { tg: false }, checkbox: { cb: false } });
+    app.switchTab('tabs', 'b');
+    app.setFilter('tb', 'x');
+    expect(sent(b, 'ui/update-model-context').length).toBe(2);
+    const next = await renderSpec({ type: 'col', children: [{ type: 'toggle', id: 'tg', label: 'T', value: true }] });
+    b.send({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: next });
+    expect(app.state.tabs).toEqual({});
+    expect(app.state.filters).toEqual({});
+    expect(app.state.bools).toEqual({ tg: true });
+    expect(sent(b, 'ui/update-model-context').length).toBe(2); // a new render re-baselines silently
+  });
+
+  test('ui://cosmic/app ships the v3 runtime with zero external deps and no module-scope closures', async () => {
+    const { json } = await mcp({ jsonrpc: '2.0', id: 'h3', method: 'resources/read', params: { uri: 'ui://cosmic/app' } });
+    const html = json.result.contents[0].text.replace(/'/g, '"');
+    for (const s of ['ui/update-model-context', 'createElement("textarea")', 'createElement("input")', '.cf.cta{', 'filterTable', 'submitCtl', 'drawTabbar', 'drawSelect', 'drawBool', 'drawBar', 'drawProgress', 'drawBadge', 'drawKV', 'codeLine', 'clipboard', 'switchTab']) expect(html).toContain(s);
+    expect(html).not.toMatch(/<script[^>]+src=|<link[^>]+href=|https?:\/\/(?!www\.w3)/);
+    const js = appScript(json.result.contents[0].text);
+    expect(() => new Function(js)).not.toThrow();
+    expect(() => new vm.Script(js)).not.toThrow();
+    expect(appMain.toString()).not.toMatch(/\bimport\b|\bexport\b/);
   });
 });
