@@ -284,7 +284,7 @@ export function alienCreate(canvas) {
   if (!vs || !fs) return { ok: false, reason: 'shader compile failed', render: () => false };
   const prog = gl.createProgram();
   gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-  if (!gl.getProgramParameter(gl.LINK_STATUS)) return { ok: false, reason: 'program link failed', render: () => false };
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return { ok: false, reason: 'program link failed', render: () => false };
 
   const uRes = gl.getUniformLocation(prog, 'uRes');
   const uTime = gl.getUniformLocation(prog, 'uTime');
