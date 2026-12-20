@@ -2072,18 +2072,35 @@ export function clientMain(C) {
       },
     };
   }
-  // Alien World 2D <-> 3D morph stage (zero extra DOM nodes: offscreen WebGL2 composited onto <canvas id="c">)
-  const AW_PRESETS = ['TWIN DUSK', 'ECLIPSE', 'AURORA'];
+  // Alien World 2D <-> 3D morph stage + Handwire Circuit Breaker anomalies (zero buttons outside stage, zero extra DOM nodes)
+  const AW_ANOMALIES = ['SOLAR FLARE', 'GRAVITY INVERSION', 'BIO SURGE', 'BINARY ECLIPSE'];
   const AW = {
     morph: 1, morphTarget: 1,
-    yaw: 0.36, pitch: 0.24, dist: 6.8,
-    auto: true, preset: 0,
+    yaw: 0.36, pitch: 0.24,
     drag: null, hoverId: null,
     stage: null, hitCards: [],
+    breakerBox: null, morphBox: null,
+    // Handwire circuit breaker state: closed -> tripped (anomaly active) -> auto-reclose
+    tripped: false, anomalyKind: 0, anomalyStr: 0, tripPulse: 0,
+    nextTripAt: 4.5, trippedAt: 0,
     off: null, gl: null,
     t0: performance.now() / 1000,
     lastFrame: performance.now() / 1000,
   };
+  function awTrip(nowT, manual) {
+    if (AW.tripped && manual) {
+      AW.tripped = false;
+      AW.nextTripAt = nowT + 8.5;
+      AW.tripPulse = 0.5;
+      wake('aw-reset');
+      return;
+    }
+    AW.tripped = true;
+    AW.anomalyKind = (AW.anomalyKind + 1) % AW_ANOMALIES.length;
+    AW.trippedAt = nowT;
+    AW.tripPulse = 1.0;
+    wake('aw-trip');
+  }
   function awInit() {
     if (AW.gl) return AW.gl;
     if (typeof document === 'undefined' || /[?&]webgl=0/.test(location.search)) {
@@ -2094,23 +2111,21 @@ export function clientMain(C) {
     AW.gl = alienCreate(AW.off);
     return AW.gl;
   }
-  function awFallback(r, t, morph) {
-    const p = P();
+  function awFallback(r, t, morph, env) {
     const g = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
-    g.addColorStop(0, AW.preset === 1 ? '#0c081a' : AW.preset === 2 ? '#081c24' : '#0f162c');
-    g.addColorStop(0.58, AW.preset === 1 ? '#2c183d' : AW.preset === 2 ? '#1d4d52' : '#5e2e20');
+    g.addColorStop(0, AW.tripped && AW.anomalyKind === 3 ? '#090614' : '#0f162c');
+    g.addColorStop(0.58, AW.tripped && AW.anomalyKind === 2 ? '#124e52' : '#5e2e20');
     g.addColorStop(1, '#0c0e14');
     ctx.fillStyle = g;
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    // Horizon glow + basalt silhouettes
     ctx.fillStyle = 'rgba(246,130,31,' + (0.28 * morph) + ')';
-    ctx.beginPath(); ctx.arc(r.x + r.w * 0.72, r.y + r.h * 0.42, 46, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(r.x + r.w * (0.5 + 0.25 * Math.sin(env[3])), r.y + r.h * (0.48 - 0.22 * env[0]), 42, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#12151e';
     ctx.beginPath();
     ctx.moveTo(r.x, r.y + r.h);
     for (let i = 0; i <= 24; i++) {
       const u = i / 24;
-      const py = r.y + r.h * (0.64 - 0.14 * Math.sin(u * Math.PI * 3 + AW.yaw) - 0.06 * Math.cos(u * 11));
+      const py = r.y + r.h * (0.66 - 0.14 * env[2] * Math.sin(u * Math.PI * 3 + AW.yaw) - 0.05 * Math.cos(u * 11));
       ctx.lineTo(r.x + u * r.w, py);
     }
     ctx.lineTo(r.x + r.w, r.y + r.h); ctx.closePath(); ctx.fill();
@@ -2127,13 +2142,30 @@ export function clientMain(C) {
     const dt = Math.min(0.05, Math.max(0.001, now - AW.lastFrame));
     AW.lastFrame = now;
     const t = now - AW.t0;
-    // Smooth spring morph between 2D flat (0) and 3D alien world (1)
+
+    // Auto-cycle handwire circuit breaker anomalies
+    if (!S.reduced) {
+      if (!AW.tripped && t >= AW.nextTripAt) awTrip(t, false);
+      else if (AW.tripped && t - AW.trippedAt >= 4.4) { AW.tripped = false; AW.nextTripAt = t + 6.5; }
+    }
+    AW.anomalyStr += ((AW.tripped ? 1 : 0) - AW.anomalyStr) * Math.min(1, dt * 4.2);
+    AW.tripPulse = Math.max(0, AW.tripPulse - dt * 2.4);
+
+    // Continuously animated sun, fog, hills, and camera distance
+    const sunElev = 0.48 + 0.40 * Math.sin(t * 0.24);
+    const fog = 0.42 + 0.34 * Math.sin(t * 0.31 + 1.1);
+    const hills = 1.02 + 0.30 * Math.sin(t * 0.27 + 2.2);
+    const sunAzim = -0.85 + 0.65 * Math.sin(t * 0.13);
+    const dist = 6.75 + 1.15 * Math.sin(t * 0.20);
+    const env = [sunElev, fog, hills, sunAzim];
+    const anom = [AW.anomalyStr, AW.anomalyKind, AW.tripPulse, 0];
+
     AW.morph += (AW.morphTarget - AW.morph) * Math.min(1, dt * 6.5);
     if (Math.abs(AW.morph - AW.morphTarget) < 0.002) AW.morph = AW.morphTarget;
-    if (AW.auto && !AW.drag && !S.reduced && AW.morph > 0.05) AW.yaw += dt * 0.16;
+    if (!AW.drag && !S.reduced && AW.morph > 0.05) AW.yaw += dt * 0.17;
 
     const ease = AW.morph * AW.morph * (3 - 2 * AW.morph);
-    const cam = alienCam(AW.yaw, AW.pitch, AW.dist);
+    const cam = alienCam(AW.yaw, AW.pitch, dist);
     const gl = awInit();
 
     ctx.save();
@@ -2142,39 +2174,38 @@ export function clientMain(C) {
 
     if (gl.ok) {
       const sc = Math.min(1.15, Math.max(0.75, (window.devicePixelRatio || 1) * 0.72));
-      gl.render(r.w * sc, r.h * sc, t, ease, AW.preset, cam.ro, cam.ta);
+      gl.render(r.w * sc, r.h * sc, t, ease, env, anom, cam.ro, cam.ta);
       ctx.drawImage(AW.off, r.x, r.y, r.w, r.h);
     } else {
-      awFallback(r, t, ease);
+      awFallback(r, t, ease, env);
     }
 
-    // Subtle dark vignette for crisp HUD legibility
     const vg = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
-    vg.addColorStop(0, 'rgba(10,11,15,0.22)');
-    vg.addColorStop(0.6, 'rgba(10,11,15,0.04)');
-    vg.addColorStop(1, 'rgba(10,11,15,0.48)');
+    vg.addColorStop(0, 'rgba(10,11,15,0.20)');
+    vg.addColorStop(0.62, 'rgba(10,11,15,0.03)');
+    vg.addColorStop(1, 'rgba(10,11,15,0.62)');
     ctx.fillStyle = vg;
     ctx.fillRect(r.x, r.y, r.w, r.h);
 
-    // Compute 2D flat rects + 3D projected beacon rects and interpolate between them!
     const cards = C.lab.cards;
     const narrow = r.w < 680;
     const pad = narrow ? 16 : 26;
     const gap = narrow ? 12 : 16;
     const flatW = narrow ? (r.w - pad * 2) : Math.floor((r.w - pad * 2 - gap * 2) / 3);
-    const flatH = narrow ? 108 : 148;
-    const flatY0 = narrow ? (r.y + Math.max(24, (r.h - (flatH * 3 + gap * 2)) * 0.5)) : (r.y + (r.h - flatH) * 0.5);
+    const flatH = narrow ? 104 : 144;
+    const flatY0 = narrow ? (r.y + Math.max(20, (r.h - 56 - (flatH * 3 + gap * 2)) * 0.5)) : (r.y + (r.h - 48 - flatH) * 0.5);
+    const gravBob = (AW.anomalyKind === 1) ? AW.anomalyStr * 18 * Math.sin(t * 3.4) : 0;
 
     const items = cards.map((c, i) => {
       const fx = narrow ? (r.x + pad) : (r.x + pad + i * (flatW + gap));
       const fy = narrow ? (flatY0 + i * (flatH + gap)) : flatY0;
       const proj = alienProject(c.pos, cam.ro, cam.ta, r.w, r.h);
-      const bw = Math.round((narrow ? 176 : 206) * proj.scale);
-      const bh = Math.round((narrow ? 72 : 84) * proj.scale);
+      const bw = Math.round((narrow ? 172 : 204) * proj.scale);
+      const bh = Math.round((narrow ? 70 : 82) * proj.scale);
       const gx = r.x + Math.max(24, Math.min(r.w - 24, proj.x));
-      const gy = r.y + Math.max(36, Math.min(r.h - 24, proj.y));
+      const gy = r.y + Math.max(36, Math.min(r.h - 54, proj.y));
       const bx = Math.max(r.x + 12, Math.min(r.x + r.w - bw - 12, gx - bw * 0.5));
-      const by = Math.max(r.y + 14, Math.min(r.y + r.h - bh - 44, gy - bh - (narrow ? 28 : 42)));
+      const by = Math.max(r.y + 14, Math.min(r.y + r.h - bh - 58, gy - bh - (narrow ? 26 : 40) - gravBob * (i % 2 ? -0.7 : 1)));
 
       const x = fx + (bx - fx) * ease;
       const y = fy + (by - fy) * ease;
@@ -2183,13 +2214,11 @@ export function clientMain(C) {
       return { c, x, y, w, h, gx, gy, depth: proj.depth, scale: proj.scale };
     });
 
-    // Depth-sort back-to-front in 3D mode so nearer beacons overlap cleanly
     items.sort((a, b) => (ease > 0.35 ? b.depth - a.depth : 0));
     AW.hitCards = items.map((it) => ({ id: it.c.id, href: it.c.href, x: it.x, y: it.y, w: it.w, h: it.h }));
 
     for (const it of items) {
       const hov = AW.hoverId === it.c.id;
-      // Glowing tether line + ground ring when morphed toward 3D
       if (ease > 0.08) {
         const ax = it.x + it.w * 0.5;
         const ay = it.y + it.h;
@@ -2211,7 +2240,6 @@ export function clientMain(C) {
         ctx.restore();
       }
 
-      // Card surface (translucent glass in 3D, crisp dark card in 2D)
       ctx.save();
       rr(it.x, it.y, it.w, it.h, 11);
       ctx.fillStyle = hov ? 'rgba(24,23,28,0.92)' : ('rgba(17,17,22,' + (0.94 - 0.16 * ease).toFixed(2) + ')');
@@ -2220,7 +2248,6 @@ export function clientMain(C) {
       ctx.lineWidth = hov ? 1.8 : 1;
       ctx.stroke();
 
-      // Left accent bar
       ctx.fillStyle = it.c.color;
       ctx.fillRect(it.x + 1, it.y + 10, 3, Math.max(14, it.h - 20));
 
@@ -2240,7 +2267,6 @@ export function clientMain(C) {
       ctx.fillStyle = '#f5f4f0';
       ctx.fillText(it.c.title, px, it.y + 28);
 
-      // Full description in 2D mode; concise subtitle in 3D beacon mode
       if (it.h > 78) {
         ctx.font = font(ease > 0.6 ? 11.5 : 13, 400);
         ctx.fillStyle = 'rgba(235,232,226,0.72)';
@@ -2249,20 +2275,66 @@ export function clientMain(C) {
       ctx.restore();
     }
 
-    // Bottom corner micro-HUD inside stage
+    // Bottom HUD: Handwire Circuit Breaker (left) + live animated telemetry (center) + 2D<->3D morph pill (right)
+    const hudY = r.y + r.h - 42;
+    const brW = narrow ? 184 : 244;
+    const brH = 30;
+    const brX = r.x + 14;
+    AW.breakerBox = { x: brX, y: hudY, w: brW, h: brH };
+    const brHov = AW.hoverId === '__breaker';
     ctx.save();
-    ctx.font = font(11, 500, true);
-    ctx.textBaseline = 'bottom';
-    ctx.fillStyle = 'rgba(245,244,240,0.72)';
-    const modeTxt = ease > 0.5 ? ('3D WORLD · ' + AW_PRESETS[AW.preset] + ' · ' + (gl.ok ? 'WEBGL2' : '2D FALLBACK')) : '2D FLAT INTERFACE · COSMIC LAYOUT';
-    ctx.fillText(modeTxt, r.x + 16, r.y + r.h - 12);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = 'rgba(245,244,240,0.55)';
-    ctx.fillText(ease > 0.5 ? 'DRAG TO ORBIT · CLICK BEACON' : 'CLICK MORPH → 3D TO ENTER WORLD', r.x + r.w - 16, r.y + r.h - 12);
+    rr(brX, hudY, brW, brH, 8);
+    ctx.fillStyle = AW.tripped ? 'rgba(243,128,32,0.22)' : 'rgba(17,17,22,0.78)';
+    ctx.fill();
+    ctx.strokeStyle = AW.tripped ? '#f38020' : (brHov ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.18)');
+    ctx.lineWidth = AW.tripped ? 1.5 : 1;
+    ctx.stroke();
+    // Tactile breaker toggle switch
+    const swX = brX + 8, swY = hudY + 7, swW = 28, swH = 16;
+    rr(swX, swY, swW, swH, 8);
+    ctx.fillStyle = AW.tripped ? '#f38020' : 'rgba(255,255,255,0.16)';
+    ctx.fill();
+    ctx.fillStyle = '#faf9f7';
+    ctx.beginPath(); ctx.arc(AW.tripped ? (swX + swW - 8) : (swX + 8), swY + 8, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.font = font(10.5, 600, true);
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = AW.tripped ? '#ffbe7d' : 'rgba(245,244,240,0.85)';
+    const brLabel = AW.tripped ? ('TRIPPED · ' + AW_ANOMALIES[AW.anomalyKind]) : 'BREAKER · ARMED';
+    ctx.fillText(brLabel, swX + swW + 9, hudY + brH * 0.5 + 0.5);
+    ctx.restore();
+
+    // Live animated telemetry readout in center (desktop)
+    if (!narrow) {
+      ctx.save();
+      ctx.font = font(10.5, 500, true);
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(245,244,240,0.68)';
+      const tele = 'SUN ' + Math.round(sunElev * 100) + '% · FOG ' + Math.round(fog * 100) + '% · HILLS ' + hills.toFixed(2) + '× · DIST ' + dist.toFixed(1);
+      ctx.fillText(tele, r.x + r.w * 0.5 + 36, hudY + brH * 0.5 + 0.5);
+      ctx.restore();
+    }
+
+    // Compact 2D <-> 3D morph pill (bottom right)
+    const mpW = 86;
+    const mpX = r.x + r.w - mpW - 14;
+    AW.morphBox = { x: mpX, y: hudY, w: mpW, h: brH };
+    const mpHov = AW.hoverId === '__morph';
+    ctx.save();
+    rr(mpX, hudY, mpW, brH, 8);
+    ctx.fillStyle = mpHov ? 'rgba(243,128,32,0.22)' : 'rgba(17,17,22,0.78)';
+    ctx.fill();
+    ctx.strokeStyle = mpHov ? '#f38020' : 'rgba(255,255,255,0.18)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.font = font(10.5, 600, true);
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#faf9f7';
+    ctx.fillText(AW.morphTarget > 0.5 ? '2D FLAT' : '3D WORLD', mpX + mpW * 0.5, hudY + brH * 0.5 + 0.5);
     ctx.restore();
 
     ctx.restore();
-    // Crisp outer border
     ctx.save();
     rr(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 14);
     ctx.strokeStyle = P().line;
@@ -2270,6 +2342,7 @@ export function clientMain(C) {
     ctx.stroke();
     ctx.restore();
   }
+  function awHitBox(b, px, py) { return b && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h; }
   function awHitBeacon(px, py) {
     for (let i = AW.hitCards.length - 1; i >= 0; i--) {
       const b = AW.hitCards[i];
@@ -2300,8 +2373,10 @@ export function clientMain(C) {
       if (!AW.stage) return;
       const rect = canvas.getBoundingClientRect();
       const px = e.clientX - rect.left, py = e.clientY - rect.top + S.scrollY;
-      const b = awHitBeacon(px, py);
-      const next = b ? b.id : null;
+      let next = null;
+      if (awHitBox(AW.breakerBox, px, py)) next = '__breaker';
+      else if (awHitBox(AW.morphBox, px, py)) next = '__morph';
+      else { const b = awHitBeacon(px, py); if (b) next = b.id; }
       if (next !== AW.hoverId) { AW.hoverId = next; wake('alien-hover'); }
     }, { passive: true });
     window.addEventListener('pointerup', (e) => {
@@ -2313,29 +2388,20 @@ export function clientMain(C) {
     }, { passive: true });
   }
   function buildLab(W, small) {
-    const bo = { h: 36, fs: small ? 11 : 12, mono: true };
-    const morphLbl = () => (AW.morphTarget > 0.5 ? 'MORPH → 2D FLAT' : 'MORPH → 3D WORLD');
-    const skyLbl = () => 'SKY: ' + AW_PRESETS[AW.preset];
-    const orbLbl = () => (AW.auto ? 'ORBIT: ON' : 'ORBIT: PAUSED');
     return col({ id: 'lab', gap: 20 },
       heading('10', 'lab', C.lab.title, C.lab.body),
-      row({ stackBelow: 680, gap: 10, align: 'center' },
-        button('aw-morph', morphLbl, { ...bo, w: small ? undefined : 186, grow: small ? 1 : undefined, primary: true, onTap: () => { AW.morphTarget = AW.morphTarget > 0.5 ? 0 : 1; wake('aw-morph'); } }),
-        button('aw-sky', skyLbl, { ...bo, w: small ? undefined : 168, grow: small ? 1 : undefined, onTap: () => { AW.preset = (AW.preset + 1) % AW_PRESETS.length; wake('aw-sky'); } }),
-        button('aw-orbit', orbLbl, { ...bo, w: small ? undefined : 138, grow: small ? 1 : undefined, onTap: () => { AW.auto = !AW.auto; wake('aw-orbit'); } }),
-        { grow: 1, h: 36 }),
       {
-        id: 'alien-stage', h: small ? 460 : 520, live: true,
+        id: 'alien-stage', h: small ? 480 : 540, live: true,
         onTap: (pt) => {
           if (AW._suppressTapAt && performance.now() - AW._suppressTapAt < 250) return;
-          const b = pt ? awHitBeacon(pt.x, pt.y) : null;
+          if (!pt) return;
+          if (awHitBox(AW.breakerBox, pt.x, pt.y)) { awTrip(performance.now() / 1000 - AW.t0, true); return; }
+          if (awHitBox(AW.morphBox, pt.x, pt.y)) { AW.morphTarget = AW.morphTarget > 0.5 ? 0 : 1; wake('aw-morph'); return; }
+          const b = awHitBeacon(pt.x, pt.y);
           if (b) location.href = b.href;
         },
         draw: drawAlienStage,
-      },
-      row({ h: 36, gap: 12 },
-        button('lab-all', 'open /lab index ↗', { w: 176, h: 36, onTap: () => { location.href = '/lab'; } }),
-        { grow: 1, h: 36 }));
+      });
   }
   function ago(at) {
     const s = Math.max(0, (Date.now() - at) / 1000);

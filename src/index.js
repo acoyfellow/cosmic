@@ -166,7 +166,7 @@ export const CONTENT = {
   },
   lab: {
     title: '2D interface, 3D world',
-    body: 'Drag to orbit the raymarched alien world, or morph the flat 2D cards into 3D beacons anchored to the terrain. Each beacon opens a live render target built on the same layout engine.',
+    body: 'Sun, fog, hills, and camera distance animate live. Flip the circuit breaker to trip an anomaly, morph 2D ↔ 3D, or click a beacon to open a render target.',
     cards: ALIEN_LANDMARKS,
   },
   footer: 'cosmic v' + VERSION + ' · customer0 · MIT',
