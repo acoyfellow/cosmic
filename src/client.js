@@ -2137,7 +2137,7 @@ export function clientMain(C) {
     const gl = awInit();
 
     ctx.save();
-    rrect(r.x, r.y, r.w, r.h, 14);
+    rr(r.x, r.y, r.w, r.h, 14);
     ctx.clip();
 
     if (gl.ok) {
@@ -2213,7 +2213,7 @@ export function clientMain(C) {
 
       // Card surface (translucent glass in 3D, crisp dark card in 2D)
       ctx.save();
-      rrect(it.x, it.y, it.w, it.h, 11);
+      rr(it.x, it.y, it.w, it.h, 11);
       ctx.fillStyle = hov ? 'rgba(24,23,28,0.92)' : ('rgba(17,17,22,' + (0.94 - 0.16 * ease).toFixed(2) + ')');
       ctx.fill();
       ctx.strokeStyle = hov ? it.c.color : ('rgba(255,255,255,' + (0.14 + 0.12 * ease).toFixed(2) + ')');
@@ -2264,7 +2264,7 @@ export function clientMain(C) {
     ctx.restore();
     // Crisp outer border
     ctx.save();
-    rrect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 14);
+    rr(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 14);
     ctx.strokeStyle = P().line;
     ctx.lineWidth = 1;
     ctx.stroke();
@@ -2277,10 +2277,10 @@ export function clientMain(C) {
     }
     return null;
   }
-  if (typeof cv !== 'undefined' && cv && cv.addEventListener) {
-    cv.addEventListener('pointerdown', (e) => {
+  if (typeof canvas !== 'undefined' && canvas && canvas.addEventListener) {
+    canvas.addEventListener('pointerdown', (e) => {
       if (!AW.stage) return;
-      const rect = cv.getBoundingClientRect();
+      const rect = canvas.getBoundingClientRect();
       const px = e.clientX - rect.left, py = e.clientY - rect.top + S.scrollY;
       const r = AW.stage;
       if (px < r.x || px > r.x + r.w || py < r.y || py > r.y + r.h) return;
@@ -2298,7 +2298,7 @@ export function clientMain(C) {
         return;
       }
       if (!AW.stage) return;
-      const rect = cv.getBoundingClientRect();
+      const rect = canvas.getBoundingClientRect();
       const px = e.clientX - rect.left, py = e.clientY - rect.top + S.scrollY;
       const b = awHitBeacon(px, py);
       const next = b ? b.id : null;
