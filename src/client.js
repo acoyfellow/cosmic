@@ -2216,6 +2216,15 @@ export function clientMain(C) {
 
     items.sort((a, b) => (ease > 0.35 ? b.depth - a.depth : 0));
     AW.hitCards = items.map((it) => ({ id: it.c.id, href: it.c.href, x: it.x, y: it.y, w: it.w, h: it.h }));
+    if (typeof app !== 'undefined' && app && app.region) {
+      for (const it of items) {
+        app.region({
+          x: it.x, y: it.y - S.scrollY, w: it.w, h: it.h,
+          id: 'aw-' + it.c.id, module: 'lab', role: 'link', label: it.c.title,
+          onTap: () => { if (!AW._suppressTapAt || performance.now() - AW._suppressTapAt >= 250) location.href = it.c.href; },
+        });
+      }
+    }
 
     for (const it of items) {
       const hov = AW.hoverId === it.c.id;
@@ -2281,6 +2290,13 @@ export function clientMain(C) {
     const brH = 30;
     const brX = r.x + 14;
     AW.breakerBox = { x: brX, y: hudY, w: brW, h: brH };
+    if (typeof app !== 'undefined' && app && app.region) {
+      app.region({
+        x: brX, y: hudY - S.scrollY, w: brW, h: brH,
+        id: 'aw-breaker', module: 'lab', role: 'switch', label: 'Anomaly circuit breaker',
+        onTap: () => { if (!AW._suppressTapAt || performance.now() - AW._suppressTapAt >= 250) awTrip(performance.now() / 1000 - AW.t0, true); },
+      });
+    }
     const brHov = AW.hoverId === '__breaker';
     ctx.save();
     rr(brX, hudY, brW, brH, 8);
@@ -2319,6 +2335,13 @@ export function clientMain(C) {
     const mpW = 86;
     const mpX = r.x + r.w - mpW - 14;
     AW.morphBox = { x: mpX, y: hudY, w: mpW, h: brH };
+    if (typeof app !== 'undefined' && app && app.region) {
+      app.region({
+        x: mpX, y: hudY - S.scrollY, w: mpW, h: brH,
+        id: 'aw-morph', module: 'lab', role: 'button', label: 'Morph 2D and 3D',
+        onTap: () => { if (!AW._suppressTapAt || performance.now() - AW._suppressTapAt >= 250) { AW.morphTarget = AW.morphTarget > 0.5 ? 0 : 1; wake('aw-morph'); } },
+      });
+    }
     const mpHov = AW.hoverId === '__morph';
     ctx.save();
     rr(mpX, hudY, mpW, brH, 8);
@@ -2390,19 +2413,7 @@ export function clientMain(C) {
   function buildLab(W, small) {
     return col({ id: 'lab', gap: 20 },
       heading('10', 'lab', C.lab.title, C.lab.body),
-      {
-        id: 'alien-stage', h: small ? 480 : 540, live: true,
-        onTap: (pt) => {
-          if (AW._suppressTapAt && performance.now() - AW._suppressTapAt < 250) return;
-          if (!pt) return;
-          const px = pt.x, py = pt.y + S.scrollY;
-          if (awHitBox(AW.breakerBox, px, py)) { awTrip(performance.now() / 1000 - AW.t0, true); return; }
-          if (awHitBox(AW.morphBox, px, py)) { AW.morphTarget = AW.morphTarget > 0.5 ? 0 : 1; wake('aw-morph'); return; }
-          const b = awHitBeacon(px, py);
-          if (b) location.href = b.href;
-        },
-        draw: drawAlienStage,
-      });
+      { id: 'alien-stage', h: small ? 480 : 540, live: true, draw: drawAlienStage });
   }
   function ago(at) {
     const s = Math.max(0, (Date.now() - at) / 1000);
