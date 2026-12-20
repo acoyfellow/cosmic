@@ -94,6 +94,8 @@ const nodeSchema = {
     code: { type: 'string', description: 'code: source text (<= 20000 chars), painted monospace with syntax / diff colors and a copy button.' },
     lang: { type: 'string', enum: CODE_LANGS, description: 'code: language for coloring (default text).' },
     filterTable: { type: 'string', description: 'field: id of a table in this spec whose visible rows are filtered locally on every keystroke (case-insensitive substring over all cells).' },
+    sortTable: { type: 'string', description: 'select: id of a table in this spec sorted locally by the selected option (matching column name, case-insensitive) on every pick.' },
+    expr: { type: 'string', description: 'metric/progress/text/badge: safe reactive expression using $id references (no eval/JS), e.g. "fixed($req * 0.30, 2)" or "$req <= 10 ? \'FREE\' : \'PAID\'". Recomputes locally on any control change.' },
     submit: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: MAX_SUBMIT, description: 'button: ids of field/textarea/toggle/select/checkbox/slider controls; a tap sends ONE structured JSON payload { cosmic: "submit", id, label, values: { <id>: value } } via ui/message (and tools/call when event is set).' },
     event: {
       type: 'object',
@@ -255,6 +257,7 @@ function checkBindings(ctx) {
   const types = ctx.idTypes || {};
   for (const { path, n } of ctx.binds || []) {
     if (n.filterTable && types[n.filterTable] !== 'table') throw new SpecError(`${path}.filterTable ${JSON.stringify(n.filterTable)} must name a table id in this spec`);
+    if (n.sortTable && types[n.sortTable] !== 'table') throw new SpecError(`${path}.sortTable ${JSON.stringify(n.sortTable)} must name a table id in this spec`);
     for (const id of n.submit || []) if (!VALUE_TYPES.includes(types[id])) throw new SpecError(`${path}.submit ${JSON.stringify(id)} must name a ${VALUE_TYPES.join('|')} id in this spec`);
   }
 }
@@ -287,11 +290,13 @@ export function normalizeSpec(node, ctx, depth, path) {
   } else if (t === 'text') {
     out.text = strOr(node.text ?? node.label, 4000, '');
     out.tone = ['fg', 'mut', 'acc'].includes(node.tone) ? node.tone : 'fg';
+    if (node.expr != null) out.expr = strOr(node.expr, 240, undefined);
   } else if (t === 'metric') {
     out.label = strOr(node.label, 80, 'Metric');
     out.value = strOr(node.value, 40, '—');
     out.unit = strOr(node.unit, 16, undefined);
     out.delta = isNum(node.delta) ? node.delta : undefined;
+    if (node.expr != null) out.expr = strOr(node.expr, 240, undefined);
   } else if (t === 'sparkline') {
     if (node.data != null && !Array.isArray(node.data)) throw new SpecError(`${path}.data must be an array of numbers`);
     const data = (node.data || []).filter(isNum).slice(-500);
@@ -384,6 +389,10 @@ export function normalizeSpec(node, ctx, depth, path) {
     out.label = strOr(node.label, 80, undefined);
     out.options = opts;
     out.value = node.value != null && opts.includes(String(node.value)) ? String(node.value) : opts[0];
+    if (node.sortTable != null) {
+      if (typeof node.sortTable !== 'string' || !ID_RE.test(node.sortTable)) throw new SpecError(`${path}.sortTable must be a table id string`);
+      out.sortTable = node.sortTable;
+    }
     out.event = normalizeEvent(node.event, path);
   } else if (t === 'tabs') {
     if (!Array.isArray(node.tabs) || !node.tabs.length) throw new SpecError(`${path}.tabs must be a non-empty array of { id, label, child }`);
@@ -421,9 +430,11 @@ export function normalizeSpec(node, ctx, depth, path) {
     out.value = clamp(numVal(node.value) ?? 0, 0, max);
     out.max = max;
     out.tone = toneOr(node.tone, PROGRESS_TONES, 'brand');
+    if (node.expr != null) out.expr = strOr(node.expr, 240, undefined);
   } else if (t === 'badge') {
     out.text = strOr(node.text ?? node.label, 40, 'badge');
     out.tone = toneOr(node.tone, TONES, 'brand');
+    if (node.expr != null) out.expr = strOr(node.expr, 240, undefined);
   } else if (t === 'code') {
     if (node.code != null && typeof node.code !== 'string') throw new SpecError(`${path}.code must be a string`);
     const lang = node.lang == null ? 'text' : CODE_ALIASES[String(node.lang).toLowerCase()] || String(node.lang).toLowerCase();
@@ -441,7 +452,7 @@ export function normalizeSpec(node, ctx, depth, path) {
     });
   }
   if (out.id != null) { ctx.idTypes = ctx.idTypes || {}; if (!(out.id in ctx.idTypes)) ctx.idTypes[out.id] = t; }
-  if (out.filterTable || out.submit) (ctx.binds = ctx.binds || []).push({ path, n: out });
+  if (out.filterTable || out.sortTable || out.submit) (ctx.binds = ctx.binds || []).push({ path, n: out });
   const res = clean(out);
   if (top) checkBindings(ctx);
   return res;
@@ -523,18 +534,18 @@ export async function callEmitEvent(args, opts) {
 // ---------------------------------------------------------------------------------------------------------
 // ui://cosmic/app — the in-iframe runtime. appMain() is shipped verbatim via Function.prototype.toString(),
 // after row/col/solveLayout/drawTextWrap (also inlined from cosmic.js) and a COSMIC_DEFAULT constant.
-export function appMain() {
-  var W = window, D = document;
+export function appMain(host) {
+  var W = window, D = document, ROOT = host && host.root ? host.root : D, HTML = host && host.rootEl ? host.rootEl : D.documentElement, BODY = host && host.rootEl ? host.rootEl : D.body;
   var PAL = {
     dark: { bg: '#141312', card: '#1c1a18', line: '#2e2a26', fg: '#f1ede6', mut: '#9a928a', acc: '#f38020', good: '#5fbf7f', bad: '#e0605a', warn: '#e0a93a', blue: '#8ab4f8', track: '#33302c' },
     light: { bg: '#faf9f7', card: '#ffffff', line: '#e6e1da', fg: '#1c1a18', mut: '#6f6860', acc: '#f38020', good: '#2f8f4f', bad: '#c0392b', warn: '#b7791f', blue: '#2563eb', track: '#e6e1da' },
   };
   var SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   var MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace';
-  var cv = D.getElementById('c');
+  var cv = ROOT.getElementById('c');
   var ctx = cv.getContext('2d');
-  var sr = D.getElementById('sr');
-  var hasParent = W.parent && W.parent !== W;
+  var sr = ROOT.getElementById('sr');
+  var hasParent = !host && W.parent && W.parent !== W;
   var st = { title: '', theme: 'dark', height: 0, renderer: 'canvas', spec: null, source: 'none', host: false, hostInfo: null, values: {}, live: {}, swarms: {}, pressed: null, drag: null, toast: '', toastT: 0, frames: 0, sent: [], w: 0, h: 0, reported: 0,
     fields: {}, focus: null, tables: {}, scenes: {}, calls: [], results: [], tdrag: null, orbit: null, pressCol: -1,
     bools: {}, choice: {}, tabs: {}, filters: {}, ease: {}, ctl: {}, ctxSent: [], submits: [], copied: [], copyT: {}, codeTok: {}, moving: false };
@@ -542,7 +553,7 @@ export function appMain() {
   var VALUED = { field: 1, textarea: 1, toggle: 1, select: 1, checkbox: 1, slider: 1 };
   var lay = null, specs = {}, raf = 0, anim = false, dpr = 1, rid = 0, pending = {};
 
-  function post(m) { if (hasParent) { try { W.parent.postMessage(m, '*'); } catch (e) { /* host gone */ } } }
+  function post(m) { if (host && host.onPost) { try { host.onPost(m); } catch (e) { /* ignore */ } return; } if (hasParent) { try { W.parent.postMessage(m, '*'); } catch (e) { /* host gone */ } } }
   function notify(method, params) { post({ jsonrpc: '2.0', method: method, params: params || {} }); }
   function rpc(method, params, ms) {
     var id = 'cosmic-' + (++rid);
@@ -596,6 +607,7 @@ export function appMain() {
     if (t === 'toggle' && st.bools[n.id] == null) st.bools[n.id] = !!n.value;
     if (t === 'checkbox' && st.bools[n.id] == null) st.bools[n.id] = !!n.checked;
     if (t === 'select' && st.choice[n.id] == null) st.choice[n.id] = n.value == null ? n.options[0] : n.value;
+    if (t === 'select' && n.sortTable) setSortBy(n.sortTable, st.choice[n.id]);
     if (t === 'tabs' && st.tabs[n.id] == null) st.tabs[n.id] = n.active || n.tabs[0].id;
     (n.children || []).forEach(initCtl);
     if (t === 'tabs') n.tabs.forEach(function (tb) { initCtl(tb.child); });
@@ -608,6 +620,135 @@ export function appMain() {
     if (t === 'select') return st.choice[id] == null ? null : st.choice[id];
     if (t === 'slider') return st.values[id] == null ? null : st.values[id];
     return null;
+  }
+
+  // Safe pure reactive expression evaluator (zero eval / Function / prototype access)
+  function evalExpr(src) {
+    if (!src || typeof src !== 'string') return undefined;
+    var i = 0, len = src.length;
+    function sp() { while (i < len && src.charCodeAt(i) <= 32) i++; }
+    function peek(tok) { sp(); return src.slice(i, i + tok.length) === tok; }
+    function eat(tok) { if (peek(tok)) { i += tok.length; return true; } return false; }
+    function pTern() {
+      var c = pOr();
+      if (eat('?')) { var a = pTern(); eat(':'); var b = pTern(); return c ? a : b; }
+      return c;
+    }
+    function pOr() { var l = pAnd(); while (eat('||')) { var r = pAnd(); l = l || r; } return l; }
+    function pAnd() { var l = pEq(); while (eat('&&')) { var r = pEq(); l = l && r; } return l; }
+    function pEq() {
+      var l = pRel();
+      for (;;) {
+        if (eat('==')) l = (l == pRel());
+        else if (eat('!=')) l = (l != pRel());
+        else break;
+      }
+      return l;
+    }
+    function pRel() {
+      var l = pAdd();
+      for (;;) {
+        if (eat('<=')) l = Number(l) <= Number(pAdd());
+        else if (eat('>=')) l = Number(l) >= Number(pAdd());
+        else if (eat('<')) l = Number(l) < Number(pAdd());
+        else if (eat('>')) l = Number(l) > Number(pAdd());
+        else break;
+      }
+      return l;
+    }
+    function pAdd() {
+      var l = pMul();
+      for (;;) {
+        if (eat('+')) { var r = pMul(); l = (typeof l === 'string' || typeof r === 'string') ? String(l) + String(r) : Number(l) + Number(r); }
+        else if (eat('-')) l = Number(l) - Number(pMul());
+        else break;
+      }
+      return l;
+    }
+    function pMul() {
+      var l = pUn();
+      for (;;) {
+        if (eat('*')) l = Number(l) * Number(pUn());
+        else if (eat('/')) { var d = Number(pUn()); l = d === 0 ? 0 : Number(l) / d; }
+        else if (eat('%')) { var m = Number(pUn()); l = m === 0 ? 0 : Number(l) % m; }
+        else break;
+      }
+      return l;
+    }
+    function pUn() {
+      if (eat('!')) return !pUn();
+      if (eat('-')) return -Number(pUn());
+      return pPrim();
+    }
+    function pPrim() {
+      sp();
+      if (eat('(')) { var v = pTern(); eat(')'); return v; }
+      var ch = src[i];
+      if (ch === "'" || ch === '"') {
+        var q = src[i++], out = '';
+        while (i < len && src[i] !== q) { if (src[i] === '\\' && i + 1 < len) { i++; out += src[i++]; } else out += src[i++]; }
+        if (i < len) i++;
+        return out;
+      }
+      if (ch === '$') {
+        i++; var id = '';
+        while (i < len && /[A-Za-z0-9_.-]/.test(src[i])) id += src[i++];
+        var v = ctlValue(id);
+        if (typeof v === 'string' && v !== '' && !isNaN(Number(v))) return Number(v);
+        return v == null ? 0 : v;
+      }
+      if (/[0-9.]/.test(ch || '')) {
+        var ns = '';
+        while (i < len && /[0-9.]/.test(src[i])) ns += src[i++];
+        return Number(ns);
+      }
+      var nm = '';
+      while (i < len && /[A-Za-z0-9_]/.test(src[i])) nm += src[i++];
+      if (nm === 'true') return true;
+      if (nm === 'false') return false;
+      if (nm && eat('(')) {
+        var args = [];
+        if (!eat(')')) { do { args.push(pTern()); } while (eat(',')); eat(')'); }
+        var a0 = Number(args[0] || 0), a1 = Number(args[1] || 0), a2 = Number(args[2] || 0);
+        if (nm === 'min') return Math.min.apply(Math, args.map(Number));
+        if (nm === 'max') return Math.max.apply(Math, args.map(Number));
+        if (nm === 'round') return args.length > 1 ? Number(a0.toFixed(Math.max(0, Math.min(6, a1)))) : Math.round(a0);
+        if (nm === 'floor') return Math.floor(a0);
+        if (nm === 'ceil') return Math.ceil(a0);
+        if (nm === 'abs') return Math.abs(a0);
+        if (nm === 'clamp') return Math.max(a1, Math.min(a2, a0));
+        if (nm === 'fixed') return a0.toFixed(Math.max(0, Math.min(6, a1)));
+        if (nm === 'str') return String(args[0] == null ? '' : args[0]);
+        return 0;
+      }
+      return 0;
+    }
+    try { var res = pTern(); return (typeof res === 'number' && !isFinite(res)) ? 0 : res; } catch (_) { return undefined; }
+  }
+  function rxStr(n, fb) {
+    if (!n.expr) return fb;
+    var v = evalExpr(n.expr);
+    return v == null ? fb : String(v);
+  }
+  function rxNum(n, fb) {
+    if (!n.expr) return fb;
+    var v = Number(evalExpr(n.expr));
+    return isFinite(v) ? v : fb;
+  }
+  function setSortBy(tid, colName) {
+    var q = String(colName || '').trim().toLowerCase(), hit = false;
+    for (var k in st.tables) {
+      var t = st.tables[k];
+      if (t.n.id !== tid) continue;
+      var idx = -1;
+      for (var c = 0; c < t.n.columns.length; c++) {
+        var cn = String(t.n.columns[c]).trim().toLowerCase();
+        if (cn === q || cn.indexOf(q) === 0 || q.indexOf(cn) === 0) { idx = c; break; }
+      }
+      if (idx >= 0) { t.col = idx; t.dir = 1; t.order = null; t.scroll = 0; hit = true; }
+    }
+    if (hit) wake();
+    return hit;
   }
   function collect(ids) { var o = {}; for (var i = 0; i < (ids || []).length; i++) o[ids[i]] = ctlValue(ids[i]); return o; }
   function ctxState() {
@@ -691,7 +832,7 @@ export function appMain() {
   function relayout() {
     if (st.renderer === 'kumo' && kr) return kumoLayout();
     if (kumoOn) kumoOff();
-    var w = Math.max(160, Math.round(D.documentElement.clientWidth || W.innerWidth || 600));
+    var w = Math.max(160, Math.round((host && host.getWidth ? host.getWidth() : 0) || HTML.clientWidth || W.innerWidth || 600));
     specs = {};
     st.ctl = {}; initCtl(st.spec);
     var kids = [];
@@ -705,7 +846,7 @@ export function appMain() {
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     cv.style.height = h + 'px';
     st.w = w; st.h = h;
-    D.documentElement.setAttribute('data-theme', st.theme);
+    HTML.setAttribute('data-theme', st.theme);
     anim = hasAnim(st.spec);
     if (st.reported !== h) { st.reported = h; notify('ui/notifications/size-changed', { width: w, height: h }); }
     placeScenes();
@@ -759,12 +900,13 @@ export function appMain() {
     if (n.type === 'kv') return drawKV(r, n, P);
     if (n.type === 'divider') { ctx.fillStyle = P.line; ctx.fillRect(x, y, w, 1); return; }
     if (n.type === 'heading') { ctx.fillStyle = P.fg; ctx.font = font(n.size || 22, 650); ctx.textBaseline = 'top'; drawTextWrap(ctx, n.text, x, y, w, Math.round((n.size || 22) * 1.25)); return; }
-    if (n.type === 'text') { ctx.fillStyle = n.tone === 'mut' ? P.mut : n.tone === 'acc' ? P.acc : P.fg; ctx.font = font(14, 400); ctx.textBaseline = 'top'; drawTextWrap(ctx, n.text, x, y + 2, w, 21); return; }
+    if (n.type === 'text') { ctx.fillStyle = n.tone === 'mut' ? P.mut : n.tone === 'acc' ? P.acc : P.fg; ctx.font = font(14, 400); ctx.textBaseline = 'top'; drawTextWrap(ctx, rxStr(n, n.text), x, y + 2, w, 21); return; }
     if (n.type === 'metric') {
       card(r, P);
       ctx.textBaseline = 'top'; ctx.fillStyle = P.mut; ctx.font = font(11, 600); ctx.fillText(String(n.label).toUpperCase(), x + 14, y + 13);
-      ctx.fillStyle = P.fg; ctx.font = font(26, 700); ctx.fillText(n.value, x + 14, y + 32);
-      var vw = ctx.measureText(n.value).width;
+      var mv = rxStr(n, String(n.value));
+      ctx.fillStyle = P.fg; ctx.font = font(26, 700); ctx.fillText(mv, x + 14, y + 32);
+      var vw = ctx.measureText(mv).width;
       if (n.unit) { ctx.fillStyle = P.mut; ctx.font = font(13, 500); ctx.fillText(n.unit, x + 18 + vw, y + 44); }
       if (n.delta != null) { var up = n.delta >= 0; ctx.fillStyle = up ? P.good : P.bad; ctx.font = font(12, 600, true); var dtx = (up ? '▲ ' : '▼ ') + Math.abs(n.delta) + '%'; ctx.fillText(dtx, x + w - 14 - ctx.measureText(dtx).width, y + 14); }
       return;
@@ -902,7 +1044,7 @@ export function appMain() {
     }
   }
   function drawProgress(r, n, path, P, dt) {
-    var f = n.max ? clampN(n.value / n.max, 0, 1) : 0, k = ease('pg:' + path, f, dt, 0.001, 0), ty = r.y + (n.label ? 22 : 1);
+    var pv = rxNum(n, n.value), f = n.max ? clampN(pv / n.max, 0, 1) : 0, k = ease('pg:' + path, f, dt, 0.001, 0), ty = r.y + (n.label ? 22 : 1);
     if (n.label) {
       ctx.textBaseline = 'top'; ctx.fillStyle = P.fg; ctx.font = font(13, 600); ctx.fillText(n.label, r.x, r.y + 1);
       var pc = Math.round(f * 100) + '%'; ctx.font = font(12, 600, true); ctx.fillStyle = toneC(n.tone, P); ctx.fillText(pc, r.x + r.w - ctx.measureText(pc).width, r.y + 2);
@@ -911,9 +1053,9 @@ export function appMain() {
     if (k > 0) { rr(r.x, ty, Math.max(8, r.w * k), 8, 4); ctx.fillStyle = toneC(n.tone, P); ctx.fill(); }
   }
   function drawBadge(r, n, P) {
-    ctx.font = font(12, 700); var c = toneC(n.tone, P), bw = Math.min(r.w, ctx.measureText(n.text).width + 22);
+    var bt = rxStr(n, n.text); ctx.font = font(12, 700); var c = toneC(n.tone, P), bw = Math.min(r.w, ctx.measureText(bt).width + 22);
     rr(r.x + 0.5, r.y + 0.5, bw - 1, 23, 12); ctx.globalAlpha = 0.16; ctx.fillStyle = c; ctx.fill(); ctx.globalAlpha = 0.7; ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1;
-    ctx.fillStyle = c; ctx.textBaseline = 'middle'; ctx.fillText(n.text, r.x + 11, r.y + 12.5);
+    ctx.fillStyle = c; ctx.textBaseline = 'middle'; ctx.fillText(bt, r.x + 11, r.y + 12.5);
   }
   var KW_BASE = 'const let var function return if else for while do break continue new class extends ' + 'IMPORT EXPORT'.toLowerCase() + ' from default async await try catch finally throw typeof instanceof in of this null undefined true false switch case yield delete void';
   var KW = { js: KW_BASE, ts: KW_BASE + ' interface type enum implements public private protected readonly as declare namespace keyof any number string boolean never unknown satisfies',
@@ -961,7 +1103,7 @@ export function appMain() {
     var s = n.code, ok = false, nav = W.navigator;
     try { if (nav && nav.clipboard && nav.clipboard.writeText) { var pr = nav.clipboard.writeText(s); if (pr && pr.catch) pr.catch(function () { /* blocked */ }); ok = true; } } catch (e) { ok = false; }
     if (!ok && D.createElement && D.body && D.execCommand) {
-      try { var ta = D.createElement('textarea'); ta.value = s; ta.style.position = 'fixed'; ta.style.opacity = '0'; D.body.appendChild(ta); if (ta.select) ta.select(); ok = !!D.execCommand('copy'); D.body.removeChild(ta); } catch (e2) { ok = false; }
+      try { var ta = D.createElement('textarea'); ta.value = s; ta.style.position = 'fixed'; ta.style.opacity = '0'; BODY.appendChild(ta); if (ta.select) ta.select(); ok = !!D.execCommand('copy'); D.body.removeChild(ta); } catch (e2) { ok = false; }
     }
     st.copied.push({ path: path, chars: s.length, ok: ok });
     st.copyT[path] = performance.now();
@@ -988,6 +1130,7 @@ export function appMain() {
   function chooseCtl(n, opt) {
     if (n.options.indexOf(opt) < 0 || st.choice[n.id] === opt) return false;
     st.choice[n.id] = opt;
+    if (n.sortTable) setSortBy(n.sortTable, opt);
     modelContext('select');
     if (n.event) fire(n, 'select', opt, 'cosmic: ' + (n.label || n.id) + ' (' + n.id + ') = ' + JSON.stringify(opt));
     mirror(); wake();
@@ -1061,7 +1204,7 @@ export function appMain() {
       else if (e.key === 'Enter' && (kind === 'input' || e.metaKey || e.ctrlKey)) { if (e.preventDefault) e.preventDefault(); commitField(true); }
     });
     el.addEventListener('blur', function () { if (promo && promo.el === el) commitField(false); });
-    D.body.appendChild(el);
+    BODY.appendChild(el);
     return (promoEls[kind] = el);
   }
   function promote(h) {
@@ -1287,7 +1430,7 @@ export function appMain() {
     var end = function () { s.drag = null; el.style.cursor = 'grab'; };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     el.addEventListener('webglcontextlost', function (e) { if (e.preventDefault) e.preventDefault(); s.gl = null; s.gpu = null; s.gpuOk = false; s.err = 'context lost'; if (el.parentNode) el.parentNode.removeChild(el); s.el = null; wake(); });
-    D.body.appendChild(el);
+    BODY.appendChild(el);
     s.el = el; s.gpuOk = true;
   }
   function dropScene(s) {
@@ -1520,7 +1663,8 @@ export function appMain() {
   // -------- renderer: 'kumo' — the same spec compiled to real @cloudflare/kumo 2.19.0 DOM components --------
   // Class strings are copied from the @cloudflare/kumo 2.19.0 dist (KUMO_*_VARIANTS + component render sites); the
   // stylesheet is the unmodified kumo-standalone.css, shipped disabled (media="not all") so canvas mode never sees it.
-  var kr = D.getElementById('kumo-root'), kcss = D.getElementById('kumo-css'), kumoOn = false, kBuilt = null, kW = 0, kTimer = 0, kRO = null, kTh = '';
+  var kr = ROOT.getElementById('kumo-root'), kcss = ROOT.getElementById('kumo-css'), kumoOn = false, kBuilt = null, kW = 0, kTimer = 0, kRO = null, kTh = '', kRx = [];
+  function kSyncRx() { for (var i = 0; i < kRx.length; i++) kRx[i](); }
   var kRefs = { tables: {}, sparks: [] };
   var SVGNS = 'http://www.w3.org/2000/svg';
   var K_BTN = 'group flex shrink-0 items-center font-medium select-none border-0 shadow-xs focus:ring-kumo-focus/50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-kumo-brand cursor-pointer disabled:cursor-not-allowed disabled:text-kumo-subtle';
@@ -1560,7 +1704,7 @@ export function appMain() {
   function kstyle(n, k, v) { if (k.slice(0, 2) === '--') { if (n.style.setProperty) n.style.setProperty(k, v); else n.style[k] = v; } else n.style[k] = v; }
   function ksvg(tag, attrs) { var n = D.createElementNS ? D.createElementNS(SVGNS, tag) : D.createElement(tag); for (var k in attrs || {}) n.setAttribute(k, String(attrs[k])); return n; }
   function kclear(n) { if (!n) return; if (n.replaceChildren) n.replaceChildren(); else while (n.lastChild) n.removeChild(n.lastChild); }
-  function kwidth() { return Math.max(160, Math.round(D.documentElement.clientWidth || W.innerWidth || 600)); }
+  function kwidth() { return Math.max(160, Math.round((host && host.getWidth ? host.getWidth() : 0) || HTML.clientWidth || W.innerWidth || 600)); }
   function kemph() { return { '--kumo-button-emphasis-ring': 'color-mix(in oklch, var(--color-kumo-brand), black 10%)', '--kumo-button-emphasis-bg': 'color-mix(in oklch, var(--color-kumo-brand), white 30%)', '--kumo-button-emphasis-gradient-start': 'color-mix(in oklch, var(--color-kumo-brand), white 15%)', '--kumo-button-emphasis-gradient-end': 'var(--color-kumo-brand)' }; }
   function kbutton(label, variant, onclick, extra) {
     var primary = variant === 'primary', lab = kel('span', 'contents', { text: label });
@@ -1591,19 +1735,19 @@ export function appMain() {
     }
     if (t === 'tabs') return kTabs(n, path, w);
     if (t === 'heading') return kel('h2', 'm-0 font-semibold text-kumo-default', { 'data-cosmic-type': t, text: n.text, style: { fontSize: (n.size || 22) + 'px', lineHeight: '1.25' } });
-    if (t === 'text') return kel('p', kcx('m-0 text-base', K_TONE_TXT[n.tone] || K_TONE_TXT.fg), { 'data-cosmic-type': t, text: n.text, style: { whiteSpace: 'pre-wrap' } });
+    if (t === 'text') { var tp = kel('p', kcx('m-0 text-base', K_TONE_TXT[n.tone] || K_TONE_TXT.fg), { 'data-cosmic-type': t, text: rxStr(n, n.text), style: { whiteSpace: 'pre-wrap' } }); if (n.expr) kRx.push(function () { tp.textContent = rxStr(n, n.text); }); return tp; }
     if (t === 'metric') {
       var delta = n.delta == null ? null : kbadge((n.delta > 0 ? '\u25b2 ' : n.delta < 0 ? '\u25bc ' : '') + Math.abs(n.delta) + '%', n.delta > 0 ? 'good' : n.delta < 0 ? 'bad' : 'mut');
       return kel('div', kcx(K_SURFACE, 'flex flex-col gap-1 p-4 min-w-0'), { 'data-kumo-component': 'Surface', 'data-cosmic-type': t }, [
         kel('span', 'text-xs font-semibold uppercase text-kumo-subtle', { text: n.label }),
-        kel('div', 'flex items-center gap-2 min-w-0', null, [kel('span', 'text-2xl font-semibold tabular-nums text-kumo-default truncate', { text: n.value }), n.unit ? kel('span', 'text-sm text-kumo-subtle', { text: n.unit }) : null, delta]),
+        kel('div', 'flex items-center gap-2 min-w-0', null, [(function () { var mv = kel('span', 'text-2xl font-semibold tabular-nums text-kumo-default truncate', { text: rxStr(n, String(n.value)) }); if (n.expr) kRx.push(function () { mv.textContent = rxStr(n, String(n.value)); }); return mv; })(), n.unit ? kel('span', 'text-sm text-kumo-subtle', { text: n.unit }) : null, delta]),
       ]);
     }
     if (t === 'sparkline') return kSpark(n, path);
     if (t === 'slider') {
       var out = kel('span', 'text-sm tabular-nums text-kumo-subtle', { text: fmt(st.values[n.id], n.step) + (n.unit || '') });
       var rng = kel('input', 'w-full cursor-pointer', { type: 'range', id: kid(n), min: n.min, max: n.max, step: n.step, value: st.values[n.id], 'aria-label': n.label, 'data-kumo-component': 'Slider', style: { accentColor: 'var(--color-kumo-brand)' } });
-      rng.addEventListener('input', function () { st.values[n.id] = Number(rng.value); out.textContent = fmt(st.values[n.id], n.step) + (n.unit || ''); });
+      rng.addEventListener('input', function () { st.values[n.id] = Number(rng.value); out.textContent = fmt(st.values[n.id], n.step) + (n.unit || ''); kSyncRx(); mirror(); });
       rng.addEventListener('change', function () { st.values[n.id] = Number(rng.value); fire(n, 'slider', st.values[n.id], 'cosmic: set ' + n.label + ' (' + n.id + ') to ' + fmt(st.values[n.id], n.step) + (n.unit || '')); });
       return kel('div', 'grid gap-2 min-w-0', { 'data-cosmic-type': t, 'data-cosmic-id': n.id }, [kel('div', 'flex items-center justify-between gap-2', null, [klabel(n.label, kid(n)), out]), rng]);
     }
@@ -1614,7 +1758,7 @@ export function appMain() {
     }
     if (t === 'field') {
       var inp = kel('input', kcx(K_INPUT, 'h-9'), { type: n.input || 'text', id: kid(n), placeholder: n.placeholder, value: st.fields[n.id] == null ? '' : st.fields[n.id], 'aria-label': n.label || n.placeholder || n.id, 'data-kumo-component': 'Input', autocomplete: 'off', enterkeyhint: 'send', spellcheck: 'false' });
-      inp.addEventListener('input', function () { st.fields[n.id] = inp.value; if (n.filterTable) kFilter(n.filterTable, inp.value); mirror(); });
+      inp.addEventListener('input', function () { st.fields[n.id] = inp.value; if (n.filterTable) kFilter(n.filterTable, inp.value); kSyncRx(); mirror(); });
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { if (e.preventDefault) e.preventDefault(); st.fields[n.id] = inp.value; fire(n, 'field', inp.value, 'cosmic: ' + (n.label || n.id) + ' (' + n.id + ') = ' + JSON.stringify(inp.value)); } });
       return kfield(n, n.label, inp);
     }
@@ -1631,7 +1775,7 @@ export function appMain() {
       var sel = kel('select', kcx(K_BTN, K_BTN_BASE, 'w-full !text-kumo-default ring ring-kumo-line not-disabled:hover:bg-kumo-tint bg-kumo-control justify-between font-normal focus:ring-kumo-focus/50'), { id: kid(n), 'aria-label': n.label || n.id, 'data-kumo-component': 'Select' });
       for (i = 0; i < n.options.length; i++) { var o = kel('option', null, { value: n.options[i], text: n.options[i] }); if (n.options[i] === st.choice[n.id]) o.selected = true; sel.appendChild(o); }
       sel.value = st.choice[n.id];
-      sel.addEventListener('change', function () { chooseCtl(n, sel.value); });
+      sel.addEventListener('change', function () { chooseCtl(n, sel.value); if (n.sortTable) kSort(n.sortTable, sel.value); kSyncRx(); });
       return kfield(n, n.label, sel);
     }
     if (t === 'bar') {
@@ -1648,13 +1792,17 @@ export function appMain() {
       return el;
     }
     if (t === 'progress') {
-      var pf = Math.max(0, Math.min(1, n.value / (n.max || 100)));
-      return kel('div', 'grid gap-2 min-w-0', { 'data-cosmic-type': t, 'data-kumo-component': 'Meter', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': n.max, 'aria-valuenow': n.value, 'aria-label': n.label || 'progress' }, [
-        n.label ? kel('div', 'flex items-center justify-between gap-2', null, [kel('span', 'text-sm font-medium text-kumo-default', { text: n.label }), kel('span', 'text-sm tabular-nums text-kumo-subtle', { text: Math.round(pf * 100) + '%' })]) : null,
-        kel('div', 'h-2 w-full overflow-hidden rounded-full bg-kumo-recessed', null, [kel('div', kcx('h-2 rounded-full', K_TONE_BG[n.tone] || K_TONE_BG.brand), { style: { width: (pf * 100).toFixed(1) + '%' } })]),
+      var pv = clampN(rxNum(n, n.value), 0, n.max || 100), pf = Math.max(0, Math.min(1, pv / (n.max || 100)));
+      var pLbl = n.label ? kel('span', 'text-sm tabular-nums text-kumo-subtle', { text: Math.round(pf * 100) + '%' }) : null;
+      var pBar = kel('div', kcx('h-2 rounded-full', K_TONE_BG[n.tone] || K_TONE_BG.brand), { style: { width: (pf * 100).toFixed(1) + '%', transition: 'width .12s ease' } });
+      var pWrap = kel('div', 'grid gap-2 min-w-0', { 'data-cosmic-type': t, 'data-kumo-component': 'Meter', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': n.max, 'aria-valuenow': pv, 'aria-label': n.label || 'progress' }, [
+        n.label ? kel('div', 'flex items-center justify-between gap-2', null, [kel('span', 'text-sm font-medium text-kumo-default', { text: n.label }), pLbl]) : null,
+        kel('div', 'h-2 w-full overflow-hidden rounded-full bg-kumo-recessed', null, [pBar]),
       ]);
+      if (n.expr) kRx.push(function () { var nv = clampN(rxNum(n, n.value), 0, n.max || 100), np = Math.max(0, Math.min(1, nv / (n.max || 100))); pWrap.setAttribute('aria-valuenow', nv); if (pLbl) pLbl.textContent = Math.round(np * 100) + '%'; pBar.style.width = (np * 100).toFixed(1) + '%'; });
+      return pWrap;
     }
-    if (t === 'badge') return kel('div', 'flex', { 'data-cosmic-type': t }, [kbadge(n.text, n.tone)]);
+    if (t === 'badge') { var bd = kbadge(rxStr(n, n.text), n.tone); if (n.expr) kRx.push(function () { bd.textContent = rxStr(n, n.text); }); return kel('div', 'flex', { 'data-cosmic-type': t }, [bd]); }
     if (t === 'code') return kCode(n, path);
     if (t === 'kv') {
       el = kel('div', 'flex flex-wrap items-center gap-x-5 gap-y-1 min-w-0', { 'data-cosmic-type': t });
@@ -1673,7 +1821,7 @@ export function appMain() {
       thumb.className = kcx('absolute top-0 bottom-0 shadow-[0_0_1px_0.5px_var(--color-kumo-shadow-edge),0_1px_2px_var(--color-kumo-shadow-drop)] w-4.5 bg-kumo-base transition-all duration-150 ease-out', K_SQUIRCLE, on ? 'left-4.5' : 'left-0');
       track.setAttribute('aria-checked', String(on));
     }
-    track.addEventListener('click', function () { flipCtl(n); paint(); });
+    track.addEventListener('click', function () { flipCtl(n); paint(); kSyncRx(); });
     paint();
     return kel('label', 'relative m-0 inline-flex items-center gap-2 cursor-pointer', { 'data-cosmic-type': 'toggle', 'data-cosmic-id': n.id }, [track, kel('span', 'text-base font-medium text-kumo-default', { text: n.label })]);
   }
@@ -1685,7 +1833,7 @@ export function appMain() {
       mark.textContent = on ? '\u2713' : '';
       box.setAttribute('aria-checked', String(on));
     }
-    box.addEventListener('click', function () { flipCtl(n); paint(); });
+    box.addEventListener('click', function () { flipCtl(n); paint(); kSyncRx(); });
     paint();
     return kel('label', 'relative m-0 inline-flex items-center gap-2 cursor-pointer', { 'data-cosmic-type': 'checkbox', 'data-cosmic-id': n.id }, [box, kel('span', 'text-base text-kumo-default', { text: n.label })]);
   }
@@ -1751,6 +1899,11 @@ export function appMain() {
   // field.filterTable: re-filter on every keystroke, purely local
   function kFilter(tid, q) {
     setFilter(tid, q);
+    (kRefs.tables[tid] || []).forEach(function (rec) { rec.t.order = null; kTableBody(rec); });
+    ksize();
+  }
+  function kSort(tid, colName) {
+    setSortBy(tid, colName);
     (kRefs.tables[tid] || []).forEach(function (rec) { rec.t.order = null; kTableBody(rec); });
     ksize();
   }
@@ -1828,7 +1981,7 @@ export function appMain() {
     if (st.reported !== h) { st.reported = h; notify('ui/notifications/size-changed', { width: w, height: h }); }
   }
   function kumoBuild(w) {
-    kclear(kr);
+    kclear(kr); kRx = [];
     kRefs = { tables: {}, sparks: [], tabs: {}, viz: [] };
     st.ctl = {}; initCtl(st.spec);
     var root = kel('div', 'flex flex-col min-w-0', { 'data-kumo-root': 'true', style: { gap: '14px' } });
@@ -1841,7 +1994,7 @@ export function appMain() {
     if (kRefs.sparks.some(function (r) { return r.n.live; }) && typeof setInterval === 'function') kTimer = setInterval(function () { if (!D.hidden) kTick(); }, 250);
   }
   function kumoLayout() {
-    var w = kwidth(), html = D.documentElement;
+    var w = kwidth(), html = HTML;
     if (!kumoOn) {
       kumoOn = true; st.reported = 0;
       cv.style.display = 'none';
@@ -1867,7 +2020,7 @@ export function appMain() {
     kclear(kr); kr.hidden = true;
     if (kcss) kcss.media = 'not all';
     cv.style.display = '';
-    D.documentElement.setAttribute('data-renderer', 'canvas');
+    HTML.setAttribute('data-renderer', 'canvas');
   }
 
   // -------- host bridge (MCP Apps postMessage JSON-RPC) --------
@@ -1913,24 +2066,28 @@ export function appMain() {
   });
   W.addEventListener('resize', function () { relayout(); });
   D.addEventListener('visibilitychange', function () { if (!D.hidden) wake(); });
-  W.__cosmicApp = { state: st, apply: apply, relayout: relayout, layout: function () { return lay; }, fire: fire, input: function () { return promo && promo.el; },
+  var api = { state: st, apply: apply, relayout: relayout, layout: function () { return lay; }, fire: fire, input: function () { return promo && promo.el; },
     sortTable: function (path, c) { sortTable(path, c); if (kumoOn) for (var k in kRefs.tables) kRefs.tables[k].forEach(function (r) { if (r.path === path) kTableBody(r); }); },
     kumo: function () { return kumoOn; }, kumoRoot: function () { return kr; }, kumoTable: function (tid) { var r = (kRefs.tables[tid] || [])[0]; return r ? r.count : null; },
     switchTab: function (tabsId, id) { var n = findTabs(tabsId); return n ? (kumoOn ? kSwitchTab(n, id) : switchTab(n, id)) : false; },
-    setFilter: function (tid, q) { if (!kumoOn) return setFilter(tid, q); var ch = (st.filters[tid] || '') !== (q == null ? '' : String(q)); kFilter(tid, q); return ch; }, values: collect, context: ctxState, codeLine: codeLine, tableOrder: function (path) { var t = st.tables[path]; return t ? tableOrder(t) : null; } };
-
+    setFilter: function (tid, q) { if (!kumoOn) return setFilter(tid, q); var ch = (st.filters[tid] || '') !== (q == null ? '' : String(q)); kFilter(tid, q); return ch; }, setSortBy: function (tid, col) { return kumoOn ? (kSort(tid, col), true) : setSortBy(tid, col); }, evalExpr: evalExpr, values: collect, context: ctxState, codeLine: codeLine, tableOrder: function (path) { var t = st.tables[path]; return t ? tableOrder(t) : null; },
+    destroy: function () { if (kTimer && typeof clearInterval === 'function') { clearInterval(kTimer); kTimer = 0; } if (kRO) { try { kRO.disconnect(); } catch (e) {} } for (var sk in st.scenes) dropScene(st.scenes[sk]); } };
+  if (!host) W.__cosmicApp = api;
   relayout();
-  rpc('ui/initialize', { protocolVersion: '2025-11-21', appInfo: { name: 'cosmic', version: '0.1.0' }, appCapabilities: { availableDisplayModes: ['inline'] } }).then(function (res) {
-    if (res) {
-      st.host = true; st.hostInfo = res.hostInfo || null;
-      var hc = res.hostContext || {};
-      if (!st.spec && (hc.theme === 'dark' || hc.theme === 'light')) st.theme = hc.theme;
-      notify('ui/notifications/initialized', {});
-      relayout();
-    }
-    // standalone preview (or a host that never sends tool data): show the default live dashboard
-    setTimeout(function () { if (!st.spec) apply({}, 'default'); }, res ? 1500 : 0);
-  });
+  if (!host) {
+    rpc('ui/initialize', { protocolVersion: '2025-11-21', appInfo: { name: 'cosmic', version: '0.1.0' }, appCapabilities: { availableDisplayModes: ['inline'] } }).then(function (res) {
+      if (res) {
+        st.host = true; st.hostInfo = res.hostInfo || null;
+        var hc = res.hostContext || {};
+        if (!st.spec && (hc.theme === 'dark' || hc.theme === 'light')) st.theme = hc.theme;
+        notify('ui/notifications/initialized', {});
+        relayout();
+      }
+      // standalone preview (or a host that never sends tool data): show the default live dashboard
+      setTimeout(function () { if (!st.spec) apply({}, 'default'); }, res ? 1500 : 0);
+    });
+  }
+  return api;
 }
 
 // Kumo theme bridge: cosmic warm obsidian / warm paper mapped onto Kumo tokens. Ships inside the disabled kumo stylesheet.

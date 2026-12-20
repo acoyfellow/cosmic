@@ -2946,3 +2946,55 @@ describe('cosmic_render renderer: canvas | kumo', () => {
     expect(app.layout().rects.find((r) => r.id === 'spec')).toBeTruthy();
   });
 });
+
+describe('reactive expr + sortTable + <cosmic-app> /embed.js', () => {
+  test('GET /embed.js serves zero-iframe <cosmic-app> Web Component with CORS', async () => {
+    const r = await worker.fetch(new Request('https://cosmic.customer0.dev/embed.js'), {});
+    expect(r.status).toBe(200);
+    expect(r.headers.get('access-control-allow-origin')).toBe('*');
+    const js = await r.text();
+    expect(js).toContain('class CosmicAppElement extends HTMLElement');
+    expect(js).toContain("customElements.define('cosmic-app', CosmicAppElement)");
+    expect(js).toContain('export function mountCosmic');
+    expect(js).toContain('function evalExpr');
+  });
+
+  test('cosmic_render normalizes expr on metric/progress/text/badge and sortTable on select', async () => {
+    const rpc = async (method, params) => {
+      const r = await worker.fetch(new Request('https://cosmic.customer0.dev/mcp', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+      }), {});
+      return r.json();
+    };
+    const ok = await rpc('tools/call', {
+      name: 'cosmic_render',
+      arguments: {
+        renderer: 'kumo',
+        spec: {
+          type: 'col',
+          children: [
+            { type: 'slider', id: 'req', min: 1, max: 200, value: 50 },
+            { type: 'metric', label: 'Cost', value: '15.00', expr: 'fixed($req * 0.30, 2)' },
+            { type: 'progress', label: 'Cap', value: 50, max: 200, expr: '$req' },
+            { type: 'badge', text: 'PAID', expr: "$req <= 10 ? 'FREE' : 'PAID'" },
+            { type: 'select', id: 'sort', options: ['Price', 'Score'], sortTable: 't1' },
+            { type: 'table', id: 't1', columns: ['Name', 'Price', 'Score'], rows: [['A', 20, 90], ['B', 10, 99]] },
+          ],
+        },
+      },
+    });
+    expect(ok.result.isError).toBeUndefined();
+    const ch = ok.result.structuredContent.spec.children;
+    expect(ch[1].expr).toBe('fixed($req * 0.30, 2)');
+    expect(ch[4].sortTable).toBe('t1');
+
+    const bad = await rpc('tools/call', {
+      name: 'cosmic_render',
+      arguments: {
+        spec: { type: 'col', children: [{ type: 'select', id: 's', options: ['A'], sortTable: 'missing' }] },
+      },
+    });
+    expect(bad.result.isError).toBe(true);
+  });
+});

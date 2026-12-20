@@ -1,4 +1,5 @@
 import { handleLab } from './lab/index.js';
+import { embedWcJS } from './embed-wc.js';
 // cosmic — Cloudflare Worker serving the self-rendered cosmic site, PWA shell and indexing files.
 import { row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, tokenize, drawCode, syntaxTheme, defineModule, compileScene, ariaHTML, ariaMount, ariaSync, createTileCache, projectRect, createPromoter } from './cosmic.js';
 import { createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides } from './sink.js';
@@ -517,6 +518,7 @@ const LLMS = `# cosmic
 Live: ${ORIGIN}/
 Source: ${REPO}
 Library (ESM): ${ORIGIN}/cosmic.js
+Embed Web Component (zero-iframe): ${ORIGIN}/embed.js (<cosmic-app renderer="canvas|kumo">)
 Status: ${ORIGIN}/status.json
 MCP server (Streamable HTTP, JSON-RPC 2.0): ${ORIGIN}/mcp
 MCP App resource: ui://cosmic/app
@@ -620,6 +622,7 @@ export function status() {
     engine3d: { url: ORIGIN + '/#3d', api: 'window.__cosmic.e3d', viewport: '#gl3d-portal', instances: E3D_CONFIG.instances, tris: E3D_CONFIG.instances * E3D_CONFIG.trisPerInstance, drawCalls: E3D_CONFIG.drawCalls, modes: E3D_CONFIG.modes, engine: Object.keys(E3D_LIB) },
     cost: { url: ORIGIN + '/#cost', model: CONTENT.cost.model, a: CONTENT.cost.a, b: CONTENT.cost.b, metrics: CONTENT.cost.metrics, mcp: MCP_URL, api: 'window.__cosmic.cost', race: { api: 'window.__cosmic.race', speeds: [3, 1], defaultSpeed: 3, durationS: { fast: 13.7, real: 41.0 }, finishS: { cosmic_render: 10.9, raw: 41.0 } } },
     pwa: { manifest: '/manifest.webmanifest', serviceWorker: '/sw.js' },
+    embed: { script: ORIGIN + '/embed.js', tag: '<cosmic-app renderer="canvas|kumo">', zeroIframe: true },
     indexing: { robots: '/robots.txt', sitemap: '/sitemap.xml', llms: '/llms.txt' },
     mcp: { endpoint: ORIGIN + MCP_PATH, transport: 'streamable-http', protocolVersion: MCP_PROTOCOL, tools: MCP_TOOLS.map((t) => t.name), resources: [MCP_UI_URI], uiMimeType: MCP_UI_MIME, nodeTypes: MCP_NODE_TYPES, sceneModes: SCENE_MODES, renderers: RENDERERS, defaultRenderer: 'canvas', events: { tool: COSMIC_EMIT_EVENT_TOOL.name, spec: 'SEP-3415', allowedHosts: DEFAULT_EVENT_HOSTS, ssrfGuard: true } },
   };
@@ -680,6 +683,8 @@ export default {
         return send(clientScript(), 'text/javascript; charset=utf-8', short);
       case '/cosmic.js':
         return send(librarySource(), 'text/javascript; charset=utf-8', { ...short, 'access-control-allow-origin': '*' });
+      case '/embed.js':
+        return send(embedWcJS(), 'text/javascript; charset=utf-8', { ...short, 'access-control-allow-origin': '*' });
     }
     if (p === clientPath()) return send(clientScript(), 'text/javascript; charset=utf-8', IMMUTABLE);
     const icon = p.slice(1);
