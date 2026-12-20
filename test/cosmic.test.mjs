@@ -325,7 +325,7 @@ describe('sink engine (Float32Array SoA, 2,400 nodes)', () => {
     expect(html).toMatch(/ FPS["']/);
     expect(html).toMatch(/nodes["']/);
     const s = await (await get('/status.json')).json();
-    expect(s.sections).toEqual(['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d']);
+    expect(s.sections).toEqual(['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost']);
     expect(s.sections).not.toContain('brand');
     expect(s.sink.nodes).toBeGreaterThanOrEqual(2400);
   });
@@ -1154,15 +1154,15 @@ describe('100% dogfood: / has zero visible HTML showcase chrome', () => {
     expect(st.engine3d).toMatchObject({ url: 'https://cosmic.customer0.dev/#3d', viewport: '#gl3d-portal', instances: 50000, tris: 600000, drawCalls: 1 });
     expect(st.bench).toBeUndefined(); expect(st.kitchenSink).toBeUndefined(); expect(st.showcase).toBeUndefined();
     const llms = await (await get('/llms.txt')).text();
-    for (const n of ['100% cosmic dogfood', '/bench → /#slides', '/3d → /#3d', 'SLIDES section', '3D section', 'drawElementsInstanced', '600,000', 'gl3d-portal', 'START · DEMO · DOCS · SINK · BOARD · EVAL · SLIDES · 3D']) expect(llms).toContain(n);
+    for (const n of ['100% cosmic dogfood', '/bench → /#slides', '/3d → /#3d', 'SLIDES section', '3D section', 'drawElementsInstanced', '600,000', 'gl3d-portal', 'START · DEMO · DOCS · SINK · BOARD · EVAL · SLIDES · 3D · COST', 'COST section']) expect(llms).toContain(n);
     expect(llms).not.toContain('showcase');
   });
 });
 
-describe('nav: 8 pure cosmic canvas tabs', () => {
-  test('START → 3D in SECTIONS (client + worker), all smooth-scroll in-page', async () => {
-    expect(HOME_SECTIONS).toEqual(['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d']);
-    expect(CLIENT_SRC).toContain("const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d'];");
+describe('nav: 9 pure cosmic canvas tabs', () => {
+  test('START → COST in SECTIONS (client + worker), all smooth-scroll in-page', async () => {
+    expect(HOME_SECTIONS).toEqual(['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost']);
+    expect(CLIENT_SRC).toContain("const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost'];");
     expect(CLIENT_SRC).toContain('const tabs = SECTIONS.map((s) => ({');
     expect(CLIENT_SRC).toContain("onTap: () => navigate(s),");
     expect(CLIENT_SRC).not.toMatch(/LINKS = \{|#showcase-/);
@@ -1175,7 +1175,7 @@ describe('nav: 8 pure cosmic canvas tabs', () => {
     expect(html).not.toMatch(/>\s*HERO\s*<\/(button|a)>/);
   });
   test('SLIDES and 3D are solveLayout() sections in buildLayout()', () => {
-    expect(CLIENT_SRC).toContain('nav, hero, demo, docs, sink, board, buildEval(W, small), buildSlides(W, small), build3D(W, small), footer);');
+    expect(CLIENT_SRC).toContain('nav, hero, demo, docs, sink, board, buildEval(W, small), buildSlides(W, small), build3D(W, small), buildCost(W, small), footer);');
     expect(CLIENT_SRC).toContain("return col({ id: 'slides', gap: 24 },");
     expect(CLIENT_SRC).toContain("return col({ id: '3d', gap: 24 },");
     expect(CLIENT_SRC).toContain("heading('07', 'slides', C.slides.title, C.slides.body)");
@@ -1555,5 +1555,55 @@ describe('MCP server (Streamable HTTP) + MCP Apps ui://cosmic/app', () => {
 
   test('appMain ships verbatim (no closure over module scope)', () => {
     expect(appMain.toString()).not.toMatch(/\bimport\b|\bexport\b/);
+  });
+});
+
+// ---------------------------------------------------------------- COST: measured agent cost receipts on <canvas id="c"> ----------------------------------------------------------------
+describe('COST: 4.75× cheaper for agents to draw (pure cosmic canvas)', () => {
+  test('real claude-opus-5-5 receipts with consistent ratios', () => {
+    const c = CONTENT.cost;
+    expect(c.title).toBe('4.75× cheaper for agents to draw.');
+    expect(c.body).toBe('Same prompt, same model (claude-opus-5-5): a live Edge Rate-Limiter with 3 KPIs, 60 FPS waveform, slider, and 2,400-node swarm.');
+    expect(c.model).toBe('claude-opus-5-5');
+    expect([c.a, c.b]).toEqual(['cosmic_render', 'Raw HTML+CSS+JS']);
+    const by = Object.fromEntries(c.metrics.map((m) => [m.key, m]));
+    expect(Object.keys(by)).toEqual(['tokens', 'latency', 'cost', 'payload']);
+    expect(by.tokens).toMatchObject({ a: 1128, b: 5363, fa: '1,128', fb: '5,363', win: '4.75× fewer' });
+    expect(by.latency).toMatchObject({ a: 10.9, b: 41.0, fa: '10.9 s', fb: '41.0 s', win: '3.76× faster' });
+    expect(by.cost).toMatchObject({ a: 0.023, b: 0.107, fa: '$0.023', fb: '$0.107', win: '79% cheaper' });
+    expect(by.payload).toMatchObject({ a: 2.38, b: 7.42, fa: '2.38 KB', fb: '7.42 KB', win: '3.1× smaller' });
+    expect((by.tokens.b / by.tokens.a).toFixed(2)).toBe('4.75');
+    expect((by.latency.b / by.latency.a).toFixed(2)).toBe('3.76');
+    expect(Math.round((1 - by.cost.a / by.cost.b) * 100)).toBe(79);
+    expect((by.payload.b / by.payload.a).toFixed(1)).toBe('3.1');
+    expect(c.mcp).toBe('https://cosmic.customer0.dev/mcp');
+    expect([c.tool, c.uri]).toEqual(['cosmic_render', 'ui://cosmic/app']);
+  });
+  test('painted with row()/col()/card() + #f38020 vs grey bars + canvas COPY MCP URL button', () => {
+    expect(CLIENT_SRC).toContain("return col({ id: 'cost', gap: 24 },");
+    expect(CLIENT_SRC).toContain("heading('09', 'cost', C.cost.title, C.cost.body)");
+    expect(CLIENT_SRC).toContain("row({ stackBelow: 820, gap: 16, align: 'start' }, costCard(ms[0]), costCard(ms[1]))");
+    expect(CLIENT_SRC).toContain('costBar(x, r.y + 102, w, m.a / m.b, p.brand,');
+    expect(CLIENT_SRC).toContain("button('cost-copy', copyLabel, { w: 168, primary: true, mono: true, fs: 13, onTap: copyMcp })");
+    expect(CLIENT_SRC).toContain("'COPY MCP URL'");
+    expect(CLIENT_SRC).toContain('copyText(C.cost.mcp);');
+    expect(CLIENT_SRC).toContain('if (now - COST.copiedAt < 1.6) return false;');
+  });
+  test('module, tools, ARIA mirror, status.json and llms.txt', async () => {
+    expect(SCENE.byTool.cosmic_copy_mcp_url).toBeTruthy();
+    expect(SCENE.byTool.cosmic_cost).toBeTruthy();
+    const html = await (await get('/')).text();
+    expect(html).toContain('<section id="s-cost" aria-labelledby="h-cost">');
+    expect(html).toContain('id="m-cost-copy"');
+    expect(html).toContain('data-arg="cost">COST</button>');
+    for (const k of ['tokens', 'latency', 'cost', 'payload']) expect(html).toContain(`data-cost-metric="${k}"`);
+    expect(html).toContain('Output tokens: cosmic_render 1,128 vs Raw HTML+CSS+JS 5,363 (4.75× fewer)');
+    expect(html).toContain('<a href="https://cosmic.customer0.dev/mcp">https://cosmic.customer0.dev/mcp</a>');
+    expect(visibleDom(html)).not.toMatch(/4\.75×|COPY MCP URL|<button|<h2/);
+    const st = await (await get('/status.json')).json();
+    expect(st.cost).toMatchObject({ url: 'https://cosmic.customer0.dev/#cost', model: 'claude-opus-5-5', mcp: 'https://cosmic.customer0.dev/mcp' });
+    const llms = await (await get('/llms.txt')).text();
+    for (const n of ['## COST section (https://cosmic.customer0.dev/#cost)', '4.75× cheaper for agents to draw.', 'OUTPUT TOKENS: cosmic_render 1,128 vs Raw HTML+CSS+JS 5,363 (4.75× fewer)', 'LATENCY: cosmic_render 10.9 s vs Raw HTML+CSS+JS 41.0 s (3.76× faster)', 'OUTPUT COST: cosmic_render $0.023 vs Raw HTML+CSS+JS $0.107 (79% cheaper)', 'PAYLOAD: cosmic_render 2.38 KB JSON vs Raw HTML+CSS+JS 7.42 KB raw HTML/CSS/JS (3.1× smaller)', 'cosmic_copy_mcp_url']) expect(llms).toContain(n);
+    expect(llms).not.toContain('\\n- OUTPUT');
   });
 });

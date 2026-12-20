@@ -9,8 +9,8 @@ import { chromium } from 'playwright';
 
 const BASE = (process.env.E2E_URL || process.argv[2] || 'https://cosmic.customer0.dev').replace(/\/+$/, '');
 const ROUTES = (process.env.E2E_ROUTES || '/').split(',').map((s) => s.trim()).filter(Boolean);
-// scroll fractions + the two pure-cosmic canvas sections (#slides, #3d) pinned to their solveLayout() rects
-const STOPS = [0, 0.25, 0.5, 0.75, 1, 'slides', '3d'];
+// scroll fractions + the pure-cosmic canvas sections (#slides, #3d, #cost) pinned to their solveLayout() rects
+const STOPS = [0, 0.25, 0.5, 0.75, 1, 'slides', '3d', 'cost'];
 const PROFILES = [
   { name: 'Desktop', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
   { name: 'Mobile', viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,

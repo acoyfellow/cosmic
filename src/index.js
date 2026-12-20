@@ -16,7 +16,8 @@ export const PAGE_ROUTES = Object.keys(REDIRECTS);
 
 export const ORIGIN = 'https://cosmic.customer0.dev';
 export const VERSION = '0.1.0';
-export const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d'];
+export const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost'];
+export const MCP_URL = 'https://cosmic.customer0.dev/mcp';
 export const SLIDE_MOVEMENTS = ['monolith', 'velvet', 'subway'];
 export const EVAL_BADGES = ['SYNTAX', 'REFLOW', 'WEBGL', 'IFRAME', 'ARIA', '2400-SOA'];
 export const EVAL_LANGS = ['js', 'ts', 'json', 'rust'];
@@ -75,6 +76,10 @@ export const MODULE_SPECS = [
     e3d_mode: { label: 'Engine mode', description: 'Switch the 50,000-instance WebGL2 engine mode (grid, terrain, galaxy, boids, cockpit, sdf).', params: { mode: { type: 'string', enum: E3D_MODES, default: 'grid' } } },
     e3d_orbit: { label: 'Agent orbit', description: 'Toggle AGENT ORBIT: the camera auto-orbits the scene.', domId: 'm-e3d-orbit' },
     e3d_stats: { read: true, label: '3D profiler', description: 'Read the live 3D profiler: draw calls, instances, tris, step ms, FPS, WebGL2 support and GPU.' },
+  } },
+  { id: 'cost', role: 'group', label: 'Agent cost benchmark', actions: {
+    copy_mcp_url: { label: 'Copy MCP URL', description: 'Copy the live cosmic MCP Apps endpoint (https://cosmic.customer0.dev/mcp) to the clipboard.', domId: 'm-cost-copy' },
+    cost: { read: true, label: 'Cost benchmark', description: 'Read the measured claude-opus-5-5 cost receipts: cosmic_render vs raw HTML+CSS+JS output tokens, latency, output cost and payload.' },
   } },
   { id: 'hud', role: 'group', label: 'Render HUD', actions: {
     perf: { read: true, label: 'Render stats', description: 'Read the live render HUD: ACTIVE/IDLE, FPS, frame ms, SoA step ms, visible nodes, tile-cache hit rate and saved fillText calls.' },
@@ -141,6 +146,20 @@ export const CONTENT = {
     body: '50,000 lit cubes (600,000 triangles) stream from Float32Array SoA into a single gl.drawElementsInstanced call, plus a real-time raymarched SDF. Tabs, buttons and the profiler are cosmic canvas; only the WebGL2 viewport is a DOM canvas tracking its solveLayout() rect. Drag to orbit.',
     cams: E3D_CAMS,
   }, E3D_CONFIG),
+  // 100% real measured receipts: same prompt, same model, cosmic_render JSON spec vs hand-written HTML+CSS+JS
+  cost: {
+    title: '4.75× cheaper for agents to draw.',
+    body: 'Same prompt, same model (claude-opus-5-5): a live Edge Rate-Limiter with 3 KPIs, 60 FPS waveform, slider, and 2,400-node swarm.',
+    model: 'claude-opus-5-5',
+    a: 'cosmic_render', b: 'Raw HTML+CSS+JS',
+    metrics: [
+      { key: 'tokens', label: 'OUTPUT TOKENS', a: 1128, b: 5363, fa: '1,128', fb: '5,363', win: '4.75× fewer' },
+      { key: 'latency', label: 'LATENCY', a: 10.9, b: 41.0, fa: '10.9 s', fb: '41.0 s', win: '3.76× faster' },
+      { key: 'cost', label: 'OUTPUT COST', a: 0.023, b: 0.107, fa: '$0.023', fb: '$0.107', win: '79% cheaper' },
+      { key: 'payload', label: 'PAYLOAD', a: 2.38, b: 7.42, fa: '2.38 KB', fb: '7.42 KB', win: '3.1× smaller', na: 'JSON', nb: 'raw HTML/CSS/JS' },
+    ],
+    mcp: MCP_URL, tool: 'cosmic_render', uri: 'ui://cosmic/app',
+  },
   footer: 'cosmic v' + VERSION + ' · customer0 · MIT',
   // Single source of truth for every interactive surface: defineModule() compiles each spec into the
   // canvas leaf + hit regions, the sr-only ARIA mirror controls and the WebMCP / window.__cosmic tools.
@@ -296,7 +315,7 @@ ${DIAG_SCRIPT}
     <p>${esc(C.hero.eyebrow)}</p>
     <h1 id="h-hero">${esc(C.hero.title)}</h1>
     <p>${esc(C.hero.tagline)}</p>
-    <p><a href="${REPO}">Source on GitHub</a> · <a href="/cosmic.js">cosmic.js</a> · <a href="/llms.txt">llms.txt</a> · <a href="#sink">Kitchen sink: 2,400 live nodes</a> · <a href="#eval">Eval gate</a> · <a href="#slides">Zero-text benchmark slideshow</a> · <a href="#3d">3D: 50,000 WebGL2 instances in 1 draw call</a></p>
+    <p><a href="${REPO}">Source on GitHub</a> · <a href="/cosmic.js">cosmic.js</a> · <a href="/llms.txt">llms.txt</a> · <a href="#sink">Kitchen sink: 2,400 live nodes</a> · <a href="#eval">Eval gate</a> · <a href="#slides">Zero-text benchmark slideshow</a> · <a href="#3d">3D: 50,000 WebGL2 instances in 1 draw call</a> · <a href="#cost">Cost: 4.75× cheaper for agents to draw</a></p>
     <p>Animated illustration: a Sentinel-2 satellite on a dashed orbit casts dashed trajectory lines onto a ground footprint that morphs between circle, square, triangle and hexagon.</p>
     ${aria('hero')}
   </section>
@@ -351,6 +370,13 @@ ${DIAG_SCRIPT}
     <p>${esc(C.e3d.body)}</p>
     <p>Modes: ${E3D_MODES.map((m) => esc(C.e3d.labels[m])).join(', ')}. Live profiler: DRAW CALLS, INSTANCES, TRIS, STEP ms, FPS.</p>
     ${aria('e3d')}
+  </section>
+  <section id="s-cost" aria-labelledby="h-cost">
+    <h2 id="h-cost">${esc(C.cost.title)}</h2>
+    <p>${esc(C.cost.body)}</p>
+    <ul id="m-cost-metrics" aria-label="Cost benchmark: ${esc(C.cost.a)} vs ${esc(C.cost.b)}">${C.cost.metrics.map((m) => `<li data-cost-metric="${m.key}">${esc(m.label.charAt(0) + m.label.slice(1).toLowerCase())}: ${esc(C.cost.a)} ${esc(m.fa)}${m.na ? ' ' + esc(m.na) : ''} vs ${esc(C.cost.b)} ${esc(m.fb)}${m.nb ? ' ' + esc(m.nb) : ''} (${esc(m.win)})</li>`).join('')}</ul>
+    <p>Live MCP Apps endpoint: <a href="${esc(C.cost.mcp)}">${esc(C.cost.mcp)}</a> (${esc(C.cost.tool)} → ${esc(C.cost.uri)})</p>
+    ${aria('cost')}
   </section>
   <section id="s-hud" aria-label="Render HUD">${aria('hud')}</section>
   <footer><p>${esc(C.footer)} · <a href="${REPO}">github.com/acoyfellow/cosmic</a></p></footer>
@@ -539,8 +565,14 @@ MCP App resource: ui://cosmic/app
 - Graceful Canvas2D fallback (projected SoA point cloud) when WebGL2 is unavailable (or ?webgl=0).
 - Agent API: window.__cosmic.e3d → { mode, orbit, supported, stats }; window.__cosmic.e3dMode('galaxy'), window.__cosmic.e3dOrbit(true); tools cosmic_e3d_mode, cosmic_e3d_orbit, cosmic_e3d_stats. Keys 1–6 and O while the 3D section is current.
 
+## COST section (${ORIGIN}/#cost)
+- ${CONTENT.cost.title} ${CONTENT.cost.body}
+${CONTENT.cost.metrics.map((m) => '- ' + m.label + ': ' + CONTENT.cost.a + ' ' + m.fa + (m.na ? ' ' + m.na : '') + ' vs ' + CONTENT.cost.b + ' ' + m.fb + (m.nb ? ' ' + m.nb : '') + ' (' + m.win + ')').join('\n')}
+- Live MCP Apps endpoint: ${MCP_URL} (${CONTENT.cost.tool} → ${CONTENT.cost.uri}). Comparison cards, #f38020 vs grey proportional bars and the COPY MCP URL button are painted on <canvas id="c"> with cosmic row()/col()/solveLayout()/card().
+- Agent API: window.__cosmic.cost → receipts; window.__cosmic.act('cosmic_copy_mcp_url'); tools cosmic_copy_mcp_url, cosmic_cost.
+
 ## Sections
-START · DEMO · DOCS · SINK · BOARD · EVAL · SLIDES · 3D — every tab is a cosmic canvas tab that smooth-scrolls to its solveLayout() section on /.
+START · DEMO · DOCS · SINK · BOARD · EVAL · SLIDES · 3D · COST — every tab is a cosmic canvas tab that smooth-scrolls to its solveLayout() section on /.
 `;
 
 export function status() {
@@ -561,6 +593,7 @@ export function status() {
     dogfood: { canvas: '#c', htmlShowcase: false, sections: SECTIONS, portals: ['#portal-clip (iframe)', '#gl3d-portal (WebGL2)', '.promo (focused native fields)'] },
     slides: { url: ORIGIN + '/#slides', movements: SLIDE_MOVEMENTS, period: CONTENT.slides.period, shards: { monolith: 4500, velvet: 2400, subway: 6000 }, api: 'window.__cosmic.slides' },
     engine3d: { url: ORIGIN + '/#3d', api: 'window.__cosmic.e3d', viewport: '#gl3d-portal', instances: E3D_CONFIG.instances, tris: E3D_CONFIG.instances * E3D_CONFIG.trisPerInstance, drawCalls: E3D_CONFIG.drawCalls, modes: E3D_CONFIG.modes, engine: Object.keys(E3D_LIB) },
+    cost: { url: ORIGIN + '/#cost', model: CONTENT.cost.model, a: CONTENT.cost.a, b: CONTENT.cost.b, metrics: CONTENT.cost.metrics, mcp: MCP_URL, api: 'window.__cosmic.cost' },
     pwa: { manifest: '/manifest.webmanifest', serviceWorker: '/sw.js' },
     indexing: { robots: '/robots.txt', sitemap: '/sitemap.xml', llms: '/llms.txt' },
     mcp: { endpoint: ORIGIN + MCP_PATH, transport: 'streamable-http', protocolVersion: MCP_PROTOCOL, tools: [COSMIC_RENDER_TOOL.name], resources: [MCP_UI_URI], uiMimeType: MCP_UI_MIME, nodeTypes: MCP_NODE_TYPES },

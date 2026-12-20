@@ -14,7 +14,7 @@ export function clientMain(C) {
   const spacer = document.getElementById('spacer');
   const probe = document.getElementById('safe');
   const $ = (id) => document.getElementById(id);
-  const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d'];
+  const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost'];
   const PAL = {
     dark: { bg: '#141312', fg: '#faf9f7', mut: '#a29d97', line: '#2c2a27', card: '#1b1a18', brand: '#f38020', soft: 'rgba(243,128,32,0.14)' },
     light: { bg: '#faf9f7', fg: '#141312', mut: '#6b655f', line: '#e6e1db', card: '#ffffff', brand: '#f38020', soft: 'rgba(243,128,32,0.12)' },
@@ -726,6 +726,7 @@ export function clientMain(C) {
     },
     slides: { run: { slide_go: (a) => ({ movement: slideGo(a.movement) }) }, current: { slide_go: () => C.slides.movements[SL.i] } },
     e3d: { run: { e3d_mode: (a) => ({ mode: e3Mode(a.mode) }), e3d_orbit: () => ({ orbit: e3Orbit() }), e3d_stats: () => e3Stats() }, current: { e3d_mode: () => E3.mode } },
+    cost: { run: { copy_mcp_url: () => copyMcp(), cost: () => costReport() } },
     hud: { run: { perf: () => api.perf, set_sleep: (a) => ({ mode: setSleep(a.mode) }) }, current: { set_sleep: () => S.sleepMode } },
   };
   function bind(spec) {
@@ -1760,6 +1761,65 @@ export function clientMain(C) {
           mod('portal', 'IFRAME PORTAL', { grow: 1, h: tall, onTap: tapPortal }, bodyPortal)))));
   }
 
+  // ---------- COST: measured claude-opus-5-5 receipts, cosmic_render vs raw HTML+CSS+JS (pure canvas cards + bars) ----------
+  const COST = { copiedAt: -10, copies: 0 };
+  function copyMcp() {
+    copyText(C.cost.mcp); COST.copiedAt = performance.now() / 1000; COST.copies++;
+    S.status = 'copied ' + C.cost.mcp; logEvent('COPY MCP URL'); syncMirror(); wake('copy');
+    return { copied: C.cost.mcp, tool: C.cost.tool, resource: C.cost.uri };
+  }
+  function costReport() {
+    return { model: C.cost.model, a: C.cost.a, b: C.cost.b, mcp: C.cost.mcp, tool: C.cost.tool, resource: C.cost.uri, copies: COST.copies,
+      metrics: C.cost.metrics.map((m) => ({ key: m.key, label: m.label, cosmic: m.fa, raw: m.fb, ratio: +(m.b / m.a).toFixed(2), win: m.win })) };
+  }
+  const COST_GREY = () => (S.theme === 'dark' ? '#57524c' : '#c4bdb5');
+  function costBar(x, y, w, frac, fill, label, value, p) {
+    ctx.font = font(11, 500, true); ctx.textBaseline = 'top'; ctx.fillStyle = p.mut; ctx.textAlign = 'left';
+    ctx.fillText(label, x, y);
+    ctx.textAlign = 'right'; ctx.fillStyle = p.fg; ctx.fillText(value, x + w, y); ctx.textAlign = 'left';
+    rr(x, y + 18, w, 10, 5); ctx.fillStyle = p.line; ctx.fill();
+    rr(x, y + 18, Math.max(10, w * frac), 10, 5); ctx.fillStyle = fill; ctx.fill();
+  }
+  function costCard(m) {
+    return {
+      id: 'cost-' + m.key, grow: 1, h: 196, cache: true,
+      draw(r) {
+        const p = P(), x = r.x + 20, w = r.w - 40; card(r);
+        ctx.textBaseline = 'top'; ctx.font = font(11, 500, true); ctx.letterSpacing = '0.12em'; ctx.fillStyle = p.mut; ctx.fillText(m.label, x, r.y + 20); ctx.letterSpacing = '0px';
+        ctx.font = font(13, 600, true); ctx.fillStyle = p.brand; ctx.textAlign = 'right'; ctx.fillText(m.win.toUpperCase(), x + w, r.y + 19); ctx.textAlign = 'left';
+        ctx.font = font(34, 600); ctx.fillStyle = p.fg; ctx.fillText(m.fa, x, r.y + 44);
+        const aw = ctx.measureText(m.fa).width; ctx.font = font(15, 400); ctx.fillStyle = p.mut; ctx.fillText('vs ' + m.fb, x + aw + 10, r.y + 60);
+        costBar(x, r.y + 102, w, m.a / m.b, p.brand, C.cost.a + (m.na ? ' · ' + m.na : ''), m.fa, p);
+        costBar(x, r.y + 146, w, 1, COST_GREY(), C.cost.b + (m.nb && r.w > 360 ? ' · ' + m.nb : ''), m.fb, p);
+      },
+    };
+  }
+  function buildCost(W, small) {
+    const ms = C.cost.metrics;
+    const legend = { id: 'cost-legend', h: small ? 40 : 18, cache: true, draw(r) {
+      const p = P(); ctx.font = font(11, 500, true); ctx.textBaseline = 'middle'; ctx.letterSpacing = '0.06em';
+      const sw = (x, y, c, t) => { rr(x, y - 5, 10, 10, 3); ctx.fillStyle = c; ctx.fill(); ctx.fillStyle = p.fg; ctx.fillText(t, x + 18, y + 0.5); return x + 18 + ctx.measureText(t).width + 24; };
+      const y0 = r.y + 9, nx = sw(r.x, y0, p.brand, C.cost.a.toUpperCase());
+      if (small) sw(r.x, y0 + 22, COST_GREY(), C.cost.b.toUpperCase()); else sw(nx, y0, COST_GREY(), C.cost.b.toUpperCase());
+      if (!small) { ctx.textAlign = 'right'; ctx.fillStyle = p.mut; ctx.fillText('MODEL · ' + C.cost.model.toUpperCase(), r.x + r.w, y0 + 0.5); ctx.textAlign = 'left'; }
+      ctx.letterSpacing = '0px';
+    } };
+    const copyLabel = () => (performance.now() / 1000 - COST.copiedAt < 1.4 ? 'COPIED ✓' : 'COPY MCP URL');
+    return col({ id: 'cost', gap: 24 },
+      heading('09', 'cost', C.cost.title, C.cost.body),
+      M.cost.tag(col({ id: 'cost-wall', gap: 16 },
+        legend,
+        row({ stackBelow: 820, gap: 16, align: 'start' }, costCard(ms[0]), costCard(ms[1])),
+        row({ stackBelow: 820, gap: 16, align: 'start' }, costCard(ms[2]), costCard(ms[3])),
+        col({ id: 'cost-mcp', gap: 12, pad: small ? 18 : 24, draw: (r) => { card(r, P().soft); rr(r.x, r.y, 4, r.h, 2); ctx.fillStyle = P().brand; ctx.fill(); } },
+          text('cost-mcp-eyebrow', 'LIVE MCP APPS ENDPOINT', 11, 500, 'brand', { mono: true, track: '0.12em' }),
+          text('cost-mcp-url', C.cost.mcp, small ? 15 : 22, 600, 'fg', { mono: true, lh: 1.3 }),
+          text('cost-mcp-tool', C.cost.tool + ' → ' + C.cost.uri + ' · Streamable HTTP · JSON-RPC 2.0', 13, 500, 'mut', { mono: true, lh: 1.5 }),
+          row({ h: 44, gap: 12 },
+            button('cost-copy', copyLabel, { w: 168, primary: true, mono: true, fs: 13, onTap: copyMcp }),
+            { grow: 1, h: 44 })))));
+  }
+
   // ---------- layout tree ----------
   function noteCard(n, i) {
     const f = font(15, 400);
@@ -1866,7 +1926,7 @@ export function clientMain(C) {
         draw(r) { ctx.font = font(12, 500, true); ctx.fillStyle = P().brand; ctx.textBaseline = 'top'; ctx.textAlign = small ? 'left' : 'right'; ctx.fillText('github.com/acoyfellow/cosmic ↗', small ? r.x : r.x + r.w, r.y + 2); ctx.textAlign = 'left'; } });
 
     const pad = small ? 18 : 28;
-    return col({ gap: small ? 64 : 96, pad: [S.safe.t + 12, pad + S.safe.r, S.safe.b + 48, pad + S.safe.l] }, nav, hero, demo, docs, sink, board, buildEval(W, small), buildSlides(W, small), build3D(W, small), footer);
+    return col({ gap: small ? 64 : 96, pad: [S.safe.t + 12, pad + S.safe.r, S.safe.b + 48, pad + S.safe.l] }, nav, hero, demo, docs, sink, board, buildEval(W, small), buildSlides(W, small), build3D(W, small), buildCost(W, small), footer);
   }
   function relayout(W) {
     const cs = getComputedStyle(probe);
@@ -1910,6 +1970,7 @@ export function clientMain(C) {
     if (performance.now() - S.lastScrollAt < 250) return false;
     const now = performance.now() / 1000;
     for (const id in CV) if (now - CV[id].copiedAt < 1.6) return false;
+    if (now - COST.copiedAt < 1.6) return false;
     const top = S.scrollY - 8, bot = S.scrollY + st.h + 8;
     for (let i = 0; i < S.liveRects.length; i++) { const r = S.liveRects[i]; if (r.y + r.h > top && r.y < bot) return false; }
     return true;
@@ -2139,6 +2200,7 @@ export function clientMain(C) {
     slideGo,
     get e3d() { return e3Stats(); }, e3dMode: e3Mode, e3dOrbit: e3Orbit,
     get eval() { return evalReport(); },
+    get cost() { return costReport(); }, copyMcpUrl: copyMcp,
     evalLang: setLang, copyText,
     get selection() { const sl = getSelection(); return { live: !!SEL.live, blocks: SEL.blocks, builds: SEL.builds, copies: SEL.copies, reflowHold: !!RF.hold, text: sl && SEL.layer && sl.rangeCount && SEL.layer.contains(sl.anchorNode) ? sl.toString() : '' }; },
     layout: () => (S.layout ? S.layout.rects.filter((r) => r.id).map((r) => { const q = r.node.props || r.node; return { id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, dir: r.dir, module: q.module || null }; }) : []),
