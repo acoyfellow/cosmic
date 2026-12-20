@@ -477,6 +477,7 @@ const E3D_CSS = `#stage3d{position:relative;width:100%;height:min(72vh,720px);mi
 #hud3d .t{color:#f38020;letter-spacing:.12em;margin-bottom:4px}
 #hud3d canvas{display:block;margin-top:6px;width:200px;height:36px}
 #hud-gpu{display:block;font-size:9px;color:#6b655f;margin-top:4px;max-width:200px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#fallback3d[hidden]{display:none}
 #fallback3d{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#a29d97;font:500 13px/1.6 "Google Sans Code",ui-monospace,monospace}
 #fallback3d b{color:#f38020;display:block;font-size:14px;letter-spacing:.1em;margin-bottom:8px}
 .modes3d{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
