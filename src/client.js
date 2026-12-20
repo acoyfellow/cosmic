@@ -1403,9 +1403,16 @@ export function clientMain(C) {
       },
     };
     // in-page sections + three route tabs (/bench, /kitchen-sink, /3d) that leave the canvas page
-    const LINKS = { bench: '/bench', kit: '/kitchen-sink', '3d': '/3d' };
+    const LINKS = { bench: '/bench', kit: '#showcase-kit', '3d': '#showcase-3d' };
     const tabs = SECTIONS.concat(Object.keys(LINKS)).map((s) => ({
-      id: 'tab-' + s, grow: 1, h: 36, onTap: () => { if (LINKS[s]) location.href = LINKS[s]; else navigate(s); },
+      id: 'tab-' + s, grow: 1, h: 36, onTap: () => {
+        const dst = LINKS[s];
+        if (dst && dst[0] === '#') {
+          const el = document.getElementById(dst.slice(1));
+          if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+        }
+        if (dst) location.href = dst; else navigate(s);
+      },
       draw(r) {
         const p = P(); const on = S.section === s;
         ctx.font = font(small ? 11 : 12, 500, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

@@ -1201,7 +1201,7 @@ describe('bench + kitchen sink are wired into indexing and the PWA', () => {
   test('home page links to both routes and the canvas nav gains BENCH + KIT tabs', async () => {
     const html = await (await get('/')).text();
     expect(html).toContain('href="/bench"'); expect(html).toContain('href="/kitchen-sink"');
-    expect(CLIENT_SRC).toContain("const LINKS = { bench: '/bench', kit: '/kitchen-sink', '3d': '/3d' }");
+    expect(CLIENT_SRC).toContain("const LINKS = { bench: '/bench', kit: '#showcase-kit', '3d': '#showcase-3d' }");
   });
   test('renderBench / renderKitchen are deterministic', () => {
     expect(renderBench()).toBe(renderBench()); expect(renderKitchen()).toBe(renderKitchen());
