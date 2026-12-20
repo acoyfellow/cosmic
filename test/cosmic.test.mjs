@@ -1346,3 +1346,214 @@ describe('layout footguns + live diagnostics', () => {
     expect(pkg.scripts['test:e2e']).toContain('test/e2e.mjs');
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------
+// MCP server (Streamable HTTP) + MCP Apps ui://cosmic/app
+import vm from 'node:vm';
+import { normalizeSpec, appMain, MCP_UI_URI, MCP_UI_MIME, DEFAULT_SPEC } from '../src/mcp.js';
+
+const mcp = async (body, headers) => {
+  const res = await worker.fetch(new Request(ORIGIN + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...(headers || {}) }, body: typeof body === 'string' ? body : JSON.stringify(body) }));
+  return { res, json: res.status === 200 ? await res.json() : null };
+};
+const appScript = (html) => {
+  const m = html.match(/<script>([\s\S]*?)<\/script>/);
+  if (!m) throw new Error('no inline script in ui://cosmic/app');
+  return m[1];
+};
+// Minimal browser for running the ui://cosmic/app script under node:vm: fake canvas 2D ctx + postMessage host.
+function fakeBrowser() {
+  const listeners = {}; const canvasL = {}; const posted = []; let rafQ = [];
+  const ctx = new Proxy({ measureText: (s) => ({ width: String(s).length * 7 }) }, {
+    get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; },
+  });
+  const canvas = { width: 0, height: 0, style: {}, getContext: () => ctx, addEventListener: (n, f) => { canvasL[n] = f; }, getBoundingClientRect: () => ({ left: 0, top: 0 }), setPointerCapture() {} };
+  const sr = { textContent: '' };
+  const parent = { postMessage: (m) => posted.push(JSON.parse(JSON.stringify(m))) };
+  const document = { hidden: false, documentElement: { clientWidth: 640, setAttribute() {} }, getElementById: (id) => (id === 'c' ? canvas : id === 'sr' ? sr : null), addEventListener() {} };
+  const window = { parent, devicePixelRatio: 2, innerWidth: 640, addEventListener: (n, f) => { listeners[n] = f; } };
+  const sandbox = { window, document, performance: { now: () => Date.now() }, requestAnimationFrame: (f) => { rafQ.push(f); return rafQ.length; }, setTimeout, clearTimeout, Promise, JSON, Math, Number, String, Object, Array, Float32Array, isFinite };
+  return {
+    sandbox, posted, canvas, sr,
+    send: (data) => listeners.message({ data }),
+    tick: (n) => { for (let i = 0; i < (n || 1); i++) { const q = rafQ; rafQ = []; q.forEach((f) => f(Date.now())); } },
+    pending: () => rafQ.length,
+    pointer: (type, x, y) => canvasL[type]({ clientX: x, clientY: y, pointerId: 1, preventDefault() {} }),
+  };
+}
+
+describe('MCP server (Streamable HTTP) + MCP Apps ui://cosmic/app', () => {
+  test('initialize advertises tools, resources and the MCP Apps UI extension', async () => {
+    const { res, json } = await mcp({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 't', version: '1' } } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('application/json');
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
+    expect(json.jsonrpc).toBe('2.0');
+    expect(json.id).toBe(1);
+    expect(json.result.protocolVersion).toBe('2025-03-26');
+    expect(json.result.capabilities).toMatchObject({ tools: {}, resources: {}, extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } });
+    expect(json.result.serverInfo).toEqual({ name: 'cosmic', version: '0.1.0' });
+    const v = await mcp({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '2025-06-18' } });
+    expect(v.json.result.protocolVersion).toBe('2025-06-18');
+    const u = await mcp({ jsonrpc: '2.0', id: 3, method: 'initialize', params: { protocolVersion: '1999-01-01' } });
+    expect(u.json.result.protocolVersion).toBe('2025-03-26');
+  });
+
+  test('notifications are acked 202 with an empty body; ping returns {}', async () => {
+    const n = await mcp({ jsonrpc: '2.0', method: 'notifications/initialized' });
+    expect(n.res.status).toBe(202);
+    expect(await n.res.text()).toBe('');
+    const p = await mcp({ jsonrpc: '2.0', id: 'p', method: 'ping' });
+    expect(p.json).toEqual({ jsonrpc: '2.0', id: 'p', result: {} });
+  });
+
+  test('tools/list exposes cosmic_render with a JSON Schema and MCP Apps _meta', async () => {
+    const { json } = await mcp({ jsonrpc: '2.0', id: 4, method: 'tools/list' });
+    expect(json.result.tools.length).toBe(1);
+    const t = json.result.tools[0];
+    expect(t.name).toBe('cosmic_render');
+    expect(t._meta.ui.resourceUri).toBe('ui://cosmic/app');
+    expect(t._meta['ui/resourceUri']).toBe('ui://cosmic/app');
+    const s = t.inputSchema;
+    expect(s.type).toBe('object');
+    expect(s.properties.title.type).toBe('string');
+    expect(s.properties.theme.enum).toEqual(['dark', 'light']);
+    expect(s.properties.height.type).toBe('number');
+    expect(s.properties.spec.properties.type.enum).toEqual(['col', 'row', 'heading', 'text', 'metric', 'sparkline', 'slider', 'button', 'swarm']);
+    expect(s.required).toBeUndefined();
+  });
+
+  test('tools/call cosmic_render normalizes the spec and returns structuredContent + ui meta', async () => {
+    const spec = { type: 'row', children: [{ type: 'metric', label: 'RPS', value: 12000, delta: 3 }, { type: 'slider', id: 'rate', min: 0, max: 10, value: 99 }, { type: 'button', label: 'Go' }] };
+    const { json } = await mcp({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'cosmic_render', arguments: { title: 'Hi', theme: 'light', height: 320, spec } } });
+    const r = json.result;
+    expect(r.isError).toBeUndefined();
+    expect(r._meta.ui.resourceUri).toBe('ui://cosmic/app');
+    expect(r.content[0].type).toBe('text');
+    expect(r.content[0].text).toContain('cosmic_render');
+    expect(r.structuredContent).toMatchObject({ title: 'Hi', theme: 'light', height: 320 });
+    const sp = r.structuredContent.spec;
+    expect(sp).toMatchObject({ type: 'row', gap: 12, stackBelow: 480 });
+    expect(sp.children[0]).toMatchObject({ type: 'metric', label: 'RPS', value: '12000', delta: 3 });
+    expect(sp.children[1]).toMatchObject({ type: 'slider', id: 'rate', min: 0, max: 10, value: 10 });
+    expect(sp.children[2]).toMatchObject({ type: 'button', label: 'Go', variant: 'primary' });
+    expect(typeof sp.children[2].id).toBe('string');
+    // JSON text fallback carries the same payload
+    const txt = r.content[0].text;
+    expect(JSON.parse(txt.slice(txt.indexOf('{')))).toEqual(r.structuredContent);
+  });
+
+  test('cosmic_render without spec returns the default live telemetry dashboard', async () => {
+    const { json } = await mcp({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'cosmic_render', arguments: {} } });
+    const sc = json.result.structuredContent;
+    expect(sc.theme).toBe('dark');
+    expect(sc.title).toBe('cosmic live telemetry');
+    expect(sc.spec).toEqual(normalizeSpec(DEFAULT_SPEC));
+    const types = JSON.stringify(sc.spec);
+    for (const t of ['metric', 'sparkline', 'swarm', 'slider', 'button']) expect(types).toContain(`"type":"${t}"`);
+  });
+
+  test('invalid specs are tool errors; unknown tools / methods are JSON-RPC errors', async () => {
+    const bad = await mcp({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'cosmic_render', arguments: { spec: { type: 'col', children: [{ type: 'marquee' }] } } } });
+    expect(bad.json.result.isError).toBe(true);
+    expect(bad.json.result.content[0].text).toContain('spec.children[0].type');
+    expect((await mcp({ jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'nope' } })).json.error.code).toBe(-32602);
+    expect((await mcp({ jsonrpc: '2.0', id: 9, method: 'frobnicate' })).json.error.code).toBe(-32601);
+    const pe = await mcp('{not json');
+    expect(pe.res.status).toBe(400);
+    const batch = await mcp([{ jsonrpc: '2.0', id: 'a', method: 'ping' }, { jsonrpc: '2.0', method: 'notifications/initialized' }, { jsonrpc: '2.0', id: 'b', method: 'tools/list' }]);
+    expect(batch.json.map((m) => m.id)).toEqual(['a', 'b']);
+  });
+
+  test('resources/list lists ui://cosmic/app', async () => {
+    const { json } = await mcp({ jsonrpc: '2.0', id: 10, method: 'resources/list' });
+    expect(json.result.resources).toEqual([{ uri: 'ui://cosmic/app', name: 'cosmic Gen-UI Runtime', description: 'Zero-dependency cosmic Canvas2D spatial UI renderer for MCP Apps', mimeType: 'text/html;profile=mcp-app' }]);
+  });
+
+  test('resources/read ui://cosmic/app returns self-contained HTML whose inline script parses cleanly', async () => {
+    const { json } = await mcp({ jsonrpc: '2.0', id: 11, method: 'resources/read', params: { uri: 'ui://cosmic/app' } });
+    const c = json.result.contents;
+    expect(c.length).toBe(1);
+    expect(c[0].uri).toBe(MCP_UI_URI);
+    expect(c[0].mimeType).toBe(MCP_UI_MIME);
+    const html = c[0].text;
+    expect(html.startsWith('<!doctype html>')).toBe(true);
+    for (const s of ['function row(', 'function col(', 'function solveLayout(', 'function drawTextWrap(', '#141312', '#faf9f7', '#f38020', 'ui/initialize', 'ui/notifications/tool-input', 'ui/notifications/tool-result', 'ui/notifications/size-changed', 'ui/message', 'my-ax:artifact-submit', 'requestAnimationFrame', '<canvas']) expect(html).toContain(s);
+    expect(html).not.toMatch(/<script[^>]+src=|<link[^>]+href=|https?:\/\/(?!www\.w3)/); // zero external dependencies
+    const js = appScript(html);
+    expect(() => new Function(js)).not.toThrow(); // zero syntax errors
+    expect(() => new vm.Script(js)).not.toThrow();
+    expect((await mcp({ jsonrpc: '2.0', id: 12, method: 'resources/read', params: { uri: 'ui://other' } })).json.error.code).toBe(-32002);
+  });
+
+  test('ui://cosmic/app runtime round-trip: ui/initialize → tool-result → size-changed → button/slider → ui/message', async () => {
+    const { json } = await mcp({ jsonrpc: '2.0', id: 13, method: 'resources/read', params: { uri: 'ui://cosmic/app' } });
+    const b = fakeBrowser();
+    vm.runInNewContext(appScript(json.result.contents[0].text), b.sandbox);
+    const init = b.posted.find((m) => m.method === 'ui/initialize');
+    expect(init).toBeTruthy();
+    expect(init.params.appInfo.name).toBe('cosmic');
+    b.send({ jsonrpc: '2.0', id: init.id, result: { protocolVersion: '2025-11-21', hostInfo: { name: 'test-host' }, hostContext: { theme: 'dark' } } });
+    await new Promise((r) => setTimeout(r, 5));
+    expect(b.posted.some((m) => m.method === 'ui/notifications/initialized')).toBe(true);
+    const spec = { type: 'col', children: [{ type: 'heading', text: 'Panel' }, { type: 'button', id: 'go', label: 'Go' }, { type: 'slider', id: 'lvl', label: 'Level', min: 0, max: 100, step: 1, value: 0 }] };
+    const call = (await mcp({ jsonrpc: '2.0', id: 14, method: 'tools/call', params: { name: 'cosmic_render', arguments: { title: 'RT', spec } } })).json.result;
+    b.send({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: call });
+    const app = b.sandbox.window.__cosmicApp;
+    expect(app.state.source).toBe('tool-result');
+    expect(app.state.spec.children[1].id).toBe('go');
+    const size = b.posted.filter((m) => m.method === 'ui/notifications/size-changed').pop();
+    expect(size.params.width).toBe(640);
+    expect(size.params.height).toBe(app.state.h);
+    b.tick(2);
+    expect(app.state.frames).toBeGreaterThan(0);
+    expect(b.pending()).toBe(0); // static spec → idle sleep (no rAF scheduled)
+    const lay = app.layout();
+    const btn = lay.rects.find((r) => r.id === 'spec.1');
+    b.pointer('pointerdown', btn.x + 5, btn.y + 5); b.pointer('pointerup', btn.x + 5, btn.y + 5);
+    const sld = lay.rects.find((r) => r.id === 'spec.2');
+    b.pointer('pointerdown', sld.x + sld.w - 9, sld.y + 40); b.pointer('pointerup', sld.x + sld.w - 9, sld.y + 40);
+    const msgs = b.posted.filter((m) => m.method === 'ui/message');
+    expect(msgs.length).toBe(2);
+    expect(msgs[0].params).toEqual({ role: 'user', content: [{ type: 'text', text: 'cosmic: tapped Go (go)' }] });
+    expect(msgs[1].params.content[0].text).toBe('cosmic: set Level (lvl) to 100');
+    expect(b.posted.filter((m) => m.type === 'my-ax:artifact-submit').map((m) => m.value)).toEqual(['cosmic: tapped Go (go)', 'cosmic: set Level (lvl) to 100']);
+    // JSON-text-only tool result (no structuredContent) and tool-input are accepted too; animated specs keep the loop alive
+    b.send({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: { content: [{ type: 'text', text: JSON.stringify({ theme: 'light', spec: { type: 'swarm', count: 50 } }) }] } });
+    expect(app.state.theme).toBe('light');
+    expect(app.state.spec.type).toBe('swarm');
+    b.tick(3);
+    expect(b.pending()).toBe(1);
+    b.send({ jsonrpc: '2.0', method: 'ui/notifications/tool-input', params: { arguments: { title: 'In', spec: { type: 'text', text: 'hello' } } } });
+    expect(app.state.source).toBe('tool-input');
+    expect(app.state.title).toBe('In');
+  });
+
+  test('GET /mcp is a JSON discovery summary; OPTIONS is a CORS preflight; SSE-only GET is 405', async () => {
+    const g = await get('/mcp');
+    expect(g.status).toBe(200);
+    const d = await g.json();
+    expect(d).toMatchObject({ name: 'cosmic', version: '0.1.0', endpoint: 'https://cosmic.customer0.dev/mcp' });
+    expect(d.tools[0]).toMatchObject({ name: 'cosmic_render', resourceUri: 'ui://cosmic/app' });
+    expect(d.resources[0].uri).toBe('ui://cosmic/app');
+    expect(d.examples.initialize).toContain('curl');
+    const o = await get('/mcp', { method: 'OPTIONS' });
+    expect(o.status).toBe(204);
+    expect(o.headers.get('access-control-allow-methods')).toContain('POST');
+    expect(o.headers.get('access-control-allow-headers')).toContain('mcp-session-id');
+    expect((await get('/mcp', { headers: { accept: 'text/event-stream' } })).status).toBe(405);
+  });
+
+  test('llms.txt and status.json advertise /mcp and ui://cosmic/app', async () => {
+    const llms = await (await get('/llms.txt')).text();
+    expect(llms).toContain('https://cosmic.customer0.dev/mcp');
+    expect(llms).toContain('ui://cosmic/app');
+    expect(llms).toContain('cosmic_render');
+    const st = await (await get('/status.json')).json();
+    expect(st.mcp).toMatchObject({ endpoint: 'https://cosmic.customer0.dev/mcp', tools: ['cosmic_render'], resources: ['ui://cosmic/app'], uiMimeType: 'text/html;profile=mcp-app' });
+  });
+
+  test('appMain ships verbatim (no closure over module scope)', () => {
+    expect(appMain.toString()).not.toMatch(/\bimport\b|\bexport\b/);
+  });
+});

@@ -6,6 +6,7 @@ import { ICONS } from './icons.js';
 import { SAMPLES, REFLOW_TEXT } from './samples.js';
 import { E3D_CONFIG, E3D_CAMS, E3D_LIB, E3D_MODES } from './engine3d.js';
 import { DIAG_CSS, DIAG_SCRIPT } from './diag.js';
+import { handleMcp, MCP_PATH, MCP_UI_URI, MCP_UI_MIME, MCP_PROTOCOL, MCP_NODE_TYPES, COSMIC_RENDER_TOOL } from './mcp.js';
 export { E3D_CONFIG };
 // ONE page, 100% cosmic dogfood: every visible section on `/` is laid out by row()/col()/solveLayout() and painted by
 // createCosmic() on <canvas id="c">. The old standalone routes 301 to their canvas sections so links never 404.
@@ -476,6 +477,8 @@ Live: ${ORIGIN}/
 Source: ${REPO}
 Library (ESM): ${ORIGIN}/cosmic.js
 Status: ${ORIGIN}/status.json
+MCP server (Streamable HTTP, JSON-RPC 2.0): ${ORIGIN}/mcp
+MCP App resource: ui://cosmic/app
 
 ## API
 - row(props?, ...children) — horizontal container. props: gap, pad, h, grow, align ('start'), stackBelow (px; auto-stacks to a column below this width).
@@ -489,6 +492,13 @@ Status: ${ORIGIN}/status.json
 - createPromoter({ elements, read, write }) → promote(key, rect, scrollY) / place() / demote(reason): native <input>/<textarea> overlay aligned with translate3d over a canvas field; projectRect(rect, scrollY).
 - parseInline('regular **bold** \`code\`') → spans; layoutRich(ctx, spans, maxW, { fonts, lineH, codePad, cache }) → { lines, height } (hard-breaks unbroken SHA-256 / URLs); drawRich(ctx, layout, x, y, { colors }).
 - tokenize(src, 'js'|'ts'|'json'|'rust') → lines of { k, s } tokens (keyword, string, number, comment, fn, type, punct, plain); drawCode(ctx, lines, box, { font, lineH, pal, scrollY, scrollX }); syntaxTheme('dark'|'light').
+
+## MCP server + MCP Apps (${ORIGIN}/mcp)
+- Streamable HTTP endpoint: POST ${ORIGIN}/mcp (JSON-RPC 2.0, single or batch; stateless; CORS open). GET /mcp returns a JSON discovery summary with example curl calls.
+- Methods: initialize (protocolVersion ${MCP_PROTOCOL}; capabilities tools, resources, extensions["io.modelcontextprotocol/ui"].mimeTypes ["${MCP_UI_MIME}"]), ping, tools/list, tools/call, resources/list, resources/read.
+- Tool ${COSMIC_RENDER_TOOL.name}({ title?, theme?: "dark"|"light", height?, spec }) → content + structuredContent { title, theme, height, spec } + _meta.ui.resourceUri "${MCP_UI_URI}". Omit spec for a live telemetry dashboard.
+- spec nodes: ${MCP_NODE_TYPES.join(', ')}. col/row take children (gap, pad, card, stackBelow); metric { label, value, unit, delta }; sparkline { data[], live }; slider { id, min, max, step, value }; button { id, label, variant }; swarm { count, h }.
+- Resource ${MCP_UI_URI} (${MCP_UI_MIME}): a self-contained HTML MCP App with cosmic row()/col()/solveLayout()/drawTextWrap() inlined; paints the spec on <canvas> at 60 FPS with idle sleep; speaks the MCP Apps postMessage bridge (ui/initialize, ui/notifications/tool-input, ui/notifications/tool-result, ui/notifications/size-changed) and sends button taps / slider commits back as ui/message (+ my-ax:artifact-submit).
 
 ## Agent surfaces on the live site
 - window.__cosmic: state, layout(), navigate(section), setLimit(n), setTheme(t), toggleMorph(), fill(key, value), submit(), postNote(name, message).
@@ -553,6 +563,7 @@ export function status() {
     engine3d: { url: ORIGIN + '/#3d', api: 'window.__cosmic.e3d', viewport: '#gl3d-portal', instances: E3D_CONFIG.instances, tris: E3D_CONFIG.instances * E3D_CONFIG.trisPerInstance, drawCalls: E3D_CONFIG.drawCalls, modes: E3D_CONFIG.modes, engine: Object.keys(E3D_LIB) },
     pwa: { manifest: '/manifest.webmanifest', serviceWorker: '/sw.js' },
     indexing: { robots: '/robots.txt', sitemap: '/sitemap.xml', llms: '/llms.txt' },
+    mcp: { endpoint: ORIGIN + MCP_PATH, transport: 'streamable-http', protocolVersion: MCP_PROTOCOL, tools: [COSMIC_RENDER_TOOL.name], resources: [MCP_UI_URI], uiMimeType: MCP_UI_MIME, nodeTypes: MCP_NODE_TYPES },
   };
 }
 
@@ -577,6 +588,8 @@ export default {
   async fetch(request) {
     const url = new URL(request.url);
     const p = url.pathname;
+    // MCP Streamable HTTP + MCP Apps (ui://cosmic/app): POST JSON-RPC, GET discovery, OPTIONS CORS preflight
+    if (p === MCP_PATH || p === MCP_PATH + '/') return handleMcp(request, ORIGIN);
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('method not allowed', { status: 405, headers: { 'content-type': 'text/plain; charset=utf-8', allow: 'GET, HEAD', ...SEC } });
     const short = { 'cache-control': 'public, max-age=300' };
     // one page: the old standalone routes are clean 301s to their inline section on /
