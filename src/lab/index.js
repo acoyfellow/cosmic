@@ -2,6 +2,7 @@ import { renderHome } from './pages/home.js';
 import { renderIntent } from './pages/intent.js';
 import { renderKumo } from './pages/kumo.js';
 import { renderHybrid } from './pages/hybrid.js';
+import { renderTerrain } from './pages/terrain.js';
 
 const ROUTES = {
   '/lab': renderHome,
@@ -11,6 +12,8 @@ const ROUTES = {
   '/lab/kumo': renderKumo,
   '/hybrid': renderHybrid,
   '/lab/hybrid': renderHybrid,
+  '/terrain': renderTerrain,
+  '/lab/terrain': renderTerrain,
 };
 const cache = new Map();
 

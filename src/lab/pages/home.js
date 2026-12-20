@@ -29,10 +29,16 @@ const PROTOS = [
     check: ['Turn on "Show rects" and resize or scroll: outlines and controls stay aligned', 'Drift readout compares DOM getBoundingClientRect() to layout rects', 'FPS, frame time and particle count shown live'],
     tags: [['info', 'solveLayout()'], ['secondary', 'Canvas2D + WebGL2'], ['secondary', 'translate3d portals']],
   },
+  {
+    n: 4, href: '/terrain', title: '3D terrain (WebGL2)',
+    what: 'A full-screen fragment shader raymarches a ridged fBM height field: alpine peaks, rock strata, snow placed by altitude and slope, soft shadows toward the sun, and a single-scattering Rayleigh and Mie sky that also drives aerial perspective. No meshes, no textures. Falls back to a static Canvas2D drawing without WebGL2.',
+    check: ['Drag to look, WASD or arrows to fly, scroll to dolly', 'Sun elevation, snow line and fog sliders update the next frame', 'FPS and render resolution shown live; render scale adapts to hold frame rate'],
+    tags: [['info', 'WebGL2'], ['secondary', 'raymarch'], ['secondary', 'Rayleigh + Mie']],
+  },
 ];
 
 const CSS = `
-.home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .home-card{display:flex;flex-direction:column;gap:12px;padding:18px}
 .home-n{font-family:var(--font-mono);font-size:12px;color:var(--text-color-kumo-subtle)}
 .home-title{font-size:17px;font-weight:600;margin:0;letter-spacing:-.01em}
@@ -62,15 +68,15 @@ export function renderHome({ version }) {
 </article>`).join('');
   const body = `<main class="lab-wrap">
 <p class="lab-eyebrow">cosmic-lab</p>
-<h1 class="lab-h1">Three rendering prototypes for cosmic</h1>
-<p class="lab-sub">Standalone Worker, separate from cosmic.customer0.dev. Each page is a single HTML response with its CSS and JS inlined; nothing else is fetched except the live data source on /intent.</p>
+<h1 class="lab-h1">Rendering prototypes for cosmic</h1>
+<p class="lab-sub">Served by the cosmic Worker alongside the canvas homepage. Each page is a single HTML response with its CSS and JS inlined; nothing else is fetched except the live data source on /intent.</p>
 <section class="home-grid">${cards}</section>
 <section class="home-notes">
-  <div class="lab-card"><b>Shared spec</b>All three pages use the cosmic_render node format: col, row, heading, text, metric, sparkline, slider, button, swarm, field, table, scene3d.</div>
+  <div class="lab-card"><b>Shared spec</b>The first three pages use the cosmic_render node format: col, row, heading, text, metric, sparkline, slider, button, swarm, field, table, scene3d.</div>
   <div class="lab-card"><b>Styling</b>Component classes come from the Kumo dist variant tables. The stylesheet is kumo-standalone.css, inlined unmodified. Theme toggle sets data-mode on &lt;html&gt;.</div>
   <div class="lab-card"><b>Layout</b>row(), col() and solveLayout() are copied verbatim from cosmic/src/cosmic.js and shipped to the browser as source.</div>
 </section>
-<footer class="lab-foot"><span>Worker: cosmic-lab</span><span>Version: <span class="lab-mono">${version || 'local'}</span></span><span>Routes: / · /intent · /kumo · /hybrid</span></footer>
+<footer class="lab-foot"><span>Worker: cosmic-lab</span><span>Version: <span class="lab-mono">${version || 'local'}</span></span><span>Routes: /lab · /intent · /kumo · /hybrid · /terrain</span></footer>
 </main>`;
   return page({ title: 'cosmic-lab · prototypes', path: '/', body, css: CSS, version });
 }

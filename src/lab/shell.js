@@ -9,6 +9,7 @@ const NAV = [
   ['/intent', '1 · Intent UI'],
   ['/kumo', '2 · Kumo renderer'],
   ['/hybrid', '3 · Hybrid portal'],
+  ['/terrain', '4 · 3D terrain'],
 ];
 
 const THEME_INIT = "(function(){var m;try{m=localStorage.getItem('cosmic-lab-mode')}catch(e){}if(m!=='light'&&m!=='dark')m=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-mode',m)})()";

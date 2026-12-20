@@ -325,7 +325,7 @@ describe('sink engine (Float32Array SoA, 2,400 nodes)', () => {
     expect(html).toMatch(/ FPS["']/);
     expect(html).toMatch(/nodes["']/);
     const s = await (await get('/status.json')).json();
-    expect(s.sections).toEqual(['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost']);
+    expect(s.sections).toEqual(['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost', 'lab']);
     expect(s.sections).not.toContain('brand');
     expect(s.sink.nodes).toBeGreaterThanOrEqual(2400);
   });
@@ -1159,10 +1159,10 @@ describe('100% dogfood: / has zero visible HTML showcase chrome', () => {
   });
 });
 
-describe('nav: 9 pure cosmic canvas tabs', () => {
-  test('START → COST in SECTIONS (client + worker), all smooth-scroll in-page', async () => {
-    expect(HOME_SECTIONS).toEqual(['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost']);
-    expect(CLIENT_SRC).toContain("const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost'];");
+describe('nav: 10 pure cosmic canvas tabs', () => {
+  test('START → LAB in SECTIONS (client + worker), all smooth-scroll in-page', async () => {
+    expect(HOME_SECTIONS).toEqual(['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost', 'lab']);
+    expect(CLIENT_SRC).toContain("const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost', 'lab'];");
     expect(CLIENT_SRC).toContain('const tabs = SECTIONS.map((s) => ({');
     expect(CLIENT_SRC).toContain("onTap: () => navigate(s),");
     expect(CLIENT_SRC).not.toMatch(/LINKS = \{|#showcase-/);
@@ -1175,7 +1175,7 @@ describe('nav: 9 pure cosmic canvas tabs', () => {
     expect(html).not.toMatch(/>\s*HERO\s*<\/(button|a)>/);
   });
   test('SLIDES and 3D are solveLayout() sections in buildLayout()', () => {
-    expect(CLIENT_SRC).toContain('nav, hero, demo, docs, sink, board, buildEval(W, small), buildSlides(W, small), build3D(W, small), buildCost(W, small), footer);');
+    expect(CLIENT_SRC).toContain('nav, hero, demo, docs, sink, board, buildEval(W, small), buildSlides(W, small), build3D(W, small), buildCost(W, small), buildLab(W, small), footer);');
     expect(CLIENT_SRC).toContain("return col({ id: 'slides', gap: 24 },");
     expect(CLIENT_SRC).toContain("return col({ id: '3d', gap: 24 },");
     expect(CLIENT_SRC).toContain("heading('07', 'slides', C.slides.title, C.slides.body)");
@@ -2677,5 +2677,27 @@ describe('cosmic_render v3: ui://cosmic/app runtime', () => {
     expect(() => new Function(js)).not.toThrow();
     expect(() => new vm.Script(js)).not.toThrow();
     expect(appMain.toString()).not.toMatch(/\bimport\b|\bexport\b/);
+  });
+});
+
+describe('lab routes + 10 / LAB section', () => {
+  test('serves /lab, /terrain, /intent, /kumo, /hybrid with HTTP 200 and live edge JSON', async () => {
+    for (const p of ['/lab', '/terrain', '/intent', '/kumo', '/hybrid']) {
+      const res = await worker.fetch(new Request('https://cosmic.customer0.dev' + p), {});
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toContain('text/html');
+    }
+    const edge = await worker.fetch(new Request('https://cosmic.customer0.dev/intent?source=edge'), {});
+    expect(edge.status).toBe(200);
+    const j = await edge.json();
+    expect(typeof j.colo).toBe('string');
+  });
+  test('homepage mirror and CONTENT.lab link to all 4 render targets', async () => {
+    expect(CONTENT.lab.cards.map((c) => c.href)).toEqual(['/terrain', '/hybrid', '/kumo', '/intent']);
+    const res = await worker.fetch(new Request('https://cosmic.customer0.dev/'), {});
+    const html = await res.text();
+    for (const href of ['/terrain', '/hybrid', '/kumo', '/intent', '/lab']) {
+      expect(html).toContain('href="' + href + '"');
+    }
   });
 });

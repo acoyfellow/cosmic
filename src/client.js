@@ -14,7 +14,7 @@ export function clientMain(C) {
   const spacer = document.getElementById('spacer');
   const probe = document.getElementById('safe');
   const $ = (id) => document.getElementById(id);
-  const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost'];
+  const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost', 'lab'];
   const PAL = {
     dark: { bg: '#141312', fg: '#faf9f7', mut: '#a29d97', line: '#2c2a27', card: '#1b1a18', brand: '#f38020', soft: 'rgba(243,128,32,0.14)' },
     light: { bg: '#faf9f7', fg: '#141312', mut: '#6b655f', line: '#e6e1db', card: '#ffffff', brand: '#f38020', soft: 'rgba(243,128,32,0.12)' },
@@ -2072,6 +2072,49 @@ export function clientMain(C) {
       },
     };
   }
+  function buildLab(W, small) {
+    const labCard = (c) => {
+      const id = 'lab-' + c.id;
+      return col({
+        id, grow: 1, gap: 10, pad: small ? 18 : 22,
+        onTap: () => { location.href = c.href; },
+        draw(r) {
+          const p = P();
+          const hov = S.hover === id;
+          card(r, { border: hov ? p.brand : p.line });
+          if (hov) {
+            ctx.save();
+            ctx.fillStyle = p.brand;
+            ctx.fillRect(r.x + 1, r.y + 1, 3, Math.max(0, r.h - 2));
+            ctx.restore();
+          }
+        },
+      },
+        row({ h: 18, gap: 8 },
+          text(id + '-tag', c.tag, 11, 500, 'brand', { mono: true, track: '0.1em', grow: 1 }),
+          {
+            id: id + '-go', w: 96, h: 18,
+            draw(r) {
+              const p = P();
+              ctx.font = font(11, 500, true);
+              ctx.textBaseline = 'top';
+              ctx.textAlign = 'right';
+              ctx.fillStyle = S.hover === id ? p.brand : p.mut;
+              ctx.fillText(c.href + ' ↗', r.x + r.w, r.y + 1);
+              ctx.textAlign = 'left';
+            },
+          }),
+        text(id + '-t', c.title, 19, 600, 'fg', { lh: 1.25 }),
+        text(id + '-b', c.body, 14, 400, 'mut', { lh: 1.5 }));
+    };
+    return col({ id: 'lab', gap: 24 },
+      heading('10', 'lab', C.lab.title, C.lab.body),
+      row({ stackBelow: 720, gap: 16, align: 'stretch' }, labCard(C.lab.cards[0]), labCard(C.lab.cards[1])),
+      row({ stackBelow: 720, gap: 16, align: 'stretch' }, labCard(C.lab.cards[2]), labCard(C.lab.cards[3])),
+      row({ h: 36, gap: 12 },
+        button('lab-all', 'open /lab index ↗', { w: 176, h: 36, onTap: () => { location.href = '/lab'; } }),
+        { grow: 1, h: 36 }));
+  }
   function ago(at) {
     const s = Math.max(0, (Date.now() - at) / 1000);
     if (s < 60) return 'now'; if (s < 3600) return Math.floor(s / 60) + 'm'; if (s < 86400) return Math.floor(s / 3600) + 'h'; return Math.floor(s / 86400) + 'd';
@@ -2163,7 +2206,7 @@ export function clientMain(C) {
         draw(r) { ctx.font = font(12, 500, true); ctx.fillStyle = P().brand; ctx.textBaseline = 'top'; ctx.textAlign = small ? 'left' : 'right'; ctx.fillText('github.com/acoyfellow/cosmic ↗', small ? r.x : r.x + r.w, r.y + 2); ctx.textAlign = 'left'; } });
 
     const pad = small ? 18 : 28;
-    return col({ gap: small ? 64 : 96, pad: [S.safe.t + 12, pad + S.safe.r, S.safe.b + 48, pad + S.safe.l] }, nav, hero, demo, docs, sink, board, buildEval(W, small), buildSlides(W, small), build3D(W, small), buildCost(W, small), footer);
+    return col({ gap: small ? 64 : 96, pad: [S.safe.t + 12, pad + S.safe.r, S.safe.b + 48, pad + S.safe.l] }, nav, hero, demo, docs, sink, board, buildEval(W, small), buildSlides(W, small), build3D(W, small), buildCost(W, small), buildLab(W, small), footer);
   }
   function relayout(W) {
     const cs = getComputedStyle(probe);

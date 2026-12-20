@@ -17,7 +17,7 @@ export const PAGE_ROUTES = Object.keys(REDIRECTS);
 
 export const ORIGIN = 'https://cosmic.customer0.dev';
 export const VERSION = '0.1.0';
-export const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost'];
+export const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost', 'lab'];
 export const MCP_URL = 'https://cosmic.customer0.dev/mcp';
 export const SLIDE_MOVEMENTS = ['monolith', 'velvet', 'subway'];
 export const EVAL_BADGES = ['SYNTAX', 'REFLOW', 'WEBGL', 'IFRAME', 'ARIA', '2400-SOA'];
@@ -162,6 +162,16 @@ export const CONTENT = {
       { key: 'payload', label: 'PAYLOAD', a: 2.38, b: 7.42, fa: '2.38 KB', fb: '7.42 KB', win: '3.1× smaller', na: 'JSON', nb: 'raw HTML/CSS/JS' },
     ],
     mcp: MCP_URL, tool: 'cosmic_render', uri: 'ui://cosmic/app',
+  },
+  lab: {
+    title: 'Render targets',
+    body: 'The same layout engine and compact JSON spec can drive pure 2D canvas, real Kumo DOM components, a hybrid portal layer, or a real-time WebGL2 terrain engine.',
+    cards: [
+      { id: 'terrain', href: '/terrain', tag: 'WEBGL2 · RAYMARCH', title: '3D Terrain', body: 'Real-time raymarched alpine ridge, golden-hour sky scattering, and free-fly camera.' },
+      { id: 'hybrid', href: '/hybrid', tag: 'CANVAS + KUMO', title: 'Hybrid Portal', body: '60 FPS canvas and WebGL2 with real Kumo DOM controls pinned to solveLayout() rects.' },
+      { id: 'kumo', href: '/kumo', tag: '@cloudflare/kumo', title: 'Kumo DOM', body: 'Real Kumo CSS and components compiled from the same compact JSON spec.' },
+      { id: 'intent', href: '/intent', tag: 'LAZY CACHE', title: 'Intent UI', body: 'Declared live data sources with click-to-generate views that replay in 0ms.' },
+    ],
   },
   footer: 'cosmic v' + VERSION + ' · customer0 · MIT',
   // Single source of truth for every interactive surface: defineModule() compiles each spec into the
@@ -383,6 +393,11 @@ ${DIAG_SCRIPT}
     ${aria('cost')}
   </section>
   <section id="s-hud" aria-label="Render HUD">${aria('hud')}</section>
+  <section aria-labelledby="m-lab">
+    <h2 id="m-lab">${esc(C.lab.title)}</h2>
+    <p>${esc(C.lab.body)}</p>
+    <ul>${C.lab.cards.map((c) => `<li><a href="${esc(c.href)}">${esc(c.title)}</a> — ${esc(c.body)}</li>`).join('')}<li><a href="/lab">Lab index</a></li></ul>
+  </section>
   <footer><p>${esc(C.footer)} · <a href="${REPO}">github.com/acoyfellow/cosmic</a></p></footer>
 </main>
 </body>
