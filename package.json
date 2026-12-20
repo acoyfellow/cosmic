@@ -12,7 +12,8 @@
     "test": "bun test",
     "icons": "node scripts/build-icons.mjs",
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test:e2e": "node test/e2e.mjs"
   },
   "homepage": "https://cosmic.customer0.dev",
   "repository": { "type": "git", "url": "git+https://github.com/acoyfellow/cosmic.git" },

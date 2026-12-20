@@ -472,13 +472,14 @@ void main(){
   return window.__cosmic3d;
 }
 
-export const E3D_CSS = `#stage3d{position:relative;width:100%;height:min(72vh,720px);min-height:360px;background:#141312;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:18px 0;touch-action:none;contain:strict}
+export const E3D_CSS = `[hidden]{display:none!important}
+#stage3d{position:relative;width:100%;height:min(72vh,720px);min-height:360px;background:#141312;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:18px 0;touch-action:none;contain:strict}
 #gl3d{display:block;width:100%;height:100%;cursor:grab}
 #gl3d:active{cursor:grabbing}
 #card3d{position:absolute;left:0;top:0;width:260px;transform-origin:0 0;will-change:transform;background:rgba(27,26,24,0.92);border:1px solid #3a3633;border-radius:12px;padding:12px 14px;color:#faf9f7;box-shadow:0 0 0 1px rgba(243,128,32,0.25),0 12px 40px rgba(0,0,0,0.45);visibility:hidden}
 #card3d .k{margin:0 0 6px;font-size:10px}
 #card3d label{display:block;font-size:12px;color:#a29d97;margin:0 0 6px}
-#card3d input{width:100%;font:500 15px/1.2 "Google Sans Flex",system-ui,sans-serif;background:#141312;color:#faf9f7;border:1px solid #3a3633;border-radius:8px;padding:9px 10px;outline:none}
+#card3d input{width:100%;font:500 16px/1.2 "Google Sans Flex",system-ui,sans-serif;background:#141312;color:#faf9f7;border:1px solid #3a3633;border-radius:8px;padding:9px 10px;outline:none}
 #card3d input:focus{border-color:#f38020;box-shadow:0 0 0 3px rgba(243,128,32,0.2)}
 #card3d-echo{font:400 11px/1.4 "Google Sans Code",ui-monospace,monospace;color:#a29d97;margin-top:6px}
 #hud3d{position:absolute;top:12px;left:12px;z-index:3;pointer-events:none;background:rgba(20,19,18,0.82);border:1px solid #2c2a27;border-radius:10px;padding:10px 12px;font:500 11px/1.5 "Google Sans Code",ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#a29d97;min-width:200px}

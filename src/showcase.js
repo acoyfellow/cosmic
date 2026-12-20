@@ -66,7 +66,10 @@ export const SHOWCASE_CSS = `:root{--card:#1b1a18;--stage:#171614;--line:#2c2a27
 @media (prefers-color-scheme:light){:root{--card:#ffffff;--stage:#f3f1ee;--line:#e6e1db;--zebra:rgba(20,19,18,0.035)}}
 :root[data-theme=dark]{--bg:#141312;--fg:#faf9f7;--mut:#a29d97;--card:#1b1a18;--stage:#171614;--line:#2c2a27;--zebra:rgba(250,249,247,0.03);color-scheme:dark}
 :root[data-theme=light]{--bg:#faf9f7;--fg:#141312;--mut:#6b655f;--card:#ffffff;--stage:#f3f1ee;--line:#e6e1db;--zebra:rgba(20,19,18,0.035);color-scheme:light}
-.showcase{position:relative;z-index:2;background:var(--bg);color:var(--fg);font:15px/1.55 "Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;border-top:1px solid var(--line)}
+[hidden]{display:none!important}
+html,body{overflow-x:clip}
+/* the inline showcase always stacks above the fixed canvas layers (#c, #sel-layer z1, #portal-clip z1, .promo z2) */
+.showcase{position:relative;z-index:5;isolation:isolate;background:var(--bg);color:var(--fg);font:15px/1.55 "Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;border-top:1px solid var(--line)}
 .showcase .wrap{max-width:1120px;margin:0 auto;padding:80px 20px 24px}
 .showcase a{color:var(--brand)}
 .showcase .k{font:500 12px/1.4 "Google Sans Code",ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--brand);margin:0 0 10px}
@@ -78,6 +81,13 @@ export const SHOWCASE_CSS = `:root{--card:#1b1a18;--stage:#171614;--line:#2c2a27
 .showcase .mut{color:var(--mut)}
 .showcase .sc-open{font:500 12px/1 "Google Sans Code",ui-monospace,monospace;letter-spacing:.1em;white-space:nowrap}
 .showcase #stage3d{touch-action:pan-y}
+.showcase #bsp{touch-action:pan-y}
+.showcase #tbl-scroll{overscroll-behavior-y:auto}
+.showcase input,.showcase select,.showcase textarea{font-size:16px}
+/* scrolled into the showcase: canvas layers can neither paint over nor intercept it */
+.in-showcase #portal-clip,.in-showcase #sel-layer,.in-showcase .promo{visibility:hidden!important;pointer-events:none!important}
+.in-showcase #portal-clip{clip-path:inset(50%)!important}
+.in-showcase #c{pointer-events:none}
 .showcase footer{margin:48px 0 0;padding:0 0 56px;color:var(--mut);font-size:13px}
 ${KITCHEN_CSS}
 ${E3D_CSS}`;
@@ -108,5 +118,10 @@ ${e3dBody()}
 function watch(){if(!('IntersectionObserver' in window))return go();var io=new IntersectionObserver(function(es){for(var i=0;i<es.length;i++)if(es[i].isIntersecting){io.disconnect();go();}},{rootMargin:'${SHOWCASE_CONFIG.loadMargin}'});io.observe(s);}
 /* wait for the canvas layout to size #spacer, otherwise the showcase starts at y=0 and would load eagerly */
 function ready(){requestAnimationFrame(function(){requestAnimationFrame(watch);});}
-if(document.readyState==='complete')ready();else addEventListener('load',ready);})();</script>`;
+if(document.readyState==='complete')ready();else addEventListener('load',ready);
+/* past the canvas section (showcase top at/above the viewport top) => html.in-showcase hides the canvas overlays */
+var r=document.documentElement,q=0;function mark(){q=0;var on=s.getBoundingClientRect().top<=1;if(r.classList.contains('in-showcase')!==on)r.classList.toggle('in-showcase',on);}
+function qm(){if(!q){q=1;requestAnimationFrame(mark);}}addEventListener('scroll',qm,{passive:true});addEventListener('resize',qm);addEventListener('load',qm);
+/* the canvas client sizes #spacer after boot, which moves the showcase without a scroll event */
+if('ResizeObserver' in window)new ResizeObserver(qm).observe(document.getElementById('spacer')||document.body);mark();})();</script>`;
 }

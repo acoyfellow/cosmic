@@ -1440,7 +1440,7 @@ describe('homepage showcase', () => {
     expect(at('id="showcase-kit"')).toBeGreaterThan(at('</main>'));
     expect(at('id="showcase-3d"')).toBeGreaterThan(at('id="showcase-kit"'));
     // the showcase paints above the fixed canvas, and the hidden WebGL2 fallback really is hidden
-    expect(html).toMatch(/\.showcase\{position:relative;z-index:2;background:var\(--bg\)/);
+    expect(html).toMatch(/\.showcase\{position:relative;z-index:5;isolation:isolate;background:var\(--bg\)/);
     expect(html).toContain('#fallback3d[hidden]{display:none}');
     expect(html.indexOf('#fallback3d[hidden]{display:none}')).toBeLessThan(html.indexOf('</style>'));
     // the canvas site is still all there
@@ -1539,5 +1539,58 @@ describe('homepage showcase', () => {
     expect(src).toContain('setActive, get running()');
     expect(CLIENT_SRC).toContain("document.documentElement.dataset.theme = S.theme;");
     expect(CLIENT_SRC).toContain("dispatchEvent(new Event('cosmic-theme'))");
+  });
+});
+
+describe('layout footguns + live diagnostics', () => {
+  const ROUTES = ['/', '/eval', '/bench', '/kitchen-sink', '/3d'];
+  const styleOf = (html) => (html.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || '';
+  test('every page stylesheet makes [hidden] win and clips horizontal overflow', async () => {
+    for (const r of ROUTES) {
+      const css = styleOf(await (await get(r)).text());
+      expect(css).toContain('[hidden]{display:none!important}');
+      expect(css).toContain('html,body{overflow-x:clip}');
+      expect(css).toMatch(/@media \(pointer:coarse\),\(max-width:820px\)\{input,select,textarea\{font-size:16px!important\}\}/);
+    }
+  });
+  test('each source stylesheet carries its own [hidden] guard', async () => {
+    const { SHOWCASE_CSS } = await import('../src/showcase.js');
+    const { E3D_CSS } = await import('../src/engine3d.js');
+    const { KITCHEN_CSS } = await import('../src/pages.js');
+    for (const css of [SHOWCASE_CSS, E3D_CSS, KITCHEN_CSS]) expect(css).toContain('[hidden]{display:none!important}');
+    expect(E3D_CSS).toContain('#card3d input{width:100%;font:500 16px');
+    // grid items may not be widened past the viewport by wide content (the 1,210px virtual table spacer)
+    expect(KITCHEN_CSS).toContain('.mods>*{min-width:0}');
+    expect(KITCHEN_CSS).toContain('@media (max-width:820px){.mods{grid-template-columns:minmax(0,1fr)}}');
+  });
+  test('every page installs window.__cosmicDiag and the ?debug=1 badge in <head>', async () => {
+    for (const r of ROUTES) {
+      const html = await (await get(r)).text();
+      const head = html.slice(0, html.indexOf('</head>'));
+      expect(head).toContain('window.__cosmicDiag = diag');
+      expect(head).toContain('cosmic-diag');
+      expect(head).toMatch(/debug=1/);
+    }
+  });
+  test('diag script is self-contained, parses, and is idempotent', async () => {
+    const { DIAG_SCRIPT, diagMain } = await import('../src/diag.js');
+    const js = DIAG_SCRIPT.replace(/^<script>/, '').replace(/<\/script>$/, '');
+    expect(() => new Function(js)).not.toThrow();
+    const win = { __cosmicDiag: () => 'existing' };
+    globalThis.window = win; diagMain(); expect(win.__cosmicDiag()).toBe('existing'); delete globalThis.window;
+  });
+  test('homepage: showcase stacks above canvas layers, which hide when scrolled into it', async () => {
+    const html = await (await get('/')).text();
+    expect(html).toContain('.in-showcase #portal-clip,.in-showcase #sel-layer,.in-showcase .promo{visibility:hidden!important;pointer-events:none!important}');
+    expect(html).toContain('.in-showcase #c{pointer-events:none}');
+    expect(html).toContain("r.classList.toggle('in-showcase',on)");
+    expect(html).toContain('.showcase #bsp{touch-action:pan-y}');
+    expect(html).toContain('.showcase #stage3d{touch-action:pan-y}');
+    expect(html).toMatch(/\.js #c\{[^}]*touch-action:pan-y/);
+    // the focused ARIA mirror must still float above the z-index:5 showcase
+    expect(html).toMatch(/\.js #mirror:focus-within\{[^}]*z-index:10\}/);
+  });
+  test('package.json wires the real-Chrome e2e geometry gate', () => {
+    expect(pkg.scripts['test:e2e']).toContain('test/e2e.mjs');
   });
 });

@@ -6,6 +6,7 @@ import { ICONS } from './icons.js';
 import { SAMPLES, REFLOW_TEXT } from './samples.js';
 import { renderBench, renderKitchen, BENCH_CONFIG, BENCH_ROUNDS, KITCHEN_MODULES } from './pages.js';
 import { render3d, E3D_CONFIG } from './engine3d.js';
+import { DIAG_CSS, DIAG_SCRIPT } from './diag.js';
 import { showcaseScript, showcaseHTML, SHOWCASE_CSS, SHOWCASE_CONFIG, SHOWCASE_SECTIONS } from './showcase.js';
 export { SHOWCASE_CONFIG, SHOWCASE_SECTIONS };
 export { BENCH_CONFIG, BENCH_ROUNDS, KITCHEN_MODULES, E3D_CONFIG };
@@ -213,6 +214,8 @@ export function renderPage(path) {
 :root{--bg:#141312;--fg:#faf9f7;--mut:#a29d97;--brand:#f38020;color-scheme:dark light}
 @media (prefers-color-scheme:light){:root{--bg:#faf9f7;--fg:#141312;--mut:#6b655f}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{overflow-x:clip}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:"Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
 body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .js body{padding:0}
@@ -224,7 +227,7 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
 .js textarea.promo{padding:10px;overflow:auto}
 #safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .sr-only,.js #mirror{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}
-.js #mirror:focus-within{position:fixed!important;left:12px;right:12px;bottom:12px;width:auto;height:auto;clip:auto;clip-path:none;white-space:normal;overflow:auto;max-height:50vh;padding:16px;margin:0;background:var(--bg);border:1px solid var(--brand);border-radius:12px;z-index:3}
+.js #mirror:focus-within{position:fixed!important;left:12px;right:12px;bottom:12px;width:auto;height:auto;clip:auto;clip-path:none;white-space:normal;overflow:auto;max-height:50vh;padding:16px;margin:0;background:var(--bg);border:1px solid var(--brand);border-radius:12px;z-index:10}
 #mirror{max-width:760px;margin:0 auto;padding:24px;line-height:1.55}
 #mirror a{color:var(--brand)}
 #mirror pre{font-family:"Google Sans Code",ui-monospace,monospace;font-size:13px;overflow:auto;padding:12px;border:1px solid #2c2a27;border-radius:10px}
@@ -252,7 +255,9 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
 #portal iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
 @media (prefers-reduced-motion:reduce){#portal{will-change:auto}}
 ${home ? SHOWCASE_CSS : ''}
+${DIAG_CSS}
 </style>
+${DIAG_SCRIPT}
 </head>
 <body>
 <section id="ssr-lcp" aria-hidden="true"><p class="ssr-eyebrow">${esc(C.hero.eyebrow)}</p><p class="ssr-title">${esc(C.hero.title)}</p><p class="ssr-tagline">${esc(C.hero.tagline)}</p></section>

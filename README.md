@@ -66,12 +66,17 @@ Sections: **START · DEMO · DOCS · SINK · BOARD · EVAL**, all canvas. A comp
 
 ```sh
 bun test          # library + every Worker route
+bun run test:e2e  # real-Chrome geometry gate (Desktop 1440x900 + Mobile 390x844, scroll 0-100%) vs the live site; E2E_URL=... to retarget
 npx wrangler dev  # local
 npx wrangler deploy
 node scripts/build-icons.mjs  # regenerate src/icons.js
 ```
 
 Files: `src/cosmic.js` (library) · `src/client.js` (site renderer) · `src/index.js` (Worker) · `src/icons.js` (generated PNG icons).
+
+### Diagnostics
+
+Every page exposes `window.__cosmicDiag()` → `{ ok, viewport: { w, h, scrollW, overflowX }, hiddenVisible, blockedControls, canvases, errors }`: horizontal overflow, `[hidden]` elements that still render, on-screen buttons/inputs/links whose hit-test (`elementFromPoint`) lands on an overlay or canvas, and captured `error` / `unhandledrejection`. Append `?debug=1` for a non-blocking bottom-right `DIAG OK` / error-count badge that re-checks on scroll and resize. Global guards (`src/diag.js`): `[hidden]{display:none!important}`, `html,body{overflow-x:clip}`, 16px inputs on touch/narrow screens.
 
 ## License
 

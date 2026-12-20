@@ -3,6 +3,7 @@
 // so they may only reference their argument, browser globals and the SoA sink engine
 // (createSink, sinkLayout, sinkStep, sinkDraw) which is inlined ahead of benchMain.
 import { createSink, sinkLayout, sinkStep, sinkDraw } from './sink.js';
+import { DIAG_CSS, DIAG_SCRIPT } from './diag.js';
 
 export const BENCH_CONFIG = { nodes: 2400, morphFrames: 120, waves: 500, waveFrames: 90, samples: 48, warmup: 10, budgetMs: 16.67, nodeSize: 3 };
 export const BENCH_ROUNDS = [
@@ -686,6 +687,8 @@ export function kitchenMain(K) {
 const BASE_CSS = `:root{--bg:#141312;--card:#1b1a18;--stage:#171614;--fg:#faf9f7;--mut:#a29d97;--line:#2c2a27;--zebra:rgba(250,249,247,0.03);--brand:#f38020;--soft:rgba(243,128,32,0.14);color-scheme:dark}
 :root[data-theme=light]{--bg:#faf9f7;--card:#ffffff;--stage:#f3f1ee;--fg:#141312;--mut:#6b655f;--line:#e6e1db;--zebra:rgba(20,19,18,0.035);color-scheme:light}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{overflow-x:clip}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 "Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 a{color:var(--brand)}
@@ -740,13 +743,15 @@ export function head(title, desc, path, extraCss) {
 <style>
 ${BASE_CSS}
 ${extraCss}
+${DIAG_CSS}
 </style>
+${DIAG_SCRIPT}
 </head>`;
 }
 
 export function topNav(cur) {
   const tabs = [['/', 'HOME'], ['/eval', 'EVAL'], ['/bench', 'BENCH'], ['/kitchen-sink', 'KITCHEN SINK'], ['/3d', '3D']];
-  return `<nav class="top" aria-label="cosmic"><a class="logo" href="/"><i aria-hidden="true"></i>cosmic</a>${tabs.map(([h, l]) => `<a class="t" href="${h}"${h === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('')}<button class="theme" type="button" id="theme" aria-label="Toggle colour theme">◐</button></nav>`;
+  return `<nav class="top" aria-label="cosmic" data-diag-chrome><a class="logo" href="/"><i aria-hidden="true"></i>cosmic</a>${tabs.map(([h, l]) => `<a class="t" href="${h}"${h === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('')}<button class="theme" type="button" id="theme" aria-label="Toggle colour theme">◐</button></nav>`;
 }
 export const THEME_JS = `document.getElementById('theme').addEventListener('click',function(){var r=document.documentElement,t=r.dataset.theme==='light'?'dark':'light';r.dataset.theme=t;try{localStorage.setItem('cosmic-theme',t)}catch(e){}dispatchEvent(new Event('resize'));});
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})});`;
@@ -806,9 +811,11 @@ ${Object.entries(BENCH_LIB).map(([n, f]) => 'var ' + n + ' = (' + f.toString() +
 </html>`;
 }
 
-export const KITCHEN_CSS = `.mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+export const KITCHEN_CSS = `[hidden]{display:none!important}
+.mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.mods>*{min-width:0}
 .mods .wide{grid-column:1/-1}
-@media (max-width:820px){.mods{grid-template-columns:1fr}}
+@media (max-width:820px){.mods{grid-template-columns:minmax(0,1fr)}}
 .card h2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .card h2 .k{margin:0;font-size:11px}
 .card p.d{color:var(--mut);margin:0 0 14px;font-size:14px}
