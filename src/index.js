@@ -6,6 +6,7 @@ import { clientMain } from './client.js';
 import { ICONS } from './icons.js';
 import { SAMPLES, REFLOW_TEXT } from './samples.js';
 import { E3D_CONFIG, E3D_CAMS, E3D_LIB, E3D_MODES } from './engine3d.js';
+import { ALIEN_LANDMARKS, ALIEN_LIB } from './alien.js';
 import { DIAG_CSS, DIAG_SCRIPT } from './diag.js';
 import { handleMcp, MCP_PATH, MCP_UI_URI, MCP_UI_MIME, MCP_PROTOCOL, MCP_NODE_TYPES, COSMIC_RENDER_TOOL, COSMIC_EMIT_EVENT_TOOL, MCP_TOOLS, SCENE_MODES, FIELD_INPUTS, DEFAULT_EVENT_HOSTS, parseEventHosts } from './mcp.js';
 export { E3D_CONFIG };
@@ -36,7 +37,7 @@ const libDecls = (kw) => Object.entries(LIB).map(([n, f]) => kw + ' ' + n + ' = 
 export const SINK_LIB = { createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides };
 const sinkDecls = () => Object.entries(SINK_LIB).map(([n, f]) => 'var ' + n + ' = (' + f.toString() + ');').join('\n\n');
 // zero-dep WebGL2 engine (pure SoA field + matrices + gl3dCreate renderer) for the canvas 3D section, inlined the same way.
-const e3dDecls = () => Object.entries(E3D_LIB).map(([n, f]) => 'var ' + n + ' = (' + f.toString() + ');').join('\n\n');
+const e3dDecls = () => Object.entries({ ...E3D_LIB, ...ALIEN_LIB }).map(([n, f]) => 'var ' + n + ' = (' + f.toString() + ');').join('\n\n');
 
 export const MODULE_SPECS = [
   { id: 'nav', role: 'navigation', label: 'Sections', actions: {
@@ -164,14 +165,9 @@ export const CONTENT = {
     mcp: MCP_URL, tool: 'cosmic_render', uri: 'ui://cosmic/app',
   },
   lab: {
-    title: 'Render targets',
-    body: 'The same layout engine and compact JSON spec can drive pure 2D canvas, real Kumo DOM components, a hybrid portal layer, or a real-time WebGL2 terrain engine.',
-    cards: [
-      { id: 'terrain', href: '/terrain', tag: 'WEBGL2 · RAYMARCH', title: '3D Terrain', body: 'Real-time raymarched alpine ridge, golden-hour sky scattering, and free-fly camera.' },
-      { id: 'hybrid', href: '/hybrid', tag: 'CANVAS + KUMO', title: 'Hybrid Portal', body: '60 FPS canvas and WebGL2 with real Kumo DOM controls pinned to solveLayout() rects.' },
-      { id: 'kumo', href: '/kumo', tag: '@cloudflare/kumo', title: 'Kumo DOM', body: 'Real Kumo CSS and components compiled from the same compact JSON spec.' },
-      { id: 'intent', href: '/intent', tag: 'LAZY CACHE', title: 'Intent UI', body: 'Declared live data sources with click-to-generate views that replay in 0ms.' },
-    ],
+    title: '2D interface, 3D world',
+    body: 'Drag to orbit the raymarched alien world, or morph the flat 2D cards into 3D beacons anchored to the terrain. Each beacon opens a live render target built on the same layout engine.',
+    cards: ALIEN_LANDMARKS,
   },
   footer: 'cosmic v' + VERSION + ' · customer0 · MIT',
   // Single source of truth for every interactive surface: defineModule() compiles each spec into the

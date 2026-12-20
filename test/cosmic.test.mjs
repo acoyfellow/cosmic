@@ -2682,7 +2682,7 @@ describe('cosmic_render v3: ui://cosmic/app runtime', () => {
 
 describe('lab routes + 10 / LAB section', () => {
   test('serves /lab, /terrain, /intent, /kumo, /hybrid with HTTP 200 and live edge JSON', async () => {
-    for (const p of ['/lab', '/terrain', '/intent', '/kumo', '/hybrid']) {
+    for (const p of ['/lab', '/intent', '/kumo', '/hybrid']) {
       const res = await worker.fetch(new Request('https://cosmic.customer0.dev' + p), {});
       expect(res.status).toBe(200);
       expect(res.headers.get('content-type')).toContain('text/html');
@@ -2693,10 +2693,10 @@ describe('lab routes + 10 / LAB section', () => {
     expect(typeof j.colo).toBe('string');
   });
   test('homepage mirror and CONTENT.lab link to all 4 render targets', async () => {
-    expect(CONTENT.lab.cards.map((c) => c.href)).toEqual(['/terrain', '/hybrid', '/kumo', '/intent']);
+    expect(CONTENT.lab.cards.map((c) => c.href)).toEqual(['/hybrid', '/kumo', '/intent']);
     const res = await worker.fetch(new Request('https://cosmic.customer0.dev/'), {});
     const html = await res.text();
-    for (const href of ['/terrain', '/hybrid', '/kumo', '/intent', '/lab']) {
+    for (const href of ['/hybrid', '/kumo', '/intent', '/lab']) {
       expect(html).toContain('href="' + href + '"');
     }
   });

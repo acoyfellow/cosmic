@@ -8,7 +8,7 @@
 // 100% dogfood: every visible section of / (START → 3D) is a row()/col() tree solved by solveLayout() and painted by
 // createCosmic() on <canvas id="c">. The only DOM overlays are portals that track solveLayout() rects: the focused
 // native field (.promo), the <iframe> (#portal-clip) and the WebGL2 viewport (#gl3d-portal).
-/* global row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, defineModule, compileScene, ariaHTML, ariaMount, ariaSync, createTileCache, projectRect, createPromoter, tokenize, drawCode, syntaxTheme, createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides, createField, fieldStep, mat4Persp, mat4LookAt, mat4Mul, projectPoint, e3dView, gl3dCreate */
+/* global row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, defineModule, compileScene, ariaHTML, ariaMount, ariaSync, createTileCache, projectRect, createPromoter, tokenize, drawCode, syntaxTheme, createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides, createField, fieldStep, mat4Persp, mat4LookAt, mat4Mul, projectPoint, e3dView, gl3dCreate, alienCam, alienProject, alienCreate */
 export function clientMain(C) {
   const canvas = document.getElementById('c');
   const spacer = document.getElementById('spacer');
@@ -2072,45 +2072,267 @@ export function clientMain(C) {
       },
     };
   }
+  // Alien World 2D <-> 3D morph stage (zero extra DOM nodes: offscreen WebGL2 composited onto <canvas id="c">)
+  const AW_PRESETS = ['TWIN DUSK', 'ECLIPSE', 'AURORA'];
+  const AW = {
+    morph: 1, morphTarget: 1,
+    yaw: 0.36, pitch: 0.24, dist: 6.8,
+    auto: true, preset: 0,
+    drag: null, hoverId: null,
+    stage: null, hitCards: [],
+    off: null, gl: null,
+    t0: performance.now() / 1000,
+    lastFrame: performance.now() / 1000,
+  };
+  function awInit() {
+    if (AW.gl) return AW.gl;
+    if (typeof document === 'undefined' || /[?&]webgl=0/.test(location.search)) {
+      AW.gl = { ok: false, reason: 'fallback', render: () => false };
+      return AW.gl;
+    }
+    AW.off = document.createElement('canvas');
+    AW.gl = alienCreate(AW.off);
+    return AW.gl;
+  }
+  function awFallback(r, t, morph) {
+    const p = P();
+    const g = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+    g.addColorStop(0, AW.preset === 1 ? '#0c081a' : AW.preset === 2 ? '#081c24' : '#0f162c');
+    g.addColorStop(0.58, AW.preset === 1 ? '#2c183d' : AW.preset === 2 ? '#1d4d52' : '#5e2e20');
+    g.addColorStop(1, '#0c0e14');
+    ctx.fillStyle = g;
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+    // Horizon glow + basalt silhouettes
+    ctx.fillStyle = 'rgba(246,130,31,' + (0.28 * morph) + ')';
+    ctx.beginPath(); ctx.arc(r.x + r.w * 0.72, r.y + r.h * 0.42, 46, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#12151e';
+    ctx.beginPath();
+    ctx.moveTo(r.x, r.y + r.h);
+    for (let i = 0; i <= 24; i++) {
+      const u = i / 24;
+      const py = r.y + r.h * (0.64 - 0.14 * Math.sin(u * Math.PI * 3 + AW.yaw) - 0.06 * Math.cos(u * 11));
+      ctx.lineTo(r.x + u * r.w, py);
+    }
+    ctx.lineTo(r.x + r.w, r.y + r.h); ctx.closePath(); ctx.fill();
+    if (morph < 0.95) {
+      ctx.strokeStyle = 'rgba(255,255,255,' + ((1 - morph) * 0.08) + ')';
+      ctx.lineWidth = 1;
+      for (let gx = r.x + 36; gx < r.x + r.w; gx += 36) { ctx.beginPath(); ctx.moveTo(gx, r.y); ctx.lineTo(gx, r.y + r.h); ctx.stroke(); }
+      for (let gy = r.y + 36; gy < r.y + r.h; gy += 36) { ctx.beginPath(); ctx.moveTo(r.x, gy); ctx.lineTo(r.x + r.w, gy); ctx.stroke(); }
+    }
+  }
+  function drawAlienStage(r, st) {
+    AW.stage = r;
+    const now = performance.now() / 1000;
+    const dt = Math.min(0.05, Math.max(0.001, now - AW.lastFrame));
+    AW.lastFrame = now;
+    const t = now - AW.t0;
+    // Smooth spring morph between 2D flat (0) and 3D alien world (1)
+    AW.morph += (AW.morphTarget - AW.morph) * Math.min(1, dt * 6.5);
+    if (Math.abs(AW.morph - AW.morphTarget) < 0.002) AW.morph = AW.morphTarget;
+    if (AW.auto && !AW.drag && !S.reduced && AW.morph > 0.05) AW.yaw += dt * 0.16;
+
+    const ease = AW.morph * AW.morph * (3 - 2 * AW.morph);
+    const cam = alienCam(AW.yaw, AW.pitch, AW.dist);
+    const gl = awInit();
+
+    ctx.save();
+    rrect(r.x, r.y, r.w, r.h, 14);
+    ctx.clip();
+
+    if (gl.ok) {
+      const sc = Math.min(1.15, Math.max(0.75, (window.devicePixelRatio || 1) * 0.72));
+      gl.render(r.w * sc, r.h * sc, t, ease, AW.preset, cam.ro, cam.ta);
+      ctx.drawImage(AW.off, r.x, r.y, r.w, r.h);
+    } else {
+      awFallback(r, t, ease);
+    }
+
+    // Subtle dark vignette for crisp HUD legibility
+    const vg = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+    vg.addColorStop(0, 'rgba(10,11,15,0.22)');
+    vg.addColorStop(0.6, 'rgba(10,11,15,0.04)');
+    vg.addColorStop(1, 'rgba(10,11,15,0.48)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+
+    // Compute 2D flat rects + 3D projected beacon rects and interpolate between them!
+    const cards = C.lab.cards;
+    const narrow = r.w < 680;
+    const pad = narrow ? 16 : 26;
+    const gap = narrow ? 12 : 16;
+    const flatW = narrow ? (r.w - pad * 2) : Math.floor((r.w - pad * 2 - gap * 2) / 3);
+    const flatH = narrow ? 108 : 148;
+    const flatY0 = narrow ? (r.y + Math.max(24, (r.h - (flatH * 3 + gap * 2)) * 0.5)) : (r.y + (r.h - flatH) * 0.5);
+
+    const items = cards.map((c, i) => {
+      const fx = narrow ? (r.x + pad) : (r.x + pad + i * (flatW + gap));
+      const fy = narrow ? (flatY0 + i * (flatH + gap)) : flatY0;
+      const proj = alienProject(c.pos, cam.ro, cam.ta, r.w, r.h);
+      const bw = Math.round((narrow ? 176 : 206) * proj.scale);
+      const bh = Math.round((narrow ? 72 : 84) * proj.scale);
+      const gx = r.x + Math.max(24, Math.min(r.w - 24, proj.x));
+      const gy = r.y + Math.max(36, Math.min(r.h - 24, proj.y));
+      const bx = Math.max(r.x + 12, Math.min(r.x + r.w - bw - 12, gx - bw * 0.5));
+      const by = Math.max(r.y + 14, Math.min(r.y + r.h - bh - 44, gy - bh - (narrow ? 28 : 42)));
+
+      const x = fx + (bx - fx) * ease;
+      const y = fy + (by - fy) * ease;
+      const w = flatW + (bw - flatW) * ease;
+      const h = flatH + (bh - flatH) * ease;
+      return { c, x, y, w, h, gx, gy, depth: proj.depth, scale: proj.scale };
+    });
+
+    // Depth-sort back-to-front in 3D mode so nearer beacons overlap cleanly
+    items.sort((a, b) => (ease > 0.35 ? b.depth - a.depth : 0));
+    AW.hitCards = items.map((it) => ({ id: it.c.id, href: it.c.href, x: it.x, y: it.y, w: it.w, h: it.h }));
+
+    for (const it of items) {
+      const hov = AW.hoverId === it.c.id;
+      // Glowing tether line + ground ring when morphed toward 3D
+      if (ease > 0.08) {
+        const ax = it.x + it.w * 0.5;
+        const ay = it.y + it.h;
+        ctx.save();
+        ctx.globalAlpha = ease * (hov ? 0.95 : 0.72);
+        const lg = ctx.createLinearGradient(ax, ay, it.gx, it.gy);
+        lg.addColorStop(0, it.c.color);
+        lg.addColorStop(1, 'rgba(255,255,255,0.12)');
+        ctx.strokeStyle = lg;
+        ctx.lineWidth = hov ? 2 : 1.25;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(it.gx, it.gy); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = it.c.color;
+        ctx.beginPath(); ctx.arc(it.gx, it.gy, hov ? 4.5 : 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = it.c.color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(it.gx, it.gy, 13, 5, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Card surface (translucent glass in 3D, crisp dark card in 2D)
+      ctx.save();
+      rrect(it.x, it.y, it.w, it.h, 11);
+      ctx.fillStyle = hov ? 'rgba(24,23,28,0.92)' : ('rgba(17,17,22,' + (0.94 - 0.16 * ease).toFixed(2) + ')');
+      ctx.fill();
+      ctx.strokeStyle = hov ? it.c.color : ('rgba(255,255,255,' + (0.14 + 0.12 * ease).toFixed(2) + ')');
+      ctx.lineWidth = hov ? 1.8 : 1;
+      ctx.stroke();
+
+      // Left accent bar
+      ctx.fillStyle = it.c.color;
+      ctx.fillRect(it.x + 1, it.y + 10, 3, Math.max(14, it.h - 20));
+
+      const px = it.x + 14;
+      const pw = Math.max(60, it.w - 26);
+      ctx.font = font(10, 600, true);
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = it.c.color;
+      ctx.fillText(it.c.tag, px, it.y + 12);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = hov ? '#ffffff' : 'rgba(255,255,255,0.62)';
+      ctx.fillText(it.c.href + ' ↗', it.x + it.w - 12, it.y + 12);
+      ctx.textAlign = 'left';
+
+      ctx.font = font(ease > 0.6 ? 15 : 18, 600);
+      ctx.fillStyle = '#f5f4f0';
+      ctx.fillText(it.c.title, px, it.y + 28);
+
+      // Full description in 2D mode; concise subtitle in 3D beacon mode
+      if (it.h > 78) {
+        ctx.font = font(ease > 0.6 ? 11.5 : 13, 400);
+        ctx.fillStyle = 'rgba(235,232,226,0.72)';
+        drawTextWrap(ctx, it.c.body, px, it.y + (ease > 0.6 ? 49 : 54), pw, ease > 0.6 ? 15 : 18, ease > 0.6 ? 2 : 3);
+      }
+      ctx.restore();
+    }
+
+    // Bottom corner micro-HUD inside stage
+    ctx.save();
+    ctx.font = font(11, 500, true);
+    ctx.textBaseline = 'bottom';
+    ctx.fillStyle = 'rgba(245,244,240,0.72)';
+    const modeTxt = ease > 0.5 ? ('3D WORLD · ' + AW_PRESETS[AW.preset] + ' · ' + (gl.ok ? 'WEBGL2' : '2D FALLBACK')) : '2D FLAT INTERFACE · COSMIC LAYOUT';
+    ctx.fillText(modeTxt, r.x + 16, r.y + r.h - 12);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(245,244,240,0.55)';
+    ctx.fillText(ease > 0.5 ? 'DRAG TO ORBIT · CLICK BEACON' : 'CLICK MORPH → 3D TO ENTER WORLD', r.x + r.w - 16, r.y + r.h - 12);
+    ctx.restore();
+
+    ctx.restore();
+    // Crisp outer border
+    ctx.save();
+    rrect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 14);
+    ctx.strokeStyle = P().line;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+  function awHitBeacon(px, py) {
+    for (let i = AW.hitCards.length - 1; i >= 0; i--) {
+      const b = AW.hitCards[i];
+      if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return b;
+    }
+    return null;
+  }
+  if (typeof cv !== 'undefined' && cv && cv.addEventListener) {
+    cv.addEventListener('pointerdown', (e) => {
+      if (!AW.stage) return;
+      const rect = cv.getBoundingClientRect();
+      const px = e.clientX - rect.left, py = e.clientY - rect.top + S.scrollY;
+      const r = AW.stage;
+      if (px < r.x || px > r.x + r.w || py < r.y || py > r.y + r.h) return;
+      AW.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, yaw0: AW.yaw, pitch0: AW.pitch, moved: false };
+    }, { passive: true });
+    window.addEventListener('pointermove', (e) => {
+      if (AW.drag && AW.drag.id === e.pointerId) {
+        const dx = e.clientX - AW.drag.x0, dy = e.clientY - AW.drag.y0;
+        if (Math.hypot(dx, dy) > 5) AW.drag.moved = true;
+        if (AW.drag.moved && AW.morph > 0.1) {
+          AW.yaw = AW.drag.yaw0 - dx * 0.008;
+          AW.pitch = Math.max(0.06, Math.min(0.68, AW.drag.pitch0 + dy * 0.005));
+          wake('alien-orbit');
+        }
+        return;
+      }
+      if (!AW.stage) return;
+      const rect = cv.getBoundingClientRect();
+      const px = e.clientX - rect.left, py = e.clientY - rect.top + S.scrollY;
+      const b = awHitBeacon(px, py);
+      const next = b ? b.id : null;
+      if (next !== AW.hoverId) { AW.hoverId = next; wake('alien-hover'); }
+    }, { passive: true });
+    window.addEventListener('pointerup', (e) => {
+      if (AW.drag && AW.drag.id === e.pointerId) {
+        const wasMoved = AW.drag.moved;
+        AW.drag = null;
+        if (wasMoved) AW._suppressTapAt = performance.now();
+      }
+    }, { passive: true });
+  }
   function buildLab(W, small) {
-    const labCard = (c) => {
-      const id = 'lab-' + c.id;
-      return col({
-        id, grow: 1, gap: 10, pad: small ? 18 : 22,
-        onTap: () => { location.href = c.href; },
-        draw(r) {
-          const p = P();
-          const hov = S.hover === id;
-          card(r, { border: hov ? p.brand : p.line });
-          if (hov) {
-            ctx.save();
-            ctx.fillStyle = p.brand;
-            ctx.fillRect(r.x + 1, r.y + 1, 3, Math.max(0, r.h - 2));
-            ctx.restore();
-          }
-        },
-      },
-        row({ h: 18, gap: 8 },
-          text(id + '-tag', c.tag, 11, 500, 'brand', { mono: true, track: '0.1em', grow: 1 }),
-          {
-            id: id + '-go', w: 96, h: 18,
-            draw(r) {
-              const p = P();
-              ctx.font = font(11, 500, true);
-              ctx.textBaseline = 'top';
-              ctx.textAlign = 'right';
-              ctx.fillStyle = S.hover === id ? p.brand : p.mut;
-              ctx.fillText(c.href + ' ↗', r.x + r.w, r.y + 1);
-              ctx.textAlign = 'left';
-            },
-          }),
-        text(id + '-t', c.title, 19, 600, 'fg', { lh: 1.25 }),
-        text(id + '-b', c.body, 14, 400, 'mut', { lh: 1.5 }));
-    };
-    return col({ id: 'lab', gap: 24 },
+    const bo = { h: 36, fs: small ? 11 : 12, mono: true };
+    const morphLbl = () => (AW.morphTarget > 0.5 ? 'MORPH → 2D FLAT' : 'MORPH → 3D WORLD');
+    const skyLbl = () => 'SKY: ' + AW_PRESETS[AW.preset];
+    const orbLbl = () => (AW.auto ? 'ORBIT: ON' : 'ORBIT: PAUSED');
+    return col({ id: 'lab', gap: 20 },
       heading('10', 'lab', C.lab.title, C.lab.body),
-      row({ stackBelow: 720, gap: 16, align: 'stretch' }, labCard(C.lab.cards[0]), labCard(C.lab.cards[1])),
-      row({ stackBelow: 720, gap: 16, align: 'stretch' }, labCard(C.lab.cards[2]), labCard(C.lab.cards[3])),
+      row({ stackBelow: 680, gap: 10, align: 'center' },
+        button('aw-morph', morphLbl, { ...bo, w: small ? undefined : 186, grow: small ? 1 : undefined, primary: true, onTap: () => { AW.morphTarget = AW.morphTarget > 0.5 ? 0 : 1; wake('aw-morph'); } }),
+        button('aw-sky', skyLbl, { ...bo, w: small ? undefined : 168, grow: small ? 1 : undefined, onTap: () => { AW.preset = (AW.preset + 1) % AW_PRESETS.length; wake('aw-sky'); } }),
+        button('aw-orbit', orbLbl, { ...bo, w: small ? undefined : 138, grow: small ? 1 : undefined, onTap: () => { AW.auto = !AW.auto; wake('aw-orbit'); } }),
+        { grow: 1, h: 36 }),
+      {
+        id: 'alien-stage', h: small ? 460 : 520, live: true,
+        onTap: (pt) => {
+          if (AW._suppressTapAt && performance.now() - AW._suppressTapAt < 250) return;
+          const b = pt ? awHitBeacon(pt.x, pt.y) : null;
+          if (b) location.href = b.href;
+        },
+        draw: drawAlienStage,
+      },
       row({ h: 36, gap: 12 },
         button('lab-all', 'open /lab index ↗', { w: 176, h: 36, onTap: () => { location.href = '/lab'; } }),
         { grow: 1, h: 36 }));
