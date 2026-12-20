@@ -105,14 +105,14 @@ export const COSMIC_RENDER_TOOL = {
 export const COSMIC_EMIT_EVENT_TOOL = {
   name: EVENT_TOOL,
   title: 'cosmic: emit an MCP Events (SEP-3415) webhook event',
-  description: 'POST a structured MCP Events (SEP-3415) event { type: eventType, source: "cosmic", timestamp, data: payload } to an HTTPS my-ax MCP Events webhook URL, waking the subscribed thread or mission. ui://cosmic/app calls this through MCP Apps tools/call when a button / slider / field has an event.webhookUrl. HTTPS on port 443 only; private, loopback, link-local and non-allow-listed hosts are rejected (SSRF guard); redirects are not followed. An optional secret signs the body (x-cosmic-signature: sha256=HMAC).',
+  description: 'POST a structured MCP Events (SEP-3415) event { type: eventType, source: "cosmic", timestamp, data: payload } to an HTTPS my-ax MCP Events webhook URL, waking the subscribed thread or mission. ui://cosmic/app calls this through MCP Apps tools/call when a button / slider / field has an event.webhookUrl. HTTPS on port 443 only; private, loopback, link-local and non-allow-listed hosts are rejected (SSRF guard); redirects are not followed. An optional secret (the my-ax subscription event token) signs the raw body: X-MCP-Event-Signature / x-cosmic-signature: sha256=HMAC-SHA256(secret, body); the secret itself is never sent.',
   inputSchema: {
     type: 'object',
     properties: {
       webhookUrl: { type: 'string', format: 'uri', description: 'https:// my-ax MCP Events webhook URL (e.g. https://my.ax.cloudflare.dev/api/mcp-events/hook/mev_…).' },
       eventType: { type: 'string', description: 'Event type, e.g. "cosmic.button" or "deploy.failed" (letters, digits, . _ : / -; <= 128 chars).' },
       payload: { description: 'Event data: any JSON value (<= 32 KB serialized).' },
-      secret: { type: 'string', description: 'Optional shared secret: adds x-cosmic-signature: sha256=<HMAC-SHA256(body)>.' },
+      secret: { type: 'string', description: 'Optional my-ax event token / shared secret: adds X-MCP-Event-Signature (and x-cosmic-signature): sha256=<HMAC-SHA256(secret, rawBody)>.' },
     },
     required: ['webhookUrl', 'eventType', 'payload'],
     additionalProperties: false,
@@ -368,7 +368,8 @@ export async function callEmitEvent(args, opts) {
   const body = JSON.stringify(event);
   if (new TextEncoder().encode(body).length > MAX_EVENT_BYTES) return fail(`event exceeds ${MAX_EVENT_BYTES} bytes`);
   const headers = { 'content-type': 'application/json', accept: 'application/json', 'user-agent': 'cosmic-mcp/' + MCP_SERVER_INFO.version, 'x-cosmic-event': a.eventType };
-  if (a.secret) headers['x-cosmic-signature'] = 'sha256=' + (await hmacHex(a.secret, body));
+  // secret = the subscription's event token: my-ax verifies X-MCP-Event-Signature: sha256=<HMAC-SHA256(token, rawBody)>
+  if (a.secret) headers['x-cosmic-signature'] = headers['x-mcp-event-signature'] = 'sha256=' + (await hmacHex(a.secret, body));
   const t0 = Date.now();
   let res;
   try {

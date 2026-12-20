@@ -1886,6 +1886,8 @@ describe('cosmic_emit_event: MCP Events (SEP-3415) webhook + SSRF guard', () => 
     expect(ev).toEqual({ type: 'cosmic.button', source: 'cosmic', timestamp: '2026-01-02T00:00:00.000Z', data: { id: 'go', n: 1 } });
     const crypto = await import('node:crypto');
     expect(init.headers['x-cosmic-signature']).toBe('sha256=' + crypto.createHmac('sha256', 's3cret').update(init.body).digest('hex'));
+    expect(init.headers['x-mcp-event-signature']).toBe(init.headers['x-cosmic-signature']); // my-ax MCP Events webhook auth
+    expect(JSON.stringify(init.headers)).not.toContain('s3cret');
     expect(r.structuredContent).toMatchObject({ ok: true, status: 200, webhookHost: 'my.ax.cloudflare.dev', event: ev });
     expect(r.content[0].text).toContain('delivered cosmic.button → my.ax.cloudflare.dev (HTTP 200');
     expect(r.content[0].text).not.toContain('mev_abc'); // capability URL is never echoed
@@ -1893,6 +1895,7 @@ describe('cosmic_emit_event: MCP Events (SEP-3415) webhook + SSRF guard', () => 
     const nosig = [];
     await callEmitEvent({ webhookUrl: HOOK, eventType: 'x', payload: null }, { fetch: okFetch(nosig) });
     expect(nosig[0].init.headers['x-cosmic-signature']).toBeUndefined();
+    expect(nosig[0].init.headers['x-mcp-event-signature']).toBeUndefined();
   });
 
   test('non-2xx and network failures are tool errors', async () => {
