@@ -18,7 +18,9 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const jsonScript = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
 /* ------------------------------------------------------------------ bench client ------------------------------------------------------------------ */
-export function benchMain(CFG) {
+export function benchMain(CFG, L) {
+  // engine passed in explicitly: bundlers may rename imported bindings (createSink → createSink2)
+  const { createSink, sinkLayout, sinkStep, sinkDraw } = L;
   const $ = (id) => document.getElementById(id);
   const stage = $('stage');
   const errors = [];
@@ -790,7 +792,7 @@ ${topNav('/bench')}
 <script>${THEME_JS}</script>
 <script>${NAME_SHIM}
 ${Object.entries(BENCH_LIB).map(([n, f]) => 'var ' + n + ' = (' + f.toString() + ');').join('\n\n')}
-(${benchMain.toString()})(${jsonScript(Object.assign({ version: '0.1.0' }, C))});</script>
+(${benchMain.toString()})(${jsonScript(Object.assign({ version: '0.1.0' }, C))}, { ${Object.keys(BENCH_LIB).map((n) => n + ': ' + n).join(', ')} });</script>
 </body>
 </html>`;
 }

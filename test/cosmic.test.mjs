@@ -1139,7 +1139,7 @@ describe('bench engine (headless run under a DOM stub)', () => {
     const { g, byId } = fakeDom();
     const names = Object.keys(g);
     const lib = { createSink, sinkLayout, sinkStep, sinkDraw };
-    const fn = new Function(...names, 'window', ...Object.keys(lib), 'CFG', '(' + benchMain.toString() + ')(CFG); return window.__cosmicBench;');
+    const fn = new Function(...names, 'window', ...Object.keys(lib), 'CFG', '(' + benchMain.toString() + ')(CFG, { createSink, sinkLayout, sinkStep, sinkDraw }); return window.__cosmicBench;');
     const win = Object.assign({}, g);
     const api = fn(...names.map((n) => g[n]), win, ...Object.values(lib), { ...BC, version: VERSION });
     expect(typeof api.run).toBe('function');
@@ -1203,5 +1203,29 @@ describe('bench + kitchen sink are wired into indexing and the PWA', () => {
   });
   test('renderBench / renderKitchen are deterministic', () => {
     expect(renderBench()).toBe(renderBench()); expect(renderKitchen()).toBe(renderKitchen());
+  });
+});
+
+describe('bench survives bundling (bindings renamed by esbuild/wrangler)', () => {
+  test('benchMain never references the sink engine as a free variable', () => {
+    const src = benchMain.toString();
+    expect(src).toMatch(/sinkDraw \} = L\b/);
+    expect(src).not.toMatch(/(^|[^.\w])(createSink2|sinkLayout2|sinkStep2|sinkDraw2)\b/);
+  });
+  test('bundled worker (Bun.build, same renaming as wrangler) serves a /bench whose engine runs headless', async () => {
+    const out = await Bun.build({ entrypoints: [new URL('../src/index.js', import.meta.url).pathname], target: 'browser', format: 'esm' });
+    expect(out.success).toBe(true);
+    const code = await out.outputs[0].text();
+    const file = join(tmpdir(), 'cosmic-bundle-' + process.pid + '-' + Date.now() + '.mjs');
+    writeFileSync(file, code);
+    try {
+      const mod = await import(pathToFileURL(file).href);
+      const html = await (await mod.default.fetch(new Request(ORIGIN + '/bench'))).text();
+      const js = inlineScripts(html).find((s) => s.includes('__cosmicBench'));
+      const { g } = fakeDom(); const names = Object.keys(g); const win = Object.assign({}, g);
+      const api = new Function(...names, 'window', js + '; return window.__cosmicBench;')(...names.map((n) => g[n]), win);
+      const card = await api.run({ nodes: 120, waves: 20, morphFrames: 6, waveFrames: 4 });
+      expect(card.round1.cosmic.frames).toBe(6); expect(card.round2.dom.frames).toBe(4);
+    } finally { rmSync(file, { force: true }); }
   });
 });
