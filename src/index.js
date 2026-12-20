@@ -165,8 +165,8 @@ export const CONTENT = {
     mcp: MCP_URL, tool: 'cosmic_render', uri: 'ui://cosmic/app',
   },
   lab: {
-    title: '2D interface, 3D world',
-    body: 'Sun, fog, hills, and camera distance animate live. Flip the circuit breaker to trip an anomaly, morph 2D ↔ 3D, or click a beacon to open a render target.',
+    title: 'Live 3D world',
+    body: 'Raymarched WebGL2 scene with floating beacons into the three render targets. Drag to orbit, flip the breaker for anomalies, or switch 2D/3D.',
     cards: ALIEN_LANDMARKS,
   },
   footer: 'cosmic v' + VERSION + ' · customer0 · MIT',

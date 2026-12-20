@@ -28,15 +28,15 @@ const stat = (id, label) => `<div class="lab-card lab-stat"><b id="${id}">0</b><
 
 export function renderIntent({ version }) {
   const body = `<main class="lab-wrap">
-<p class="lab-eyebrow">Prototype 1</p>
-<h1 class="lab-h1">Intent UI on cosmic</h1>
-<p class="lab-sub">The view below is painted on a canvas by cosmic from a JSON document. Sources declared in the document refresh on timers with plain fetches. Rows and buttons carry intents: the first click runs the generator and stores the view, later clicks read it from the document cache. The generator is a deterministic stub with simulated latency; no model is called from this page.</p>
+<p class="lab-eyebrow">INTENT</p>
+<h1 class="lab-h1">Intent UI</h1>
+<p class="lab-sub">Data refreshes on a timer with plain fetches. First click generates and caches the view; repeat clicks replay in 0ms.</p>
 <section class="in-stats">
   ${stat('st-model', 'Generator runs')}
-  ${stat('st-hits', 'Cache hits (0 tokens)')}
-  ${stat('st-tokens', 'Est. tokens spent')}
-  ${stat('st-refresh', 'Source refreshes')}
-  ${stat('st-views', 'Views in document')}
+  ${stat('st-hits', 'Cache hits')}
+  ${stat('st-tokens', 'Est. tokens')}
+  ${stat('st-refresh', 'Refreshes')}
+  ${stat('st-views', 'Cached views')}
   <div class="lab-card lab-stat"><b id="st-last" style="font-size:15px;line-height:28px">—</b><span>Last intent</span></div>
 </section>
 <div class="in-grid">
@@ -61,12 +61,11 @@ export function renderIntent({ version }) {
       <div class="lab-card-b in-log" id="in-log"></div>
     </section>
     <section id="in-p-sources" class="lab-card" hidden>
-      <div class="lab-card-h"><h2 class="lab-h2">Declared sources</h2><span class="lab-mono lab-muted">no model calls</span></div>
+      <div class="lab-card-h"><h2 class="lab-h2">Sources</h2><span class="lab-mono lab-muted">live fetch</span></div>
       <div class="lab-card-b" id="in-sources"></div>
     </section>
   </aside>
 </div>
-<footer class="lab-foot"><span>Layout: cosmic row() / col() / solveLayout()</span><span>Live source: GET /intent?source=edge</span><span>Document persists in localStorage</span><span>Version: <span class="lab-mono">${version || 'local'}</span></span></footer>
 </main>`;
-  return page({ title: 'cosmic-lab · Intent UI', path: '/intent', body, css: CSS, scripts: [LAYOUT, KUMO_UI, INTENT], version });
+  return page({ title: 'cosmic · Intent UI', path: '/intent', body, css: CSS, scripts: [LAYOUT, KUMO_UI, INTENT], version });
 }

@@ -2,9 +2,9 @@
 // Every function in ALIEN_LIB is self-contained (inlined into client.js like E3D_LIB).
 
 export const ALIEN_LANDMARKS = [
-  { id: 'hybrid', href: '/hybrid', tag: 'CANVAS + KUMO', title: 'Hybrid Portal', body: '60 FPS canvas & WebGL2 with real Kumo controls pinned to solveLayout() rects.', pos: [0.0, 1.95, -0.35], color: '#f6821f' },
-  { id: 'kumo', href: '/kumo', tag: '@cloudflare/kumo', title: 'Kumo DOM', body: 'Real Kumo CSS and components compiled from the same compact JSON spec.', pos: [2.35, 1.35, 0.75], color: '#38bdf8' },
-  { id: 'intent', href: '/intent', tag: 'LAZY CACHE', title: 'Intent UI', body: 'Declared live edge sources with click-to-generate views that replay in 0ms.', pos: [-2.30, 1.28, -0.75], color: '#a78bfa' },
+  { id: 'hybrid', href: '/hybrid', tag: 'CANVAS + KUMO', title: 'Hybrid Portal', body: 'Canvas + WebGL2 with real Kumo controls pinned to the same rects.', pos: [0.0, 1.95, -0.35], color: '#f6821f' },
+  { id: 'kumo', href: '/kumo', tag: '@cloudflare/kumo', title: 'Kumo DOM', body: 'Same JSON spec compiled to real Kumo components.', pos: [2.35, 1.35, 0.75], color: '#38bdf8' },
+  { id: 'intent', href: '/intent', tag: 'LAZY CACHE', title: 'Intent UI', body: 'Live fetches + click-to-generate views cached at 0ms.', pos: [-2.30, 1.28, -0.75], color: '#a78bfa' },
 ];
 
 export function alienCam(yaw, pitch, dist) {

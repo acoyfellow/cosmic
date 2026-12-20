@@ -28,9 +28,9 @@ const CSS = `
 
 export function renderKumo({ version }) {
   const body = `<main class="lab-wrap">
-<p class="lab-eyebrow">Prototype 2</p>
-<h1 class="lab-h1">Kumo DOM renderer for cosmic_render specs</h1>
-<p class="lab-sub">The spec on the left is valid input for the cosmic_render MCP tool. This page compiles it to Kumo components instead of painting it on canvas. Edit it and the output and size counts update. Token estimates use chars / 4.</p>
+<p class="lab-eyebrow">KUMO</p>
+<h1 class="lab-h1">Kumo DOM renderer</h1>
+<p class="lab-sub">Same cosmic JSON spec, compiled to real @cloudflare/kumo components instead of canvas. Edit the JSON to update live.</p>
 <div class="kr-grid">
   <aside class="kr-side">
     <section class="lab-card">
@@ -41,9 +41,9 @@ export function renderKumo({ version }) {
     <section class="lab-card">
       <div class="lab-card-h"><h2 class="lab-h2">Payload size</h2><span class="lab-mono lab-muted">chars / 4</span></div>
       <div class="lab-card-b kr-meter">
-        <div class="kr-m"><div class="kr-m-h"><b>cosmic_render spec (minified JSON)</b><span><span id="kr-spec-c"></span> · <span id="kr-spec-t"></span></span></div><div class="kr-track"><div id="kr-spec-b" class="kr-fill c0"></div></div></div>
-        <div class="kr-m"><div class="kr-m-h"><b>Kumo React JSX</b><span><span id="kr-jsxc-c"></span> · <span id="kr-jsxc-t"></span></span></div><div class="kr-track"><div id="kr-jsxc-b" class="kr-fill"></div></div></div>
-        <div class="kr-m"><div class="kr-m-h"><b>Generated Kumo HTML</b><span><span id="kr-htmlc-c"></span> · <span id="kr-htmlc-t"></span></span></div><div class="kr-track"><div id="kr-htmlc-b" class="kr-fill alt"></div></div></div>
+        <div class="kr-m"><div class="kr-m-h"><b>cosmic spec (JSON)</b><span><span id="kr-spec-c"></span> · <span id="kr-spec-t"></span></span></div><div class="kr-track"><div id="kr-spec-b" class="kr-fill c0"></div></div></div>
+        <div class="kr-m"><div class="kr-m-h"><b>Kumo JSX</b><span><span id="kr-jsxc-c"></span> · <span id="kr-jsxc-t"></span></span></div><div class="kr-track"><div id="kr-jsxc-b" class="kr-fill"></div></div></div>
+        <div class="kr-m"><div class="kr-m-h"><b>Kumo HTML</b><span><span id="kr-htmlc-c"></span> · <span id="kr-htmlc-t"></span></span></div><div class="kr-track"><div id="kr-htmlc-b" class="kr-fill alt"></div></div></div>
         <div id="kr-ratio" class="lab-mono lab-muted"></div>
       </div>
     </section>
@@ -60,7 +60,6 @@ export function renderKumo({ version }) {
     </section>
   </section>
 </div>
-<footer class="lab-foot"><span>Stylesheet: @cloudflare/kumo 2.19.0 dist/styles/kumo-standalone.css (unmodified, inlined)</span><span>Version: <span class="lab-mono">${version || 'local'}</span></span></footer>
 </main>`;
-  return page({ title: 'cosmic-lab · Kumo renderer', path: '/kumo', body, css: CSS, scripts: [KUMO_UI, KUMO_PAGE], version });
+  return page({ title: 'cosmic · Kumo renderer', path: '/kumo', body, css: CSS, scripts: [KUMO_UI, KUMO_PAGE], version });
 }
