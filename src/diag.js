@@ -1,4 +1,4 @@
-// cosmic live diagnostics — shared by every page (/, /eval, /bench, /kitchen-sink, /3d).
+// cosmic live diagnostics — installed on the one and only page (/).
 //   DIAG_CSS     global footgun guards: [hidden] always wins, no horizontal overflow, no iOS input auto-zoom.
 //   diagMain()   installs window.__cosmicDiag() (geometry + error report) and, with ?debug=1, a bottom-right badge.
 // diagMain is serialized via Function.prototype.toString(): it may only touch browser globals.

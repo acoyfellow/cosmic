@@ -1,9 +1,9 @@
-// cosmic /bench and /kitchen-sink — standalone pages served by the Worker.
-// benchMain / kitchenMain are serialized via Function.prototype.toString() and inlined into the HTML,
+// cosmic BENCH + KITCHEN SINK — embedded inline in the homepage showcase (#showcase-bench, #showcase-kit).
+// There are no standalone pages any more: /bench and /kitchen-sink 301 to /#showcase-bench and /#showcase-kit.
+// benchMain / kitchenMain are serialized via Function.prototype.toString() and inlined into the showcase script,
 // so they may only reference their argument, browser globals and the SoA sink engine
 // (createSink, sinkLayout, sinkStep, sinkDraw) which is inlined ahead of benchMain.
 import { createSink, sinkLayout, sinkStep, sinkDraw } from './sink.js';
-import { DIAG_CSS, DIAG_SCRIPT } from './diag.js';
 
 export const BENCH_CONFIG = { nodes: 2400, morphFrames: 120, waves: 500, waveFrames: 90, samples: 48, warmup: 10, budgetMs: 16.67, nodeSize: 3 };
 export const BENCH_ROUNDS = [
@@ -12,17 +12,16 @@ export const BENCH_ROUNDS = [
 ];
 export const KITCHEN_MODULES = ['table', 'audio', 'forms', 'unicode', 'tiling'];
 
-const BENCH_LIB = { createSink, sinkLayout, sinkStep, sinkDraw };
+export const BENCH_LIB = { createSink, sinkLayout, sinkStep, sinkDraw };
 export const NAME_SHIM = 'var __name = (f) => f;';
-const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&family=Google+Sans+Code:wght@400;500&display=swap';
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const jsonScript = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
 /* ------------------------------------------------------------------ bench client ------------------------------------------------------------------ */
 export function benchMain(CFG, L) {
   // engine passed in explicitly: bundlers may rename imported bindings (createSink → createSink2)
   const { createSink, sinkLayout, sinkStep, sinkDraw } = L;
-  const $ = (id) => document.getElementById(id);
+  // every bench element id is namespaced bench-* so it can live on the homepage next to the other showcase modules
+  const $ = (id) => document.getElementById('bench-' + id);
   const stage = $('stage');
   const errors = [];
   addEventListener('error', (e) => errors.push(String((e && e.message) || e)));
@@ -239,7 +238,7 @@ export function benchMain(CFG, L) {
       (card.round1 ? '<p class="v"><b>R1</b> ' + card.round1.verdict + '</p>' : '') + (card.round2 ? '<p class="v"><b>R2</b> ' + card.round2.verdict + '</p>' : '');
     $('json').textContent = JSON.stringify(card, null, 2);
     const txt = 'cosmic vs GPU-DOM on my ' + (window.navigator.platform || 'device') + ': 2,400-node morph P95 ' + card.round1.cosmic.p95 + 'ms vs ' + card.round1.dom.p95 + 'ms, 500 waveforms P95 ' + card.round2.cosmic.p95 + 'ms vs ' + card.round2.dom.p95 + 'ms. Run it yourself:';
-    $('share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(txt) + '&url=' + encodeURIComponent(location.origin + '/bench');
+    $('share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(txt) + '&url=' + encodeURIComponent(location.origin + '/#showcase-bench');
     $('share').hidden = false; $('copy').hidden = false;
   }
   const status = (s) => { $('status').textContent = s; };
@@ -252,7 +251,7 @@ export function benchMain(CFG, L) {
     const mf = o.morphFrames || CFG.morphFrames, wf = o.waveFrames || CFG.waveFrames;
     const btn = $('run');
     running = (async () => {
-      btn.disabled = true; document.body.classList.add('running');
+      btn.disabled = true; document.body.classList.add('bench-running');
       const card = {
         name: 'cosmic-bench', version: CFG.version, at: new Date().toISOString(), url: location.href,
         env: { ua: window.navigator['userAgent'], dpr: window.devicePixelRatio || 1, viewport: [innerWidth, innerHeight], cores: window.navigator.hardwareConcurrency || null, memoryGB: window.navigator.deviceMemory || null },
@@ -275,7 +274,7 @@ export function benchMain(CFG, L) {
         status('done · ' + new Date().toLocaleTimeString() + ' · lower is better');
         return card;
       } finally {
-        btn.disabled = false; document.body.classList.remove('running'); running = null;
+        btn.disabled = false; document.body.classList.remove('bench-running'); running = null;
         stage.style.height = '';
       }
     })();
@@ -525,7 +524,7 @@ export function kitchenMain(K) {
   const PANE_BODY = {
     editor: 'src/cosmic.js\n  12  export function row(p, ...c) {\n  13    return { dir: "row", ...p, c }\n  14  }',
     terminal: '$ bun test\n  running…\n$ wrangler deploy ▍',
-    logs: '[edge] GET /bench 200 3ms\n[edge] GET /kitchen-sink 200 2ms\n[sw] precache ok',
+    logs: '[edge] GET / 200 3ms\n[edge] GET /bench 301 → /#showcase-bench\n[sw] precache ok',
     agent: 'pi › steering cosmic…\n  reading src/pages.js\n  running benchmark',
   };
   BSP.tree = { dir: 'row', ratio: 0.5, a: { leaf: 'editor' }, b: { dir: 'col', ratio: 0.55, a: { leaf: 'terminal' }, b: { dir: 'row', ratio: 0.5, a: { leaf: 'logs' }, b: { leaf: 'agent' } } } };
@@ -684,131 +683,49 @@ export function kitchenMain(K) {
 }
 
 /* ------------------------------------------------------------------ HTML ------------------------------------------------------------------ */
-const BASE_CSS = `:root{--bg:#141312;--card:#1b1a18;--stage:#171614;--fg:#faf9f7;--mut:#a29d97;--line:#2c2a27;--zebra:rgba(250,249,247,0.03);--brand:#f38020;--soft:rgba(243,128,32,0.14);color-scheme:dark}
-:root[data-theme=light]{--bg:#faf9f7;--card:#ffffff;--stage:#f3f1ee;--fg:#141312;--mut:#6b655f;--line:#e6e1db;--zebra:rgba(20,19,18,0.035);color-scheme:light}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-html,body{overflow-x:clip}
-html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 "Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
-body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-a{color:var(--brand)}
-.wrap{max-width:1120px;margin:0 auto;padding:0 20px 64px}
-nav.top{display:flex;align-items:center;gap:6px;height:60px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line);margin:0 -20px 32px;padding:0 20px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-nav.top::-webkit-scrollbar{display:none}
-nav.top .logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:20px;color:var(--fg);text-decoration:none;margin-right:auto;white-space:nowrap}
-nav.top .logo i{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--mut);display:inline-grid;place-items:center}
-nav.top .logo i::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--brand)}
-nav.top a.t{font:500 12px/1 "Google Sans Code",ui-monospace,Menlo,monospace;letter-spacing:.1em;color:var(--mut);text-decoration:none;padding:10px 8px;white-space:nowrap}
-nav.top a.t[aria-current=page]{color:var(--fg);box-shadow:inset 0 -2px 0 var(--brand)}
-nav.top button.theme{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--fg);cursor:pointer;flex:none}
-.k{font:500 12px/1.4 "Google Sans Code",ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--brand);margin:0 0 10px}
-h1{font-size:clamp(34px,6vw,60px);line-height:1.02;margin:0 0 16px;font-weight:600;letter-spacing:-.01em}
-h2{font-size:22px;line-height:1.2;margin:0 0 6px;font-weight:600}
-.lede{color:var(--mut);max-width:720px;font-size:17px;margin:0 0 28px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
-.mono,code,pre{font-family:"Google Sans Code",ui-monospace,Menlo,monospace}
-.mut{color:var(--mut)}
-button.big{font:600 18px/1 inherit;font-family:inherit;letter-spacing:.06em;background:var(--brand);color:#141312;border:0;border-radius:999px;padding:18px 34px;cursor:pointer;min-height:56px}
-button.big:disabled{opacity:.55;cursor:progress}
-button.ghost{font:500 13px/1 inherit;font-family:inherit;background:none;color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:10px 16px;cursor:pointer}
-.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-footer{margin-top:48px;color:var(--mut);font-size:13px}`;
+export const BENCH_CSS = `#bench-stage{position:relative;width:100%;min-height:200px;background:var(--stage);border:1px solid var(--line);border-radius:14px;overflow:hidden;contain:strict;height:200px;margin:20px 0}
+.bench-running #bench-stage{height:auto}
+#bench-stage .bench-canvas{display:block}
+#bench-stage:empty::after{content:"stage · each engine renders here in turn";position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font:500 12px/1 "Google Sans Code",ui-monospace,monospace;letter-spacing:.1em}
+#bench-stage .dom-layer{position:relative;overflow:hidden;contain:strict}
+#bench-stage .dn{position:absolute;left:0;top:0;width:3px;height:3px;background:var(--brand);will-change:transform;contain:layout style paint;transform:translate3d(0,0,0)}
+#bench-stage .wv{position:absolute;left:0;top:0;will-change:transform;contain:layout style paint;overflow:visible}
+#bench-stage .wv polyline{fill:none;stroke:var(--brand);stroke-width:1}
+#showcase-bench .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+#bench-status{font:500 12px/1.4 "Google Sans Code",ui-monospace,monospace;color:var(--mut);letter-spacing:.04em}
+#bench-results table{width:100%;border-collapse:collapse;font:400 13px/1.4 "Google Sans Code",ui-monospace,monospace;margin:8px 0}
+#bench-results th{text-align:right;color:var(--mut);font-weight:500;font-size:11px;letter-spacing:.08em;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+#bench-results td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+#bench-results th:nth-child(-n+2),#bench-results td:nth-child(-n+2){text-align:left}
+#bench-results tr.c td:nth-child(2){color:var(--brand);font-weight:500}
+#bench-results .v{margin:6px 0;color:var(--mut);font-size:14px}
+#showcase-bench .tablewrap{overflow-x:auto}
+pre#bench-json{max-height:320px;overflow:auto;font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0}
+#showcase-bench .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
+@media (max-width:720px){#showcase-bench .grid2{grid-template-columns:1fr}}
+#showcase-bench .grid2 h3{margin:0 0 6px;font-size:15px}#showcase-bench .grid2 p{margin:0;color:var(--mut);font-size:14px}
+#showcase-bench button.big{font:600 18px/1 inherit;font-family:inherit;letter-spacing:.06em;background:var(--brand);color:#141312;border:0;border-radius:999px;padding:18px 34px;cursor:pointer;min-height:56px}
+#showcase-bench button.big:disabled{opacity:.55;cursor:progress}
+#showcase-bench button.ghost{font:500 13px/1 inherit;font-family:inherit;background:none;color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:10px 16px;cursor:pointer}
+#showcase-bench h3{margin:0 0 6px;font-size:15px}`;
 
-export function head(title, desc, path, extraCss) {
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${esc(title)}</title>
-<meta name="description" content="${esc(desc)}">
-<link rel="canonical" href="https://cosmic.customer0.dev${path}">
-<meta name="robots" content="index, follow">
-<meta name="theme-color" content="#141312">
-<meta name="color-scheme" content="dark light">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon-180.png">
-<meta property="og:type" content="website">
-<meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(desc)}">
-<meta property="og:url" content="https://cosmic.customer0.dev${path}">
-<meta property="og:image" content="https://cosmic.customer0.dev/icon-512.png">
-<meta name="twitter:card" content="summary">
-<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="${FONTS_CSS}" media="print" onload="this.media='all'">
-<script>(function(){var t;try{t=localStorage.getItem('cosmic-theme')}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t;})();</script>
-<style>
-${BASE_CSS}
-${extraCss}
-${DIAG_CSS}
-</style>
-${DIAG_SCRIPT}
-</head>`;
-}
-
-export function topNav(cur) {
-  const tabs = [['/', 'HOME'], ['/eval', 'EVAL'], ['/bench', 'BENCH'], ['/kitchen-sink', 'KITCHEN SINK'], ['/3d', '3D']];
-  return `<nav class="top" aria-label="cosmic" data-diag-chrome><a class="logo" href="/"><i aria-hidden="true"></i>cosmic</a>${tabs.map(([h, l]) => `<a class="t" href="${h}"${h === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('')}<button class="theme" type="button" id="theme" aria-label="Toggle colour theme">◐</button></nav>`;
-}
-export const THEME_JS = `document.getElementById('theme').addEventListener('click',function(){var r=document.documentElement,t=r.dataset.theme==='light'?'dark':'light';r.dataset.theme=t;try{localStorage.setItem('cosmic-theme',t)}catch(e){}dispatchEvent(new Event('resize'));});
-if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})});`;
-
-const BENCH_CSS = `#stage{position:relative;width:100%;min-height:200px;background:var(--stage);border:1px solid var(--line);border-radius:14px;overflow:hidden;contain:strict;height:200px;margin:20px 0}
-.running #stage{height:auto}
-#stage .bench-canvas{display:block}
-#stage:empty::after{content:"stage · each engine renders here in turn";position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font:500 12px/1 "Google Sans Code",ui-monospace,monospace;letter-spacing:.1em}
-.dom-layer{position:relative;overflow:hidden;contain:strict}
-.dn{position:absolute;left:0;top:0;width:3px;height:3px;background:var(--brand);will-change:transform;contain:layout style paint;transform:translate3d(0,0,0)}
-.wv{position:absolute;left:0;top:0;will-change:transform;contain:layout style paint;overflow:visible}
-.wv polyline{fill:none;stroke:var(--brand);stroke-width:1}
-.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
-#status{font:500 12px/1.4 "Google Sans Code",ui-monospace,monospace;color:var(--mut);letter-spacing:.04em}
-#results table{width:100%;border-collapse:collapse;font:400 13px/1.4 "Google Sans Code",ui-monospace,monospace;margin:8px 0}
-#results th{text-align:right;color:var(--mut);font-weight:500;font-size:11px;letter-spacing:.08em;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-#results td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-#results th:nth-child(-n+2),#results td:nth-child(-n+2){text-align:left}
-#results tr.c td:nth-child(2){color:var(--brand);font-weight:500}
-#results .v{margin:6px 0;color:var(--mut);font-size:14px}
-.tablewrap{overflow-x:auto}
-pre#json{max-height:320px;overflow:auto;font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
-@media (max-width:720px){.grid2{grid-template-columns:1fr}}
-.grid2 h3{margin:0 0 6px;font-size:15px}.grid2 p{margin:0;color:var(--mut);font-size:14px}`;
-
-export function renderBench() {
+// the bench race (controls, stage, scorecard, explainer cards) as one DOM fragment for the homepage showcase
+export function benchBody() {
   const C = BENCH_CONFIG;
-  return `${head('cosmic bench — Canvas2D SoA vs GPU-composited DOM, live', 'A reproducible in-browser head-to-head: cosmic Canvas2D SoA vs translate3d/will-change/contain DOM on a 2,400-node spring morph and 500 live waveforms. Real rAF P50/P95/P99 and dropped frames on your device.', '/bench', BENCH_CSS)}
-<body>
-<div class="wrap">
-${topNav('/bench')}
-<p class="k">BENCH · HEAD-TO-HEAD · YOUR DEVICE</p>
-<h1>cosmic vs GPU-composited DOM.</h1>
-<p class="lede">Same spring math, same stage, same frame count. Round 1 morphs ${C.nodes.toLocaleString('en-US')} nodes on one canvas, then ${C.nodes.toLocaleString('en-US')} <code>&lt;div&gt;</code>s with <code>translate3d</code>, <code>will-change: transform</code> and <code>contain: layout style paint</code>. Round 2 streams ${C.waves} live 60&nbsp;Hz waveforms on canvas vs ${C.waves} <code>&lt;svg&gt;&lt;polyline&gt;</code>s. We report real <code>requestAnimationFrame</code> deltas — no tricks, no cherry-picking. Lower is better.</p>
-<div class="ctl"><button class="big" id="run" type="button">RUN BENCHMARK</button><span id="status" role="status" aria-live="polite">ready · ~${Math.round(((C.morphFrames + C.warmup) * 2 + (C.waveFrames + C.warmup) * 2) / 60 + 1)} s at 60 Hz</span></div>
-<div id="stage" aria-label="benchmark stage"></div>
-<section aria-labelledby="h-res">
-<h2 id="h-res">Scorecard</h2>
-<div id="results" class="tablewrap"><p class="mut">Press RUN BENCHMARK. Headless? <code>await window.__cosmicBench.run()</code> returns the exact JSON scorecard.</p></div>
-<div class="ctl" style="margin:10px 0 16px"><button class="ghost" id="copy" type="button" hidden>copy JSON</button><a class="ghost" id="share" hidden target="_blank" rel="noopener" style="text-decoration:none;font-size:13px;padding:10px 16px;border:1px solid var(--line);border-radius:999px;color:var(--fg)">share on X</a></div>
-<pre id="json" aria-label="JSON scorecard">{}</pre>
-</section>
+  return `<div class="ctl"><button class="big" id="bench-run" type="button">RUN BENCHMARK</button><span id="bench-status" role="status" aria-live="polite">ready · ~${Math.round(((C.morphFrames + C.warmup) * 2 + (C.waveFrames + C.warmup) * 2) / 60 + 1)} s at 60 Hz</span></div>
+<div id="bench-stage" aria-label="benchmark stage"></div>
+<div aria-labelledby="bench-h-res" role="region">
+<h2 id="bench-h-res">Scorecard</h2>
+<div id="bench-results" class="tablewrap"><p class="mut">Press RUN BENCHMARK. Headless? <code>await window.__cosmicBench.run()</code> returns the exact JSON scorecard.</p></div>
+<div class="ctl" style="margin:10px 0 16px"><button class="ghost" id="bench-copy" type="button" hidden>copy JSON</button><a class="ghost" id="bench-share" hidden target="_blank" rel="noopener" style="text-decoration:none;font-size:13px;padding:10px 16px;border:1px solid var(--line);border-radius:999px;color:var(--fg)">share on X</a></div>
+<pre id="bench-json" aria-label="JSON scorecard">{}</pre>
+</div>
 <div class="grid2">
 <div class="card"><h3>Round 1 — ${C.nodes.toLocaleString('en-US')}-node simultaneous morph</h3><p>${C.warmup} warm-up + ${C.morphFrames} measured frames per engine. Every 30 frames all nodes retarget GRID → RING → WAVE → SNAP through the cosmic Float32Array spring engine (fixed dt 1/60). cosmic batches every node into one path and one <code>fill()</code>; DOM writes ${C.nodes.toLocaleString('en-US')} <code>style.transform</code> strings per frame.</p></div>
 <div class="card"><h3>Round 2 — ${C.waves} live waveforms</h3><p>${C.warmup} warm-up + ${C.waveFrames} measured frames per engine. ${C.waves} × ${C.samples} samples recomputed every frame from identical math. cosmic strokes them as one path; DOM rewrites ${C.waves} <code>points</code> attributes.</p></div>
 <div class="card"><h3>What the numbers mean</h3><p><b>P50/P95/P99</b>: percentiles of rAF timestamp deltas, which include style, layout, paint and compositing. <b>Dropped</b>: frames &gt; ${C.budgetMs} ms (strict — a 16.8 ms vsync jitter counts). <b>Missed</b>: frames &gt; 25 ms, i.e. a whole vsync really lost. <b>JS P95</b>: time inside our rAF callback only. <b>DOM nodes</b>: whole-document element count during the round. On a 120 Hz display a perfect frame is 8.33 ms.</p></div>
-<div class="card"><h3>Reproduce</h3><p>Open this page in headless Chrome and run <code>await window.__cosmicBench.run()</code>, or append <code>?autorun=1</code>. Source: <a href="https://github.com/acoyfellow/cosmic/blob/main/src/pages.js">src/pages.js</a>.</p></div>
-</div>
-<footer>cosmic · customer0 · MIT · <a href="https://github.com/acoyfellow/cosmic">github.com/acoyfellow/cosmic</a></footer>
-</div>
-<script>${THEME_JS}</script>
-<script>${NAME_SHIM}
-${Object.entries(BENCH_LIB).map(([n, f]) => 'var ' + n + ' = (' + f.toString() + ');').join('\n\n')}
-(${benchMain.toString()})(${jsonScript(Object.assign({ version: '0.1.0' }, C))}, { ${Object.keys(BENCH_LIB).map((n) => n + ': ' + n).join(', ')} });</script>
-</body>
-</html>`;
+<div class="card"><h3>Reproduce</h3><p>Open <a href="/#showcase-bench">cosmic.customer0.dev/#showcase-bench</a> in headless Chrome and run <code>await window.__cosmicBench.run()</code>, or append <code>?autorun=1</code>. Source: <a href="https://github.com/acoyfellow/cosmic/blob/main/src/pages.js">src/pages.js</a>.</p></div>
+</div>`;
 }
 
 export const KITCHEN_CSS = `[hidden]{display:none!important}
@@ -860,7 +777,7 @@ input[type=checkbox]{width:18px;height:18px}
 #bsp-drop{position:absolute;left:0;top:0;z-index:3;background:var(--soft);border:2px solid var(--brand);border-radius:8px;pointer-events:none;display:grid;place-items:center;font:600 11px/1 "Google Sans Code",ui-monospace,monospace;letter-spacing:.1em;color:var(--brand);text-transform:uppercase}
 #bsp-drop[hidden]{display:none}`;
 
-// the five kitchen modules as one DOM fragment — shared by /kitchen-sink and the homepage showcase
+// the five kitchen modules as one DOM fragment — embedded in the homepage showcase (#showcase-kit)
 export function kitchenBody() {
   return `<div class="mods">
 <section class="card wide" id="m-table" aria-labelledby="h-table">
@@ -895,7 +812,7 @@ export function kitchenBody() {
 <section class="card uni" id="m-unicode" aria-labelledby="h-unicode">
 <h2 id="h-unicode">Unicode, emoji, RTL &amp; links <span class="k">SHAPING · BIDI</span></h2>
 <p class="d">Real links (Cmd/Ctrl+click opens a new tab, long-press on mobile) and full text shaping in DOM, mirrored on canvas below.</p>
-<p>Read the <a href="https://github.com/acoyfellow/cosmic">source on GitHub</a>, the agent guide at <a href="/llms.txt">llms.txt</a>, or race it in <a href="/bench">the benchmark</a> 🚀🛰️ 👩🏽‍💻 🏳️‍🌈 🇯🇵 🧑‍🚀</p>
+<p>Read the <a href="https://github.com/acoyfellow/cosmic">source on GitHub</a>, the agent guide at <a href="/llms.txt">llms.txt</a>, or race it in <a href="#showcase-bench">the benchmark</a> 🚀🛰️ 👩🏽‍💻 🏳️‍🌈 🇯🇵 🧑‍🚀</p>
 <p class="cjk" lang="ja">宇宙はキャンバスで描画されます。<span lang="zh">画布原生布局。</span><span lang="ko">캔버스 네이티브 레이아웃.</span></p>
 <p dir="rtl" lang="ar">كوزميك يرسم الواجهات على اللوحة، مع نص عربي متصل و<bdi>2400</bdi> عقدة حية.</p>
 <p dir="rtl" lang="he">קוסמיק מצייר ממשקים על קנבס — עם טקסט עברי ו־<bdi>2,400</bdi> צמתים. <a href="https://customer0.dev">customer0</a></p>
@@ -911,20 +828,3 @@ export function kitchenBody() {
 </div>`;
 }
 
-export function renderKitchen() {
-  return `${head('cosmic kitchen sink — all the web tech', 'Interactive web-tech stress modules for cosmic: a 1,000-row canvas-virtualized sortable table, a Web Audio synth with a real AnalyserNode FFT, native form controls, Unicode / emoji / RTL / links and a CMUX-style drag-and-drop BSP tiling widget.', '/kitchen-sink', KITCHEN_CSS)}
-<body>
-<div class="wrap">
-${topNav('/kitchen-sink')}
-<p class="k">KITCHEN SINK · ALL THE WEB TECH</p>
-<h1>Everything the web does, on one page.</h1>
-<p class="lede">Canvas where it is faster, native DOM where it is better. A virtualized 1,000-row table, a Web Audio synth with a real FFT, every native form control, the hard parts of Unicode, and a drag-and-drop tiling window manager.</p>
-${kitchenBody()}
-<footer>cosmic · customer0 · MIT · <a href="https://github.com/acoyfellow/cosmic">github.com/acoyfellow/cosmic</a></footer>
-</div>
-<script>${THEME_JS}</script>
-<script>${NAME_SHIM}
-(${kitchenMain.toString()})(${jsonScript({ rows: 1000, modules: KITCHEN_MODULES })});</script>
-</body>
-</html>`;
-}

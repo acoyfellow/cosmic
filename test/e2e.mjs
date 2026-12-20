@@ -3,12 +3,12 @@
 // no JS errors; the whole run must see zero console errors, page errors, failed requests or 4xx/5xx responses.
 //   bun run test:e2e                              # live https://cosmic.customer0.dev/
 //   E2E_URL=http://localhost:8787 bun run test:e2e
-//   E2E_ROUTES=/,/3d bun run test:e2e             # default: / plus /bench, /kitchen-sink, /3d
+//   E2E_ROUTES=/ bun run test:e2e                 # default: / (the only page); /bench, /kitchen-sink, /3d, /eval must 301 to /#...
 // Uses Playwright with the installed Google Chrome (channel 'chrome'); E2E_CHANNEL=chromium for bundled Chromium.
 import { chromium } from 'playwright';
 
 const BASE = (process.env.E2E_URL || process.argv[2] || 'https://cosmic.customer0.dev').replace(/\/+$/, '');
-const ROUTES = (process.env.E2E_ROUTES || '/,/bench,/kitchen-sink,/3d').split(',').map((s) => s.trim()).filter(Boolean);
+const ROUTES = (process.env.E2E_ROUTES || '/').split(',').map((s) => s.trim()).filter(Boolean);
 const STOPS = [0, 0.25, 0.5, 0.75, 1];
 const PROFILES = [
   { name: 'Desktop', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
@@ -85,6 +85,16 @@ let failed = 0;
 const results = [];
 try {
   console.log('cosmic e2e geometry gate → ' + BASE + '  (' + channel + ' ' + browser.version() + ')');
+  // one page: every old standalone route must be a clean 301 to its inline section on /
+  const REDIRECTS = { '/bench': '/#showcase-bench', '/kitchen-sink': '/#showcase-kit', '/3d': '/#showcase-3d', '/eval': '/#eval' };
+  console.log('\nRedirects');
+  for (const [from, to] of Object.entries(REDIRECTS)) {
+    const r = await fetch(BASE + from, { redirect: 'manual' });
+    const loc = r.headers.get('location');
+    const ok = r.status === 301 && loc === to;
+    console.log('  ' + (ok ? 'ok  ' : 'FAIL') + ' ' + from.padEnd(13) + ' ' + r.status + ' → ' + loc);
+    if (!ok) failed++;
+  }
   for (const prof of PROFILES) {
     const r = await runProfile(browser, prof);
     results.push(r);

@@ -289,7 +289,7 @@ export function clientMain(C) {
     const r = S.layout && S.layout.byId[id];
     window.scrollTo({ top: r ? Math.max(0, r.y - 16) : 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     S.section = id; syncMirror();
-    try { const path = id === 'eval' ? '/eval' : '/'; if (location.pathname !== path) history.replaceState(null, '', path + location.search); } catch (e) { /* ignore */ }
+    try { const h = id === 'eval' ? '#eval' : ''; if (location.pathname !== '/' || location.hash !== h) history.replaceState(null, '', '/' + location.search + h); } catch (e) { /* ignore */ }
     return true;
   }
   function setLimit(n) { S.limit = Math.max(0, Math.min(100, Math.round(Number(n) || 0))); syncMirror(); return S.limit; }
@@ -1402,16 +1402,17 @@ export function clientMain(C) {
         ctx.font = font(20, 600); ctx.textBaseline = 'middle'; ctx.fillStyle = p.fg; ctx.fillText('cosmic', cx + 22, cy + 1);
       },
     };
-    // in-page sections + three route tabs (/bench, /kitchen-sink, /3d) that leave the canvas page
-    const LINKS = { bench: '/bench', kit: '#showcase-kit', '3d': '#showcase-3d' };
+    // in-page canvas sections + three showcase tabs: EVERY tab smooth-scrolls within / (the site is one page)
+    const LINKS = { bench: '#showcase-bench', kit: '#showcase-kit', '3d': '#showcase-3d' };
     const tabs = SECTIONS.concat(Object.keys(LINKS)).map((s) => ({
       id: 'tab-' + s, grow: 1, h: 36, onTap: () => {
         const dst = LINKS[s];
         if (dst && dst[0] === '#') {
           const el = document.getElementById(dst.slice(1));
-          if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+          if (el) { el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); return; }
+          return;
         }
-        if (dst) location.href = dst; else navigate(s);
+        navigate(s);
       },
       draw(r) {
         const p = P(); const on = S.section === s;
@@ -1702,8 +1703,11 @@ export function clientMain(C) {
     e.preventDefault(); ptZoomAt(x, y, PT.zoom * Math.exp(-e.deltaY * 0.005));
   }, { passive: false });
   canvas.addEventListener('dblclick', (e) => { const [x, y] = local(e); if (inStage(x, y)) { PT.zoom = 1; PT.px = 0; PT.py = 0; PT.lastMove = performance.now(); } });
-  // /eval opens directly on the EVAL view; re-pinned across font-load relayouts until the user takes over
-  S.pendingNav = /^\/eval\/?$/.test(location.pathname) ? 'eval' : null;
+  // /#eval (where the old /eval route 301s) opens directly on the EVAL section; re-pinned across font-load relayouts
+  // until the user takes over. Any /#<section> deep link works the same way; same-page #<section> links via hashchange.
+  const hashSection = () => { let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* malformed */ } const id = h === 'hero' ? 'start' : h; return SECTIONS.includes(id) ? id : null; };
+  S.pendingNav = hashSection();
+  addEventListener('hashchange', () => { const id = hashSection(); if (id) { S.pendingNav = null; navigate(id); } });
   S.pendingUntil = performance.now() + 2500;
   ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((ev) => addEventListener(ev, () => { S.pendingNav = null; }, { passive: true, capture: true }));
   syntaxBench();

@@ -4,13 +4,16 @@ import { createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides } from './sink.j
 import { clientMain } from './client.js';
 import { ICONS } from './icons.js';
 import { SAMPLES, REFLOW_TEXT } from './samples.js';
-import { renderBench, renderKitchen, BENCH_CONFIG, BENCH_ROUNDS, KITCHEN_MODULES } from './pages.js';
-import { render3d, E3D_CONFIG } from './engine3d.js';
+import { BENCH_CONFIG, BENCH_ROUNDS, KITCHEN_MODULES } from './pages.js';
+import { E3D_CONFIG } from './engine3d.js';
 import { DIAG_CSS, DIAG_SCRIPT } from './diag.js';
 import { showcaseScript, showcaseHTML, SHOWCASE_CSS, SHOWCASE_CONFIG, SHOWCASE_SECTIONS } from './showcase.js';
 export { SHOWCASE_CONFIG, SHOWCASE_SECTIONS };
 export { BENCH_CONFIG, BENCH_ROUNDS, KITCHEN_MODULES, E3D_CONFIG };
-export const PAGE_ROUTES = ['/bench', '/kitchen-sink', '/3d'];
+// ONE page: everything lives on `/`. The old standalone routes 301 to their inline homepage sections so links never 404.
+export const PAGES_LIST = ['/'];
+export const REDIRECTS = { '/bench': '/#showcase-bench', '/kitchen-sink': '/#showcase-kit', '/3d': '/#showcase-3d', '/eval': '/#eval' };
+export const PAGE_ROUTES = Object.keys(REDIRECTS);
 
 export const ORIGIN = 'https://cosmic.customer0.dev';
 export const VERSION = '0.1.0';
@@ -152,10 +155,10 @@ export function showcaseJs() { return SHOWCASE.js || (SHOWCASE.js = showcaseScri
 export function showcasePath() { return '/showcase.' + (SHOWCASE.hash || (SHOWCASE.hash = fnv1a(showcaseJs()))) + '.js'; }
 export function clientPath() { return '/client.' + (CLIENT.hash || (CLIENT.hash = fnv1a(clientScript()))) + '.js'; }
 
-export function renderPage(path) {
+export function renderPage() {
   const C = CONTENT;
-  const canon = ORIGIN + (path === '/eval' ? '/eval' : '/');
-  const home = path !== '/eval'; // `/` = one giant showcase: canvas site, then the full kitchen sink, then the full 3D engine
+  const canon = ORIGIN + '/';
+  const home = true; // `/` is the ONLY page: canvas site (START → EVAL), then the live BENCH, the full KITCHEN SINK and the full 3D engine
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareSourceCode',
@@ -275,7 +278,7 @@ ${DIAG_SCRIPT}
     <p>${esc(C.hero.eyebrow)}</p>
     <h1 id="h-hero">${esc(C.hero.title)}</h1>
     <p>${esc(C.hero.tagline)}</p>
-    <p><a href="${REPO}">Source on GitHub</a> · <a href="/cosmic.js">cosmic.js</a> · <a href="/llms.txt">llms.txt</a> · <a href="/bench">Live benchmark: cosmic vs GPU-composited DOM</a> · <a href="/kitchen-sink">Kitchen sink: all the web tech</a> · <a href="/3d">3D: 50,000 WebGL2 instances in 1 draw call</a></p>
+    <p><a href="${REPO}">Source on GitHub</a> · <a href="/cosmic.js">cosmic.js</a> · <a href="/llms.txt">llms.txt</a> · <a href="#showcase-bench">Live benchmark: cosmic vs GPU-composited DOM</a> · <a href="#showcase-kit">Kitchen sink: all the web tech</a> · <a href="#showcase-3d">3D: 50,000 WebGL2 instances in 1 draw call</a></p>
     <p>Animated illustration: a Sentinel-2 satellite on a dashed orbit casts dashed trajectory lines onto a ground footprint that morphs between circle, square, triangle and hexagon.</p>
     ${aria('hero')}
   </section>
@@ -352,8 +355,8 @@ export function manifest() {
 }
 
 export const SW = `// cosmic service worker — network-first with offline fallback.
-const CACHE = 'cosmic-${VERSION}-3d';
-const PRECACHE = ['/', '/eval', '/embed', '/bench', '/kitchen-sink', '/3d', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png'];
+const CACHE = 'cosmic-${VERSION}-one';
+const PRECACHE = ['/', '/embed', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
 });
@@ -431,10 +434,6 @@ const ROBOTS = `# cosmic welcomes search engines and AI agents. Agent guide: ${O
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${ORIGIN}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>${ORIGIN}/eval</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>${ORIGIN}/bench</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>${ORIGIN}/kitchen-sink</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>${ORIGIN}/3d</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>${ORIGIN}/llms.txt</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
   <url><loc>${ORIGIN}/cosmic.js</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
 </urlset>
@@ -477,20 +476,23 @@ Status: ${ORIGIN}/status.json
 - Every canvas section is mirrored by a real sr-only DOM tree (headings, range input, form) that syncs both ways.
 - 1:1 native text selection: prose, code and reflow text have a transparent-ink DOM twin (#sel-layer) with the exact canvas font, line-height, tracking and line breaks, so drag / double-click / triple-click / Cmd+C / iOS long-press select like plain HTML. window.__cosmic.selection → { live, blocks, copies, reflowHold, text }.
 
-## EVAL view (${ORIGIN}/eval)
+## One page
+- The whole site is ONE page: ${ORIGIN}/ . Old routes 301 to inline sections: /bench → /#showcase-bench, /kitchen-sink → /#showcase-kit, /3d → /#showcase-3d, /eval → /#eval.
+
+## EVAL section (${ORIGIN}/#eval)
 - Syntax highlighter: JS/TS/JSON/Rust, gutter, inner scroll, COPY.
 - Reflow stress: mixed regular/bold/code spans + 64-char SHA-256 + long URL, width morphing 220–640px every frame.
 - Nested WebGL: SDF orbital reticle shader on a child canvas, composited via drawImage(), Canvas 2D fallback (?webgl=0).
 - iframe portal: same-origin ${ORIGIN}/embed synced to the card's projected rect with translate3d + scale; pointer-events none while panning, pinching, scrolling or morphing.
 
-## BENCH view (${ORIGIN}/bench)
+## BENCH section (${ORIGIN}/#showcase-bench)
 - Live head-to-head on the visitor's own device: cosmic Canvas2D SoA vs GPU-composited DOM (transform: translate3d, will-change: transform, contain: layout style paint).
 - Round 1: ${BENCH_CONFIG.nodes}-node simultaneous spring morph, ${BENCH_CONFIG.morphFrames} measured frames per engine (+${BENCH_CONFIG.warmup} warm-up), identical Float32Array spring math.
 - Round 2: ${BENCH_CONFIG.waves} live 60 Hz waveforms (${BENCH_CONFIG.samples} samples each), ${BENCH_CONFIG.waveFrames} measured frames: one Canvas2D path vs ${BENCH_CONFIG.waves} <svg><polyline> elements.
 - Metrics: requestAnimationFrame delta P50 / P95 / P99 ms, dropped frames (> ${BENCH_CONFIG.budgetMs} ms), JS ms inside the rAF callback, DOM node count.
-- Headless: await window.__cosmicBench.run({ nodes?, waves?, morphFrames?, waveFrames? }) resolves to the JSON scorecard (also window.__cosmicBench.last); ?autorun=1 starts it on load.
+- Headless: await window.__cosmicBench.run({ nodes?, waves?, morphFrames?, waveFrames? }) resolves to the JSON scorecard (also window.__cosmicBench.last); /?autorun=1 starts it as soon as the section boots.
 
-## KITCHEN SINK view (${ORIGIN}/kitchen-sink)
+## KITCHEN SINK section (${ORIGIN}/#showcase-kit)
 - 1,000-row canvas-virtualized table: inner scroll, header-click sort, live filter, only visible rows painted.
 - Web Audio synth (AudioContext + BiquadFilter + AnalyserNode) with live FFT bars; synthetic fallback when audio is blocked.
 - Native form controls (select, color, date, checkboxes, range, file dropzone) driving a canvas preview.
@@ -498,7 +500,7 @@ Status: ${ORIGIN}/status.json
 - CMUX-style BSP tiling: drag pane headers to split (edge) or swap (centre), drag gutters or arrow keys to resize.
 - window.__cosmicSink: table.sort(i) / table.filter(q) / table.state, audio.toggle() / audio.state, form.state, bsp.move(id, target, zone) / swap / split / close / resize(path, ratio) / tree.
 
-## 3D view (${ORIGIN}/3d)
+## 3D section (${ORIGIN}/#showcase-3d)
 - Zero-dependency WebGL2 engine: ${E3D_CONFIG.instances.toLocaleString('en-US')} lit cube instances (${(E3D_CONFIG.instances * E3D_CONFIG.trisPerInstance).toLocaleString('en-US')} triangles) in ${E3D_CONFIG.drawCalls} gl.drawElementsInstanced call, simulated in Float32Array SoA and uploaded with one bufferSubData per frame.
 - Modes: 2D GRID, TERRAIN, GALAXY, BOIDS 3D, COCKPIT, SDF RAYMARCH (fullscreen raymarch: smin CSG, soft penumbra shadows, #f38020 Fresnel rim).
 - 3D-projected live native DOM card: world anchor → MVP → translate3d/scale, real editable <input>, pointer-events: none while orbiting.
@@ -507,12 +509,12 @@ Status: ${ORIGIN}/status.json
 - Graceful fallback message when WebGL2 is unavailable; the API still answers with supported: false.
 
 ## Sections
-START · DEMO · DOCS · SINK · BOARD · EVAL · BENCH (/bench) · KITCHEN SINK (/kitchen-sink) · 3D (/3d)
+START · DEMO · DOCS · SINK · BOARD · EVAL (/#eval) · BENCH (/#showcase-bench) · KIT (/#showcase-kit) · 3D (/#showcase-3d) — every tab scrolls within /.
 
 ## Homepage showcase (${ORIGIN}/)
-- / is one page: the canvas site (START → EVAL), then the full KITCHEN SINK (#showcase-kit), then the full 3D WebGL2 engine (#showcase-3d) as the footer showcase.
+- / is the only page: the canvas site (START → EVAL), then the live BENCH race (#showcase-bench), the full KITCHEN SINK (#showcase-kit) and the full 3D WebGL2 engine (#showcase-3d) as the footer showcase.
 - Perf gating: the showcase script is fetched lazily by IntersectionObserver, each module boots only when scrolled near, and each requestAnimationFrame loop only runs while on screen.
-- window.__cosmicShowcase: state() / booted / mountAll() / boot('kit'|'e3d') / kit (= window.__cosmicSink) / e3d (= window.__cosmic3d).
+- window.__cosmicShowcase: state() / booted / mountAll() / boot('bench'|'kit'|'e3d') / bench (= window.__cosmicBench) / kit (= window.__cosmicSink) / e3d (= window.__cosmic3d).
 `;
 
 export function status() {
@@ -525,13 +527,15 @@ export function status() {
     exports: Object.keys(LIB),
     modules: SCENE.modules.map((m) => ({ id: m.id, role: m.role, label: m.label, actions: m.actions.map((a) => a.name) })),
     tools: SCENE.tools.map((t) => t.name),
+    pages: PAGES_LIST,
+    redirects: REDIRECTS,
     sections: SECTIONS,
     sink: { nodes: CONTENT.sink.nodes, layouts: SINK_MODES, engine: Object.keys(SINK_LIB), storage: 'Float32Array SoA' },
-    eval: { url: ORIGIN + '/eval', embed: '/embed', badges: EVAL_BADGES, languages: EVAL_LANGS },
-    bench: { url: ORIGIN + '/bench', api: 'window.__cosmicBench.run()', rounds: BENCH_ROUNDS.map((r) => r.id), config: BENCH_CONFIG },
-    kitchenSink: { url: ORIGIN + '/kitchen-sink', api: 'window.__cosmicSink', modules: KITCHEN_MODULES },
-    showcase: { url: ORIGIN + '/', api: 'window.__cosmicShowcase', sections: SHOWCASE_SECTIONS, embeds: ['kitchen-sink', '3d'] },
-    engine3d: { url: ORIGIN + '/3d', api: 'window.__cosmic3d', instances: E3D_CONFIG.instances, tris: E3D_CONFIG.instances * E3D_CONFIG.trisPerInstance, drawCalls: E3D_CONFIG.drawCalls, modes: E3D_CONFIG.modes },
+    eval: { url: ORIGIN + '/#eval', embed: '/embed', badges: EVAL_BADGES, languages: EVAL_LANGS },
+    bench: { url: ORIGIN + '/#showcase-bench', api: 'window.__cosmicBench.run()', rounds: BENCH_ROUNDS.map((r) => r.id), config: BENCH_CONFIG },
+    kitchenSink: { url: ORIGIN + '/#showcase-kit', api: 'window.__cosmicSink', modules: KITCHEN_MODULES },
+    showcase: { url: ORIGIN + '/', api: 'window.__cosmicShowcase', sections: SHOWCASE_SECTIONS, embeds: ['bench', 'kitchen-sink', '3d'] },
+    engine3d: { url: ORIGIN + '/#showcase-3d', api: 'window.__cosmic3d', instances: E3D_CONFIG.instances, tris: E3D_CONFIG.instances * E3D_CONFIG.trisPerInstance, drawCalls: E3D_CONFIG.drawCalls, modes: E3D_CONFIG.modes },
     pwa: { manifest: '/manifest.webmanifest', serviceWorker: '/sw.js' },
     indexing: { robots: '/robots.txt', sitemap: '/sitemap.xml', llms: '/llms.txt' },
   };
@@ -560,27 +564,14 @@ export default {
     const p = url.pathname;
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('method not allowed', { status: 405, headers: { 'content-type': 'text/plain; charset=utf-8', allow: 'GET, HEAD', ...SEC } });
     const short = { 'cache-control': 'public, max-age=300' };
+    // one page: the old standalone routes are clean 301s to their inline section on /
+    const old = REDIRECTS[p.length > 1 ? p.replace(/\/+$/, '') : p];
+    if (old) return new Response(null, { status: 301, headers: { location: url.search ? '/' + url.search + old.slice(1) : old, 'cache-control': 'public, max-age=3600', ...SEC } });
     switch (p) {
       case '/':
       case '/index.html':
-      case '/eval':
-      case '/eval/': {
-        const key = p.startsWith('/eval') ? '/eval' : '/';
-        PAGES[key] = PAGES[key] || renderPage(key);
-        return send(PAGES[key], 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', link: `<${ORIGIN}${key}>; rel="canonical"` });
-      }
-      case '/bench':
-      case '/bench/':
-        PAGES.bench = PAGES.bench || renderBench();
-        return send(PAGES.bench, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', link: `<${ORIGIN}/bench>; rel="canonical"` });
-      case '/kitchen-sink':
-      case '/kitchen-sink/':
-        PAGES.kitchen = PAGES.kitchen || renderKitchen();
-        return send(PAGES.kitchen, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', link: `<${ORIGIN}/kitchen-sink>; rel="canonical"` });
-      case '/3d':
-      case '/3d/':
-        PAGES.e3d = PAGES.e3d || render3d();
-        return send(PAGES.e3d, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', link: `<${ORIGIN}/3d>; rel="canonical"` });
+        PAGES.home = PAGES.home || renderPage();
+        return send(PAGES.home, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', link: `<${ORIGIN}/>; rel="canonical"` });
       case '/embed':
         return send(EMBED, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=300', 'content-security-policy': "frame-ancestors 'self'", 'x-frame-options': 'SAMEORIGIN' });
       case '/manifest.webmanifest':

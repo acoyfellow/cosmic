@@ -1,9 +1,8 @@
-// cosmic /3d — zero-dependency WebGL2 3D engine served by the Worker.
+// cosmic 3D — zero-dependency WebGL2 3D engine, embedded inline in the homepage showcase (#showcase-3d; /3d 301s there).
 // 50,000 lit instances (600,000 triangles) in ONE gl.drawElementsInstanced call over Float32Array SoA,
 // a real-time raymarched SDF mode, a 3D-projected live native DOM card and an engine profiler HUD.
-// createField / fieldStep / mat4Persp / mat4LookAt / mat4Mul / projectPoint are pure and are inlined into the page
+// createField / fieldStep / mat4Persp / mat4LookAt / mat4Mul / projectPoint are pure and are inlined into the showcase script
 // via Function.prototype.toString(); engine3dMain receives them explicitly (L) so bundler renames can't break it.
-import { head, topNav, THEME_JS, NAME_SHIM, jsonScript } from './pages.js';
 
 export const E3D_MODES = ['grid', 'terrain', 'galaxy', 'boids', 'cockpit', 'sdf'];
 export const E3D_LABELS = { grid: '2D GRID', terrain: 'TERRAIN', galaxy: 'GALAXY', boids: 'BOIDS 3D', cockpit: 'COCKPIT', sdf: 'SDF RAYMARCH' };
@@ -525,23 +524,3 @@ ${C.modes.map((m, i) => `<button type="button" data-mode3d="${m}" aria-pressed="
 </div>`;
 }
 
-export function render3d() {
-  const C = E3D_CONFIG;
-  const n = C.instances.toLocaleString('en-US'), tris = (C.instances * C.trisPerInstance).toLocaleString('en-US');
-  return `${head('cosmic 3D — 50,000 WebGL2 instances in 1 draw call, raymarched SDF, projected DOM', 'A zero-dependency WebGL2 3D engine: ' + n + ' lit instances (' + tris + ' triangles) in one drawElementsInstanced call from Float32Array SoA, a real-time raymarched SDF mode, a 3D-projected live native DOM card and an engine profiler HUD.', '/3d', E3D_CSS)}
-<body>
-<div class="wrap">
-${topNav('/3d')}
-<p class="k">3D · ZERO-DEP WEBGL2 · 1 DRAW CALL</p>
-<h1>${n} instances. One draw call.</h1>
-<p class="lede">${n} lit cubes (${tris} triangles) stream from flat <code>Float32Array</code> SoA buffers into a single <code>gl.drawElementsInstanced</code> call. Switch to a real-time raymarched SDF with <code>smin</code> CSG, soft penumbra shadows and ember Fresnel rims. The card floating in the scene is a real DOM node — type in it — projected with the same MVP matrix. Drag to orbit, scroll or pinch to zoom.</p>
-${e3dBody()}
-<footer><a href="/">← cosmic</a> · customer0 · MIT · <a href="https://github.com/acoyfellow/cosmic/blob/main/src/engine3d.js">src/engine3d.js</a></footer>
-</div>
-<script>${THEME_JS}</script>
-<script>${NAME_SHIM}
-${Object.entries(E3D_LIB).map(([k, f]) => 'var ' + k + ' = (' + f.toString() + ');').join('\n\n')}
-(${engine3dMain.toString()})(${jsonScript(Object.assign({ version: '0.1.0' }, C))}, { ${Object.keys(E3D_LIB).map((k) => k + ': ' + k).join(', ')} });</script>
-</body>
-</html>`;
-}
