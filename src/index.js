@@ -6,7 +6,7 @@ import { ICONS } from './icons.js';
 import { SAMPLES, REFLOW_TEXT } from './samples.js';
 import { E3D_CONFIG, E3D_CAMS, E3D_LIB, E3D_MODES } from './engine3d.js';
 import { DIAG_CSS, DIAG_SCRIPT } from './diag.js';
-import { handleMcp, MCP_PATH, MCP_UI_URI, MCP_UI_MIME, MCP_PROTOCOL, MCP_NODE_TYPES, COSMIC_RENDER_TOOL } from './mcp.js';
+import { handleMcp, MCP_PATH, MCP_UI_URI, MCP_UI_MIME, MCP_PROTOCOL, MCP_NODE_TYPES, COSMIC_RENDER_TOOL, COSMIC_EMIT_EVENT_TOOL, MCP_TOOLS, SCENE_MODES, FIELD_INPUTS, DEFAULT_EVENT_HOSTS, parseEventHosts } from './mcp.js';
 export { E3D_CONFIG };
 // ONE page, 100% cosmic dogfood: every visible section on `/` is laid out by row()/col()/solveLayout() and painted by
 // createCosmic() on <canvas id="c">. The old standalone routes 301 to their canvas sections so links never 404.
@@ -525,9 +525,15 @@ MCP App resource: ui://cosmic/app
 ## MCP server + MCP Apps (${ORIGIN}/mcp)
 - Streamable HTTP endpoint: POST ${ORIGIN}/mcp (JSON-RPC 2.0, single or batch; stateless; CORS open). GET /mcp returns a JSON discovery summary with example curl calls.
 - Methods: initialize (protocolVersion ${MCP_PROTOCOL}; capabilities tools, resources, extensions["io.modelcontextprotocol/ui"].mimeTypes ["${MCP_UI_MIME}"]), ping, tools/list, tools/call, resources/list, resources/read.
+- Tools (tools/list): ${MCP_TOOLS.map((t) => t.name).join(', ')}.
 - Tool ${COSMIC_RENDER_TOOL.name}({ title?, theme?: "dark"|"light", height?, spec }) → content + structuredContent { title, theme, height, spec } + _meta.ui.resourceUri "${MCP_UI_URI}". Omit spec for a live telemetry dashboard.
-- spec nodes: ${MCP_NODE_TYPES.join(', ')}. col/row take children (gap, pad, card, stackBelow); metric { label, value, unit, delta }; sparkline { data[], live }; slider { id, min, max, step, value }; button { id, label, variant }; swarm { count, h }.
-- Resource ${MCP_UI_URI} (${MCP_UI_MIME}): a self-contained HTML MCP App with cosmic row()/col()/solveLayout()/drawTextWrap() inlined; paints the spec on <canvas> at 60 FPS with idle sleep; speaks the MCP Apps postMessage bridge (ui/initialize, ui/notifications/tool-input, ui/notifications/tool-result, ui/notifications/size-changed) and sends button taps / slider commits back as ui/message (+ my-ax:artifact-submit).
+- spec nodes: ${MCP_NODE_TYPES.join(', ')}. col/row take children (gap, pad, card, stackBelow); metric { label, value, unit, delta }; sparkline { data[], live }; slider { id, min, max, step, value, event? }; button { id, label, variant, event? }; swarm { count, h }.
+- field { id, label?, placeholder?, value?, input?: ${FIELD_INPUTS.join('|')}, event? } — canvas-painted input box that promotes a real native <input> (16px font, no iOS zoom) on focus; syncs back on blur/Enter; Enter submits as ui/message and/or tools/call.
+- table { columns: string[], rows: (string|number)[][], h?, sortable? } — canvas-painted, virtualized (only visible rows paint), click headers to sort asc/desc, mouse-wheel / touch scroll.
+- scene3d { mode: ${SCENE_MODES.join('|')}, h?, count?, speed? } — zero-dep WebGL2 viewport pinned over its solveLayout() rect, drag to orbit; Canvas2D fallback when WebGL2 is unavailable.
+- Two-way events: button / slider / field accept event { webhookUrl?, eventType?, tool?, args?, message? }. On tap / slider release / field submit the app sends an MCP Apps tools/call back to the host — ${COSMIC_EMIT_EVENT_TOOL.name} when webhookUrl is set, or the custom tool — and (unless message: false) a ui/message.
+- Tool ${COSMIC_EMIT_EVENT_TOOL.name}({ webhookUrl, eventType, payload, secret? }) POSTs an MCP Events (SEP-3415) event { type, source: "cosmic", timestamp, data } to an HTTPS my-ax MCP Events webhook (allowed hosts: ${DEFAULT_EVENT_HOSTS.join(', ')}). SSRF guard: https:// on port 443 only, no credentials, private / loopback / link-local / CGNAT IPs and localhost names rejected, redirects not followed; secret adds x-cosmic-signature: sha256=HMAC.
+- Resource ${MCP_UI_URI} (${MCP_UI_MIME}): a self-contained HTML MCP App with cosmic row()/col()/solveLayout()/drawTextWrap() inlined; paints the spec on <canvas> at 60 FPS with idle sleep; speaks the MCP Apps postMessage bridge (ui/initialize, ui/notifications/tool-input, ui/notifications/tool-result, ui/notifications/size-changed) and sends button taps / slider commits / field submits back as ui/message (+ my-ax:artifact-submit) and event-configured controls as tools/call.
 
 ## Agent surfaces on the live site
 - window.__cosmic: state, layout(), navigate(section), setLimit(n), setTheme(t), toggleMorph(), fill(key, value), submit(), postNote(name, message).
@@ -599,7 +605,7 @@ export function status() {
     cost: { url: ORIGIN + '/#cost', model: CONTENT.cost.model, a: CONTENT.cost.a, b: CONTENT.cost.b, metrics: CONTENT.cost.metrics, mcp: MCP_URL, api: 'window.__cosmic.cost', race: { api: 'window.__cosmic.race', speeds: [3, 1], defaultSpeed: 3, durationS: { fast: 13.7, real: 41.0 }, finishS: { cosmic_render: 10.9, raw: 41.0 } } },
     pwa: { manifest: '/manifest.webmanifest', serviceWorker: '/sw.js' },
     indexing: { robots: '/robots.txt', sitemap: '/sitemap.xml', llms: '/llms.txt' },
-    mcp: { endpoint: ORIGIN + MCP_PATH, transport: 'streamable-http', protocolVersion: MCP_PROTOCOL, tools: [COSMIC_RENDER_TOOL.name], resources: [MCP_UI_URI], uiMimeType: MCP_UI_MIME, nodeTypes: MCP_NODE_TYPES },
+    mcp: { endpoint: ORIGIN + MCP_PATH, transport: 'streamable-http', protocolVersion: MCP_PROTOCOL, tools: MCP_TOOLS.map((t) => t.name), resources: [MCP_UI_URI], uiMimeType: MCP_UI_MIME, nodeTypes: MCP_NODE_TYPES, sceneModes: SCENE_MODES, events: { tool: COSMIC_EMIT_EVENT_TOOL.name, spec: 'SEP-3415', allowedHosts: DEFAULT_EVENT_HOSTS, ssrfGuard: true } },
   };
 }
 
@@ -621,11 +627,11 @@ function b64(s) {
 export const IMMUTABLE = { 'cache-control': 'public, max-age=31536000, immutable' };
 const PAGES = {};
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     const p = url.pathname;
     // MCP Streamable HTTP + MCP Apps (ui://cosmic/app): POST JSON-RPC, GET discovery, OPTIONS CORS preflight
-    if (p === MCP_PATH || p === MCP_PATH + '/') return handleMcp(request, ORIGIN);
+    if (p === MCP_PATH || p === MCP_PATH + '/') return handleMcp(request, ORIGIN, { allowHosts: parseEventHosts(env && env.COSMIC_EVENT_HOSTS) });
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('method not allowed', { status: 405, headers: { 'content-type': 'text/plain; charset=utf-8', allow: 'GET, HEAD', ...SEC } });
     const short = { 'cache-control': 'public, max-age=300' };
     // one page: the old standalone routes are clean 301s to their inline section on /

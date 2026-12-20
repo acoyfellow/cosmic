@@ -1350,7 +1350,7 @@ describe('layout footguns + live diagnostics', () => {
 // ---------------------------------------------------------------------------------------------------------
 // MCP server (Streamable HTTP) + MCP Apps ui://cosmic/app
 import vm from 'node:vm';
-import { normalizeSpec, appMain, MCP_UI_URI, MCP_UI_MIME, DEFAULT_SPEC } from '../src/mcp.js';
+import { normalizeSpec, appMain, appHTML, MCP_UI_URI, MCP_UI_MIME, DEFAULT_SPEC, callEmitEvent, checkWebhookUrl, isPrivateHost, parseEventHosts, handleMcp } from '../src/mcp.js';
 
 const mcp = async (body, headers) => {
   const res = await worker.fetch(new Request(ORIGIN + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...(headers || {}) }, body: typeof body === 'string' ? body : JSON.stringify(body) }));
@@ -1361,6 +1361,13 @@ const appScript = (html) => {
   if (!m) throw new Error('no inline script in ui://cosmic/app');
   return m[1];
 };
+// Minimal WebGL2 stand-in: every call is recorded; compile/link succeed. Enough to drive the scene3d GL path under node:vm.
+function fakeGL(fake) {
+  const consts = { COMPILE_STATUS: 1, LINK_STATUS: 2, VERTEX_SHADER: 3, FRAGMENT_SHADER: 4, ARRAY_BUFFER: 5, STATIC_DRAW: 6, DYNAMIC_DRAW: 7, FLOAT: 8, COLOR_BUFFER_BIT: 16, DEPTH_BUFFER_BIT: 32, DEPTH_TEST: 9, BLEND: 10, ONE: 11, POINTS: 0, TRIANGLES: 4 };
+  return new Proxy(consts, {
+    get: (t, k) => (k in t ? t[k] : k === 'getShaderParameter' || k === 'getProgramParameter' ? () => true : k === 'getExtension' ? () => null : (...a) => { fake.glCalls.push([k, a.length ? (typeof a[0] === 'string' ? a[0].slice(0, 40) : a[0]) : null]); return {}; }),
+  });
+}
 // Minimal browser for running the ui://cosmic/app script under node:vm: fake canvas 2D ctx + postMessage host.
 function fakeBrowser() {
   const listeners = {}; const canvasL = {}; const posted = []; let rafQ = [];
@@ -1370,15 +1377,29 @@ function fakeBrowser() {
   const canvas = { width: 0, height: 0, style: {}, getContext: () => ctx, addEventListener: (n, f) => { canvasL[n] = f; }, getBoundingClientRect: () => ({ left: 0, top: 0 }), setPointerCapture() {} };
   const sr = { textContent: '' };
   const parent = { postMessage: (m) => posted.push(JSON.parse(JSON.stringify(m))) };
-  const document = { hidden: false, documentElement: { clientWidth: 640, setAttribute() {} }, getElementById: (id) => (id === 'c' ? canvas : id === 'sr' ? sr : null), addEventListener() {} };
+  const elements = [];
+  const body = { children: elements, appendChild: (el) => { elements.push(el); el.parentNode = body; return el; }, removeChild: (el) => { const i = elements.indexOf(el); if (i >= 0) elements.splice(i, 1); el.parentNode = null; return el; } };
+  const document = { hidden: false, activeElement: null, body, documentElement: { clientWidth: 640, setAttribute() {} }, getElementById: (id) => (id === 'c' ? canvas : id === 'sr' ? sr : null), addEventListener() {} };
+  const mkEl = (tag) => {
+    const l = {}; const attrs = {};
+    const el = { tagName: tag.toUpperCase(), style: {}, attrs, value: '', width: 300, height: 150, className: '', listeners: l,
+      setAttribute: (k, v) => { attrs[k] = String(v); }, addEventListener: (n, f) => { l[n] = f; },
+      focus() { document.activeElement = el; }, blur() { if (document.activeElement === el) { document.activeElement = null; l.blur && l.blur({}); } },
+      fire: (n, ev) => l[n] && l[n](ev || {}), setPointerCapture() {},
+      getContext: (kind) => (kind === 'webgl2' && fake.webgl ? fakeGL(fake) : null) };
+    return el;
+  };
+  const fake = { webgl: false, glCalls: [] };
+  document.createElement = (tag) => mkEl(tag);
   const window = { parent, devicePixelRatio: 2, innerWidth: 640, addEventListener: (n, f) => { listeners[n] = f; } };
   const sandbox = { window, document, performance: { now: () => Date.now() }, requestAnimationFrame: (f) => { rafQ.push(f); return rafQ.length; }, setTimeout, clearTimeout, Promise, JSON, Math, Number, String, Object, Array, Float32Array, isFinite };
   return {
-    sandbox, posted, canvas, sr,
+    sandbox, posted, canvas, sr, elements, document, fake,
     send: (data) => listeners.message({ data }),
     tick: (n) => { for (let i = 0; i < (n || 1); i++) { const q = rafQ; rafQ = []; q.forEach((f) => f(Date.now())); } },
     pending: () => rafQ.length,
-    pointer: (type, x, y) => canvasL[type]({ clientX: x, clientY: y, pointerId: 1, preventDefault() {} }),
+    pointer: (type, x, y, extra) => canvasL[type]({ clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', preventDefault() {}, ...(extra || {}) }),
+    canvasEvent: (type, ev) => canvasL[type](ev),
   };
 }
 
@@ -1409,7 +1430,7 @@ describe('MCP server (Streamable HTTP) + MCP Apps ui://cosmic/app', () => {
 
   test('tools/list exposes cosmic_render with a JSON Schema and MCP Apps _meta', async () => {
     const { json } = await mcp({ jsonrpc: '2.0', id: 4, method: 'tools/list' });
-    expect(json.result.tools.length).toBe(1);
+    expect(json.result.tools.map((x) => x.name)).toEqual(['cosmic_render', 'cosmic_emit_event']);
     const t = json.result.tools[0];
     expect(t.name).toBe('cosmic_render');
     expect(t._meta.ui.resourceUri).toBe('ui://cosmic/app');
@@ -1419,7 +1440,14 @@ describe('MCP server (Streamable HTTP) + MCP Apps ui://cosmic/app', () => {
     expect(s.properties.title.type).toBe('string');
     expect(s.properties.theme.enum).toEqual(['dark', 'light']);
     expect(s.properties.height.type).toBe('number');
-    expect(s.properties.spec.properties.type.enum).toEqual(['col', 'row', 'heading', 'text', 'metric', 'sparkline', 'slider', 'button', 'swarm']);
+    expect(s.properties.spec.properties.type.enum).toEqual(['col', 'row', 'heading', 'text', 'metric', 'sparkline', 'slider', 'button', 'swarm', 'field', 'table', 'scene3d']);
+    expect(s.properties.spec.properties.mode.enum).toEqual(['galaxy', 'terrain', 'boids', 'sdf']);
+    expect(Object.keys(s.properties.spec.properties.event.properties)).toEqual(['webhookUrl', 'eventType', 'tool', 'args', 'message']);
+    const e = json.result.tools[1];
+    expect(e.inputSchema.required).toEqual(['webhookUrl', 'eventType', 'payload']);
+    expect(Object.keys(e.inputSchema.properties)).toEqual(['webhookUrl', 'eventType', 'payload', 'secret']);
+    expect(e.annotations.openWorldHint).toBe(true);
+    expect(e._meta.ui.visibility).toEqual(['model', 'app']);
     expect(s.required).toBeUndefined();
   });
 
@@ -1550,11 +1578,423 @@ describe('MCP server (Streamable HTTP) + MCP Apps ui://cosmic/app', () => {
     expect(llms).toContain('ui://cosmic/app');
     expect(llms).toContain('cosmic_render');
     const st = await (await get('/status.json')).json();
-    expect(st.mcp).toMatchObject({ endpoint: 'https://cosmic.customer0.dev/mcp', tools: ['cosmic_render'], resources: ['ui://cosmic/app'], uiMimeType: 'text/html;profile=mcp-app' });
+    expect(st.mcp).toMatchObject({ endpoint: 'https://cosmic.customer0.dev/mcp', tools: ['cosmic_render', 'cosmic_emit_event'], resources: ['ui://cosmic/app'], uiMimeType: 'text/html;profile=mcp-app' });
   });
 
   test('appMain ships verbatim (no closure over module scope)', () => {
     expect(appMain.toString()).not.toMatch(/\bimport\b|\bexport\b/);
+  });
+});
+
+
+// ---------------------------------------------------------------------------------------------------------
+// cosmic_render v2 primitives (field / table / scene3d) + two-way events + cosmic_emit_event (SEP-3415)
+const renderSpec = async (spec, extra) => (await mcp({ jsonrpc: '2.0', id: 'r', method: 'tools/call', params: { name: 'cosmic_render', arguments: { spec, ...(extra || {}) } } })).json.result;
+const bootApp = async (spec, opts) => {
+  const html = appHTML();
+  const b = fakeBrowser();
+  if (opts && opts.webgl) b.fake.webgl = true;
+  vm.runInNewContext(appScript(html), b.sandbox);
+  const init = b.posted.find((m) => m.method === 'ui/initialize');
+  b.send({ jsonrpc: '2.0', id: init.id, result: { protocolVersion: '2025-11-21', hostInfo: { name: 'test-host' } } });
+  await new Promise((r) => setTimeout(r, 2));
+  const call = await renderSpec(spec);
+  expect(call.isError).toBeUndefined();
+  b.send({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: call });
+  const app = b.sandbox.window.__cosmicApp;
+  return { b, app, call, rect: (id) => app.layout().rects.find((r) => r.id === id) };
+};
+
+describe('cosmic_render v2: field, table, scene3d', () => {
+  test('field normalizes (id, label, placeholder, value, input) and rejects nothing silently', async () => {
+    const r = await renderSpec({ type: 'col', children: [{ type: 'field', id: 'q', label: 'Ask', placeholder: 'type…', value: 42, input: 'search' }, { type: 'field', input: 'password' }] });
+    const [a, b] = r.structuredContent.spec.children;
+    expect(a).toEqual({ type: 'field', id: 'q', label: 'Ask', placeholder: 'type…', value: '42', input: 'search' });
+    expect(b.type).toBe('field');
+    expect(b.input).toBe('text'); // password is not an allowed input type (values would land in chat)
+    expect(b.value).toBe('');
+    expect(b.id).toMatch(/^field_\d+$/);
+  });
+
+  test('table normalizes columns/rows (pads, truncates, keeps numbers) and auto-sizes', async () => {
+    const r = await renderSpec({ type: 'table', label: 'Edge', columns: ['city', 'rps', 'p50'], rows: [['SFO', 1200, 18.5], ['LHR', 980], [null, '7', 3, 'extra']] });
+    const t = r.structuredContent.spec;
+    expect(t.columns).toEqual(['city', 'rps', 'p50']);
+    expect(t.rows).toEqual([['SFO', 1200, 18.5], ['LHR', 980, ''], ['', '7', 3]]);
+    expect(t.h).toBe(32 + 3 * 28 + 2);
+    const auto = (await renderSpec({ type: 'table', rows: [[1, 2], [3, 4, 5]] })).structuredContent.spec;
+    expect(auto.columns).toEqual(['col 1', 'col 2', 'col 3']);
+    const big = (await renderSpec({ type: 'table', columns: ['n'], rows: Array.from({ length: 9000 }, (_, i) => [i]) })).structuredContent.spec;
+    expect(big.rows.length).toBe(5000);
+    expect(big.h).toBe(360);
+    const bad = await renderSpec({ type: 'table', columns: ['a'], rows: [['x'], 'nope'] });
+    expect(bad.isError).toBe(true);
+    expect(bad.content[0].text).toContain('spec.rows[1] must be an array');
+    expect((await renderSpec({ type: 'table', columns: 'a,b' })).content[0].text).toContain('spec.columns must be an array');
+  });
+
+  test('scene3d normalizes mode/h/count/speed, rejects unknown modes and caps viewports at 4', async () => {
+    const r = await renderSpec({ type: 'row', children: [{ type: 'scene3d' }, { type: 'scene3d', mode: 'boids', count: 5000, h: 9999, speed: 2 }, { type: 'scene3d', mode: 'sdf', label: 'SDF' }, { type: 'scene3d', mode: 'terrain' }] });
+    const [g, bo, sdf, ter] = r.structuredContent.spec.children;
+    expect(g).toMatchObject({ type: 'scene3d', mode: 'galaxy', h: 260, count: 24000, speed: 1 });
+    expect(bo).toMatchObject({ mode: 'boids', count: 800, h: 800, speed: 2 });
+    expect(sdf).toMatchObject({ mode: 'sdf', label: 'SDF' });
+    expect(sdf.count).toBeUndefined();
+    expect(ter.mode).toBe('terrain');
+    const bad = await renderSpec({ type: 'scene3d', mode: 'voxels' });
+    expect(bad.isError).toBe(true);
+    expect(bad.content[0].text).toContain('spec.mode must be one of galaxy|terrain|boids|sdf');
+    const many = await renderSpec({ type: 'col', children: Array.from({ length: 5 }, () => ({ type: 'scene3d' })) });
+    expect(many.content[0].text).toContain('more than 4 scene3d');
+  });
+
+  test('event configs validate: https-only public webhook, tool names, args', async () => {
+    const ok = await renderSpec({ type: 'row', children: [
+      { type: 'button', id: 'go', label: 'Go', event: { webhookUrl: 'https://my.ax.cloudflare.dev/api/mcp-events/hook/mev_x', eventType: 'cosmic.go' } },
+      { type: 'slider', id: 's', event: { tool: 'set_rate', args: { zone: 'eu' }, message: false } },
+    ] });
+    const [btn, sld] = ok.structuredContent.spec.children;
+    expect(btn.event).toEqual({ webhookUrl: 'https://my.ax.cloudflare.dev/api/mcp-events/hook/mev_x', eventType: 'cosmic.go' });
+    expect(sld.event).toEqual({ tool: 'set_rate', args: { zone: 'eu' }, message: false });
+    for (const [ev, msg] of [
+      [{ webhookUrl: 'http://my.ax.cloudflare.dev/hook' }, 'must use https://'],
+      [{ webhookUrl: 'https://localhost/hook' }, 'SSRF guard'],
+      [{ webhookUrl: 'https://169.254.169.254/latest' }, 'SSRF guard'],
+      [{ tool: 'bad tool!' }, 'event.tool must be a tool name'],
+      [{ tool: 'cosmic_emit_event' }, 'needs event.webhookUrl'],
+      [{ eventType: 'has space' }, 'eventType must be'],
+      ['nope', 'event must be an object'],
+    ]) {
+      const r = await renderSpec({ type: 'button', label: 'x', event: ev });
+      expect(r.isError).toBe(true);
+      expect(r.content[0].text).toContain(msg);
+    }
+  });
+
+  test('existing primitives normalize identically (no event key leaks into old specs)', () => {
+    const n = normalizeSpec(DEFAULT_SPEC);
+    expect(JSON.stringify(n)).not.toContain('"event"');
+    expect(n.children[3].children[0]).toEqual({ type: 'slider', id: 'sample_rate', label: 'Sample rate', min: 0, max: 100, step: 1, value: 25, unit: '%', grow: 2 });
+    expect(n.children[3].children[1]).toEqual({ type: 'button', id: 'refresh', label: 'Refresh', variant: 'primary', grow: 1 });
+  });
+
+  test('ui://cosmic/app ships the new runtime pieces and still parses with zero external deps', async () => {
+    const { json } = await mcp({ jsonrpc: '2.0', id: 'h', method: 'resources/read', params: { uri: 'ui://cosmic/app' } });
+    const html = json.result.contents[0].text;
+    for (const s of ['createElement("input")', 'font:400 16px', 'enterkeyhint', 'getContext("webgl2"', '#version 300 es', 'gl_PointCoord', 'smin(', 'drawScene2D', 'tableOrder', '"wheel"', '"touchmove"', 'rpc("tools/call"', 'cosmic_emit_event', 'canvas.g3{position:absolute']) expect(html.replace(/'/g, '"')).toContain(s);
+    expect(html).not.toMatch(/<script[^>]+src=|<link[^>]+href=|https?:\/\/(?!www\.w3)/);
+    const js = appScript(html);
+    expect(() => new Function(js)).not.toThrow();
+    expect(() => new vm.Script(js)).not.toThrow();
+  });
+
+  test('field: canvas box → native <input> on tap (16px), syncs on input/blur, Enter submits ui/message', async () => {
+    const { b, app, rect } = await bootApp({ type: 'col', children: [{ type: 'field', id: 'q', label: 'Ask', placeholder: 'type…', value: 'hi' }, { type: 'button', id: 'go', label: 'Go' }] });
+    const fr = rect('spec.0');
+    expect(fr.h).toBe(20 + 44);
+    expect(app.state.fields.q).toBe('hi');
+    b.tick(1);
+    expect(b.elements.length).toBe(0); // nothing promoted until focus
+    b.pointer('pointerdown', fr.x + 20, fr.y + 40); b.pointer('pointerup', fr.x + 20, fr.y + 40);
+    const el = app.input();
+    expect(el.tagName).toBe('INPUT');
+    expect(b.elements).toContain(el);
+    expect(el.className).toBe('cf');
+    expect(b.document.activeElement).toBe(el);
+    expect(el.value).toBe('hi');
+    expect(el.placeholder).toBe('type…');
+    expect(el.type).toBe('text');
+    expect(el.style.display).toBe('block');
+    expect(el.style.left).toBe((fr.x + 2) + 'px');
+    expect(el.style.top).toBe((fr.y + 20 + 2) + 'px');
+    expect(el.style.width).toBe((fr.w - 4) + 'px');
+    expect(el.attrs['aria-label']).toBe('Ask');
+    expect(app.state.focus).toBe('spec.0');
+    el.value = 'hello cosmic'; el.fire('input');
+    expect(app.state.fields.q).toBe('hello cosmic');
+    expect(b.sr.textContent).toContain('Ask field: hello cosmic');
+    el.fire('keydown', { key: 'Enter', preventDefault() {} });
+    expect(app.state.focus).toBe(null);
+    expect(el.style.display).toBe('none');
+    const msgs = b.posted.filter((m) => m.method === 'ui/message');
+    expect(msgs.map((m) => m.params.content[0].text)).toEqual(['cosmic: Ask (q) = "hello cosmic"']);
+    // blur syncs without submitting
+    b.pointer('pointerdown', fr.x + 20, fr.y + 40); b.pointer('pointerup', fr.x + 20, fr.y + 40);
+    el.value = 'draft'; el.blur();
+    expect(app.state.fields.q).toBe('draft');
+    expect(b.posted.filter((m) => m.method === 'ui/message').length).toBe(1);
+  });
+
+  test('field with event.tool submits a real tools/call back to the host', async () => {
+    const { b, app, rect } = await bootApp({ type: 'field', id: 'cmd', event: { tool: 'run_cmd', args: { shell: 'zsh' }, message: false } });
+    const fr = rect('spec');
+    b.pointer('pointerdown', fr.x + 10, fr.y + 10); b.pointer('pointerup', fr.x + 10, fr.y + 10);
+    const el = app.input(); el.value = 'ls'; el.fire('keydown', { key: 'Enter', preventDefault() {} });
+    const call = b.posted.find((m) => m.method === 'tools/call');
+    expect(call.params).toEqual({ name: 'run_cmd', arguments: { shell: 'zsh', id: 'cmd', kind: 'field', value: 'ls' } });
+    expect(b.posted.some((m) => m.method === 'ui/message')).toBe(false);
+    b.send({ jsonrpc: '2.0', id: call.id, result: { content: [{ type: 'text', text: 'ok' }] } });
+    await new Promise((r) => setTimeout(r, 2));
+    expect(app.state.results).toEqual([{ name: 'run_cmd', ok: true, result: { content: [{ type: 'text', text: 'ok' }] } }]);
+  });
+
+  test('table: virtualized paint, header click sorts asc/desc, wheel + drag scroll clamp', async () => {
+    const rows = Array.from({ length: 1000 }, (_, i) => ['city ' + i, (i * 7919) % 1000, i % 2 ? 'b' : 'a']);
+    const { b, app, rect } = await bootApp({ type: 'table', id: 'tb', columns: ['city', 'rps', 'tier'], rows, h: 300 });
+    b.tick(1);
+    const t = app.state.tables.spec;
+    const r = rect('spec');
+    expect(r.h).toBe(300);
+    expect(t.last - t.first).toBeLessThanOrEqual(Math.ceil((300 - 32) / 28) + 1); // only visible rows paint
+    expect(t.first).toBe(0);
+    // click "rps" header → ascending, again → descending
+    const hx = r.x + r.w / 3 + 10, hy = r.y + 10;
+    b.pointer('pointerdown', hx, hy); b.pointer('pointerup', hx, hy);
+    expect(t.col).toBe(1); expect(t.dir).toBe(1);
+    b.tick(1);
+    const asc = t.order.slice(0, 5).map((i) => rows[i][1]);
+    expect(asc).toEqual([0, 1, 2, 3, 4]);
+    b.pointer('pointerdown', hx, hy); b.pointer('pointerup', hx, hy);
+    expect(t.dir).toBe(-1);
+    b.tick(1);
+    expect(t.order.slice(0, 3).map((i) => rows[i][1])).toEqual([999, 998, 997]);
+    // string column sorts with numeric collation
+    app.sortTable('spec', 0);
+    b.tick(1);
+    expect(t.order.slice(0, 3).map((i) => rows[i][0])).toEqual(['city 0', 'city 1', 'city 2']);
+    // wheel scrolls (preventDefault only when it actually scrolls), virtual window follows
+    let prevented = 0;
+    b.canvasEvent('wheel', { clientX: r.x + 20, clientY: r.y + 100, deltaY: 280, deltaMode: 0, preventDefault() { prevented++; } });
+    expect(t.scroll).toBe(280); expect(prevented).toBe(1);
+    b.tick(1);
+    expect(t.first).toBe(10);
+    b.canvasEvent('wheel', { clientX: r.x + 20, clientY: r.y + 100, deltaY: 1e9, deltaMode: 0, preventDefault() { prevented++; } });
+    expect(t.scroll).toBe(1000 * 28 - (300 - 32));
+    b.canvasEvent('wheel', { clientX: r.x + 20, clientY: r.y + 100, deltaY: 50, deltaMode: 0, preventDefault() { prevented++; } });
+    expect(prevented).toBe(2); // at the end: lets the page scroll
+    // mouse drag scroll
+    b.pointer('pointerdown', r.x + 20, r.y + 200); b.pointer('pointermove', r.x + 20, r.y + 260); b.pointer('pointerup', r.x + 20, r.y + 260);
+    expect(t.scroll).toBe(1000 * 28 - (300 - 32) - 60);
+    // touch scroll
+    let tp = 0;
+    b.canvasEvent('touchstart', { touches: [{ clientX: r.x + 20, clientY: r.y + 200 }] });
+    b.canvasEvent('touchmove', { cancelable: true, touches: [{ clientX: r.x + 20, clientY: r.y + 100 }], preventDefault() { tp++; } });
+    expect(t.scroll).toBe(1000 * 28 - 268); // +100 clamps at the end
+    expect(tp).toBe(1);
+    b.canvasEvent('touchend', {});
+    expect(b.sr.textContent).toContain('table, 1000 rows, columns city, rps, tier');
+    expect(b.posted.some((m) => m.method === 'ui/message')).toBe(false);
+  });
+
+  test('scene3d: WebGL2 overlay pinned over its solveLayout() rect, orbit drag, animated loop, cleanup', async () => {
+    const { b, app, rect } = await bootApp({ type: 'col', children: [{ type: 'heading', text: 'Space' }, { type: 'scene3d', mode: 'galaxy', label: 'Galaxy', count: 2000, h: 240 }] }, { webgl: true });
+    const r = rect('spec.1');
+    expect(r.h).toBe(20 + 240);
+    const s = app.state.scenes['spec.1'];
+    expect(s.gl).toBeTruthy();
+    expect(s.err).toBe(null);
+    const el = s.el;
+    expect(el.className).toBe('g3');
+    expect(b.elements).toContain(el);
+    expect([el.style.left, el.style.top, el.style.width, el.style.height]).toEqual([r.x + 'px', (r.y + 20) + 'px', r.w + 'px', '240px']);
+    expect(el.width).toBe(Math.round(r.w * 2)); // DPR 2
+    expect(el.height).toBe(480);
+    expect(el.attrs['aria-label']).toContain('3D galaxy viewport');
+    b.tick(3);
+    expect(s.frames).toBeGreaterThanOrEqual(3);
+    expect(b.pending()).toBe(1); // animated: loop stays alive
+    expect(b.fake.glCalls.some(([k, a]) => k === 'drawArrays' && a === 0)).toBe(true); // gl.POINTS
+    expect(b.fake.glCalls.filter(([k]) => k === 'shaderSource').length).toBe(2);
+    const yaw = s.yaw;
+    el.fire('pointerdown', { clientX: 100, clientY: 100, pointerId: 1, preventDefault() {} });
+    el.fire('pointermove', { clientX: 160, clientY: 120 });
+    expect(s.yaw).toBeCloseTo(yaw - 0.6, 5);
+    el.fire('pointerup', {});
+    expect(s.drag).toBe(null);
+    // a new spec removes the overlay
+    b.send({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: { structuredContent: { spec: { type: 'text', text: 'gone' } } } });
+    expect(b.elements).not.toContain(el);
+    expect(Object.keys(app.state.scenes)).toEqual([]);
+  });
+
+  test('scene3d: all four modes run through WebGL2 (sdf = fullscreen triangle) and Canvas2D fallback', async () => {
+    const gl = await bootApp({ type: 'row', children: ['galaxy', 'terrain', 'boids', 'sdf'].map((mode) => ({ type: 'scene3d', mode, count: mode === 'galaxy' ? 1500 : undefined })) }, { webgl: true });
+    gl.b.tick(2);
+    for (let i = 0; i < 4; i++) expect(gl.app.state.scenes['spec.' + i].frames).toBeGreaterThanOrEqual(2);
+    expect(gl.b.fake.glCalls.some(([k, a]) => k === 'drawArrays' && a === 4)).toBe(true); // sdf: gl.TRIANGLES
+    const fb = await bootApp({ type: 'row', children: ['galaxy', 'terrain', 'boids', 'sdf'].map((mode) => ({ type: 'scene3d', mode, h: 200 })) });
+    fb.b.tick(3);
+    for (let i = 0; i < 4; i++) {
+      const s = fb.app.state.scenes['spec.' + i];
+      expect(s.gl).toBe(null);
+      expect(s.err).toBe('webgl2 unavailable');
+      expect(s.frames).toBeGreaterThanOrEqual(3);
+    }
+    expect(fb.b.elements.length).toBe(0);
+    // fallback orbit via the main canvas
+    const r = fb.rect('spec.3'), s3 = fb.app.state.scenes['spec.3'], yaw = s3.yaw;
+    fb.b.pointer('pointerdown', r.x + 10, r.y + 50); fb.b.pointer('pointermove', r.x + 40, r.y + 50); fb.b.pointer('pointerup', r.x + 40, r.y + 50);
+    expect(s3.yaw).toBeCloseTo(yaw - 0.3, 5);
+    expect(fb.b.posted.some((m) => m.method === 'ui/message')).toBe(false);
+  });
+
+  test('button/slider with event.webhookUrl → tools/call cosmic_emit_event AND ui/message', async () => {
+    const hook = 'https://my.ax.cloudflare.dev/api/mcp-events/hook/mev_test';
+    const { b, app, rect } = await bootApp({ type: 'col', children: [
+      { type: 'button', id: 'deploy', label: 'Deploy', event: { webhookUrl: hook, eventType: 'deploy.requested' } },
+      { type: 'slider', id: 'rate', label: 'Rate', min: 0, max: 10, step: 1, value: 0, event: { webhookUrl: hook } },
+      { type: 'button', id: 'plain', label: 'Plain' },
+    ] });
+    const btn = rect('spec.0'), sld = rect('spec.1'), plain = rect('spec.2');
+    b.pointer('pointerdown', btn.x + 5, btn.y + 5); b.pointer('pointerup', btn.x + 5, btn.y + 5);
+    b.pointer('pointerdown', sld.x + sld.w - 9, sld.y + 40); b.pointer('pointerup', sld.x + sld.w - 9, sld.y + 40);
+    b.pointer('pointerdown', plain.x + 5, plain.y + 5); b.pointer('pointerup', plain.x + 5, plain.y + 5);
+    const calls = b.posted.filter((m) => m.method === 'tools/call');
+    expect(calls.map((c) => c.params)).toEqual([
+      { name: 'cosmic_emit_event', arguments: { webhookUrl: hook, eventType: 'deploy.requested', payload: { id: 'deploy', kind: 'button', value: 'deploy', label: 'Deploy' } } },
+      { name: 'cosmic_emit_event', arguments: { webhookUrl: hook, eventType: 'cosmic.slider', payload: { id: 'rate', kind: 'slider', value: 10, label: 'Rate' } } },
+    ]);
+    expect(b.posted.filter((m) => m.method === 'ui/message').map((m) => m.params.content[0].text)).toEqual(['cosmic: tapped Deploy (deploy)', 'cosmic: set Rate (rate) to 10', 'cosmic: tapped Plain (plain)']);
+    // the host proxies the call to this server: the args are a valid cosmic_emit_event call (fake fetch)
+    const sent = [];
+    const res = await callEmitEvent(calls[0].params.arguments, { fetch: async (u, init) => { sent.push({ u, init }); return new Response('{"ok":true}', { status: 202 }); }, now: 0 });
+    expect(res.isError).toBeUndefined();
+    expect(JSON.parse(sent[0].init.body)).toEqual({ type: 'deploy.requested', source: 'cosmic', timestamp: '1970-01-01T00:00:00.000Z', data: { id: 'deploy', kind: 'button', value: 'deploy', label: 'Deploy' } });
+    b.send({ jsonrpc: '2.0', id: calls[0].id, result: res });
+    b.send({ jsonrpc: '2.0', id: calls[1].id, error: { code: -1, message: 'denied' } });
+    await new Promise((r) => setTimeout(r, 2));
+    expect(app.state.results.map((x) => x.ok)).toEqual([true, false]);
+  });
+});
+
+describe('cosmic_emit_event: MCP Events (SEP-3415) webhook + SSRF guard', () => {
+  const HOOK = 'https://my.ax.cloudflare.dev/api/mcp-events/hook/mev_abc';
+  const okFetch = (log) => async (u, init) => { log.push({ u, init }); return new Response('{"accepted":true}', { status: 200 }); };
+
+  test('POSTs { type, source: "cosmic", timestamp, data } with JSON headers, manual redirects and HMAC signature', async () => {
+    const log = [];
+    const r = await callEmitEvent({ webhookUrl: HOOK, eventType: 'cosmic.button', payload: { id: 'go', n: 1 }, secret: 's3cret' }, { fetch: okFetch(log), now: Date.UTC(2026, 0, 2) });
+    expect(r.isError).toBeUndefined();
+    expect(log.length).toBe(1);
+    const { u, init } = log[0];
+    expect(u).toBe(HOOK);
+    expect(init.method).toBe('POST');
+    expect(init.redirect).toBe('manual');
+    expect(init.headers['content-type']).toBe('application/json');
+    expect(init.headers['x-cosmic-event']).toBe('cosmic.button');
+    const ev = JSON.parse(init.body);
+    expect(ev).toEqual({ type: 'cosmic.button', source: 'cosmic', timestamp: '2026-01-02T00:00:00.000Z', data: { id: 'go', n: 1 } });
+    const crypto = await import('node:crypto');
+    expect(init.headers['x-cosmic-signature']).toBe('sha256=' + crypto.createHmac('sha256', 's3cret').update(init.body).digest('hex'));
+    expect(r.structuredContent).toMatchObject({ ok: true, status: 200, webhookHost: 'my.ax.cloudflare.dev', event: ev });
+    expect(r.content[0].text).toContain('delivered cosmic.button → my.ax.cloudflare.dev (HTTP 200');
+    expect(r.content[0].text).not.toContain('mev_abc'); // capability URL is never echoed
+    expect(r.content[0].text).not.toContain('s3cret');
+    const nosig = [];
+    await callEmitEvent({ webhookUrl: HOOK, eventType: 'x', payload: null }, { fetch: okFetch(nosig) });
+    expect(nosig[0].init.headers['x-cosmic-signature']).toBeUndefined();
+  });
+
+  test('non-2xx and network failures are tool errors', async () => {
+    const r = await callEmitEvent({ webhookUrl: HOOK, eventType: 'e', payload: 1 }, { fetch: async () => new Response('nope', { status: 404 }) });
+    expect(r.isError).toBe(true);
+    expect(r.structuredContent.status).toBe(404);
+    const n = await callEmitEvent({ webhookUrl: HOOK, eventType: 'e', payload: 1 }, { fetch: async () => { throw new Error('boom'); } });
+    expect(n.isError).toBe(true);
+    expect(n.content[0].text).toContain('delivery to my.ax.cloudflare.dev failed — boom');
+  });
+
+  test('SSRF guard rejects non-HTTPS, localhost, private/link-local/CGNAT IPs, IPv6 loopback/ULA, odd ports and credentials — without fetching', async () => {
+    const bad = [
+      ['http://my.ax.cloudflare.dev/hook', 'must use https://'],
+      ['ftp://my.ax.cloudflare.dev/hook', 'must use https://'],
+      ['file:///etc/passwd', 'must use https://'],
+      ['https://localhost/hook', 'SSRF guard'],
+      ['https://api.localhost/hook', 'SSRF guard'],
+      ['https://printer.local/hook', 'SSRF guard'],
+      ['https://metadata.google.internal/x', 'SSRF guard'],
+      ['https://intranet/hook', 'SSRF guard'],
+      ['https://127.0.0.1/hook', 'SSRF guard'],
+      ['https://127.1/hook', 'SSRF guard'],
+      ['https://2130706433/hook', 'SSRF guard'],
+      ['https://0x7f000001/hook', 'SSRF guard'],
+      ['https://0.0.0.0/hook', 'SSRF guard'],
+      ['https://10.1.2.3/hook', 'SSRF guard'],
+      ['https://172.16.0.1/hook', 'SSRF guard'],
+      ['https://192.168.1.1/hook', 'SSRF guard'],
+      ['https://169.254.169.254/latest/meta-data', 'SSRF guard'],
+      ['https://100.64.0.1/hook', 'SSRF guard'],
+      ['https://[::1]/hook', 'SSRF guard'],
+      ['https://[::ffff:127.0.0.1]/hook', 'SSRF guard'],
+      ['https://[::ffff:10.0.0.1]/hook', 'SSRF guard'],
+      ['https://[fd00::1]/hook', 'SSRF guard'],
+      ['https://[fe80::1]/hook', 'SSRF guard'],
+      ['https://my.ax.cloudflare.dev:8443/hook', 'port 443'],
+      ['https://user:pw@my.ax.cloudflare.dev/hook', 'credentials'],
+      ['https://evil.example.com/hook', 'not an allowed MCP Events host'],
+      ['https://my.ax.cloudflare.dev.evil.com/hook', 'not an allowed MCP Events host'],
+      ['not a url', 'not a valid URL'],
+      ['', 'non-empty string'],
+    ];
+    let fetched = 0;
+    const f = async () => { fetched++; return new Response('', { status: 200 }); };
+    for (const [u, msg] of bad) {
+      const r = await callEmitEvent({ webhookUrl: u, eventType: 'e', payload: {} }, { fetch: f });
+      expect(r.isError).toBe(true);
+      expect(r.content[0].text).toContain(msg);
+    }
+    // even with a wildcard allow-list, private hosts stay blocked
+    for (const u of ['https://localhost/x', 'https://10.0.0.1/x', 'https://[::1]/x', 'https://169.254.169.254/x']) {
+      expect((await callEmitEvent({ webhookUrl: u, eventType: 'e', payload: {} }, { fetch: f, allowHosts: ['*'] })).content[0].text).toContain('SSRF guard');
+    }
+    expect(fetched).toBe(0);
+    // allow-list: suffix match, wildcard allows public hosts
+    expect(checkWebhookUrl('https://hooks.my.ax/x').ok).toBe(true);
+    expect(checkWebhookUrl('https://example.com/x', ['*']).ok).toBe(true);
+    expect(checkWebhookUrl('https://a.example.com/x', ['example.com']).ok).toBe(true);
+    expect(checkWebhookUrl('https://notexample.com/x', ['example.com']).ok).toBe(false);
+    expect(isPrivateHost('8.8.8.8')).toBe(false);
+    expect(isPrivateHost('[2606:4700::1111]')).toBe(false);
+    expect(parseEventHosts(' a.com, B.dev ,,')).toEqual(['a.com', 'b.dev']);
+  });
+
+  test('argument validation: eventType, payload, secret, size', async () => {
+    const f = async () => new Response('', { status: 200 });
+    expect((await callEmitEvent({ webhookUrl: HOOK, eventType: 'bad type', payload: 1 }, { fetch: f })).content[0].text).toContain('eventType must be');
+    expect((await callEmitEvent({ webhookUrl: HOOK, eventType: 'ok' }, { fetch: f })).content[0].text).toContain('payload is required');
+    expect((await callEmitEvent({ webhookUrl: HOOK, eventType: 'ok', payload: 1, secret: 5 }, { fetch: f })).content[0].text).toContain('secret must be');
+    expect((await callEmitEvent({ webhookUrl: HOOK, eventType: 'ok', payload: 'x'.repeat(40000) }, { fetch: f })).content[0].text).toContain('exceeds 32768 bytes');
+  });
+
+  test('over /mcp: tools/call cosmic_emit_event rejects SSRF targets; env COSMIC_EVENT_HOSTS is honoured', async () => {
+    const r = await mcp({ jsonrpc: '2.0', id: 'e1', method: 'tools/call', params: { name: 'cosmic_emit_event', arguments: { webhookUrl: 'http://127.0.0.1:8787/hook', eventType: 'cosmic.test', payload: {} } } });
+    expect(r.json.result.isError).toBe(true);
+    expect(r.json.result.content[0].text).toContain('must use https://');
+    const l = await mcp({ jsonrpc: '2.0', id: 'e2', method: 'tools/call', params: { name: 'cosmic_emit_event', arguments: { webhookUrl: 'https://localhost/hook', eventType: 'cosmic.test', payload: {} } } });
+    expect(l.json.result.content[0].text).toContain('SSRF guard');
+    const req = new Request(ORIGIN + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 'e3', method: 'tools/call', params: { name: 'cosmic_emit_event', arguments: { webhookUrl: 'https://hooks.example.org/x', eventType: 'e', payload: 1 } } }) });
+    const res = await (await worker.fetch(req, { COSMIC_EVENT_HOSTS: 'example.net' })).json();
+    expect(res.result.content[0].text).toContain('not an allowed MCP Events host (example.net)');
+    // batch with an async tool call keeps order
+    const batch = await mcp([{ jsonrpc: '2.0', id: 'a', method: 'tools/call', params: { name: 'cosmic_emit_event', arguments: { webhookUrl: 'http://x', eventType: 'e', payload: 1 } } }, { jsonrpc: '2.0', id: 'b', method: 'ping' }]);
+    expect(batch.json.map((m) => m.id)).toEqual(['a', 'b']);
+    expect(typeof handleMcp).toBe('function');
+  });
+
+  test('GET /mcp, llms.txt and status.json advertise cosmic_render + cosmic_emit_event and the new primitives', async () => {
+    const d = await (await get('/mcp')).json();
+    expect(d.tools.map((t) => t.name)).toEqual(['cosmic_render', 'cosmic_emit_event']);
+    expect(d.tools[1]).toMatchObject({ events: 'SEP-3415', allowedHosts: ['my.ax.cloudflare.dev', 'my.ax'] });
+    expect(d.nodeTypes).toEqual(expect.arrayContaining(['field', 'table', 'scene3d']));
+    expect(d.sceneModes).toEqual(['galaxy', 'terrain', 'boids', 'sdf']);
+    expect(d.examples.gadgets).toContain('"scene3d"');
+    expect(d.examples.emitEvent).toContain('cosmic_emit_event');
+    const llms = await (await get('/llms.txt')).text();
+    for (const n of ['Tools (tools/list): cosmic_render, cosmic_emit_event', 'field { id, label?', 'table { columns: string[]', 'scene3d { mode: galaxy|terrain|boids|sdf', 'Tool cosmic_emit_event({ webhookUrl, eventType, payload, secret? })', 'SEP-3415', 'SSRF guard']) expect(llms).toContain(n);
+    const st = await (await get('/status.json')).json();
+    expect(st.mcp.tools).toEqual(['cosmic_render', 'cosmic_emit_event']);
+    expect(st.mcp.nodeTypes).toEqual(expect.arrayContaining(['field', 'table', 'scene3d']));
+    expect(st.mcp.events).toMatchObject({ tool: 'cosmic_emit_event', spec: 'SEP-3415', ssrfGuard: true });
   });
 });
 

@@ -1,6 +1,8 @@
 // cosmic MCP server — Streamable HTTP (JSON-RPC 2.0 over POST /mcp) + MCP Apps (ui://cosmic/app).
-// One tool (cosmic_render) turns a declarative spec into structuredContent; the ui://cosmic/app resource is a
-// self-contained HTML runtime that paints that spec on <canvas> with cosmic's own row()/col()/solveLayout().
+// Two tools: cosmic_render turns a declarative spec into structuredContent (the ui://cosmic/app resource is a
+// self-contained HTML runtime that paints that spec on <canvas> with cosmic's own row()/col()/solveLayout()), and
+// cosmic_emit_event POSTs an MCP Events (SEP-3415) event to an HTTPS my-ax webhook (SSRF-guarded) — the app calls it
+// back through MCP Apps tools/call when a button / slider / field carries an `event` config.
 import { row, col, solveLayout, drawTextWrap } from './cosmic.js';
 
 export const MCP_PATH = '/mcp';
@@ -9,7 +11,20 @@ export const MCP_UI_MIME = 'text/html;profile=mcp-app';
 export const MCP_PROTOCOL = '2025-03-26';
 export const MCP_PROTOCOLS = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'];
 export const MCP_SERVER_INFO = { name: 'cosmic', version: '0.1.0' };
-export const MCP_NODE_TYPES = ['col', 'row', 'heading', 'text', 'metric', 'sparkline', 'slider', 'button', 'swarm'];
+export const MCP_NODE_TYPES = ['col', 'row', 'heading', 'text', 'metric', 'sparkline', 'slider', 'button', 'swarm', 'field', 'table', 'scene3d'];
+export const SCENE_MODES = ['galaxy', 'terrain', 'boids', 'sdf'];
+export const FIELD_INPUTS = ['text', 'search', 'email', 'url', 'number', 'tel'];
+export const EVENT_TOOL = 'cosmic_emit_event';
+// MCP Events webhooks are only delivered to these hosts (suffix match). Override with env COSMIC_EVENT_HOSTS
+// (comma list, "*" = any public HTTPS host). Private / loopback / link-local hosts are always rejected.
+export const DEFAULT_EVENT_HOSTS = ['my.ax.cloudflare.dev', 'my.ax'];
+const MAX_EVENT_BYTES = 32 * 1024;
+const MAX_SCENES = 4;
+const MAX_ROWS = 5000;
+const MAX_COLS = 24;
+const MAX_CELLS = 60000;
+const EVENT_TYPE_RE = /^[A-Za-z0-9][A-Za-z0-9._:\/-]{0,127}$/;
+const TOOL_NAME_RE = /^[A-Za-z0-9_][A-Za-z0-9_.\/-]{0,63}$/;
 const UI_META = { ui: { resourceUri: MCP_UI_URI }, 'ui/resourceUri': MCP_UI_URI };
 const MAX_NODES = 400;
 const MAX_DEPTH = 12;
@@ -25,7 +40,7 @@ const nodeSchema = {
   type: 'object',
   description: 'A declarative cosmic node. Containers (col/row) take children; leaves render on canvas.',
   properties: {
-    type: { type: 'string', enum: MCP_NODE_TYPES, description: 'col = vertical stack, row = horizontal (auto-stacks below stackBelow px), heading, text, metric (label/value/unit/delta), sparkline (data[], live), slider (id/min/max/step/value), button (id/label/variant), swarm (animated particle field).' },
+    type: { type: 'string', enum: MCP_NODE_TYPES, description: 'col = vertical stack, row = horizontal (auto-stacks below stackBelow px), heading, text, metric (label/value/unit/delta), sparkline (data[], live), slider (id/min/max/step/value), button (id/label/variant), swarm (animated particle field), field (canvas input that promotes a native <input> on focus; Enter submits), table (columns[] + rows[][], virtualized, click headers to sort), scene3d (WebGL2 viewport: mode galaxy|terrain|boids|sdf, drag to orbit).' },
     children: { type: 'array', items: { type: 'object' }, description: 'col/row only: child nodes (same shape, recursive).' },
     gap: { type: 'number', minimum: 0, maximum: 64, description: 'col/row: spacing between children (px, default 12).' },
     pad: { type: 'number', minimum: 0, maximum: 64, description: 'col/row: inner padding (px).' },
@@ -37,16 +52,34 @@ const nodeSchema = {
     size: { type: 'number', minimum: 12, maximum: 48, description: 'heading: font size (px, default 22).' },
     tone: { type: 'string', enum: ['fg', 'mut', 'acc'], description: 'text: color tone.' },
     label: { type: 'string', description: 'metric/sparkline/slider/button/swarm label.' },
-    value: { type: ['string', 'number'], description: 'metric: display value; slider: initial numeric value.' },
+    value: { type: ['string', 'number'], description: 'metric: display value; slider: initial numeric value; field: initial text.' },
     unit: { type: 'string', description: 'metric: unit suffix.' },
     delta: { type: 'number', description: 'metric: percent change (green when positive, red when negative).' },
     data: { type: 'array', items: { type: 'number' }, description: 'sparkline: series (<= 500 points).' },
     live: { type: 'boolean', description: 'sparkline: keep streaming new points at 60 FPS.' },
-    h: { type: 'number', minimum: 40, maximum: 600, description: 'sparkline/swarm: height (px).' },
-    id: { type: 'string', description: 'slider/button: id reported back to the host on commit/tap.' },
+    h: { type: 'number', minimum: 40, maximum: 1200, description: 'sparkline/swarm/table/scene3d: height (px).' },
+    id: { type: 'string', description: 'slider/button/field/table/scene3d: id reported back to the host on commit/tap/submit.' },
     min: { type: 'number' }, max: { type: 'number' }, step: { type: 'number' },
     variant: { type: 'string', enum: ['primary', 'ghost'], description: 'button style.' },
-    count: { type: 'number', minimum: 10, maximum: 3000, description: 'swarm: particle count (default 600).' },
+    count: { type: 'number', minimum: 10, maximum: 60000, description: 'swarm: particle count (<= 3000, default 600); scene3d galaxy: stars (<= 60000, default 24000); scene3d boids: flock size (<= 800, default 320).' },
+    placeholder: { type: 'string', description: 'field: placeholder text.' },
+    input: { type: 'string', enum: FIELD_INPUTS, description: 'field: native input type (default text). The promoted <input> uses a 16px font so iOS never zooms.' },
+    columns: { type: 'array', items: { type: 'string' }, maxItems: MAX_COLS, description: 'table: column headers.' },
+    rows: { type: 'array', items: { type: 'array', items: { type: ['string', 'number'] } }, maxItems: MAX_ROWS, description: 'table: rows of cells (numbers sort numerically and right-align). Virtualized: only visible rows paint.' },
+    sortable: { type: 'boolean', description: 'table: click headers to sort asc/desc (default true).' },
+    mode: { type: 'string', enum: SCENE_MODES, description: 'scene3d: galaxy (spiral star field), terrain (animated height field), boids (3D flocking), sdf (raymarched signed-distance scene). Default galaxy.' },
+    speed: { type: 'number', minimum: 0, maximum: 4, description: 'scene3d: animation speed (default 1).' },
+    event: {
+      type: 'object',
+      description: 'button/slider/field: two-way event config. On tap / slider release / field submit the app sends an MCP Apps tools/call back to the host — cosmic_emit_event (when webhookUrl is set) or a custom tool — and/or a ui/message.',
+      properties: {
+        webhookUrl: { type: 'string', description: 'HTTPS my-ax MCP Events webhook URL; the app calls cosmic_emit_event with it.' },
+        eventType: { type: 'string', description: 'SEP-3415 event type (default cosmic.<kind>, e.g. cosmic.button).' },
+        tool: { type: 'string', description: 'Custom tool to call via tools/call instead (arguments = args + { id, kind, value }).' },
+        args: { type: 'object', description: 'Extra arguments merged into the custom tool call.' },
+        message: { type: 'boolean', description: 'Also send a ui/message to the conversation (default true).' },
+      },
+    },
   },
   required: ['type'],
 };
@@ -54,7 +87,7 @@ const nodeSchema = {
 export const COSMIC_RENDER_TOOL = {
   name: 'cosmic_render',
   title: 'cosmic: render a live canvas UI',
-  description: 'Render a declarative, interactive UI (metrics, live sparklines, sliders, buttons, particle swarms in col/row layouts) as an MCP App painted on <canvas> by cosmic at 60 FPS. Omit spec for a live telemetry dashboard. Button taps and slider commits come back to the conversation as user messages.',
+  description: 'Render a declarative, interactive UI (metrics, live sparklines, sliders, buttons, particle swarms, text fields, sortable virtualized tables and WebGL2 3D scenes in col/row layouts) as an MCP App painted on <canvas> by cosmic at 60 FPS. Omit spec for a live telemetry dashboard. Button taps, slider commits and field submits come back to the conversation as user messages; give them an `event` config to also fire a tools/call (cosmic_emit_event → MCP Events webhook, or any tool).',
   inputSchema: {
     type: 'object',
     properties: {
@@ -68,6 +101,26 @@ export const COSMIC_RENDER_TOOL = {
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   _meta: UI_META,
 };
+
+export const COSMIC_EMIT_EVENT_TOOL = {
+  name: EVENT_TOOL,
+  title: 'cosmic: emit an MCP Events (SEP-3415) webhook event',
+  description: 'POST a structured MCP Events (SEP-3415) event { type: eventType, source: "cosmic", timestamp, data: payload } to an HTTPS my-ax MCP Events webhook URL, waking the subscribed thread or mission. ui://cosmic/app calls this through MCP Apps tools/call when a button / slider / field has an event.webhookUrl. HTTPS on port 443 only; private, loopback, link-local and non-allow-listed hosts are rejected (SSRF guard); redirects are not followed. An optional secret signs the body (x-cosmic-signature: sha256=HMAC).',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      webhookUrl: { type: 'string', format: 'uri', description: 'https:// my-ax MCP Events webhook URL (e.g. https://my.ax.cloudflare.dev/api/mcp-events/hook/mev_…).' },
+      eventType: { type: 'string', description: 'Event type, e.g. "cosmic.button" or "deploy.failed" (letters, digits, . _ : / -; <= 128 chars).' },
+      payload: { description: 'Event data: any JSON value (<= 32 KB serialized).' },
+      secret: { type: 'string', description: 'Optional shared secret: adds x-cosmic-signature: sha256=<HMAC-SHA256(body)>.' },
+    },
+    required: ['webhookUrl', 'eventType', 'payload'],
+    additionalProperties: false,
+  },
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  _meta: { ui: { visibility: ['model', 'app'] } },
+};
+export const MCP_TOOLS = [COSMIC_RENDER_TOOL, COSMIC_EMIT_EVENT_TOOL];
 
 const wave = (n, f) => Array.from({ length: n }, (_, i) => Math.round((50 + 22 * Math.sin(i * f) + 9 * Math.sin(i * f * 3.7)) * 10) / 10);
 export const DEFAULT_SPEC = {
@@ -95,9 +148,84 @@ const numOr = (v, lo, hi, d) => (isNum(v) ? clamp(v, lo, hi) : d);
 const strOr = (v, max, d) => (v == null ? d : String(v).slice(0, max));
 const clean = (o) => { for (const k of Object.keys(o)) if (o[k] === undefined) delete o[k]; return o; };
 
+/** True for hosts an MCP Events webhook must never reach: loopback, private, link-local, CGNAT, multicast, mDNS/internal names. */
+export function isPrivateHost(host) {
+  let h = String(host || '').toLowerCase().replace(/\.$/, '');
+  if (h.startsWith('[') && h.endsWith(']')) h = h.slice(1, -1);
+  if (!h) return true;
+  if (h === 'localhost' || /\.(localhost|local|internal|home\.arpa|lan|intranet)$/.test(h) || !h.includes('.') && !h.includes(':')) return true;
+  const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const [a, b, c] = [+v4[1], +v4[2], +v4[3]];
+    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) || (a === 192 && b === 0 && (c === 0 || c === 2)) || (a === 198 && (b === 18 || b === 19)) || (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113) || a >= 224;
+  }
+  if (h.includes(':')) {
+    if (h === '::' || h === '::1') return true;
+    const mapped = h.match(/^::ffff:(.+)$/);
+    if (mapped) {
+      if (mapped[1].includes('.')) return isPrivateHost(mapped[1]);
+      const q = mapped[1].split(':');
+      if (q.length !== 2) return true;
+      const n = parseInt(q[0], 16) * 65536 + parseInt(q[1], 16);
+      return isPrivateHost([Math.floor(n / 16777216) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.'));
+    }
+    return /^(f[cd]|fe[89ab]|ff)/.test(h) || h.startsWith('::') || h.startsWith('64:ff9b:') || h.startsWith('100::') || h.startsWith('2001:db8:');
+  }
+  return false;
+}
+
+/** SSRF guard for MCP Events webhooks → { ok: true, url, host } | { ok: false, error }. */
+export function checkWebhookUrl(raw, allowHosts) {
+  if (typeof raw !== 'string' || !raw || raw.length > 2048) return { ok: false, error: 'webhookUrl must be a non-empty string (<= 2048 chars)' };
+  let u;
+  try { u = new URL(raw); } catch { return { ok: false, error: 'webhookUrl is not a valid URL' }; }
+  if (u.protocol !== 'https:') return { ok: false, error: 'webhookUrl must use https:// (got ' + u.protocol + ')' };
+  if (u.username || u.password) return { ok: false, error: 'webhookUrl must not embed credentials' };
+  if (u.port && u.port !== '443') return { ok: false, error: 'webhookUrl must use the default HTTPS port 443' };
+  const host = u.hostname.toLowerCase().replace(/\.$/, '');
+  if (isPrivateHost(host)) return { ok: false, error: `webhookUrl host ${host} is private, loopback or link-local (SSRF guard)` };
+  const allow = allowHosts && allowHosts.length ? allowHosts : DEFAULT_EVENT_HOSTS;
+  if (!allow.includes('*') && !allow.some((a) => host === a || host.endsWith('.' + a))) return { ok: false, error: `webhookUrl host ${host} is not an allowed MCP Events host (${allow.join(', ')})` };
+  return { ok: true, url: u, host };
+}
+
+/** Parse env COSMIC_EVENT_HOSTS ("a.com, b.dev" | "*") → host list (empty = defaults). */
+export function parseEventHosts(v) {
+  return String(v || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+}
+
+function normalizeEvent(ev, path) {
+  if (ev == null) return undefined;
+  if (typeof ev !== 'object' || Array.isArray(ev)) throw new SpecError(`${path}.event must be an object`);
+  const out = {};
+  if (ev.webhookUrl != null) {
+    const c = checkWebhookUrl(ev.webhookUrl, ['*']); // allow-list enforced again server-side by cosmic_emit_event
+    if (!c.ok) throw new SpecError(`${path}.event.${c.error}`);
+    out.webhookUrl = c.url.href;
+  }
+  if (ev.eventType != null) {
+    if (!EVENT_TYPE_RE.test(String(ev.eventType))) throw new SpecError(`${path}.event.eventType must be 1-128 chars of letters, digits and . _ : / -`);
+    out.eventType = String(ev.eventType);
+  }
+  if (ev.tool != null) {
+    if (!TOOL_NAME_RE.test(String(ev.tool))) throw new SpecError(`${path}.event.tool must be a tool name (letters, digits, _ . / -)`);
+    out.tool = String(ev.tool);
+  }
+  if (out.tool === EVENT_TOOL && !out.webhookUrl) throw new SpecError(`${path}.event.tool ${EVENT_TOOL} needs event.webhookUrl`);
+  if (ev.args != null) {
+    if (typeof ev.args !== 'object' || Array.isArray(ev.args)) throw new SpecError(`${path}.event.args must be an object`);
+    const j = JSON.stringify(ev.args);
+    if (j.length > 4096) throw new SpecError(`${path}.event.args must serialize to <= 4096 bytes`);
+    out.args = JSON.parse(j);
+  }
+  if (ev.message === false) out.message = false;
+  return out;
+}
+
 /** Validate + normalize a declarative cosmic node tree. Throws SpecError with a JSON-pointer-ish path. */
 export function normalizeSpec(node, ctx, depth, path) {
-  ctx = ctx || { count: 0, ids: 0 };
+  ctx = ctx || { count: 0, ids: 0, scenes: 0 };
   depth = depth || 0;
   path = path || 'spec';
   if (!node || typeof node !== 'object' || Array.isArray(node)) throw new SpecError(`${path} must be an object`);
@@ -142,14 +270,48 @@ export function normalizeSpec(node, ctx, depth, path) {
     out.min = min; out.max = max; out.step = step;
     out.value = clamp(isNum(Number(node.value)) && node.value !== '' && node.value != null ? Number(node.value) : min, min, max);
     out.unit = strOr(node.unit, 16, undefined);
+    out.event = normalizeEvent(node.event, path);
   } else if (t === 'button') {
     out.id = strOr(node.id, 64, autoId());
     out.label = strOr(node.label ?? node.text, 60, 'Button');
     out.variant = node.variant === 'ghost' ? 'ghost' : 'primary';
+    out.event = normalizeEvent(node.event, path);
   } else if (t === 'swarm') {
     out.label = strOr(node.label, 120, undefined);
     out.count = Math.round(numOr(node.count, 10, 3000, 600));
     out.h = numOr(node.h, 60, 600, 180);
+  } else if (t === 'field') {
+    out.id = strOr(node.id, 64, autoId());
+    out.label = strOr(node.label, 80, undefined);
+    out.placeholder = strOr(node.placeholder, 120, undefined);
+    out.value = strOr(node.value, 2000, '');
+    out.input = FIELD_INPUTS.includes(node.input) ? node.input : 'text';
+    out.event = normalizeEvent(node.event, path);
+  } else if (t === 'table') {
+    if (node.columns != null && !Array.isArray(node.columns)) throw new SpecError(`${path}.columns must be an array of strings`);
+    if (node.rows != null && !Array.isArray(node.rows)) throw new SpecError(`${path}.rows must be an array of row arrays`);
+    let rows = (node.rows || []).slice(0, MAX_ROWS);
+    rows.forEach((r, i) => { if (!Array.isArray(r)) throw new SpecError(`${path}.rows[${i}] must be an array of cells`); });
+    let cols = (node.columns || []).slice(0, MAX_COLS).map((c) => strOr(c, 60, ''));
+    if (!cols.length) cols = Array.from({ length: clamp(rows.reduce((m, r) => Math.max(m, r.length), 0), 1, MAX_COLS) }, (_, i) => 'col ' + (i + 1));
+    rows = rows.slice(0, Math.max(1, Math.floor(MAX_CELLS / cols.length)));
+    out.id = strOr(node.id, 64, autoId());
+    out.label = strOr(node.label, 120, undefined);
+    out.columns = cols;
+    out.rows = rows.map((r) => cols.map((_, c) => (isNum(r[c]) ? r[c] : r[c] == null ? '' : String(r[c]).slice(0, 200))));
+    out.h = numOr(node.h, 80, 1200, clamp(32 + out.rows.length * 28 + 2, 96, 360));
+    if (node.sortable === false) out.sortable = false;
+  } else if (t === 'scene3d') {
+    ctx.scenes = (ctx.scenes || 0) + 1;
+    if (ctx.scenes > MAX_SCENES) throw new SpecError(`spec has more than ${MAX_SCENES} scene3d viewports`);
+    if (node.mode != null && !SCENE_MODES.includes(node.mode)) throw new SpecError(`${path}.mode must be one of ${SCENE_MODES.join('|')} (got ${JSON.stringify(node.mode)})`);
+    out.id = strOr(node.id, 64, autoId());
+    out.mode = node.mode || 'galaxy';
+    out.label = strOr(node.label, 120, undefined);
+    out.h = numOr(node.h, 120, 800, 260);
+    if (out.mode === 'galaxy') out.count = Math.round(numOr(node.count, 1000, 60000, 24000));
+    if (out.mode === 'boids') out.count = Math.round(numOr(node.count, 20, 800, 320));
+    out.speed = numOr(node.speed, 0, 4, 1);
   }
   return clean(out);
 }
@@ -185,6 +347,44 @@ export function callCosmicRender(args) {
   }
 }
 
+async function hmacHex(secret, body) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(body)));
+  return Array.from(sig, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** cosmic_emit_event: POST a SEP-3415 event to an allow-listed public HTTPS webhook. opts: { fetch, allowHosts, now }. */
+export async function callEmitEvent(args, opts) {
+  const o = opts || {};
+  const a = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
+  const fail = (msg, sc) => ({ content: [{ type: 'text', text: 'cosmic_emit_event: ' + msg }], ...(sc ? { structuredContent: sc } : {}), isError: true });
+  const chk = checkWebhookUrl(a.webhookUrl, o.allowHosts);
+  if (!chk.ok) return fail(chk.error);
+  if (typeof a.eventType !== 'string' || !EVENT_TYPE_RE.test(a.eventType)) return fail('eventType must be 1-128 chars of letters, digits and . _ : / - (e.g. "cosmic.button")');
+  if (a.payload === undefined) return fail('payload is required (any JSON value)');
+  if (a.secret != null && (typeof a.secret !== 'string' || !a.secret || a.secret.length > 512)) return fail('secret must be a non-empty string (<= 512 chars)');
+  const event = { type: a.eventType, source: 'cosmic', timestamp: new Date(o.now ?? Date.now()).toISOString(), data: a.payload };
+  const body = JSON.stringify(event);
+  if (new TextEncoder().encode(body).length > MAX_EVENT_BYTES) return fail(`event exceeds ${MAX_EVENT_BYTES} bytes`);
+  const headers = { 'content-type': 'application/json', accept: 'application/json', 'user-agent': 'cosmic-mcp/' + MCP_SERVER_INFO.version, 'x-cosmic-event': a.eventType };
+  if (a.secret) headers['x-cosmic-signature'] = 'sha256=' + (await hmacHex(a.secret, body));
+  const t0 = Date.now();
+  let res;
+  try {
+    res = await (o.fetch || fetch)(chk.url.href, { method: 'POST', headers, body, redirect: 'manual', signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
+  } catch (e) {
+    return fail(`delivery to ${chk.host} failed — ${String((e && e.message) || e).slice(0, 200)}`, { ok: false, status: 0, webhookHost: chk.host, event });
+  }
+  const ms = Date.now() - t0;
+  let reply = '';
+  try { reply = (await res.text()).slice(0, 300); } catch { /* no body */ }
+  const ok = res.status >= 200 && res.status < 300;
+  const sc = { ok, status: res.status, webhookHost: chk.host, ms, event };
+  const text = `cosmic_emit_event: ${ok ? 'delivered' : 'rejected'} ${a.eventType} → ${chk.host} (HTTP ${res.status}, ${ms} ms)${reply ? '\n' + reply : ''}`;
+  return ok ? { content: [{ type: 'text', text }], structuredContent: sc } : { content: [{ type: 'text', text }], structuredContent: sc, isError: true };
+}
+
 // ---------------------------------------------------------------------------------------------------------
 // ui://cosmic/app — the in-iframe runtime. appMain() is shipped verbatim via Function.prototype.toString(),
 // after row/col/solveLayout/drawTextWrap (also inlined from cosmic.js) and a COSMIC_DEFAULT constant.
@@ -200,7 +400,9 @@ export function appMain() {
   var ctx = cv.getContext('2d');
   var sr = D.getElementById('sr');
   var hasParent = W.parent && W.parent !== W;
-  var st = { title: '', theme: 'dark', height: 0, spec: null, source: 'none', host: false, hostInfo: null, values: {}, live: {}, swarms: {}, pressed: null, drag: null, toast: '', toastT: 0, frames: 0, sent: [], w: 0, h: 0, reported: 0 };
+  var st = { title: '', theme: 'dark', height: 0, spec: null, source: 'none', host: false, hostInfo: null, values: {}, live: {}, swarms: {}, pressed: null, drag: null, toast: '', toastT: 0, frames: 0, sent: [], w: 0, h: 0, reported: 0,
+    fields: {}, focus: null, tables: {}, scenes: {}, calls: [], results: [], tdrag: null, orbit: null, pressCol: -1 };
+  var ROW_H = 28, HEAD_H = 32, promo = null;
   var lay = null, specs = {}, raf = 0, anim = false, dpr = 1, rid = 0, pending = {};
 
   function post(m) { if (hasParent) { try { W.parent.postMessage(m, '*'); } catch (e) { /* host gone */ } } }
@@ -217,6 +419,9 @@ export function appMain() {
   function pal() { return PAL[st.theme] || PAL.dark; }
   function font(px, wt, mono) { return (wt || 400) + ' ' + px + 'px ' + (mono ? MONO : SANS); }
   function fmt(v, step) { var d = step && step < 1 ? Math.min(4, Math.ceil(-Math.log10(step))) : 0; return Number(v).toFixed(d); }
+  function clampN(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function rgb(hex) { var h = String(hex).replace('#', ''); return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255]; }
+  function fmtCell(v) { if (typeof v !== 'number') return String(v); if (Number.isInteger(v)) return Math.abs(v) >= 10000 ? v.toLocaleString('en-US') : String(v); return String(Math.round(v * 10000) / 10000); }
 
   // -------- spec → cosmic tree --------
   function measure(n, w) {
@@ -227,6 +432,8 @@ export function appMain() {
     if (n.type === 'slider') return 58;
     if (n.type === 'button') return 44;
     if (n.type === 'swarm') return n.h || 180;
+    if (n.type === 'field') return (n.label ? 20 : 0) + 44;
+    if (n.type === 'table' || n.type === 'scene3d') return (n.label ? 20 : 0) + (n.h || 260);
     return 0;
   }
   function build(n, path) {
@@ -240,11 +447,12 @@ export function appMain() {
       return col(p, kids);
     }
     if (n.type === 'slider' && st.values[n.id] == null) st.values[n.id] = n.value;
+    if (n.type === 'field' && st.fields[n.id] == null) st.fields[n.id] = n.value == null ? '' : String(n.value);
     var leaf = { id: path, grow: n.grow == null ? 1 : n.grow, h: function (w) { return measure(n, w); } };
     if (n.w != null) leaf.w = n.w;
     return leaf;
   }
-  function hasAnim(n) { return !!n && (n.type === 'swarm' || (n.type === 'sparkline' && n.live) || (n.children || []).some(hasAnim)); }
+  function hasAnim(n) { return !!n && (n.type === 'swarm' || n.type === 'scene3d' || (n.type === 'sparkline' && n.live) || (n.children || []).some(hasAnim)); }
 
   function relayout() {
     var w = Math.max(160, Math.round(D.documentElement.clientWidth || W.innerWidth || 600));
@@ -263,13 +471,22 @@ export function appMain() {
     D.documentElement.setAttribute('data-theme', st.theme);
     anim = hasAnim(st.spec);
     if (st.reported !== h) { st.reported = h; notify('ui/notifications/size-changed', { width: w, height: h }); }
+    placeScenes();
+    placeField();
     mirror();
     wake();
   }
   function mirror() {
     if (!sr) return;
     var out = [];
-    (function walk(n) { if (!n) return; if (n.text) out.push(n.text); if (n.label) out.push(n.label + (n.value != null ? ': ' + (n.type === 'slider' ? st.values[n.id] : n.value) + (n.unit || '') : '')); (n.children || []).forEach(walk); })(st.spec);
+    (function walk(n) {
+      if (!n) return;
+      if (n.type === 'field') out.push((n.label || n.placeholder || n.id) + ' field: ' + (st.fields[n.id] || 'empty'));
+      else if (n.type === 'table') out.push((n.label ? n.label + ' — ' : '') + 'table, ' + n.rows.length + ' rows, columns ' + n.columns.join(', '));
+      else if (n.type === 'scene3d') out.push((n.label ? n.label + ' — ' : '') + '3D ' + n.mode + ' viewport, drag to orbit');
+      else { if (n.text) out.push(n.text); if (n.label) out.push(n.label + (n.value != null ? ': ' + (n.type === 'slider' ? st.values[n.id] : n.value) + (n.unit || '') : '')); }
+      (n.children || []).forEach(walk);
+    })(st.spec);
     sr.textContent = (st.title ? st.title + '. ' : '') + out.join('. ');
   }
 
@@ -279,6 +496,9 @@ export function appMain() {
   function seriesFor(path, n) { if (!st.live[path]) st.live[path] = { data: n.data.slice(), acc: 0 }; return st.live[path]; }
   function drawLeaf(r, n, path, P, now, dt) {
     var x = r.x, y = r.y, w = r.w, h = r.h;
+    if (n.type === 'field') return drawField(r, n, path, P);
+    if (n.type === 'table') return drawTable(r, n, path, P);
+    if (n.type === 'scene3d') return drawScene(r, n, path, P, dt);
     if (n.type === 'heading') { ctx.fillStyle = P.fg; ctx.font = font(n.size || 22, 650); ctx.textBaseline = 'top'; drawTextWrap(ctx, n.text, x, y, w, Math.round((n.size || 22) * 1.25)); return; }
     if (n.type === 'text') { ctx.fillStyle = n.tone === 'mut' ? P.mut : n.tone === 'acc' ? P.acc : P.fg; ctx.font = font(14, 400); ctx.textBaseline = 'top'; drawTextWrap(ctx, n.text, x, y + 2, w, 21); return; }
     if (n.type === 'metric') {
@@ -346,6 +566,359 @@ export function appMain() {
       if (n.label) { ctx.textBaseline = 'top'; ctx.fillStyle = P.mut; ctx.font = font(11, 600); ctx.fillText(String(n.label).toUpperCase(), x + 12, y + 10); }
     }
   }
+
+  // -------- field: canvas-painted box → real native <input> on focus (16px: no iOS zoom) --------
+  function fieldBox(r, n) { return { x: r.x, y: r.y + (n.label ? 20 : 0), w: r.w, h: 44 }; }
+  function drawField(r, n, path, P) {
+    var b = fieldBox(r, n), foc = st.focus === path, v = st.fields[n.id], empty = v == null || v === '';
+    if (n.label) { ctx.textBaseline = 'top'; ctx.fillStyle = P.fg; ctx.font = font(13, 600); ctx.fillText(n.label, r.x, r.y + 2); }
+    rr(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1, 10); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = foc ? P.acc : P.line; ctx.lineWidth = foc ? 2 : 1; ctx.stroke();
+    if (!foc) {
+      ctx.save(); ctx.beginPath(); ctx.rect(b.x + 12, b.y, Math.max(0, b.w - 48), b.h); ctx.clip();
+      ctx.font = font(16, 400); ctx.textBaseline = 'middle'; ctx.fillStyle = empty ? P.mut : P.fg;
+      ctx.fillText(empty ? (n.placeholder || '') : String(v), b.x + 13, b.y + b.h / 2);
+      ctx.restore();
+    }
+    ctx.fillStyle = foc ? P.acc : P.mut; ctx.font = font(13, 600, true); ctx.textBaseline = 'middle'; ctx.fillText('\u21b5', b.x + b.w - 26, b.y + b.h / 2);
+  }
+  function placeField() {
+    if (!promo || !promo.path || !lay) return;
+    var r = lay.byId && lay.byId[promo.path], n = specs[promo.path];
+    if (!r || !n || n.type !== 'field') { commitField(false); return; }
+    var b = fieldBox(r, n), s = promo.el.style, P = pal();
+    s.left = (b.x + 2) + 'px'; s.top = (b.y + 2) + 'px'; s.width = Math.max(0, b.w - 4) + 'px'; s.height = (b.h - 4) + 'px';
+    s.color = P.fg; s.caretColor = P.acc;
+  }
+  function promote(h) {
+    if (!D.createElement || !D.body) return false;
+    if (!promo) {
+      var el = D.createElement('input');
+      el.className = 'cf';
+      if (el.setAttribute) { el.setAttribute('autocomplete', 'off'); el.setAttribute('enterkeyhint', 'send'); }
+      el.addEventListener('input', function () { if (promo && promo.path) { st.fields[promo.n.id] = el.value; mirror(); } });
+      el.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { if (e.preventDefault) e.preventDefault(); commitField(true); }
+        else if (e.key === 'Escape') commitField(false);
+      });
+      el.addEventListener('blur', function () { commitField(false); });
+      D.body.appendChild(el);
+      promo = { el: el, path: null, n: null };
+    }
+    var n = h.n;
+    promo.path = h.path; promo.n = n;
+    promo.el.type = n.input || 'text';
+    promo.el.value = st.fields[n.id] == null ? '' : String(st.fields[n.id]);
+    promo.el.placeholder = n.placeholder || '';
+    if (promo.el.setAttribute) promo.el.setAttribute('aria-label', n.label || n.placeholder || n.id);
+    st.focus = h.path;
+    placeField();
+    promo.el.style.display = 'block';
+    try { promo.el.focus({ preventScroll: true }); } catch (e) { if (promo.el.focus) promo.el.focus(); }
+    wake();
+    return true;
+  }
+  function commitField(submit) {
+    if (!promo || !promo.path) return;
+    var n = promo.n, v = promo.el.value == null ? '' : String(promo.el.value);
+    st.fields[n.id] = v;
+    promo.path = null; st.focus = null;
+    promo.el.style.display = 'none';
+    if (promo.el.blur && D.activeElement === promo.el) promo.el.blur();
+    if (submit) fire(n, 'field', v, 'cosmic: ' + (n.label || n.id) + ' (' + n.id + ') = ' + JSON.stringify(v));
+    mirror(); wake();
+  }
+
+  // -------- table: canvas-painted, virtualized (only visible rows paint), click headers to sort --------
+  function tableState(path, n) { var t = st.tables[path]; if (!t || t.n !== n) t = st.tables[path] = { n: n, scroll: 0, col: -1, dir: 1, order: null, first: 0, last: 0 }; return t; }
+  function tableBox(r, n) { var top = r.y + (n.label ? 20 : 0); return { x: r.x, y: top, w: r.w, h: r.h - (top - r.y) }; }
+  function tableMax(t, b) { return Math.max(0, t.n.rows.length * ROW_H - (b.h - HEAD_H)); }
+  function tableOrder(t) {
+    if (t.order) return t.order;
+    var n = t.n, o = [], i;
+    for (i = 0; i < n.rows.length; i++) o.push(i);
+    if (t.col >= 0) {
+      var c = t.col, d = t.dir;
+      o.sort(function (a, b) {
+        var x = n.rows[a][c], y = n.rows[b][c];
+        var r = typeof x === 'number' && typeof y === 'number' ? x - y : typeof x === 'number' ? -1 : typeof y === 'number' ? 1 : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' });
+        return r ? r * d : a - b;
+      });
+    }
+    return (t.order = o);
+  }
+  function sortTable(path, c) {
+    var t = st.tables[path]; if (!t || t.n.sortable === false || c < 0 || c >= t.n.columns.length) return;
+    if (t.col === c) t.dir = -t.dir; else { t.col = c; t.dir = 1; }
+    t.order = null; t.scroll = 0;
+    st.toast = 'sorted by ' + t.n.columns[c] + (t.dir > 0 ? ' \u25b2' : ' \u25bc'); st.toastT = performance.now();
+    wake();
+  }
+  function drawTable(r, n, path, P) {
+    var t = tableState(path, n), b = tableBox(r, n), cols = n.columns, nc = cols.length, cw = b.w / nc, ord = tableOrder(t), c, ri;
+    if (n.label) { ctx.textBaseline = 'top'; ctx.fillStyle = P.mut; ctx.font = font(12, 600); ctx.fillText(n.label, r.x, r.y); }
+    rr(b.x, b.y, b.w, b.h, 12); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.stroke();
+    ctx.save(); rr(b.x, b.y, b.w, b.h, 12); ctx.clip();
+    ctx.fillStyle = P.track; ctx.globalAlpha = 0.45; ctx.fillRect(b.x, b.y, b.w, HEAD_H); ctx.globalAlpha = 1;
+    var bodyY = b.y + HEAD_H, bodyH = b.h - HEAD_H, max = tableMax(t, b);
+    t.scroll = clampN(t.scroll, 0, max);
+    var first = Math.floor(t.scroll / ROW_H), last = Math.min(ord.length, Math.ceil((t.scroll + bodyH) / ROW_H));
+    t.first = first; t.last = last;
+    for (ri = first; ri < last; ri++) if (ri % 2) { ctx.fillStyle = P.track; ctx.globalAlpha = 0.22; ctx.fillRect(b.x, bodyY + ri * ROW_H - t.scroll, b.w, ROW_H); ctx.globalAlpha = 1; }
+    ctx.textBaseline = 'middle';
+    for (c = 0; c < nc; c++) {
+      var cx = b.x + c * cw;
+      ctx.save(); ctx.beginPath(); ctx.rect(cx + 6, b.y, Math.max(0, cw - 12), b.h); ctx.clip();
+      ctx.font = font(11, 700); ctx.fillStyle = t.col === c ? P.acc : P.mut;
+      ctx.fillText(String(cols[c]).toUpperCase() + (t.col === c ? (t.dir > 0 ? ' \u25b2' : ' \u25bc') : ''), cx + 8, b.y + HEAD_H / 2);
+      ctx.beginPath(); ctx.rect(cx, bodyY, cw, bodyH); ctx.clip();
+      for (ri = first; ri < last; ri++) {
+        var v = n.rows[ord[ri]][c], num = typeof v === 'number', sv = fmtCell(v), ry = bodyY + ri * ROW_H - t.scroll + ROW_H / 2;
+        ctx.font = num ? font(12.5, 500, true) : font(13, 400); ctx.fillStyle = P.fg;
+        ctx.fillText(sv, num ? cx + cw - 10 - ctx.measureText(sv).width : cx + 8, ry);
+      }
+      ctx.restore();
+    }
+    ctx.fillStyle = P.line; ctx.fillRect(b.x, bodyY - 1, b.w, 1);
+    if (!ord.length) { ctx.fillStyle = P.mut; ctx.font = font(13, 400); ctx.fillText('no rows', b.x + 12, bodyY + 18); }
+    if (max > 0) {
+      var th = Math.max(24, bodyH * bodyH / (ord.length * ROW_H)), ty = bodyY + (bodyH - th) * (t.scroll / max);
+      rr(b.x + b.w - 7, ty + 3, 4, th - 6, 2); ctx.fillStyle = P.mut; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
+  // -------- scene3d: zero-dep WebGL2 viewport pinned over its solveLayout() rect (Canvas2D fallback) --------
+  var PT_VS = ['#version 300 es', 'precision highp float;', 'layout(location=0) in vec4 a;', 'uniform mat4 uM; uniform float uT; uniform int uMode; uniform float uPx;', 'out vec3 vC; out float vA;',
+    'void main(){', '  vec3 p = a.xyz; float s = a.w; vec3 acc = vec3(0.953,0.502,0.125); vec3 col = acc;',
+    '  if (uMode==0) { float r = length(p.xz); float g = uT*(0.25+0.6/(0.3+r*3.0)); float c = cos(g), sn = sin(g); p.xz = mat2(c,-sn,sn,c)*p.xz;',
+    '    col = mix(vec3(1.0,0.88,0.66), acc, clamp(r*1.5,0.0,1.0)); col = mix(col, vec3(0.6,0.7,1.0), step(0.9,s)*0.7); }',
+    '  else if (uMode==1) { float h = 0.18*sin(p.x*4.0+uT*0.9)*cos(p.z*3.5-uT*0.6) + 0.07*sin(p.x*11.0-uT*1.7+p.z*7.0) + 0.04*sin(length(p.xz)*14.0-uT*2.0); p.y = h;',
+    '    col = mix(vec3(0.22,0.19,0.17), acc, clamp(h*2.6+0.5,0.0,1.0)); col = mix(col, vec3(1.0,0.94,0.82), smoothstep(0.18,0.28,h)); }',
+    '  else { col = mix(acc, vec3(1.0,0.86,0.62), s); }',
+    '  vec4 q = uM*vec4(p,1.0); gl_Position = q;',
+    '  float base = uMode==1 ? 2.4 : uMode==2 ? 6.0 : (1.0+s*1.8);',
+    '  gl_PointSize = clamp(uPx*base/max(0.3,q.w), 1.0, 28.0); vC = col; vA = uMode==0 ? 0.35+0.65*s : 1.0;', '}'].join('\n');
+  var PT_FS = ['#version 300 es', 'precision mediump float;', 'in vec3 vC; in float vA; uniform int uAdd; out vec4 o;',
+    'void main(){ vec2 d = gl_PointCoord-0.5; float r = dot(d,d); if (r>0.25) discard;',
+    '  if (uAdd==1) o = vec4(vC*vA*(1.0-r*3.4), 1.0); else o = vec4(vC*(1.0-r*1.2), 1.0); }'].join('\n');
+  var SDF_VS = ['#version 300 es', 'void main(){ vec2 p = vec2(float((gl_VertexID<<1)&2), float(gl_VertexID&2)); gl_Position = vec4(p*2.0-1.0, 0.0, 1.0); }'].join('\n');
+  var SDF_FS = ['#version 300 es', 'precision highp float;', 'uniform vec2 uR; uniform float uT; uniform vec3 uEye; uniform vec3 uBg; out vec4 o;',
+    'float smin(float a, float b, float k){ float h = clamp(0.5+0.5*(b-a)/k, 0.0, 1.0); return mix(b,a,h)-k*h*(1.0-h); }',
+    'float obj(vec3 p){ float s = length(p-vec3(0.55*sin(uT), 0.22*sin(uT*1.3), 0.15*cos(uT*0.7)))-0.42;',
+    '  vec3 q = p; float c = cos(uT*0.5), sn = sin(uT*0.5); q.xy = mat2(c,-sn,sn,c)*q.xy; float t = length(vec2(length(q.xz)-0.7, q.y))-0.17;',
+    '  return smin(s, t, 0.3); }',
+    'float map(vec3 p){ return min(obj(p), p.y+0.95); }',
+    'vec3 nrm(vec3 p){ vec2 e = vec2(0.0015, 0.0); return normalize(vec3(map(p+e.xyy)-map(p-e.xyy), map(p+e.yxy)-map(p-e.yxy), map(p+e.yyx)-map(p-e.yyx))); }',
+    'void main(){', '  vec2 uv = (gl_FragCoord.xy*2.0-uR)/uR.y;',
+    '  vec3 ro = uEye, ww = normalize(-ro), uu = normalize(cross(ww, vec3(0.0,1.0,0.0))), vv = cross(uu, ww), rd = normalize(uv.x*uu+uv.y*vv+1.7*ww);',
+    '  float t = 0.0; bool hit = false;', '  for (int i = 0; i < 100; i++) { float d = map(ro+rd*t); if (d < 0.001) { hit = true; break; } t += d; if (t > 24.0) break; }',
+    '  vec3 col = uBg;',
+    '  if (hit) { vec3 p = ro+rd*t, n = nrm(p), l = normalize(vec3(0.6,0.85,0.4)); float dif = clamp(dot(n,l), 0.0, 1.0);',
+    '    float sh = 1.0; float k = 0.02; for (int j = 0; j < 32; j++) { float h = map(p+n*0.01+l*k); sh = min(sh, 10.0*h/k); k += clamp(h, 0.02, 0.2); if (h < 0.001 || k > 4.0) break; } sh = clamp(sh, 0.0, 1.0);',
+    '    float rim = pow(1.0-clamp(dot(n,-rd), 0.0, 1.0), 3.0); bool floor_ = p.y < -0.94;',
+    '    vec3 base = floor_ ? mix(uBg*1.7+0.03, uBg*1.2, step(0.0, sin(p.x*3.0)*sin(p.z*3.0))) : vec3(0.953,0.502,0.125);',
+    '    col = base*(0.16+0.84*dif*sh) + (floor_ ? vec3(0.0) : rim*vec3(1.0,0.86,0.62)*0.55); col = mix(col, uBg, 1.0-exp(-0.012*t*t)); }',
+    '  o = vec4(pow(col, vec3(0.92)), 1.0);', '}'].join('\n');
+  function m4persp(f, a, nr, fr) { var t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fr + nr) / (nr - fr), -1, 0, 0, 2 * fr * nr / (nr - fr), 0]; }
+  function m4look(e, c) {
+    var zx = e[0] - c[0], zy = e[1] - c[1], zz = e[2] - c[2], zl = Math.sqrt(zx * zx + zy * zy + zz * zz) || 1; zx /= zl; zy /= zl; zz /= zl;
+    var xx = zz, xy = 0, xz = -zx, xl = Math.sqrt(xx * xx + xz * xz) || 1; xx /= xl; xz /= xl; // up = +Y
+    var yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    return [xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0, -(xx * e[0] + xy * e[1] + xz * e[2]), -(yx * e[0] + yy * e[1] + yz * e[2]), -(zx * e[0] + zy * e[1] + zz * e[2]), 1];
+  }
+  function m4mul(a, b) { var o = new Array(16), i, j, k, sm; for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) { sm = 0; for (k = 0; k < 4; k++) sm += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = sm; } return o; }
+  function sceneEye(s) { var cp = Math.cos(s.pitch); return [s.dist * cp * Math.sin(s.yaw), s.dist * Math.sin(s.pitch), s.dist * cp * Math.cos(s.yaw)]; }
+  function sceneMatrix(s, aspect) { return m4mul(m4persp(0.9, aspect || 1, 0.05, 60), m4look(sceneEye(s), [0, 0, 0])); }
+  function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; }
+  function scenePoints(n) {
+    var N, d, i, k = 0;
+    if (n.mode === 'terrain') {
+      var G = 150; N = G * G; d = new Float32Array(N * 4);
+      for (var gz = 0; gz < G; gz++) for (var gx = 0; gx < G; gx++) { d[k++] = gx / (G - 1) * 2 - 1; d[k++] = 0; d[k++] = gz / (G - 1) * 2 - 1; d[k++] = Math.random(); }
+      return { n: N, d: d };
+    }
+    if (n.mode === 'boids') {
+      N = n.count || 320; d = new Float32Array(N * 4);
+      var v = new Float32Array(N * 3);
+      for (i = 0; i < N; i++) { d[i * 4] = (Math.random() - 0.5) * 1.4; d[i * 4 + 1] = (Math.random() - 0.5) * 1.0; d[i * 4 + 2] = (Math.random() - 0.5) * 1.4; d[i * 4 + 3] = Math.random(); v[i * 3] = (Math.random() - 0.5) * 0.6; v[i * 3 + 1] = (Math.random() - 0.5) * 0.3; v[i * 3 + 2] = (Math.random() - 0.5) * 0.6; }
+      return { n: N, d: d, v: v };
+    }
+    N = n.count || 24000; d = new Float32Array(N * 4);
+    for (i = 0; i < N; i++) {
+      var core = Math.random() < 0.14, r = core ? Math.abs(gauss()) * 0.18 : 0.06 + Math.pow(Math.random(), 0.75) * 0.95;
+      var th = core ? Math.random() * Math.PI * 2 : (i % 3) * Math.PI * 2 / 3 + r * 3.4 + gauss() * 0.32 * (1.1 - r * 0.5);
+      d[k++] = Math.cos(th) * r; d[k++] = gauss() * (core ? 0.09 : 0.035 * (1.3 - r)); d[k++] = Math.sin(th) * r; d[k++] = Math.random();
+    }
+    return { n: N, d: d };
+  }
+  function boidsStep(b, dt) {
+    var N = b.n, p = b.d, v = b.v, i, j;
+    dt = Math.min(0.05, dt);
+    for (i = 0; i < N; i++) {
+      var i4 = i * 4, i3 = i * 3, k = 0, ax = 0, ay = 0, az = 0, cx = 0, cy = 0, cz = 0, sx = 0, sy = 0, sz = 0;
+      for (j = 0; j < N; j++) {
+        if (j === i) continue;
+        var dx = p[j * 4] - p[i4], dy = p[j * 4 + 1] - p[i4 + 1], dz = p[j * 4 + 2] - p[i4 + 2], d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 < 0.04) { k++; ax += v[j * 3]; ay += v[j * 3 + 1]; az += v[j * 3 + 2]; cx += dx; cy += dy; cz += dz; if (d2 < 0.006) { var w = 1 / (d2 + 0.0005); sx -= dx * w; sy -= dy * w; sz -= dz * w; } }
+      }
+      if (k) { v[i3] += (ax / k - v[i3]) * 0.05 + cx / k * 1.2 * dt + sx * 0.0009; v[i3 + 1] += (ay / k - v[i3 + 1]) * 0.05 + cy / k * 1.2 * dt + sy * 0.0009; v[i3 + 2] += (az / k - v[i3 + 2]) * 0.05 + cz / k * 1.2 * dt + sz * 0.0009; }
+      var px = p[i4], py = p[i4 + 1], pz = p[i4 + 2], rl = Math.sqrt(px * px + py * py * 2 + pz * pz);
+      if (rl > 0.8) { v[i3] -= px * 1.4 * dt; v[i3 + 1] -= py * 2.2 * dt; v[i3 + 2] -= pz * 1.4 * dt; }
+      v[i3] += -pz * 0.25 * dt; v[i3 + 2] += px * 0.25 * dt;
+      var sp = Math.sqrt(v[i3] * v[i3] + v[i3 + 1] * v[i3 + 1] + v[i3 + 2] * v[i3 + 2]) || 1, cl = clampN(sp, 0.22, 0.55) / sp;
+      v[i3] *= cl; v[i3 + 1] *= cl; v[i3 + 2] *= cl;
+      p[i4] += v[i3] * dt; p[i4 + 1] += v[i3 + 1] * dt; p[i4 + 2] += v[i3 + 2] * dt;
+    }
+  }
+  function terrainH(x, z, t) { return 0.18 * Math.sin(x * 4 + t * 0.9) * Math.cos(z * 3.5 - t * 0.6) + 0.07 * Math.sin(x * 11 - t * 1.7 + z * 7) + 0.04 * Math.sin(Math.sqrt(x * x + z * z) * 14 - t * 2); }
+  function glProg(gl, vs, fs) {
+    function sh(type, src) { var o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(o)); return o; }
+    var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(pr));
+    return pr;
+  }
+  function glSetup(s) {
+    var gl = s.gl, n = s.n, g = { vao: gl.createVertexArray() };
+    if (n.mode === 'sdf') {
+      g.prog = glProg(gl, SDF_VS, SDF_FS);
+      g.u = { R: gl.getUniformLocation(g.prog, 'uR'), T: gl.getUniformLocation(g.prog, 'uT'), Eye: gl.getUniformLocation(g.prog, 'uEye'), Bg: gl.getUniformLocation(g.prog, 'uBg') };
+      return g;
+    }
+    g.prog = glProg(gl, PT_VS, PT_FS);
+    g.u = { M: gl.getUniformLocation(g.prog, 'uM'), T: gl.getUniformLocation(g.prog, 'uT'), Mode: gl.getUniformLocation(g.prog, 'uMode'), Px: gl.getUniformLocation(g.prog, 'uPx'), Add: gl.getUniformLocation(g.prog, 'uAdd') };
+    gl.bindVertexArray(g.vao);
+    g.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, g.buf);
+    gl.bufferData(gl.ARRAY_BUFFER, s.pts.d, n.mode === 'boids' ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
+    return g;
+  }
+  function sceneBox(r, n) { var top = r.y + (n.label ? 20 : 0); return { x: r.x, y: top, w: r.w, h: r.h - (top - r.y) }; }
+  function sceneState(path, n) {
+    var s = st.scenes[path];
+    if (s && s.n === n) return s;
+    if (s) dropScene(s);
+    s = st.scenes[path] = { n: n, path: path, yaw: 0.7, pitch: n.mode === 'terrain' ? 0.62 : n.mode === 'sdf' ? 0.32 : 0.42, dist: n.mode === 'terrain' ? 2.3 : n.mode === 'sdf' ? 3.4 : 2.4, t: 0, el: null, gl: null, gpu: null, gpuOk: false, err: null, drag: null, frames: 0 };
+    s.pts = n.mode === 'sdf' ? null : scenePoints(n);
+    initScene(s);
+    return s;
+  }
+  function orbitStart(s, x, y) { s.drag = { x: x, y: y, yaw: s.yaw, pitch: s.pitch }; }
+  function orbitMove(s, x, y) { if (!s.drag) return; s.yaw = s.drag.yaw - (x - s.drag.x) * 0.01; s.pitch = clampN(s.drag.pitch + (y - s.drag.y) * 0.008, -1.2, 1.45); wake(); }
+  function initScene(s) {
+    if (!D.createElement || !D.body) return;
+    var el = D.createElement('canvas'), gl = null;
+    try { gl = el.getContext && el.getContext('webgl2', { antialias: true, alpha: false, depth: true, premultipliedAlpha: false, powerPreference: 'high-performance' }); } catch (e) { gl = null; }
+    if (!gl) { s.err = 'webgl2 unavailable'; return; }
+    s.gl = gl;
+    try { s.gpu = glSetup(s); } catch (e) { s.err = String((e && e.message) || e); s.gl = null; s.gpu = null; return; }
+    el.className = 'g3';
+    if (el.setAttribute) { el.setAttribute('role', 'img'); el.setAttribute('aria-label', (s.n.label ? s.n.label + ' — ' : '') + '3D ' + s.n.mode + ' viewport (drag to orbit)'); }
+    el.addEventListener('pointerdown', function (e) { if (el.setPointerCapture) { try { el.setPointerCapture(e.pointerId); } catch (er) { /* synthetic */ } } orbitStart(s, e.clientX, e.clientY); el.style.cursor = 'grabbing'; if (e.preventDefault) e.preventDefault(); });
+    el.addEventListener('pointermove', function (e) { orbitMove(s, e.clientX, e.clientY); });
+    var end = function () { s.drag = null; el.style.cursor = 'grab'; };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('webglcontextlost', function (e) { if (e.preventDefault) e.preventDefault(); s.gl = null; s.gpu = null; s.gpuOk = false; s.err = 'context lost'; if (el.parentNode) el.parentNode.removeChild(el); s.el = null; wake(); });
+    D.body.appendChild(el);
+    s.el = el; s.gpuOk = true;
+  }
+  function dropScene(s) {
+    var el = s.el; s.el = null;
+    if (s.gl) { var ext = s.gl.getExtension && s.gl.getExtension('WEBGL_lose_context'); s.gl = null; s.gpu = null; if (ext) { try { ext.loseContext(); } catch (e) { /* gone */ } } }
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  }
+  function placeScenes() {
+    var seen = {}, i;
+    if (lay) for (i = 0; i < lay.rects.length; i++) {
+      var r = lay.rects[i], n = specs[r.id];
+      if (!n || n.type !== 'scene3d') continue;
+      var s = sceneState(r.id, n), b = sceneBox(r, n);
+      seen[r.id] = 1;
+      if (s.el) {
+        var es = s.el.style, cw = Math.max(1, Math.round(b.w * dpr)), ch = Math.max(1, Math.round(b.h * dpr));
+        es.left = b.x + 'px'; es.top = b.y + 'px'; es.width = b.w + 'px'; es.height = b.h + 'px';
+        if (s.el.width !== cw) s.el.width = cw;
+        if (s.el.height !== ch) s.el.height = ch;
+      }
+    }
+    for (var k in st.scenes) if (!seen[k]) { dropScene(st.scenes[k]); delete st.scenes[k]; }
+  }
+  function renderGL(s) {
+    var gl = s.gl, g = s.gpu, el = s.el, n = s.n, w = el.width, h = el.height, bg = rgb(pal().card);
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(g.prog);
+    if (n.mode === 'sdf') {
+      gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+      var e = sceneEye(s);
+      gl.uniform2f(g.u.R, w, h); gl.uniform1f(g.u.T, s.t); gl.uniform3f(g.u.Eye, e[0], e[1], e[2]); gl.uniform3f(g.u.Bg, bg[0], bg[1], bg[2]);
+      gl.bindVertexArray(g.vao); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    } else {
+      if (n.mode === 'galaxy') { gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); }
+      else { gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); }
+      gl.bindVertexArray(g.vao);
+      if (n.mode === 'boids') { gl.bindBuffer(gl.ARRAY_BUFFER, g.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, s.pts.d); }
+      gl.uniformMatrix4fv(g.u.M, false, new Float32Array(sceneMatrix(s, w / h)));
+      gl.uniform1f(g.u.T, s.t); gl.uniform1i(g.u.Mode, n.mode === 'galaxy' ? 0 : n.mode === 'terrain' ? 1 : 2);
+      gl.uniform1f(g.u.Px, h / 300); gl.uniform1i(g.u.Add, n.mode === 'galaxy' ? 1 : 0);
+      gl.drawArrays(gl.POINTS, 0, s.pts.n);
+    }
+    gl.bindVertexArray(null);
+    s.frames++;
+  }
+  function drawScene2D(s, b, P) {
+    var n = s.n, M = sceneMatrix(s, b.w / Math.max(1, b.h)), i;
+    var proj = function (x, y, z) { var cw = M[3] * x + M[7] * y + M[11] * z + M[15]; if (cw <= 0.05) return null; return [b.x + ((M[0] * x + M[4] * y + M[8] * z + M[12]) / cw * 0.5 + 0.5) * b.w, b.y + (0.5 - (M[1] * x + M[5] * y + M[9] * z + M[13]) / cw * 0.5) * b.h, cw]; };
+    rr(b.x, b.y, b.w, b.h, 12); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.stroke();
+    ctx.save(); rr(b.x, b.y, b.w, b.h, 12); ctx.clip(); ctx.fillStyle = P.acc;
+    if (n.mode === 'sdf') {
+      var c1 = proj(0.55 * Math.sin(s.t), 0.22 * Math.sin(s.t * 1.3), 0.15 * Math.cos(s.t * 0.7));
+      for (i = 0; i < 48; i++) { var a = i / 48 * Math.PI * 2, rp = proj(Math.cos(a) * 0.7 * Math.cos(s.t * 0.5), Math.cos(a) * 0.7 * Math.sin(s.t * 0.5), Math.sin(a) * 0.7); if (rp) { ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(rp[0], rp[1], Math.max(2, 0.17 * b.h / rp[2]), 0, Math.PI * 2); ctx.fill(); } }
+      if (c1) { var rad = 0.42 * b.h / c1[2] * 1.1, gr = ctx.createRadialGradient ? ctx.createRadialGradient(c1[0] - rad * 0.35, c1[1] - rad * 0.35, rad * 0.1, c1[0], c1[1], rad) : null; if (gr && gr.addColorStop) { gr.addColorStop(0, '#ffd9a8'); gr.addColorStop(1, P.acc); ctx.fillStyle = gr; } ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(c1[0], c1[1], rad, 0, Math.PI * 2); ctx.fill(); }
+    } else if (n.mode === 'terrain') {
+      for (var gz = 0; gz < 44; gz++) for (var gx = 0; gx < 44; gx++) { var x = gx / 43 * 2 - 1, z = gz / 43 * 2 - 1, hh = terrainH(x, z, s.t), q = proj(x, hh, z); if (!q) continue; ctx.globalAlpha = clampN(0.25 + hh * 2.6 + 0.4, 0.15, 1); var sz = Math.max(1, 3 / q[2]); ctx.fillRect(q[0] - sz / 2, q[1] - sz / 2, sz, sz); }
+    } else {
+      var d = s.pts.d, lim = n.mode === 'boids' ? s.pts.n : Math.min(s.pts.n, 3000);
+      for (i = 0; i < lim; i++) {
+        var px = d[i * 4], py = d[i * 4 + 1], pz = d[i * 4 + 2], sd = d[i * 4 + 3];
+        if (n.mode === 'galaxy') { var rr2 = Math.sqrt(px * px + pz * pz), ga = s.t * (0.25 + 0.6 / (0.3 + rr2 * 3)), cg = Math.cos(ga), sg = Math.sin(ga), nx = cg * px - sg * pz; pz = sg * px + cg * pz; px = nx; }
+        var pq = proj(px, py, pz); if (!pq) continue;
+        ctx.globalAlpha = n.mode === 'boids' ? 0.9 : 0.3 + 0.7 * sd; var ps = Math.max(1, (n.mode === 'boids' ? 5 : 1.4 + sd) / pq[2]); ctx.fillRect(pq[0] - ps / 2, pq[1] - ps / 2, ps, ps);
+      }
+    }
+    ctx.globalAlpha = 1; ctx.restore();
+    s.frames++;
+  }
+  function drawScene(r, n, path, P, dt) {
+    var s = sceneState(path, n), b = sceneBox(r, n);
+    s.t += dt / 1000 * (n.speed == null ? 1 : n.speed);
+    if (!s.drag) s.yaw += dt * 0.00012 * (n.speed == null ? 1 : n.speed);
+    if (n.mode === 'boids' && n.speed !== 0) boidsStep(s.pts, dt / 1000 * (n.speed == null ? 1 : n.speed));
+    if (n.label) { ctx.textBaseline = 'top'; ctx.fillStyle = P.mut; ctx.font = font(12, 600); ctx.fillText(n.label + ' \u00b7 ' + (s.gl ? 'WebGL2' : 'Canvas2D') + ' \u00b7 drag to orbit', r.x, r.y); }
+    if (s.gl && s.el) { rr(b.x, b.y, b.w, b.h, 12); ctx.fillStyle = P.card; ctx.fill(); renderGL(s); }
+    else drawScene2D(s, b, P);
+  }
+
+  // -------- two-way events: tools/call (cosmic_emit_event or a custom tool) and/or ui/message --------
+  function fire(n, kind, value, text) {
+    var ev = n.event;
+    if (ev && (ev.tool || ev.webhookUrl)) {
+      var payload = { id: n.id, kind: kind, value: value === undefined ? null : value, label: n.label == null ? null : n.label };
+      var name = ev.tool || 'cosmic_emit_event', args;
+      if (name === 'cosmic_emit_event') args = { webhookUrl: ev.webhookUrl, eventType: ev.eventType || 'cosmic.' + kind, payload: payload };
+      else { args = {}; var src = ev.args || {}; for (var key in src) args[key] = src[key]; args.id = n.id; args.kind = kind; args.value = payload.value; if (ev.eventType) args.eventType = ev.eventType; }
+      var call = { name: name, arguments: args };
+      st.calls.push(call);
+      rpc('tools/call', call, 12000).then(function (res) {
+        var ok = !!res && !res.isError;
+        st.results.push({ name: name, ok: ok, result: res });
+        st.toast = (ok ? '\u2713 ' : '\u2715 ') + name + (res ? '' : ' (no host reply)'); st.toastT = performance.now();
+        wake();
+      });
+      if (ev.message === false) { st.toast = '\u2192 ' + name; st.toastT = performance.now(); mirror(); wake(); return; }
+    }
+    say(text, { kind: kind, id: n.id, value: value });
+  }
   var lastT = 0;
   function draw(now) {
     if (!lay) return;
@@ -376,11 +949,12 @@ export function appMain() {
   function wake() { if (!raf) raf = requestAnimationFrame(frame); }
 
   // -------- input → host --------
+  var INTERACTIVE = { button: 1, slider: 1, field: 1, table: 1, scene3d: 1 };
   function hit(px, py) {
     if (!lay) return null;
     for (var i = lay.rects.length - 1; i >= 0; i--) {
       var r = lay.rects[i], n = specs[r.id];
-      if (n && (n.type === 'button' || n.type === 'slider') && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) return { r: r, n: n, path: r.id };
+      if (n && INTERACTIVE[n.type] && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) return { r: r, n: n, path: r.id };
     }
     return null;
   }
@@ -397,32 +971,75 @@ export function appMain() {
     post({ type: 'my-ax:artifact-submit', value: text, send: false });
     mirror(); wake();
   }
+  function tableCol(h, px) { return Math.min(h.n.columns.length - 1, Math.max(0, Math.floor((px - h.r.x) / (h.r.w / h.n.columns.length)))); }
+  function inTableHead(h, py) { var b = tableBox(h.r, h.n); return py >= b.y && py < b.y + HEAD_H; }
   cv.addEventListener('pointerdown', function (e) {
-    var p = pos(e), h = hit(p.x, p.y); if (!h) return;
-    if (cv.setPointerCapture) { try { cv.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } }
-    if (h.n.type === 'slider') { st.drag = { id: h.n.id, h: h }; setSlider(h, p.x); }
+    var p = pos(e), h = hit(p.x, p.y);
+    if (promo && promo.path && (!h || h.path !== promo.path)) commitField(false);
+    if (!h) return;
+    var t = h.n.type;
+    if (t === 'table') {
+      if (inTableHead(h, p.y)) { st.pressed = h.path; st.pressCol = tableCol(h, p.x); }
+      else if (e.pointerType !== 'touch') { var tb = tableState(h.path, h.n); st.tdrag = { t: tb, b: tableBox(h.r, h.n), y: p.y, s: tb.scroll }; }
+      else return; // touch scroll is handled by the touch listeners below
+    } else if (t === 'scene3d') { st.orbit = sceneState(h.path, h.n); orbitStart(st.orbit, p.x, p.y); }
+    else if (t === 'slider') { st.drag = { id: h.n.id, h: h }; setSlider(h, p.x); }
     else st.pressed = h.path;
-    e.preventDefault && e.preventDefault(); wake();
+    if (cv.setPointerCapture) { try { cv.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } }
+    if (t !== 'field' && e.preventDefault) e.preventDefault();
+    wake();
   });
   cv.addEventListener('pointermove', function (e) {
     var p = pos(e);
     if (st.drag) { setSlider(st.drag.h, p.x); wake(); return; }
-    cv.style.cursor = hit(p.x, p.y) ? 'pointer' : 'default';
+    if (st.tdrag) { st.tdrag.t.scroll = clampN(st.tdrag.s - (p.y - st.tdrag.y), 0, tableMax(st.tdrag.t, st.tdrag.b)); wake(); return; }
+    if (st.orbit) { orbitMove(st.orbit, p.x, p.y); return; }
+    var h = hit(p.x, p.y);
+    cv.style.cursor = !h ? 'default' : h.n.type === 'field' ? 'text' : h.n.type === 'scene3d' ? 'grab' : h.n.type === 'table' && !inTableHead(h, p.y) ? 'default' : 'pointer';
   });
   function up(e) {
     var p = pos(e);
-    if (st.drag) {
+    if (st.tdrag) { st.tdrag = null; }
+    else if (st.orbit) { st.orbit.drag = null; st.orbit = null; }
+    else if (st.drag) {
       var n = st.drag.h.n; st.drag = null;
-      say('cosmic: set ' + n.label + ' (' + n.id + ') to ' + fmt(st.values[n.id], n.step) + (n.unit || ''), { kind: 'slider', id: n.id, value: st.values[n.id] });
+      fire(n, 'slider', st.values[n.id], 'cosmic: set ' + n.label + ' (' + n.id + ') to ' + fmt(st.values[n.id], n.step) + (n.unit || ''));
     } else if (st.pressed) {
       var path = st.pressed; st.pressed = null;
       var h = hit(p.x, p.y);
-      if (h && h.path === path) say('cosmic: tapped ' + h.n.label + ' (' + h.n.id + ')', { kind: 'button', id: h.n.id });
+      if (h && h.path === path) {
+        if (h.n.type === 'field') promote(h); // focus inside the pointerup gesture so iOS opens the keyboard
+        else if (h.n.type === 'table') { if (inTableHead(h, p.y) && tableCol(h, p.x) === st.pressCol) sortTable(h.path, st.pressCol); }
+        else fire(h.n, 'button', h.n.id, 'cosmic: tapped ' + h.n.label + ' (' + h.n.id + ')');
+      }
     }
     wake();
   }
   cv.addEventListener('pointerup', up);
-  cv.addEventListener('pointercancel', function () { st.drag = null; st.pressed = null; wake(); });
+  cv.addEventListener('pointercancel', function () { st.drag = null; st.pressed = null; st.tdrag = null; if (st.orbit) { st.orbit.drag = null; st.orbit = null; } wake(); });
+  cv.addEventListener('wheel', function (e) {
+    var p = pos(e), h = hit(p.x, p.y);
+    if (!h || h.n.type !== 'table') return;
+    var t = tableState(h.path, h.n), max = tableMax(t, tableBox(h.r, h.n));
+    var ns = clampN(t.scroll + (e.deltaY || 0) * (e.deltaMode === 1 ? ROW_H : e.deltaMode === 2 ? 300 : 1), 0, max);
+    if (ns !== t.scroll) { t.scroll = ns; if (e.preventDefault) e.preventDefault(); wake(); }
+  }, { passive: false });
+  var touch = null;
+  cv.addEventListener('touchstart', function (e) {
+    touch = null;
+    var t0 = e.touches && e.touches[0]; if (!t0 || e.touches.length > 1) return;
+    var p = pos(t0), h = hit(p.x, p.y);
+    if (!h || h.n.type !== 'table' || inTableHead(h, p.y)) return;
+    var tb = tableState(h.path, h.n), b = tableBox(h.r, h.n);
+    if (tableMax(tb, b) > 0) touch = { t: tb, b: b, y: p.y, s: tb.scroll };
+  }, { passive: true });
+  cv.addEventListener('touchmove', function (e) {
+    if (!touch) return;
+    var p = pos(e.touches[0]), max = tableMax(touch.t, touch.b), ns = clampN(touch.s - (p.y - touch.y), 0, max);
+    if (ns !== touch.t.scroll || (ns > 0 && ns < max)) { if (e.cancelable && e.preventDefault) e.preventDefault(); }
+    touch.t.scroll = ns; wake();
+  }, { passive: false });
+  cv.addEventListener('touchend', function () { touch = null; });
 
   // -------- host bridge (MCP Apps postMessage JSON-RPC) --------
   function extract(res) {
@@ -439,7 +1056,11 @@ export function appMain() {
   }
   function apply(a, source) {
     if (!a || typeof a !== 'object') return;
-    if (a.spec && typeof a.spec === 'object') { st.spec = a.spec; st.live = {}; st.swarms = {}; st.values = {}; }
+    if (a.spec && typeof a.spec === 'object') {
+      if (promo && promo.path) commitField(false);
+      for (var sk in st.scenes) dropScene(st.scenes[sk]);
+      st.spec = a.spec; st.live = {}; st.swarms = {}; st.values = {}; st.fields = {}; st.tables = {}; st.scenes = {}; st.tdrag = null; st.orbit = null;
+    }
     else if (!st.spec) st.spec = COSMIC_DEFAULT.spec;
     if (a.title != null) st.title = String(a.title); else if (!a.spec && !st.title) st.title = COSMIC_DEFAULT.title;
     if (a.theme === 'dark' || a.theme === 'light') st.theme = a.theme;
@@ -459,7 +1080,7 @@ export function appMain() {
   });
   W.addEventListener('resize', function () { relayout(); });
   D.addEventListener('visibilitychange', function () { if (!D.hidden) wake(); });
-  W.__cosmicApp = { state: st, apply: apply, relayout: relayout, layout: function () { return lay; } };
+  W.__cosmicApp = { state: st, apply: apply, relayout: relayout, layout: function () { return lay; }, sortTable: sortTable, fire: fire, input: function () { return promo && promo.el; } };
 
   relayout();
   rpc('ui/initialize', { protocolVersion: '2025-11-21', appInfo: { name: 'cosmic', version: '0.1.0' }, appCapabilities: { availableDisplayModes: ['inline'] } }).then(function (res) {
@@ -485,7 +1106,7 @@ export function appHTML() {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>cosmic Gen-UI Runtime</title>
-<style>html,body{margin:0;padding:0;background:#141312;overflow:hidden}html[data-theme=light],html[data-theme=light] body{background:#faf9f7}canvas{display:block;width:100%;height:60px;touch-action:pan-y;outline:none;-webkit-tap-highlight-color:transparent}.sr{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden}</style>
+<style>html,body{margin:0;padding:0;background:#141312;overflow:hidden}html[data-theme=light],html[data-theme=light] body{background:#faf9f7}canvas{display:block;width:100%;height:60px;touch-action:pan-y;outline:none;-webkit-tap-highlight-color:transparent}canvas.g3{position:absolute;width:auto;height:auto;border-radius:12px;touch-action:none;cursor:grab}.cf{position:absolute;display:none;box-sizing:border-box;margin:0;border:0;outline:none;background:transparent;font:400 16px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 34px 0 11px;border-radius:8px;-webkit-appearance:none;appearance:none}.sr{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden}</style>
 </head>
 <body>
 <canvas id="c" tabindex="0" role="img" aria-label="cosmic generative UI"></canvas>
@@ -512,7 +1133,7 @@ export function appResource() {
 const rpcErr = (id, code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 const rpcOk = (id, result) => ({ jsonrpc: '2.0', id, result });
 
-export function handleRpc(msg) {
+export async function handleRpc(msg, opts) {
   if (!msg || typeof msg !== 'object' || Array.isArray(msg) || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return rpcErr(msg && msg.id, -32600, 'Invalid Request');
   const isNote = msg.id === undefined || msg.id === null;
   const p = msg.params || {};
@@ -524,14 +1145,15 @@ export function handleRpc(msg) {
         protocolVersion: v,
         capabilities: { tools: {}, resources: {}, extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: [MCP_UI_MIME] } } },
         serverInfo: MCP_SERVER_INFO,
-        instructions: 'Call cosmic_render to show a live, interactive canvas UI (metrics, live sparklines, sliders, buttons, particle swarms in col/row layouts). The host renders it with the ui://cosmic/app MCP App; taps and slider commits arrive back as user messages.',
+        instructions: 'Call cosmic_render to show a live, interactive canvas UI (metrics, live sparklines, sliders, buttons, particle swarms, fields, sortable tables and WebGL2 scene3d viewports in col/row layouts). The host renders it with the ui://cosmic/app MCP App; taps, slider commits and field submits arrive back as user messages, and controls with an event config call tools back (cosmic_emit_event POSTs a SEP-3415 MCP Events webhook).',
       });
     }
     case 'ping': return rpcOk(msg.id, {});
-    case 'tools/list': return rpcOk(msg.id, { tools: [COSMIC_RENDER_TOOL] });
+    case 'tools/list': return rpcOk(msg.id, { tools: MCP_TOOLS });
     case 'tools/call':
-      if (p.name !== 'cosmic_render') return rpcErr(msg.id, -32602, `Unknown tool: ${p.name}`);
-      return rpcOk(msg.id, callCosmicRender(p.arguments));
+      if (p.name === COSMIC_RENDER_TOOL.name) return rpcOk(msg.id, callCosmicRender(p.arguments));
+      if (p.name === EVENT_TOOL) return rpcOk(msg.id, await callEmitEvent(p.arguments, opts));
+      return rpcErr(msg.id, -32602, `Unknown tool: ${p.name}`);
     case 'resources/list': return rpcOk(msg.id, { resources: [MCP_RESOURCE] });
     case 'resources/templates/list': return rpcOk(msg.id, { resourceTemplates: [] });
     case 'resources/read':
@@ -561,20 +1183,23 @@ export function mcpDiscovery(origin) {
     protocolVersion: MCP_PROTOCOL,
     protocolVersions: MCP_PROTOCOLS,
     capabilities: { tools: {}, resources: {}, extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: [MCP_UI_MIME] } } },
-    tools: [{ name: COSMIC_RENDER_TOOL.name, description: COSMIC_RENDER_TOOL.description, resourceUri: MCP_UI_URI }],
+    tools: [{ name: COSMIC_RENDER_TOOL.name, description: COSMIC_RENDER_TOOL.description, resourceUri: MCP_UI_URI }, { name: EVENT_TOOL, description: COSMIC_EMIT_EVENT_TOOL.description, events: 'SEP-3415', allowedHosts: DEFAULT_EVENT_HOSTS }],
     resources: [MCP_RESOURCE],
     nodeTypes: MCP_NODE_TYPES,
+    sceneModes: SCENE_MODES,
     examples: {
       initialize: `curl -s ${url} -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"${MCP_PROTOCOL}","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'`,
       toolsList: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'`,
       render: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"cosmic_render","arguments":{"title":"Hello","spec":{"type":"row","children":[{"type":"metric","label":"RPS","value":"12k"},{"type":"button","id":"go","label":"Go"}]}}}}'`,
+      gadgets: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"cosmic_render","arguments":{"spec":{"type":"col","children":[{"type":"field","id":"q","label":"Ask","placeholder":"type and press Enter"},{"type":"table","columns":["city","rps"],"rows":[["SFO",1200],["LHR",980]]},{"type":"scene3d","mode":"galaxy"}]}}}}'`,
+      emitEvent: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"${EVENT_TOOL}","arguments":{"webhookUrl":"https://my.ax.cloudflare.dev/api/mcp-events/hook/mev_…","eventType":"cosmic.button","payload":{"id":"go"}}}}'`,
       readApp: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":4,"method":"resources/read","params":{"uri":"${MCP_UI_URI}"}}'`,
     },
   };
 }
 
 /** Streamable HTTP endpoint: POST JSON-RPC (single or batch), GET discovery JSON, OPTIONS preflight. */
-export async function handleMcp(request, origin) {
+export async function handleMcp(request, origin, opts) {
   const base = { ...MCP_CORS, 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' };
   const json = (body, status) => new Response(JSON.stringify(body, null, status === 200 && body && body.examples ? 2 : 0), { status: status || 200, headers: { 'content-type': 'application/json; charset=utf-8', ...base } });
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: base });
@@ -589,10 +1214,10 @@ export async function handleMcp(request, origin) {
   try { body = JSON.parse(await request.text()); } catch { return json(rpcErr(null, -32700, 'Parse error'), 400); }
   if (Array.isArray(body)) {
     if (!body.length) return json(rpcErr(null, -32600, 'Invalid Request'), 400);
-    const out = body.map(handleRpc).filter(Boolean);
+    const out = (await Promise.all(body.map((m) => handleRpc(m, opts)))).filter(Boolean);
     return out.length ? json(out) : new Response(null, { status: 202, headers: base });
   }
-  const res = handleRpc(body);
+  const res = await handleRpc(body, opts);
   if (!res) return new Response(null, { status: 202, headers: base });
   return json(res);
 }
