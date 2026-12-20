@@ -4,6 +4,9 @@ import { createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides } from './sink.j
 import { clientMain } from './client.js';
 import { ICONS } from './icons.js';
 import { SAMPLES, REFLOW_TEXT } from './samples.js';
+import { renderBench, renderKitchen, BENCH_CONFIG, BENCH_ROUNDS, KITCHEN_MODULES } from './pages.js';
+export { BENCH_CONFIG, BENCH_ROUNDS, KITCHEN_MODULES };
+export const PAGE_ROUTES = ['/bench', '/kitchen-sink'];
 
 export const ORIGIN = 'https://cosmic.customer0.dev';
 export const VERSION = '0.1.0';
@@ -257,7 +260,7 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
     <p>${esc(C.hero.eyebrow)}</p>
     <h1 id="h-hero">${esc(C.hero.title)}</h1>
     <p>${esc(C.hero.tagline)}</p>
-    <p><a href="${REPO}">Source on GitHub</a> · <a href="/cosmic.js">cosmic.js</a> · <a href="/llms.txt">llms.txt</a></p>
+    <p><a href="${REPO}">Source on GitHub</a> · <a href="/cosmic.js">cosmic.js</a> · <a href="/llms.txt">llms.txt</a> · <a href="/bench">Live benchmark: cosmic vs GPU-composited DOM</a> · <a href="/kitchen-sink">Kitchen sink: all the web tech</a></p>
     <p>Animated illustration: a Sentinel-2 satellite on a dashed orbit casts dashed trajectory lines onto a ground footprint that morphs between circle, square, triangle and hexagon.</p>
     ${aria('hero')}
   </section>
@@ -334,8 +337,8 @@ export function manifest() {
 }
 
 export const SW = `// cosmic service worker — network-first with offline fallback.
-const CACHE = 'cosmic-${VERSION}-flips';
-const PRECACHE = ['/', '/eval', '/embed', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png'];
+const CACHE = 'cosmic-${VERSION}-bench';
+const PRECACHE = ['/', '/eval', '/embed', '/bench', '/kitchen-sink', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
 });
@@ -414,6 +417,8 @@ const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${ORIGIN}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
   <url><loc>${ORIGIN}/eval</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>${ORIGIN}/bench</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>${ORIGIN}/kitchen-sink</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>${ORIGIN}/llms.txt</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
   <url><loc>${ORIGIN}/cosmic.js</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
 </urlset>
@@ -462,8 +467,23 @@ Status: ${ORIGIN}/status.json
 - Nested WebGL: SDF orbital reticle shader on a child canvas, composited via drawImage(), Canvas 2D fallback (?webgl=0).
 - iframe portal: same-origin ${ORIGIN}/embed synced to the card's projected rect with translate3d + scale; pointer-events none while panning, pinching, scrolling or morphing.
 
+## BENCH view (${ORIGIN}/bench)
+- Live head-to-head on the visitor's own device: cosmic Canvas2D SoA vs GPU-composited DOM (transform: translate3d, will-change: transform, contain: layout style paint).
+- Round 1: ${BENCH_CONFIG.nodes}-node simultaneous spring morph, ${BENCH_CONFIG.morphFrames} measured frames per engine (+${BENCH_CONFIG.warmup} warm-up), identical Float32Array spring math.
+- Round 2: ${BENCH_CONFIG.waves} live 60 Hz waveforms (${BENCH_CONFIG.samples} samples each), ${BENCH_CONFIG.waveFrames} measured frames: one Canvas2D path vs ${BENCH_CONFIG.waves} <svg><polyline> elements.
+- Metrics: requestAnimationFrame delta P50 / P95 / P99 ms, dropped frames (> ${BENCH_CONFIG.budgetMs} ms), JS ms inside the rAF callback, DOM node count.
+- Headless: await window.__cosmicBench.run({ nodes?, waves?, morphFrames?, waveFrames? }) resolves to the JSON scorecard (also window.__cosmicBench.last); ?autorun=1 starts it on load.
+
+## KITCHEN SINK view (${ORIGIN}/kitchen-sink)
+- 1,000-row canvas-virtualized table: inner scroll, header-click sort, live filter, only visible rows painted.
+- Web Audio synth (AudioContext + BiquadFilter + AnalyserNode) with live FFT bars; synthetic fallback when audio is blocked.
+- Native form controls (select, color, date, checkboxes, range, file dropzone) driving a canvas preview.
+- Unicode / emoji ZWJ / CJK / RTL Arabic + Hebrew / clickable links in DOM, mirrored on canvas with ctx.direction.
+- CMUX-style BSP tiling: drag pane headers to split (edge) or swap (centre), drag gutters or arrow keys to resize.
+- window.__cosmicSink: table.sort(i) / table.filter(q) / table.state, audio.toggle() / audio.state, form.state, bsp.move(id, target, zone) / swap / split / close / resize(path, ratio) / tree.
+
 ## Sections
-HERO · DEMO · DOCS · SINK · BOARD · EVAL
+HERO · DEMO · DOCS · SINK · BOARD · EVAL · BENCH (/bench) · KITCHEN SINK (/kitchen-sink)
 `;
 
 export function status() {
@@ -479,6 +499,8 @@ export function status() {
     sections: SECTIONS,
     sink: { nodes: CONTENT.sink.nodes, layouts: SINK_MODES, engine: Object.keys(SINK_LIB), storage: 'Float32Array SoA' },
     eval: { url: ORIGIN + '/eval', embed: '/embed', badges: EVAL_BADGES, languages: EVAL_LANGS },
+    bench: { url: ORIGIN + '/bench', api: 'window.__cosmicBench.run()', rounds: BENCH_ROUNDS.map((r) => r.id), config: BENCH_CONFIG },
+    kitchenSink: { url: ORIGIN + '/kitchen-sink', api: 'window.__cosmicSink', modules: KITCHEN_MODULES },
     pwa: { manifest: '/manifest.webmanifest', serviceWorker: '/sw.js' },
     indexing: { robots: '/robots.txt', sitemap: '/sitemap.xml', llms: '/llms.txt' },
   };
@@ -516,6 +538,14 @@ export default {
         PAGES[key] = PAGES[key] || renderPage(key);
         return send(PAGES[key], 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', link: `<${ORIGIN}${key}>; rel="canonical"` });
       }
+      case '/bench':
+      case '/bench/':
+        PAGES.bench = PAGES.bench || renderBench();
+        return send(PAGES.bench, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', link: `<${ORIGIN}/bench>; rel="canonical"` });
+      case '/kitchen-sink':
+      case '/kitchen-sink/':
+        PAGES.kitchen = PAGES.kitchen || renderKitchen();
+        return send(PAGES.kitchen, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', link: `<${ORIGIN}/kitchen-sink>; rel="canonical"` });
       case '/embed':
         return send(EMBED, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=300', 'content-security-policy': "frame-ancestors 'self'", 'x-frame-options': 'SAMEORIGIN' });
       case '/manifest.webmanifest':

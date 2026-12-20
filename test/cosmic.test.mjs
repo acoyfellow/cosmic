@@ -1074,3 +1074,134 @@ describe('flip 6: 1:1 native text selection over canvas text', () => {
     expect(CLIENT_SRC).toContain('get selection()');
   });
 });
+
+// ---------- /bench + /kitchen-sink ----------
+import { benchMain, kitchenMain, renderBench, renderKitchen, BENCH_CONFIG as BC, BENCH_ROUNDS as BR, KITCHEN_MODULES as KM } from '../src/pages.js';
+const inlineScripts = (html) => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+
+describe('bench page', () => {
+  test('GET /bench and /bench/ serve HTML with canonical + security headers', async () => {
+    for (const p of ['/bench', '/bench/']) {
+      const res = await get(p);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toContain('text/html');
+      expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(res.headers.get('link')).toContain('https://cosmic.customer0.dev/bench');
+    }
+  });
+  test('has RUN BENCHMARK button, stage, scorecard and both rounds', async () => {
+    const html = await (await get('/bench')).text();
+    for (const n of ['id="run"', 'RUN BENCHMARK', 'id="stage"', 'id="results"', 'id="json"', 'Round 1', 'Round 2', 'translate3d', 'will-change: transform', 'contain: layout style paint', '&lt;polyline&gt;', '2,400', 'window.__cosmicBench.run()', '<link rel="canonical" href="https://cosmic.customer0.dev/bench">']) expect(html).toContain(n);
+  });
+  test('config matches the spec: 2400 nodes x 120 frames, 500 waves x 90 frames, 16.67 ms budget', () => {
+    expect(BC.nodes).toBe(2400); expect(BC.morphFrames).toBe(120); expect(BC.waves).toBe(500); expect(BC.waveFrames).toBe(90); expect(BC.budgetMs).toBe(16.67);
+    expect(BR.map((r) => r.id)).toEqual(['morph', 'waves']);
+  });
+  test('inlines the SoA engine and benchMain, and every inline script parses', async () => {
+    const html = await (await get('/bench')).text();
+    for (const n of ['var createSink = (', 'var sinkLayout = (', 'var sinkStep = (', 'var sinkDraw = (', 'window.__cosmicBench = api', 'requestAnimationFrame(tick)', 'P50', 'P95', 'P99']) expect(html).toContain(n);
+    for (const js of inlineScripts(html)) expect(() => new Function(js)).not.toThrow();
+  });
+  test('benchMain is self-contained (no free references to module scope)', () => {
+    const src = benchMain.toString();
+    expect(src).not.toMatch(/\bBENCH_CONFIG\b|\bimport\b|\brequire\(/);
+    expect(src).toContain('dropped: d.filter((x) => x > CFG.budgetMs)');
+  });
+});
+
+// Minimal DOM + rAF stub so benchMain can run end-to-end under bun.
+function fakeDom() {
+  const byId = {}; let count = 0; const listeners = {};
+  const mkCtx = () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => 0), set: (o, k, v) => { o[k] = v; return true; } });
+  function el(tag) {
+    count++;
+    const e = { tagName: tag, children: [], style: {}, attrs: {}, classList: { add() {}, remove() {} }, clientWidth: 640, clientHeight: 360, firstChild: null, hidden: false, disabled: false, textContent: '', innerHTML: '',
+      appendChild(ch) { if (ch.isFrag) { ch.children.forEach((x) => this.appendChild(x)); ch.children = []; return ch; } this.children.push(ch); this.firstChild = this.children[0]; return ch; },
+      removeChild(ch) { this.children = this.children.filter((x) => x !== ch); this.firstChild = this.children[0] || null; return ch; },
+      setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; },
+      addEventListener(t, f) { (this.l = this.l || {})[t] = f; },
+      getContext: () => mkCtx(),
+      getElementsByTagName() { const all = []; const walk = (n) => n.children.forEach((x) => { all.push(x); walk(x); }); walk(this); return all; },
+    };
+    return e;
+  }
+  ['stage', 'run', 'status', 'results', 'json', 'share', 'copy'].forEach((id) => { byId[id] = el('div'); });
+  const doc = { body: el('body'), documentElement: el('html'), getElementById: (id) => byId[id], createElement: el, createElementNS: (ns, t) => el(t), createDocumentFragment: () => ({ isFrag: true, children: [], appendChild(c) { this.children.push(c); return c; } }), getElementsByTagName: () => ({ length: count }) };
+  let now = 0;
+  const g = { document: doc, navigator: { userAgent: 'bun', hardwareConcurrency: 8, platform: 'test' }, location: { search: '', href: 'https://cosmic.customer0.dev/bench', origin: 'https://cosmic.customer0.dev' }, innerWidth: 640, innerHeight: 800, devicePixelRatio: 1,
+    getComputedStyle: () => ({ getPropertyValue: () => '#f38020' }), addEventListener: (t, f) => { listeners[t] = f; },
+    requestAnimationFrame: (f) => setTimeout(() => { now += 16.6; f(now); }, 0), performance: { now: () => now } };
+  return { g, byId };
+}
+
+describe('bench engine (headless run under a DOM stub)', () => {
+  test('window.__cosmicBench.run() returns a complete scorecard for both rounds', async () => {
+    const { g, byId } = fakeDom();
+    const names = Object.keys(g);
+    const lib = { createSink, sinkLayout, sinkStep, sinkDraw };
+    const fn = new Function(...names, 'window', ...Object.keys(lib), 'CFG', '(' + benchMain.toString() + ')(CFG); return window.__cosmicBench;');
+    const win = Object.assign({}, g);
+    const api = fn(...names.map((n) => g[n]), win, ...Object.values(lib), { ...BC, version: VERSION });
+    expect(typeof api.run).toBe('function');
+    const card = await api.run({ nodes: 300, waves: 40, morphFrames: 12, waveFrames: 8 });
+    expect(card.name).toBe('cosmic-bench');
+    for (const r of ['round1', 'round2']) for (const e of ['cosmic', 'dom']) {
+      const s = card[r][e];
+      for (const k of ['p50', 'p95', 'p99', 'dropped', 'missed', 'frames', 'domNodes', 'jsP95']) expect(typeof s[k]).toBe('number');
+      expect(s.p50).toBeLessThanOrEqual(s.p95); expect(s.p95).toBeLessThanOrEqual(s.p99);
+    }
+    expect(card.round1.cosmic.frames).toBe(12); expect(card.round2.dom.frames).toBe(8);
+    expect(card.round1.dom.drawn).toBe(300);
+    expect(typeof card.round1.verdict).toBe('string');
+    expect(api.last).toBe(card);
+    expect(byId.json.textContent).toContain('"round2"');
+    expect(byId.results.innerHTML).toContain('P95 ms');
+  });
+});
+
+describe('kitchen sink page', () => {
+  test('GET /kitchen-sink and /kitchen-sink/ serve HTML 200', async () => {
+    for (const p of ['/kitchen-sink', '/kitchen-sink/']) {
+      const res = await get(p);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toContain('text/html');
+      expect(res.headers.get('link')).toContain('/kitchen-sink');
+    }
+  });
+  test('ships all five modules with native controls', async () => {
+    const html = await (await get('/kitchen-sink')).text();
+    expect(KM).toEqual(['table', 'audio', 'forms', 'unicode', 'tiling']);
+    for (const n of ['id="m-table"', 'id="tbl-scroll"', 'id="tbl-filter"', 'id="m-audio"', 'id="au-toggle"', 'AUDIO', 'id="m-forms"', '<select id="f-region">', 'type="color"', 'type="date"', 'type="checkbox"', 'type="range"', 'type="file"', 'id="f-drop"', 'id="m-unicode"', 'dir="rtl" lang="ar"', 'dir="rtl" lang="he"', '宇宙', '👩🏽‍💻', 'href="https://github.com/acoyfellow/cosmic"', 'id="m-tiling"', 'id="bsp"']) expect(html).toContain(n);
+  });
+  test('kitchen client uses real Web Audio + AnalyserNode with synthetic fallback, sorting, virtualization and BSP ops', () => {
+    const src = kitchenMain.toString();
+    for (const n of ['createAnalyser', 'getByteFrequencyData', 'createOscillator', 'synthetic fallback', 'localeCompare', 'Math.floor(sy / rh)', 'setPointerCapture', 'removeLeaf', 'insertAt', 'center', 'window.__cosmicSink']) expect(src).toContain(n);
+  });
+  test('every inline kitchen script parses', async () => {
+    const html = await (await get('/kitchen-sink')).text();
+    for (const js of inlineScripts(html)) expect(() => new Function(js)).not.toThrow();
+  });
+});
+
+describe('bench + kitchen sink are wired into indexing and the PWA', () => {
+  test('sitemap, sw.js precache, llms.txt and status.json list both routes', async () => {
+    const sm = await (await get('/sitemap.xml')).text();
+    expect(sm).toContain('<loc>https://cosmic.customer0.dev/bench</loc>');
+    expect(sm).toContain('<loc>https://cosmic.customer0.dev/kitchen-sink</loc>');
+    const sw = await (await get('/sw.js')).text();
+    expect(sw).toContain("'/bench'"); expect(sw).toContain("'/kitchen-sink'");
+    const llms = await (await get('/llms.txt')).text();
+    for (const n of ['/bench', '/kitchen-sink', 'window.__cosmicBench.run(', 'window.__cosmicSink', 'P50 / P95 / P99']) expect(llms).toContain(n);
+    const st = await (await get('/status.json')).json();
+    expect(st.bench.url).toBe('https://cosmic.customer0.dev/bench');
+    expect(st.kitchenSink.modules).toEqual(['table', 'audio', 'forms', 'unicode', 'tiling']);
+  });
+  test('home page links to both routes and the canvas nav gains BENCH + KIT tabs', async () => {
+    const html = await (await get('/')).text();
+    expect(html).toContain('href="/bench"'); expect(html).toContain('href="/kitchen-sink"');
+    expect(CLIENT_SRC).toContain("const LINKS = { bench: '/bench', kit: '/kitchen-sink' }");
+  });
+  test('renderBench / renderKitchen are deterministic', () => {
+    expect(renderBench()).toBe(renderBench()); expect(renderKitchen()).toBe(renderKitchen());
+  });
+});

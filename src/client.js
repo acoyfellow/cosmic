@@ -1399,8 +1399,10 @@ export function clientMain(C) {
         ctx.font = font(20, 600); ctx.textBaseline = 'middle'; ctx.fillStyle = p.fg; ctx.fillText('cosmic', cx + 22, cy + 1);
       },
     };
-    const tabs = SECTIONS.map((s) => ({
-      id: 'tab-' + s, grow: 1, h: 36, onTap: () => navigate(s),
+    // in-page sections + two route tabs (/bench, /kitchen-sink) that leave the canvas page
+    const LINKS = { bench: '/bench', kit: '/kitchen-sink' };
+    const tabs = SECTIONS.concat(Object.keys(LINKS)).map((s) => ({
+      id: 'tab-' + s, grow: 1, h: 36, onTap: () => { if (LINKS[s]) location.href = LINKS[s]; else navigate(s); },
       draw(r) {
         const p = P(); const on = S.section === s;
         ctx.font = font(small ? 11 : 12, 500, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1419,7 +1421,7 @@ export function clientMain(C) {
     });
     const nav = M.nav.tag(small
       ? col({ id: 'nav', gap: 4 }, row({ h: 44 }, logo, { grow: 1, h: 44 }, { ...themeBtn, h: 44 }), row({ h: 36 }, ...tabs))
-      : row({ id: 'nav', h: 44, gap: 4 }, logo, { grow: 1, h: 44 }, row({ w: 640, h: 44, pad: [4, 0, 4, 0] }, ...tabs), { ...themeBtn, h: 44 }));
+      : row({ id: 'nav', h: 44, gap: 4 }, logo, { grow: 1, h: 44 }, row({ w: Math.max(400, Math.min(800, W - 260)), h: 44, pad: [4, 0, 4, 0] }, ...tabs), { ...themeBtn, h: 44 }));
 
     const hero = row({ id: 'hero', stackBelow: 820, gap: 32, align: 'start' },
       col({ grow: 1, gap: 18, pad: [small ? 8 : 40, 0, 0, 0] },
