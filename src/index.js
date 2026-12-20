@@ -1,3 +1,4 @@
+import { handleLab } from './lab/index.js';
 // cosmic — Cloudflare Worker serving the self-rendered cosmic site, PWA shell and indexing files.
 import { row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, tokenize, drawCode, syntaxTheme, defineModule, compileScene, ariaHTML, ariaMount, ariaSync, createTileCache, projectRect, createPromoter } from './cosmic.js';
 import { createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides } from './sink.js';
@@ -671,6 +672,8 @@ export default {
     if (p === clientPath()) return send(clientScript(), 'text/javascript; charset=utf-8', IMMUTABLE);
     const icon = p.slice(1);
     if (ICONS[icon]) return send(b64(ICONS[icon]), 'image/png', IMMUTABLE);
+    const labRes = handleLab(request, env);
+    if (labRes) return labRes;
     return new Response('not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', ...SEC } });
   },
 };
