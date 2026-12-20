@@ -2890,7 +2890,7 @@ describe('cosmic_render renderer: canvas | kumo', () => {
     const rng = byKumo(k.root, 'Slider')[0]; rng.value = '7'; rng.dispatch('change');
     expect(sent(b, 'ui/update-model-context').pop().params.structuredContent).toEqual({ cosmic: { select: { env: 'prod' }, toggle: { urgent: true } } });
     expect(byKumo(k.root, 'Switch')[0].attrs['aria-checked']).toBe('true');
-    expect(sent(b, 'ui/message').pop().params.content[0].text).toBe('cosmic: set N (n) to 7');
+    expect(sent(b, 'ui/message').pop().params.content[0].text).toBe('cosmic: set N (n) to 7.0'); // same fmt() as the canvas slider (step 0.1)
     byKumo(k.root, 'Button').find((e) => e.attrs['data-cosmic-id'] === 'send').dispatch('click');
     expect(JSON.parse(sent(b, 'ui/message').pop().params.content[0].text)).toEqual({ cosmic: 'submit', id: 'send', label: 'Send', values: { name: 'Ada', urgent: true, env: 'prod', n: 7 } });
     expect(app.state.submits.pop()).toEqual({ id: 'send', values: { name: 'Ada', urgent: true, env: 'prod', n: 7 } });
