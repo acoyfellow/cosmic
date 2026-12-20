@@ -4,6 +4,7 @@
 // cosmic_emit_event POSTs an MCP Events (SEP-3415) event to an HTTPS my-ax webhook (SSRF-guarded) — the app calls it
 // back through MCP Apps tools/call when a button / slider / field carries an `event` config.
 import { row, col, solveLayout, drawTextWrap } from './cosmic.js';
+import KUMO_CSS from './lab/kumo.css.js';
 
 export const MCP_PATH = '/mcp';
 export const MCP_UI_URI = 'ui://cosmic/app';
@@ -29,6 +30,7 @@ const CODE_LINE = 18;
 const ID_RE = /^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,63}$/;
 export const SCENE_MODES = ['galaxy', 'terrain', 'boids', 'sdf'];
 export const FIELD_INPUTS = ['text', 'search', 'email', 'url', 'number', 'tel'];
+export const RENDERERS = ['canvas', 'kumo'];
 export const EVENT_TOOL = 'cosmic_emit_event';
 // MCP Events webhooks are only delivered to these hosts (suffix match). Override with env COSMIC_EVENT_HOSTS
 // (comma list, "*" = any public HTTPS host). Private / loopback / link-local hosts are always rejected.
@@ -111,13 +113,14 @@ const nodeSchema = {
 export const COSMIC_RENDER_TOOL = {
   name: 'cosmic_render',
   title: 'cosmic: render a live canvas UI',
-  description: 'Render a declarative, interactive UI (metrics, live sparklines, sliders, buttons, toggles, selects, checkboxes, tabs, text fields and areas, bar charts, progress bars, badges, code blocks, key-value strips, sortable filterable virtualized tables and WebGL2 3D scenes in col/row layouts) as an MCP App painted on <canvas> by cosmic at 60 FPS. Omit spec for a live telemetry dashboard. Local bindings are pure JSON: field.filterTable filters a table on every keystroke, button.submit collects listed controls into one JSON payload, tabs switch locally. Button taps, slider commits and field submits come back to the conversation as user messages; give them an `event` config to also fire a tools/call (cosmic_emit_event → MCP Events webhook, or any tool).',
+  description: 'Render a declarative, interactive UI (metrics, live sparklines, sliders, buttons, toggles, selects, checkboxes, tabs, text fields and areas, bar charts, progress bars, badges, code blocks, key-value strips, sortable filterable virtualized tables and WebGL2 3D scenes in col/row layouts) as an MCP App painted on <canvas> by cosmic at 60 FPS. Set renderer: "kumo" to compile the same spec to real @cloudflare/kumo 2.19.0 DOM components instead (default renderer: "canvas"). Omit spec for a live telemetry dashboard. Local bindings are pure JSON: field.filterTable filters a table on every keystroke, button.submit collects listed controls into one JSON payload, tabs switch locally. Button taps, slider commits and field submits come back to the conversation as user messages; give them an `event` config to also fire a tools/call (cosmic_emit_event → MCP Events webhook, or any tool).',
   inputSchema: {
     type: 'object',
     properties: {
       title: { type: 'string', description: 'Optional title painted above the UI.' },
       theme: { type: 'string', enum: ['dark', 'light'], description: 'dark = warm obsidian #141312, light = warm paper #faf9f7 (default dark).' },
       height: { type: 'number', minimum: 0, maximum: 4000, description: 'Minimum frame height in px (0 / omitted = auto-size to content).' },
+      renderer: { type: 'string', enum: ['canvas', 'kumo'], description: 'canvas = 60 FPS Canvas2D + WebGL2 (default); kumo = real @cloudflare/kumo 2.19.0 DOM components compiled from the same spec.' },
       spec: nodeSchema,
     },
     additionalProperties: false,
@@ -444,19 +447,22 @@ export function normalizeSpec(node, ctx, depth, path) {
   return res;
 }
 
-/** Normalize cosmic_render arguments → { title, theme, height, spec }. */
+/** Normalize cosmic_render arguments → { title, theme, height, renderer, spec }. */
 export function normalizeRenderArgs(args) {
   const a = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
   if (a.theme != null && a.theme !== 'dark' && a.theme !== 'light') throw new SpecError('theme must be "dark" or "light"');
+  if (a.renderer != null && !RENDERERS.includes(a.renderer)) throw new SpecError(`renderer must be one of ${RENDERERS.join('|')} (got ${JSON.stringify(a.renderer)})`);
   if (a.height != null && !isNum(a.height)) throw new SpecError('height must be a number');
   const hasSpec = a.spec != null;
   return {
     title: strOr(a.title, 200, hasSpec ? '' : DEFAULT_TITLE),
     theme: a.theme || 'dark',
     height: Math.round(numOr(a.height, 0, 4000, 0)),
+    renderer: a.renderer || 'canvas',
     spec: normalizeSpec(hasSpec ? a.spec : DEFAULT_SPEC),
   };
 }
+export const normalizeCosmicRender = normalizeRenderArgs;
 
 function countNodes(n) { return 1 + (n.children || []).reduce((s, k) => s + countNodes(k), 0) + (n.tabs || []).reduce((s, t) => s + countNodes(t.child), 0); }
 
@@ -465,7 +471,7 @@ export function callCosmicRender(args) {
     const sc = normalizeRenderArgs(args);
     const n = countNodes(sc.spec);
     return {
-      content: [{ type: 'text', text: `cosmic_render: "${sc.title || sc.spec.type}" — ${n} node${n === 1 ? '' : 's'}, ${sc.theme} theme, rendered live on canvas by ${MCP_UI_URI}.\n${JSON.stringify(sc)}` }],
+      content: [{ type: 'text', text: `cosmic_render: "${sc.title || sc.spec.type}" — ${n} node${n === 1 ? '' : 's'}, ${sc.theme} theme, rendered live ${sc.renderer === 'kumo' ? 'as @cloudflare/kumo DOM' : 'on canvas'} by ${MCP_UI_URI}.\n${JSON.stringify(sc)}` }],
       structuredContent: sc,
       _meta: UI_META,
     };
@@ -529,7 +535,7 @@ export function appMain() {
   var ctx = cv.getContext('2d');
   var sr = D.getElementById('sr');
   var hasParent = W.parent && W.parent !== W;
-  var st = { title: '', theme: 'dark', height: 0, spec: null, source: 'none', host: false, hostInfo: null, values: {}, live: {}, swarms: {}, pressed: null, drag: null, toast: '', toastT: 0, frames: 0, sent: [], w: 0, h: 0, reported: 0,
+  var st = { title: '', theme: 'dark', height: 0, renderer: 'canvas', spec: null, source: 'none', host: false, hostInfo: null, values: {}, live: {}, swarms: {}, pressed: null, drag: null, toast: '', toastT: 0, frames: 0, sent: [], w: 0, h: 0, reported: 0,
     fields: {}, focus: null, tables: {}, scenes: {}, calls: [], results: [], tdrag: null, orbit: null, pressCol: -1,
     bools: {}, choice: {}, tabs: {}, filters: {}, ease: {}, ctl: {}, ctxSent: [], submits: [], copied: [], copyT: {}, codeTok: {}, moving: false };
   var ROW_H = 28, HEAD_H = 32, promo = null, promoEls = {}, lastCtx = '';
@@ -683,6 +689,8 @@ export function appMain() {
   function hasAnim(n) { return !!n && (n.type === 'swarm' || n.type === 'scene3d' || (n.type === 'sparkline' && n.live) || (n.children || []).some(hasAnim) || (n.type === 'tabs' && hasAnim(activeTab(n).child))); }
 
   function relayout() {
+    if (st.renderer === 'kumo' && kr) return kumoLayout();
+    if (kumoOn) kumoOff();
     var w = Math.max(160, Math.round(D.documentElement.clientWidth || W.innerWidth || 600));
     specs = {};
     st.ctl = {}; initCtl(st.spec);
@@ -1381,7 +1389,7 @@ export function appMain() {
   }
   var lastT = 0;
   function draw(now) {
-    if (!lay) return;
+    if (!lay || kumoOn) return;
     var dt = lastT ? Math.min(64, now - lastT) : 16; lastT = now;
     var P = pal();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1508,6 +1516,360 @@ export function appMain() {
   }, { passive: false });
   cv.addEventListener('touchend', function () { touch = null; });
 
+
+  // -------- renderer: 'kumo' — the same spec compiled to real @cloudflare/kumo 2.19.0 DOM components --------
+  // Class strings are copied from the @cloudflare/kumo 2.19.0 dist (KUMO_*_VARIANTS + component render sites); the
+  // stylesheet is the unmodified kumo-standalone.css, shipped disabled (media="not all") so canvas mode never sees it.
+  var kr = D.getElementById('kumo-root'), kcss = D.getElementById('kumo-css'), kumoOn = false, kBuilt = null, kW = 0, kTimer = 0, kRO = null, kTh = '';
+  var kRefs = { tables: {}, sparks: [] };
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var K_BTN = 'group flex shrink-0 items-center font-medium select-none border-0 shadow-xs focus:ring-kumo-focus/50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-kumo-brand cursor-pointer disabled:cursor-not-allowed disabled:text-kumo-subtle';
+  var K_BTN_BASE = 'h-9 gap-1.5 rounded-lg px-3 text-base leading-5', K_BTN_SM = 'h-6.5 gap-1 rounded-md px-2 text-xs';
+  var K_EMPH = 'relative overflow-hidden bg-(--kumo-button-emphasis-bg) !text-white ring ring-(--kumo-button-emphasis-ring) focus:ring-(--kumo-button-emphasis-ring) focus-visible:ring-(--kumo-button-emphasis-ring) active:ring-(--kumo-button-emphasis-ring) disabled:opacity-50';
+  var K_GHOST = 'text-kumo-default hover:bg-kumo-tint shadow-none';
+  var K_SECONDARY = 'bg-kumo-base !text-kumo-default ring not-disabled:hover:bg-kumo-tint disabled:bg-kumo-base/50 disabled:!text-kumo-default/70 ring-kumo-line data-[state=open]:bg-kumo-base';
+  var K_BADGE = 'inline-flex w-fit flex-none shrink-0 items-center justify-self-start gap-1 rounded-full px-2 py-0.5 text-xs/4 font-medium whitespace-nowrap';
+  var K_BADGE_TONE = { brand: 'bg-kumo-badge-orange text-black', good: 'bg-kumo-success-tint text-kumo-success', warn: 'bg-kumo-warning-tint text-kumo-warning', bad: 'bg-kumo-danger-tint text-kumo-danger', mut: 'bg-kumo-fill text-kumo-badge-neutral-subtle' };
+  var K_INPUT = 'border-0 bg-kumo-control text-kumo-default ring ring-kumo-line outline-none focus:outline-hidden kumo-input-placeholder disabled:text-kumo-inactive gap-1.5 rounded-lg px-3 text-base focus:ring-kumo-focus/50 focus:ring-[1.5px] w-full';
+  var K_LABEL = 'm-0 text-base font-medium text-kumo-default select-none';
+  var K_SURFACE = 'rounded-xl bg-kumo-elevated ring ring-kumo-line';
+  var K_TABLE = 'isolate w-full [&_td]:p-3 [&_th]:border-b [&_th]:border-kumo-fill [&_th]:p-3 [&_th]:text-base [&_th]:font-semibold [&_th]:bg-kumo-base text-left text-base text-kumo-default';
+  var K_ROW = 'even:bg-kumo-elevated [--kumo-table-row-bg:var(--color-kumo-base)] even:[--kumo-table-row-bg:var(--color-kumo-elevated)]';
+  var K_TABS = 'kumo-tabs-list relative flex min-w-0 shrink items-stretch overflow-x-auto overflow-y-hidden rounded-lg bg-kumo-recessed px-0.5 h-9';
+  var K_TAB = 'relative z-2 flex items-center justify-center rounded bg-transparent whitespace-nowrap border-0 focus:ring-kumo-focus/50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-kumo-brand cursor-pointer text-base my-0.5 text-kumo-subtle hover:text-kumo-default focus-visible:ring-inset aria-selected:text-kumo-default rounded-md px-2.5';
+  var K_TAB_ON = 'bg-kumo-base shadow-sm ring ring-kumo-line';
+  var K_SQUIRCLE = 'rounded-[5px] supports-[corner-shape:squircle]:rounded-[10px] [corner-shape:squircle]';
+  var K_TONE_TXT = { brand: 'text-kumo-brand', good: 'text-kumo-success', warn: 'text-kumo-warning', bad: 'text-kumo-danger', mut: 'text-kumo-subtle', acc: 'text-kumo-brand', fg: 'text-kumo-default' };
+  var K_TONE_BG = { brand: 'bg-kumo-brand', good: 'bg-kumo-success', warn: 'bg-kumo-warning', bad: 'bg-kumo-danger', mut: 'bg-kumo-fill' };
+  function kcx() { return Array.prototype.filter.call(arguments, Boolean).join(' '); }
+  function kel(tag, cls, attrs, kids) {
+    var n = D.createElement(tag);
+    if (cls) n.className = cls;
+    if (attrs) for (var k in attrs) {
+      var v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'text') n.textContent = String(v);
+      else if (k === 'value') n.value = String(v);
+      else if (k === 'style') { for (var s in v) kstyle(n, s, v[s]); }
+      else if (k.slice(0, 2) === 'on' && typeof v === 'function') n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? '' : String(v));
+    }
+    if (kids) for (var i = 0; i < kids.length; i++) if (kids[i]) n.appendChild(kids[i]);
+    return n;
+  }
+  function kstyle(n, k, v) { if (k.slice(0, 2) === '--') { if (n.style.setProperty) n.style.setProperty(k, v); else n.style[k] = v; } else n.style[k] = v; }
+  function ksvg(tag, attrs) { var n = D.createElementNS ? D.createElementNS(SVGNS, tag) : D.createElement(tag); for (var k in attrs || {}) n.setAttribute(k, String(attrs[k])); return n; }
+  function kclear(n) { if (!n) return; if (n.replaceChildren) n.replaceChildren(); else while (n.lastChild) n.removeChild(n.lastChild); }
+  function kwidth() { return Math.max(160, Math.round(D.documentElement.clientWidth || W.innerWidth || 600)); }
+  function kemph() { return { '--kumo-button-emphasis-ring': 'color-mix(in oklch, var(--color-kumo-brand), black 10%)', '--kumo-button-emphasis-bg': 'color-mix(in oklch, var(--color-kumo-brand), white 30%)', '--kumo-button-emphasis-gradient-start': 'color-mix(in oklch, var(--color-kumo-brand), white 15%)', '--kumo-button-emphasis-gradient-end': 'var(--color-kumo-brand)' }; }
+  function kbutton(label, variant, onclick, extra) {
+    var primary = variant === 'primary', lab = kel('span', 'contents', { text: label });
+    var kids = primary ? [kel('span', 'absolute inset-0 rounded-[inherit] bg-linear-to-b from-(--kumo-button-emphasis-gradient-start) to-(--kumo-button-emphasis-gradient-end) shadow-[inset_0_1px_0_0_var(--kumo-button-emphasis-bg)] group-hover:from-(--kumo-button-emphasis-bg)', { 'aria-hidden': 'true' }), kel('span', 'relative flex items-center gap-1.5', null, [lab])] : [lab];
+    var a = { type: 'button', 'data-kumo-component': 'Button', 'data-variant': variant, onclick: onclick, style: primary ? kemph() : null };
+    for (var k in extra || {}) if (k !== 'small') a[k] = extra[k];
+    var b = kel('button', kcx(K_BTN, (extra && extra.small) ? K_BTN_SM : K_BTN_BASE, 'w-max', primary ? K_EMPH : variant === 'ghost' ? K_GHOST : K_SECONDARY), a, kids);
+    b.kLabel = lab;
+    return b;
+  }
+  function kbadge(text, tone) { return kel('span', kcx(K_BADGE, K_BADGE_TONE[tone] || K_BADGE_TONE.brand), { 'data-kumo-component': 'Badge', 'data-tone': tone || 'brand', text: text }); }
+  function klabel(text, forId) { return text ? kel('label', K_LABEL, { for: forId, text: text }) : null; }
+  function kfield(n, label, ctl) { return kel('div', 'grid gap-2 min-w-0', { 'data-cosmic-type': n.type, 'data-cosmic-id': n.id }, [klabel(label, ctl.id), ctl]); }
+  function kid(n) { return 'k-' + String(n.id).replace(/[^\w-]/g, '_'); }
+
+  function kNode(n, path, w) {
+    var t = n.type, el, i;
+    if (t === 'row' || t === 'col') {
+      var stack = t === 'col' || w < (n.stackBelow == null ? 480 : n.stackBelow), kids = n.children || [];
+      var cw = stack ? w - 2 * (n.pad || 0) : (w - 2 * (n.pad || 0) - (n.gap == null ? 12 : n.gap) * Math.max(0, kids.length - 1)) / Math.max(1, kids.length);
+      el = kel('div', kcx('flex min-w-0', stack ? 'flex-col' : 'items-start', n.card ? K_SURFACE : ''), { 'data-cosmic-type': t, 'data-kumo-component': n.card ? 'Surface' : null, style: { gap: (n.gap == null ? 12 : n.gap) + 'px', padding: (n.pad || 0) + 'px' } });
+      for (i = 0; i < kids.length; i++) {
+        var c = kNode(kids[i], path + '.' + i, cw);
+        if (!stack) { c.style.flex = kids[i].w != null ? '0 0 ' + kids[i].w + 'px' : (kids[i].grow == null ? 1 : kids[i].grow) + ' 1 0%'; c.style.minWidth = '0'; }
+        el.appendChild(c);
+      }
+      return el;
+    }
+    if (t === 'tabs') return kTabs(n, path, w);
+    if (t === 'heading') return kel('h2', 'm-0 font-semibold text-kumo-default', { 'data-cosmic-type': t, text: n.text, style: { fontSize: (n.size || 22) + 'px', lineHeight: '1.25' } });
+    if (t === 'text') return kel('p', kcx('m-0 text-base', K_TONE_TXT[n.tone] || K_TONE_TXT.fg), { 'data-cosmic-type': t, text: n.text, style: { whiteSpace: 'pre-wrap' } });
+    if (t === 'metric') {
+      var delta = n.delta == null ? null : kbadge((n.delta > 0 ? '\u25b2 ' : n.delta < 0 ? '\u25bc ' : '') + Math.abs(n.delta) + '%', n.delta > 0 ? 'good' : n.delta < 0 ? 'bad' : 'mut');
+      return kel('div', kcx(K_SURFACE, 'flex flex-col gap-1 p-4 min-w-0'), { 'data-kumo-component': 'Surface', 'data-cosmic-type': t }, [
+        kel('span', 'text-xs font-semibold uppercase text-kumo-subtle', { text: n.label }),
+        kel('div', 'flex items-center gap-2 min-w-0', null, [kel('span', 'text-2xl font-semibold tabular-nums text-kumo-default truncate', { text: n.value }), n.unit ? kel('span', 'text-sm text-kumo-subtle', { text: n.unit }) : null, delta]),
+      ]);
+    }
+    if (t === 'sparkline') return kSpark(n, path);
+    if (t === 'slider') {
+      var out = kel('span', 'text-sm tabular-nums text-kumo-subtle', { text: fmt(st.values[n.id], n.step) + (n.unit || '') });
+      var rng = kel('input', 'w-full cursor-pointer', { type: 'range', id: kid(n), min: n.min, max: n.max, step: n.step, value: st.values[n.id], 'aria-label': n.label, 'data-kumo-component': 'Slider', style: { accentColor: 'var(--color-kumo-brand)' } });
+      rng.addEventListener('input', function () { st.values[n.id] = Number(rng.value); out.textContent = fmt(st.values[n.id], n.step) + (n.unit || ''); });
+      rng.addEventListener('change', function () { st.values[n.id] = Number(rng.value); fire(n, 'slider', st.values[n.id], 'cosmic: set ' + n.label + ' (' + n.id + ') to ' + fmt(st.values[n.id], n.step) + (n.unit || '')); });
+      return kel('div', 'grid gap-2 min-w-0', { 'data-cosmic-type': t, 'data-cosmic-id': n.id }, [kel('div', 'flex items-center justify-between gap-2', null, [klabel(n.label, kid(n)), out]), rng]);
+    }
+    if (t === 'button') {
+      return kel('div', 'flex min-w-0', { 'data-cosmic-type': t }, [kbutton(n.label, n.variant === 'ghost' ? 'ghost' : 'primary', function () {
+        if (n.submit) submitCtl(n); else fire(n, 'button', n.id, 'cosmic: tapped ' + n.label + ' (' + n.id + ')');
+      }, { id: kid(n), 'data-cosmic-id': n.id })]);
+    }
+    if (t === 'field') {
+      var inp = kel('input', kcx(K_INPUT, 'h-9'), { type: n.input || 'text', id: kid(n), placeholder: n.placeholder, value: st.fields[n.id] == null ? '' : st.fields[n.id], 'aria-label': n.label || n.placeholder || n.id, 'data-kumo-component': 'Input', autocomplete: 'off', enterkeyhint: 'send', spellcheck: 'false' });
+      inp.addEventListener('input', function () { st.fields[n.id] = inp.value; if (n.filterTable) kFilter(n.filterTable, inp.value); mirror(); });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { if (e.preventDefault) e.preventDefault(); st.fields[n.id] = inp.value; fire(n, 'field', inp.value, 'cosmic: ' + (n.label || n.id) + ' (' + n.id + ') = ' + JSON.stringify(inp.value)); } });
+      return kfield(n, n.label, inp);
+    }
+    if (t === 'textarea') {
+      var ta = kel('textarea', kcx(K_INPUT, 'py-2'), { id: kid(n), placeholder: n.placeholder, value: st.fields[n.id] == null ? '' : st.fields[n.id], 'aria-label': n.label || n.placeholder || n.id, 'data-kumo-component': 'InputArea', style: { height: (n.h || 112) + 'px', resize: 'vertical' } });
+      ta.addEventListener('input', function () { st.fields[n.id] = ta.value; mirror(); });
+      ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { if (e.preventDefault) e.preventDefault(); st.fields[n.id] = ta.value; fire(n, 'textarea', ta.value, 'cosmic: ' + (n.label || n.id) + ' (' + n.id + ') = ' + JSON.stringify(ta.value)); } });
+      return kfield(n, n.label, ta);
+    }
+    if (t === 'table') return kTable(n, path);
+    if (t === 'toggle') return kSwitch(n);
+    if (t === 'checkbox') return kCheck(n);
+    if (t === 'select') {
+      var sel = kel('select', kcx(K_BTN, K_BTN_BASE, 'w-full !text-kumo-default ring ring-kumo-line not-disabled:hover:bg-kumo-tint bg-kumo-control justify-between font-normal focus:ring-kumo-focus/50'), { id: kid(n), 'aria-label': n.label || n.id, 'data-kumo-component': 'Select' });
+      for (i = 0; i < n.options.length; i++) { var o = kel('option', null, { value: n.options[i], text: n.options[i] }); if (n.options[i] === st.choice[n.id]) o.selected = true; sel.appendChild(o); }
+      sel.value = st.choice[n.id];
+      sel.addEventListener('change', function () { chooseCtl(n, sel.value); });
+      return kfield(n, n.label, sel);
+    }
+    if (t === 'bar') {
+      var mx = 0; for (i = 0; i < n.items.length; i++) mx = Math.max(mx, n.items[i].max || n.items[i].value || 0);
+      el = kel('div', 'grid gap-2 min-w-0', { 'data-cosmic-type': t, 'data-kumo-component': 'Meter' }, [n.label ? kel('span', K_LABEL, { text: n.label }) : null]);
+      n.items.forEach(function (it) {
+        var f = Math.max(0, Math.min(1, (it.value || 0) / ((it.max || mx) || 1)));
+        el.appendChild(kel('div', 'flex items-center gap-3 min-w-0', null, [
+          kel('span', 'text-sm text-kumo-subtle truncate', { text: it.label, style: { width: '30%', flex: '0 0 30%' } }),
+          kel('div', 'h-2 flex-1 overflow-hidden rounded-full bg-kumo-recessed', null, [kel('div', kcx('h-2 rounded-full', K_TONE_BG[it.tone] || K_TONE_BG.brand), { style: { width: (f * 100).toFixed(1) + '%' } })]),
+          kel('span', 'text-sm tabular-nums text-kumo-default', { text: fmtCell(it.value), style: { minWidth: '3em', textAlign: 'right' } }),
+        ]));
+      });
+      return el;
+    }
+    if (t === 'progress') {
+      var pf = Math.max(0, Math.min(1, n.value / (n.max || 100)));
+      return kel('div', 'grid gap-2 min-w-0', { 'data-cosmic-type': t, 'data-kumo-component': 'Meter', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': n.max, 'aria-valuenow': n.value, 'aria-label': n.label || 'progress' }, [
+        n.label ? kel('div', 'flex items-center justify-between gap-2', null, [kel('span', 'text-sm font-medium text-kumo-default', { text: n.label }), kel('span', 'text-sm tabular-nums text-kumo-subtle', { text: Math.round(pf * 100) + '%' })]) : null,
+        kel('div', 'h-2 w-full overflow-hidden rounded-full bg-kumo-recessed', null, [kel('div', kcx('h-2 rounded-full', K_TONE_BG[n.tone] || K_TONE_BG.brand), { style: { width: (pf * 100).toFixed(1) + '%' } })]),
+      ]);
+    }
+    if (t === 'badge') return kel('div', 'flex', { 'data-cosmic-type': t }, [kbadge(n.text, n.tone)]);
+    if (t === 'code') return kCode(n, path);
+    if (t === 'kv') {
+      el = kel('div', 'flex flex-wrap items-center gap-x-5 gap-y-1 min-w-0', { 'data-cosmic-type': t });
+      n.items.forEach(function (it) { el.appendChild(kel('span', 'inline-flex items-baseline gap-2', null, [kel('span', 'text-xs font-semibold uppercase text-kumo-subtle', { text: it.k }), kel('span', kcx('font-mono text-sm', K_TONE_TXT[it.tone] || K_TONE_TXT.fg), { text: it.v })])); });
+      return el;
+    }
+    if (t === 'divider') return kel('hr', 'm-0 border-0 bg-kumo-line', { 'data-cosmic-type': t, style: { height: '1px', background: 'var(--color-kumo-line)' } });
+    if (t === 'swarm' || t === 'scene3d') return kViz(n, path);
+    return kel('div', null, { 'data-cosmic-type': t });
+  }
+  function kSwitch(n) {
+    var thumb = kel('span', ''), track = kel('button', '', { type: 'button', role: 'switch', id: kid(n), 'aria-label': n.label, 'data-kumo-component': 'Switch', 'data-cosmic-id': n.id }, [thumb]);
+    function paint() {
+      var on = !!st.bools[n.id];
+      track.className = kcx('relative inline-flex shrink-0 cursor-pointer items-center border-none p-0 ring focus:ring-kumo-focus/50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-kumo-brand transition-colors duration-150 ease-out h-4.5 w-9', K_SQUIRCLE, on ? 'bg-kumo-brand ring-kumo-brand' : 'bg-kumo-fill ring-kumo-line');
+      thumb.className = kcx('absolute top-0 bottom-0 shadow-[0_0_1px_0.5px_var(--color-kumo-shadow-edge),0_1px_2px_var(--color-kumo-shadow-drop)] w-4.5 bg-kumo-base transition-all duration-150 ease-out', K_SQUIRCLE, on ? 'left-4.5' : 'left-0');
+      track.setAttribute('aria-checked', String(on));
+    }
+    track.addEventListener('click', function () { flipCtl(n); paint(); });
+    paint();
+    return kel('label', 'relative m-0 inline-flex items-center gap-2 cursor-pointer', { 'data-cosmic-type': 'toggle', 'data-cosmic-id': n.id }, [track, kel('span', 'text-base font-medium text-kumo-default', { text: n.label })]);
+  }
+  function kCheck(n) {
+    var mark = kel('span', 'text-xs font-semibold', { 'aria-hidden': 'true' }), box = kel('button', '', { type: 'button', role: 'checkbox', id: kid(n), 'aria-label': n.label, 'data-kumo-component': 'Checkbox', 'data-cosmic-id': n.id, style: { width: '18px', height: '18px' } }, [mark]);
+    function paint() {
+      var on = !!st.bools[n.id];
+      box.className = kcx('inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm border-0 p-0 ring focus-visible:ring-2 focus-visible:ring-kumo-brand', on ? 'bg-kumo-brand ring-kumo-brand !text-white' : 'bg-kumo-control ring-kumo-line');
+      mark.textContent = on ? '\u2713' : '';
+      box.setAttribute('aria-checked', String(on));
+    }
+    box.addEventListener('click', function () { flipCtl(n); paint(); });
+    paint();
+    return kel('label', 'relative m-0 inline-flex items-center gap-2 cursor-pointer', { 'data-cosmic-type': 'checkbox', 'data-cosmic-id': n.id }, [box, kel('span', 'text-base text-kumo-default', { text: n.label })]);
+  }
+  function kTabs(n, path, w) {
+    var list = kel('div', K_TABS, { role: 'tablist', 'aria-label': n.id }), panel = kel('div', 'min-w-0', { role: 'tabpanel' }), btns = [];
+    function paint() {
+      var at = activeTab(n);
+      btns.forEach(function (b) { var on = b.getAttribute('data-value') === at.id; b.setAttribute('aria-selected', String(on)); b.setAttribute('tabindex', on ? '0' : '-1'); b.className = kcx(K_TAB, on ? K_TAB_ON : ''); });
+      kclear(panel);
+      var ti = n.tabs.indexOf(at);
+      panel.appendChild(kNode(at.child, path + '.t' + ti, w));
+    }
+    n.tabs.forEach(function (tb) {
+      var b = kel('button', K_TAB, { type: 'button', role: 'tab', 'data-value': tb.id, text: tb.label, 'data-cosmic-tab': tb.id });
+      b.addEventListener('click', function () { kSwitchTab(n, tb.id); });
+      btns.push(b); list.appendChild(b);
+    });
+    var root = kel('div', 'relative isolate flex flex-col gap-3 min-w-0 font-medium', { 'data-kumo-component': 'Tabs', 'data-cosmic-type': 'tabs', 'data-cosmic-id': n.id }, [list, panel]);
+    (kRefs.tabs = kRefs.tabs || {})[n.id] = paint;
+    paint();
+    return root;
+  }
+  // local tab switch: zero round-trips, same model-context + event semantics as the canvas switchTab()
+  function kSwitchTab(n, id) {
+    var tb = null; for (var i = 0; i < n.tabs.length; i++) if (n.tabs[i].id === id) tb = n.tabs[i];
+    if (!tb || activeTab(n).id === id) return false;
+    st.tabs[n.id] = id;
+    if (kRefs.tabs && kRefs.tabs[n.id]) kRefs.tabs[n.id]();
+    modelContext('tabs');
+    if (n.event) fire(n, 'tabs', id, 'cosmic: ' + n.id + ' tab \u2192 ' + tb.label + ' (' + id + ')');
+    mirror(); ksize();
+    return true;
+  }
+  function kTable(n, path) {
+    var t = tableState(path, n), ths = [], tbody = kel('tbody'), cap = kel('span', 'text-sm text-kumo-subtle');
+    var tr = kel('tr');
+    n.columns.forEach(function (c, ci) {
+      var th = kel('th', n.sortable === false ? '' : 'cursor-pointer select-none', { scope: 'col', 'aria-sort': 'none', text: c });
+      if (n.sortable !== false) th.addEventListener('click', function () { sortTable(path, ci); kTableBody(rec); });
+      ths.push(th); tr.appendChild(th);
+    });
+    var rec = { n: n, path: path, t: t, tbody: tbody, ths: ths, cap: cap };
+    (kRefs.tables[n.id] = kRefs.tables[n.id] || []).push(rec);
+    var tbl = kel('table', K_TABLE, { 'data-kumo-component': 'Table', 'data-cosmic-id': n.id }, [kel('thead', null, null, [tr]), tbody]);
+    var wrap = kel('div', kcx(K_SURFACE, 'overflow-auto min-w-0'), { style: { maxHeight: (n.h || 260) + 'px' } }, [tbl]);
+    kTableBody(rec);
+    return kel('div', 'grid gap-2 min-w-0', { 'data-cosmic-type': 'table', 'data-cosmic-id': n.id }, [(n.label || st.filters[n.id] != null) ? kel('div', 'flex items-center justify-between gap-2', null, [n.label ? kel('span', K_LABEL, { text: n.label }) : kel('span'), cap]) : null, wrap]);
+  }
+  function kTableBody(rec) {
+    var t = rec.t, n = rec.n, o = tableOrder(t), lim = Math.min(o.length, 1000);
+    kclear(rec.tbody);
+    for (var i = 0; i < lim; i++) {
+      var r = n.rows[o[i]], tr = kel('tr', K_ROW);
+      for (var c = 0; c < n.columns.length; c++) tr.appendChild(kel('td', typeof r[c] === 'number' ? 'tabular-nums' : '', { text: fmtCell(r[c]) }));
+      rec.tbody.appendChild(tr);
+    }
+    if (!o.length) rec.tbody.appendChild(kel('tr', null, null, [kel('td', 'text-kumo-subtle', { colspan: n.columns.length, text: 'no matching rows' })]));
+    rec.ths.forEach(function (th, ci) { var on = t.col === ci; th.setAttribute('aria-sort', on ? (t.dir > 0 ? 'ascending' : 'descending') : 'none'); th.textContent = n.columns[ci] + (on ? (t.dir > 0 ? ' \u25b2' : ' \u25bc') : ''); });
+    var fq = st.filters[n.id];
+    rec.cap.textContent = (fq ? o.length + ' of ' : '') + n.rows.length + ' rows' + (lim < o.length ? ' (showing ' + lim + ')' : '');
+    rec.count = o.length;
+  }
+  // field.filterTable: re-filter on every keystroke, purely local
+  function kFilter(tid, q) {
+    setFilter(tid, q);
+    (kRefs.tables[tid] || []).forEach(function (rec) { rec.t.order = null; kTableBody(rec); });
+    ksize();
+  }
+  function kSpark(n, path) {
+    var svg = ksvg('svg', { viewBox: '0 0 100 40', preserveAspectRatio: 'none', width: '100%', height: n.h || 90, 'aria-hidden': 'true' });
+    var area = ksvg('path', { fill: 'var(--color-kumo-brand)', 'fill-opacity': '0.12', stroke: 'none' }), line = ksvg('polyline', { fill: 'none', stroke: 'var(--color-kumo-brand)', 'stroke-width': '1.5', 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' });
+    svg.appendChild(area); svg.appendChild(line);
+    var rec = { n: n, path: path, line: line, area: area };
+    kRefs.sparks.push(rec); kSparkDraw(rec);
+    return kel('div', kcx(K_SURFACE, 'grid gap-2 p-3 min-w-0'), { 'data-kumo-component': 'Surface', 'data-cosmic-type': 'sparkline' }, [n.label ? kel('span', 'text-xs font-semibold uppercase text-kumo-subtle', { text: n.label }) : null, svg]);
+  }
+  function kSparkDraw(rec) {
+    var d = seriesFor(rec.path, rec.n).data, lo = Infinity, hi = -Infinity, i, pts = [];
+    for (i = 0; i < d.length; i++) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]); }
+    var span = hi - lo || 1;
+    for (i = 0; i < d.length; i++) pts.push((i / Math.max(1, d.length - 1) * 100).toFixed(2) + ',' + (38 - (d[i] - lo) / span * 36).toFixed(2));
+    rec.line.setAttribute('points', pts.join(' '));
+    rec.area.setAttribute('d', pts.length ? 'M0,40 L' + pts.join(' L') + ' L100,40 Z' : '');
+  }
+  function kTick() {
+    for (var i = 0; i < kRefs.sparks.length; i++) {
+      var rec = kRefs.sparks[i]; if (!rec.n.live) continue;
+      var s = seriesFor(rec.path, rec.n), last = s.data[s.data.length - 1];
+      s.data.push(Math.max(0, last + (Math.random() - 0.5) * 9 + (50 - last) * 0.05)); if (s.data.length > Math.max(24, rec.n.data.length)) s.data.shift();
+      kSparkDraw(rec);
+    }
+  }
+  function kCode(n, path) {
+    var P = pal(), pre = kel('pre', 'm-0 overflow-auto font-mono text-sm text-kumo-default', { style: { maxHeight: (n.h || 60) + 'px', padding: '12px', whiteSpace: 'pre' } });
+    var lines = codeTokens(path, n);
+    for (var i = 0; i < lines.length; i++) {
+      for (var j = 0; j < lines[i].length; j++) { var tk = lines[i][j]; pre.appendChild(tk[1] === 'fg' ? D.createTextNode ? D.createTextNode(tk[0]) : kel('span', null, { text: tk[0] }) : kel('span', null, { text: tk[0], style: { color: codeColor(tk[1], P) } })); }
+      if (i < lines.length - 1) pre.appendChild(D.createTextNode ? D.createTextNode('\n') : kel('span', null, { text: '\n' }));
+    }
+    var copy = kbutton('Copy', 'secondary', function () { var ok = copyCode(n, path); copy.kLabel.textContent = ok ? 'Copied' : 'Blocked'; setTimeout(function () { copy.kLabel.textContent = 'Copy'; }, 1600); }, { small: true, 'aria-label': 'Copy code' });
+    return kel('div', 'grid gap-2 min-w-0', { 'data-cosmic-type': 'code' }, [
+      n.label ? kel('span', K_LABEL, { text: n.label }) : null,
+      kel('div', kcx(K_SURFACE, 'relative min-w-0 bg-kumo-recessed'), { 'data-kumo-component': 'CodeBlock', 'data-lang': n.lang }, [kel('div', 'absolute flex items-center gap-2', { style: { top: '6px', right: '6px' } }, [kbadge(n.lang, 'mut'), copy]), pre]),
+    ]);
+  }
+  // swarm / scene3d: a Kumo Surface with a static 2D preview (the 60 FPS GPU path lives in renderer: canvas)
+  function kViz(n, path) {
+    var h = n.h || (n.type === 'swarm' ? 180 : 260), c = kel('canvas', 'block w-full', { 'aria-hidden': 'true', style: { height: h + 'px', width: '100%' } });
+    var head = kel('div', 'flex items-center justify-between gap-2', null, [kel('span', 'text-xs font-semibold uppercase text-kumo-subtle', { text: n.label || (n.type === 'swarm' ? 'swarm' : 'scene3d') }), kbadge(n.type === 'swarm' ? n.count + ' agents' : n.mode, 'mut')]);
+    var box = kel('div', kcx(K_SURFACE, 'grid gap-2 p-3 min-w-0'), { 'data-kumo-component': 'Surface', 'data-cosmic-type': n.type, 'data-cosmic-id': n.id }, [head, c]);
+    (kRefs.viz = kRefs.viz || []).push({ n: n, c: c, h: h });
+    return box;
+  }
+  function kVizDraw() {
+    var P = pal();
+    (kRefs.viz || []).forEach(function (v) {
+      var c = v.c, w = Math.max(60, Math.round((c.getBoundingClientRect ? c.getBoundingClientRect().width : 0) || kW - 56)), g = c.getContext ? c.getContext('2d') : null;
+      if (!g) return;
+      var d = Math.min(3, W.devicePixelRatio || 1); c.width = Math.round(w * d); c.height = Math.round(v.h * d);
+      g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = P.bg; g.fillRect(0, 0, w, v.h);
+      var n = v.n, cnt = Math.min(n.type === 'swarm' ? n.count : 1600, 1600), seed = 7, i;
+      function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+      for (i = 0; i < cnt; i++) {
+        var x, y, col = P.acc;
+        if (n.type === 'swarm' || n.mode === 'boids') { x = rnd() * w; y = rnd() * v.h; col = i % 5 ? P.acc : P.blue; }
+        else if (n.mode === 'terrain') { var gx = i % 40, gz = Math.floor(i / 40); x = (gx + 0.5) / 40 * w; y = v.h * 0.35 + gz * (v.h * 0.6 / 40) - 18 * Math.sin(gx * 0.4) * Math.cos(gz * 0.3); col = P.good; }
+        else if (n.mode === 'sdf') { var a = rnd() * 6.283, r = (0.25 + 0.1 * Math.sin(a * 5)) * Math.min(w, v.h); x = w / 2 + Math.cos(a) * r; y = v.h / 2 + Math.sin(a) * r; col = P.blue; }
+        else { var arm = i % 3, rr = Math.pow(rnd(), 0.6), th = rr * 7 + arm * 2.094 + (rnd() - 0.5) * 0.5; x = w / 2 + Math.cos(th) * rr * w * 0.45; y = v.h / 2 + Math.sin(th) * rr * v.h * 0.42; col = rr < 0.2 ? P.warn : P.acc; }
+        g.globalAlpha = 0.75; g.fillStyle = col; g.fillRect(x, y, 1.6, 1.6);
+      }
+      g.globalAlpha = 1;
+    });
+  }
+  function ksize() {
+    if (!kumoOn || !kr) return;
+    var w = kwidth();
+    var mh = Math.ceil(kr.scrollHeight || kr.offsetHeight || (kr.getBoundingClientRect ? kr.getBoundingClientRect().height : 0) || 0);
+    var h = Math.max(mh, st.height || 0, 60);
+    st.w = w; st.h = h;
+    if (st.reported !== h) { st.reported = h; notify('ui/notifications/size-changed', { width: w, height: h }); }
+  }
+  function kumoBuild(w) {
+    kclear(kr);
+    kRefs = { tables: {}, sparks: [], tabs: {}, viz: [] };
+    st.ctl = {}; initCtl(st.spec);
+    var root = kel('div', 'flex flex-col min-w-0', { 'data-kumo-root': 'true', style: { gap: '14px' } });
+    if (st.title) root.appendChild(kel('h1', 'm-0 font-semibold text-kumo-default', { text: st.title, style: { fontSize: '20px', lineHeight: '1.25' } }));
+    root.appendChild(st.spec ? kNode(st.spec, 'spec', w - 32) : kel('p', 'm-0 text-base text-kumo-subtle', { text: 'waiting for cosmic_render tool input\u2026' }));
+    kr.appendChild(root);
+    kBuilt = st.spec; kW = w; kTh = st.theme;
+    kVizDraw();
+    if (kTimer && typeof clearInterval === 'function') { clearInterval(kTimer); kTimer = 0; }
+    if (kRefs.sparks.some(function (r) { return r.n.live; }) && typeof setInterval === 'function') kTimer = setInterval(function () { if (!D.hidden) kTick(); }, 250);
+  }
+  function kumoLayout() {
+    var w = kwidth(), html = D.documentElement;
+    if (!kumoOn) {
+      kumoOn = true; st.reported = 0;
+      cv.style.display = 'none';
+      for (var sk in st.scenes) if (st.scenes[sk].el) st.scenes[sk].el.style.display = 'none';
+      for (var pk in promoEls) promoEls[pk].style.display = 'none';
+      if (promo) promo.path = null;
+      kr.hidden = false;
+      if (kcss) kcss.media = 'all';
+      html.setAttribute('data-renderer', 'kumo');
+      if (!kRO && typeof ResizeObserver === 'function') { kRO = new ResizeObserver(function () { ksize(); }); kRO.observe(kr); }
+    }
+    html.setAttribute('data-theme', st.theme);
+    html.setAttribute('data-mode', st.theme);
+    kr.style.minHeight = st.height ? st.height + 'px' : '';
+    anim = false;
+    if (kBuilt !== st.spec || kW !== w || kTh !== st.theme || !kr.lastChild) kumoBuild(w);
+    mirror();
+    ksize();
+  }
+  function kumoOff() {
+    kumoOn = false; kBuilt = null; st.reported = 0;
+    if (kTimer && typeof clearInterval === 'function') { clearInterval(kTimer); kTimer = 0; }
+    kclear(kr); kr.hidden = true;
+    if (kcss) kcss.media = 'not all';
+    cv.style.display = '';
+    D.documentElement.setAttribute('data-renderer', 'canvas');
+  }
+
   // -------- host bridge (MCP Apps postMessage JSON-RPC) --------
   function extract(res) {
     if (!res || typeof res !== 'object') return null;
@@ -1528,10 +1890,12 @@ export function appMain() {
       for (var sk in st.scenes) dropScene(st.scenes[sk]);
       st.spec = a.spec; st.live = {}; st.swarms = {}; st.values = {}; st.fields = {}; st.tables = {}; st.scenes = {}; st.tdrag = null; st.orbit = null;
       st.bools = {}; st.choice = {}; st.tabs = {}; st.filters = {}; st.ease = {}; st.codeTok = {}; st.copyT = {}; lastCtx = null;
+      st.renderer = a.renderer === 'kumo' ? 'kumo' : 'canvas'; kBuilt = null;
     }
     else if (!st.spec) { st.spec = COSMIC_DEFAULT.spec; lastCtx = null; }
     if (a.title != null) st.title = String(a.title); else if (!a.spec && !st.title) st.title = COSMIC_DEFAULT.title;
     if (a.theme === 'dark' || a.theme === 'light') st.theme = a.theme;
+    if (!a.spec && (a.renderer === 'kumo' || a.renderer === 'canvas')) st.renderer = a.renderer;
     if (typeof a.height === 'number' && isFinite(a.height)) st.height = Math.max(0, Math.min(4000, a.height));
     st.source = source;
     relayout();
@@ -1549,8 +1913,11 @@ export function appMain() {
   });
   W.addEventListener('resize', function () { relayout(); });
   D.addEventListener('visibilitychange', function () { if (!D.hidden) wake(); });
-  W.__cosmicApp = { state: st, apply: apply, relayout: relayout, layout: function () { return lay; }, sortTable: sortTable, fire: fire, input: function () { return promo && promo.el; },
-    switchTab: function (tabsId, id) { var n = findTabs(tabsId); return n ? switchTab(n, id) : false; }, setFilter: setFilter, values: collect, context: ctxState, codeLine: codeLine, tableOrder: function (path) { var t = st.tables[path]; return t ? tableOrder(t) : null; } };
+  W.__cosmicApp = { state: st, apply: apply, relayout: relayout, layout: function () { return lay; }, fire: fire, input: function () { return promo && promo.el; },
+    sortTable: function (path, c) { sortTable(path, c); if (kumoOn) for (var k in kRefs.tables) kRefs.tables[k].forEach(function (r) { if (r.path === path) kTableBody(r); }); },
+    kumo: function () { return kumoOn; }, kumoRoot: function () { return kr; }, kumoTable: function (tid) { var r = (kRefs.tables[tid] || [])[0]; return r ? r.count : null; },
+    switchTab: function (tabsId, id) { var n = findTabs(tabsId); return n ? (kumoOn ? kSwitchTab(n, id) : switchTab(n, id)) : false; },
+    setFilter: function (tid, q) { if (!kumoOn) return setFilter(tid, q); var ch = (st.filters[tid] || '') !== (q == null ? '' : String(q)); kFilter(tid, q); return ch; }, values: collect, context: ctxState, codeLine: codeLine, tableOrder: function (path) { var t = st.tables[path]; return t ? tableOrder(t) : null; } };
 
   relayout();
   rpc('ui/initialize', { protocolVersion: '2025-11-21', appInfo: { name: 'cosmic', version: '0.1.0' }, appCapabilities: { availableDisplayModes: ['inline'] } }).then(function (res) {
@@ -1566,6 +1933,11 @@ export function appMain() {
   });
 }
 
+// Kumo theme bridge: cosmic warm obsidian / warm paper mapped onto Kumo tokens. Ships inside the disabled kumo stylesheet.
+export const KUMO_THEME_CSS = "#kumo-root{box-sizing:border-box;padding:16px;font-family:ui-sans-serif,system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--text-color-kumo-default);-webkit-font-smoothing:antialiased}html[data-renderer=kumo],html[data-renderer=kumo] body{background:var(--color-kumo-canvas);overflow:hidden}#kumo-root table{border-collapse:collapse}#kumo-root th{position:sticky;top:0;z-index:1}#kumo-root select{-webkit-appearance:none;appearance:none}:root[data-renderer=kumo][data-mode=dark]{color-scheme:dark;--color-kumo-canvas:#141312;--color-kumo-base:#1c1a18;--color-kumo-elevated:#1c1a18;--color-kumo-recessed:#171614;--color-kumo-control:#1c1a18;--color-kumo-tint:#24211e;--color-kumo-fill:#2e2a26;--color-kumo-line:#2e2a26;--color-kumo-hairline:#26231f;--color-kumo-brand:#f38020;--text-color-kumo-default:#f1ede6;--text-color-kumo-strong:#fbf8f3;--text-color-kumo-subtle:#9a928a;--text-color-kumo-brand:#f38020}:root[data-renderer=kumo][data-mode=light]{color-scheme:light;--color-kumo-canvas:#faf9f7;--color-kumo-base:#ffffff;--color-kumo-elevated:#ffffff;--color-kumo-recessed:#f3f1ed;--color-kumo-control:#ffffff;--color-kumo-tint:#f3f1ed;--color-kumo-fill:#e6e1da;--color-kumo-line:#e6e1da;--color-kumo-hairline:#eeeae4;--color-kumo-brand:#f38020;--text-color-kumo-default:#1c1a18;--text-color-kumo-strong:#0f0e0d;--text-color-kumo-subtle:#6f6860;--text-color-kumo-brand:#c2600f}";
+// zero external URLs in ui://cosmic/app: the tailwind license banner keeps its text, minus the scheme.
+const KUMO_CSS_INLINE = KUMO_CSS.replace(/https?:\/\//g, "");
+
 export function appHTML() {
   const lib = [row, col, solveLayout, drawTextWrap].map((f) => f.toString()).join('\n');
   const def = JSON.stringify({ title: DEFAULT_TITLE, spec: normalizeSpec(DEFAULT_SPEC) }).replace(/</g, '\\u003c');
@@ -1576,11 +1948,15 @@ export function appHTML() {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>cosmic Gen-UI Runtime</title>
-<style>html,body{margin:0;padding:0;background:#141312;overflow:hidden}html[data-theme=light],html[data-theme=light] body{background:#faf9f7}canvas{display:block;width:100%;height:60px;touch-action:pan-y;outline:none;-webkit-tap-highlight-color:transparent}canvas.g3{position:absolute;width:auto;height:auto;border-radius:12px;touch-action:none;cursor:grab}.cf{position:absolute;display:none;box-sizing:border-box;margin:0;border:0;outline:none;background:transparent;font:400 16px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 34px 0 11px;border-radius:8px;-webkit-appearance:none;appearance:none}.cf.cta{padding:10px 12px;line-height:22px;resize:none;white-space:pre-wrap;overflow:auto}.sr{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden}</style>
+<style>html,body{margin:0;padding:0;background:#141312;overflow:hidden}html[data-theme=light],html[data-theme=light] body{background:#faf9f7}canvas{display:block;width:100%;height:60px;touch-action:pan-y;outline:none;-webkit-tap-highlight-color:transparent}canvas.g3{position:absolute;width:auto;height:auto;border-radius:12px;touch-action:none;cursor:grab}.cf{position:absolute;display:none;box-sizing:border-box;margin:0;border:0;outline:none;background:transparent;font:400 16px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 34px 0 11px;border-radius:8px;-webkit-appearance:none;appearance:none}.cf.cta{padding:10px 12px;line-height:22px;resize:none;white-space:pre-wrap;overflow:auto}.sr{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden}#kumo-root[hidden]{display:none!important}</style>
+<style id="kumo-css" media="not all">/* @cloudflare/kumo 2.19.0 kumo-standalone.css — enabled only when renderer: "kumo" */
+${KUMO_CSS_INLINE}
+${KUMO_THEME_CSS}</style>
 </head>
 <body>
 <canvas id="c" tabindex="0" role="img" aria-label="cosmic generative UI"></canvas>
 <div id="sr" class="sr" aria-live="polite"></div>
+<div id="kumo-root" hidden></div>
 <script>
 "use strict";
 var COSMIC_DEFAULT = ${def};
@@ -1615,7 +1991,7 @@ export async function handleRpc(msg, opts) {
         protocolVersion: v,
         capabilities: { tools: {}, resources: {}, extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: [MCP_UI_MIME] } } },
         serverInfo: MCP_SERVER_INFO,
-        instructions: 'Call cosmic_render to show a live, interactive canvas UI (metrics, live sparklines, sliders, buttons, toggles, selects, checkboxes, tabs, fields, textareas, bar charts, progress, badges, code blocks, kv strips, dividers, sortable filterable tables and WebGL2 scene3d viewports in col/row layouts). Local bindings: field.filterTable filters a table per keystroke; button.submit sends the listed controls as one JSON payload; tabs switch locally. The host renders it with the ui://cosmic/app MCP App; taps, slider commits and field submits arrive back as user messages, and controls with an event config call tools back (cosmic_emit_event POSTs a SEP-3415 MCP Events webhook).',
+        instructions: 'Call cosmic_render to show a live, interactive canvas UI (or renderer: "kumo" for real @cloudflare/kumo 2.19.0 DOM components from the same spec) (metrics, live sparklines, sliders, buttons, toggles, selects, checkboxes, tabs, fields, textareas, bar charts, progress, badges, code blocks, kv strips, dividers, sortable filterable tables and WebGL2 scene3d viewports in col/row layouts). Local bindings: field.filterTable filters a table per keystroke; button.submit sends the listed controls as one JSON payload; tabs switch locally. The host renders it with the ui://cosmic/app MCP App; taps, slider commits and field submits arrive back as user messages, and controls with an event config call tools back (cosmic_emit_event POSTs a SEP-3415 MCP Events webhook).',
       });
     }
     case 'ping': return rpcOk(msg.id, {});
@@ -1657,6 +2033,9 @@ export function mcpDiscovery(origin) {
     resources: [MCP_RESOURCE],
     nodeTypes: MCP_NODE_TYPES,
     sceneModes: SCENE_MODES,
+    renderers: RENDERERS,
+    defaultRenderer: 'canvas',
+    renderer: 'renderer: "canvas" | "kumo" — canvas = 60 FPS Canvas2D + WebGL2 (default); kumo = real @cloudflare/kumo 2.19.0 DOM components compiled from the same spec.',
     examples: {
       initialize: `curl -s ${url} -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"${MCP_PROTOCOL}","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'`,
       toolsList: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'`,
@@ -1664,6 +2043,7 @@ export function mcpDiscovery(origin) {
       gadgets: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"cosmic_render","arguments":{"spec":{"type":"col","children":[{"type":"field","id":"q","label":"Ask","placeholder":"type and press Enter"},{"type":"table","columns":["city","rps"],"rows":[["SFO",1200],["LHR",980]]},{"type":"scene3d","mode":"galaxy"}]}}}}'`,
       controls: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"cosmic_render","arguments":{"spec":{"type":"tabs","id":"main","tabs":[{"id":"form","label":"Form","child":{"type":"col","children":[{"type":"field","id":"q","label":"Filter","filterTable":"t"},{"type":"table","id":"t","columns":["city","rps"],"rows":[["SFO",1200],["LHR",980]]},{"type":"toggle","id":"on","label":"Live"},{"type":"select","id":"env","options":["dev","prod"]},{"type":"button","id":"go","label":"Apply","submit":["q","on","env"]}]}},{"id":"stats","label":"Stats","child":{"type":"bar","items":[{"label":"SFO","value":1200},{"label":"LHR","value":980}]}}]}}}}'`,
       emitEvent: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"${EVENT_TOOL}","arguments":{"webhookUrl":"https://my.ax.cloudflare.dev/api/mcp-events/hook/mev_…","eventType":"cosmic.button","payload":{"id":"go"}}}}'`,
+      kumo: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"cosmic_render","arguments":{"renderer":"kumo","title":"Hello Kumo","spec":{"type":"row","children":[{"type":"metric","label":"RPS","value":"12k"},{"type":"toggle","id":"live","label":"Live"},{"type":"button","id":"go","label":"Go"}]}}}}'`,
       readApp: `curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":4,"method":"resources/read","params":{"uri":"${MCP_UI_URI}"}}'`,
     },
   };

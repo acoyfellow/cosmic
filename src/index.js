@@ -8,7 +8,7 @@ import { SAMPLES, REFLOW_TEXT } from './samples.js';
 import { E3D_CONFIG, E3D_CAMS, E3D_LIB, E3D_MODES } from './engine3d.js';
 import { ALIEN_LANDMARKS, ALIEN_LIB } from './alien.js';
 import { DIAG_CSS, DIAG_SCRIPT } from './diag.js';
-import { handleMcp, MCP_PATH, MCP_UI_URI, MCP_UI_MIME, MCP_PROTOCOL, MCP_NODE_TYPES, COSMIC_RENDER_TOOL, COSMIC_EMIT_EVENT_TOOL, MCP_TOOLS, SCENE_MODES, FIELD_INPUTS, DEFAULT_EVENT_HOSTS, parseEventHosts } from './mcp.js';
+import { handleMcp, MCP_PATH, MCP_UI_URI, MCP_UI_MIME, MCP_PROTOCOL, MCP_NODE_TYPES, COSMIC_RENDER_TOOL, COSMIC_EMIT_EVENT_TOOL, MCP_TOOLS, SCENE_MODES, FIELD_INPUTS, DEFAULT_EVENT_HOSTS, parseEventHosts, RENDERERS } from './mcp.js';
 export { E3D_CONFIG };
 // ONE page, 100% cosmic dogfood: every visible section on `/` is laid out by row()/col()/solveLayout() and painted by
 // createCosmic() on <canvas id="c">. The old standalone routes 301 to their canvas sections so links never 404.
@@ -538,7 +538,8 @@ MCP App resource: ui://cosmic/app
 - Streamable HTTP endpoint: POST ${ORIGIN}/mcp (JSON-RPC 2.0, single or batch; stateless; CORS open). GET /mcp returns a JSON discovery summary with example curl calls.
 - Methods: initialize (protocolVersion ${MCP_PROTOCOL}; capabilities tools, resources, extensions["io.modelcontextprotocol/ui"].mimeTypes ["${MCP_UI_MIME}"]), ping, tools/list, tools/call, resources/list, resources/read.
 - Tools (tools/list): ${MCP_TOOLS.map((t) => t.name).join(', ')}.
-- Tool ${COSMIC_RENDER_TOOL.name}({ title?, theme?: "dark"|"light", height?, spec }) → content + structuredContent { title, theme, height, spec } + _meta.ui.resourceUri "${MCP_UI_URI}". Omit spec for a live telemetry dashboard.
+- Tool ${COSMIC_RENDER_TOOL.name}({ title?, theme?: "dark"|"light", height?, renderer?: "canvas"|"kumo", spec }) → content + structuredContent { title, theme, height, renderer, spec } + _meta.ui.resourceUri "${MCP_UI_URI}". Omit spec for a live telemetry dashboard.
+- renderer: "canvas" | "kumo" (default "canvas"). canvas = 60 FPS Canvas2D + WebGL2; kumo = the same spec compiled by ui://cosmic/app to real @cloudflare/kumo 2.19.0 DOM components (Button, Badge, Switch, Checkbox, Input, InputArea, Select, Tabs, Table, Meter, CodeBlock, Surface; data-kumo-component on every node) with the identical local bindings (tabs, field.filterTable, sortable headers, button.submit), ui/update-model-context, ui/message and tools/call events, and size-changed from the measured #kumo-root height.
 - spec nodes: ${MCP_NODE_TYPES.join(', ')}. col/row take children (gap, pad, card, stackBelow); metric { label, value, unit, delta }; sparkline { data[], live }; slider { id, min, max, step, value, event? }; button { id, label, variant, event? }; swarm { count, h }.
 - field { id, label?, placeholder?, value?, input?: ${FIELD_INPUTS.join('|')}, event? } — canvas-painted input box that promotes a real native <input> (16px font, no iOS zoom) on focus; syncs back on blur/Enter; Enter submits as ui/message and/or tools/call.
 - table { columns: string[], rows: (string|number)[][], h?, sortable? } — canvas-painted, virtualized (only visible rows paint), click headers to sort asc/desc, mouse-wheel / touch scroll.
@@ -620,7 +621,7 @@ export function status() {
     cost: { url: ORIGIN + '/#cost', model: CONTENT.cost.model, a: CONTENT.cost.a, b: CONTENT.cost.b, metrics: CONTENT.cost.metrics, mcp: MCP_URL, api: 'window.__cosmic.cost', race: { api: 'window.__cosmic.race', speeds: [3, 1], defaultSpeed: 3, durationS: { fast: 13.7, real: 41.0 }, finishS: { cosmic_render: 10.9, raw: 41.0 } } },
     pwa: { manifest: '/manifest.webmanifest', serviceWorker: '/sw.js' },
     indexing: { robots: '/robots.txt', sitemap: '/sitemap.xml', llms: '/llms.txt' },
-    mcp: { endpoint: ORIGIN + MCP_PATH, transport: 'streamable-http', protocolVersion: MCP_PROTOCOL, tools: MCP_TOOLS.map((t) => t.name), resources: [MCP_UI_URI], uiMimeType: MCP_UI_MIME, nodeTypes: MCP_NODE_TYPES, sceneModes: SCENE_MODES, events: { tool: COSMIC_EMIT_EVENT_TOOL.name, spec: 'SEP-3415', allowedHosts: DEFAULT_EVENT_HOSTS, ssrfGuard: true } },
+    mcp: { endpoint: ORIGIN + MCP_PATH, transport: 'streamable-http', protocolVersion: MCP_PROTOCOL, tools: MCP_TOOLS.map((t) => t.name), resources: [MCP_UI_URI], uiMimeType: MCP_UI_MIME, nodeTypes: MCP_NODE_TYPES, sceneModes: SCENE_MODES, renderers: RENDERERS, defaultRenderer: 'canvas', events: { tool: COSMIC_EMIT_EVENT_TOOL.name, spec: 'SEP-3415', allowedHosts: DEFAULT_EVENT_HOSTS, ssrfGuard: true } },
   };
 }
 

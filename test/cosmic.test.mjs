@@ -2701,3 +2701,248 @@ describe('lab routes + 10 / LAB section', () => {
     }
   });
 });
+
+describe('cosmic_render renderer: kumo', () => {
+  test('tools/list advertises renderer canvas|kumo, defaults to canvas, validates kumo, rejects invalid', async () => {
+    const rpc = async (method, params) => {
+      const r = await worker.fetch(new Request('https://cosmic.customer0.dev/mcp', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+      }), {});
+      return r.json();
+    };
+    const list = await rpc('tools/list', {});
+    const cr = list.result.tools.find((t) => t.name === 'cosmic_render');
+    expect(cr.inputSchema.properties.renderer.enum).toEqual(['canvas', 'kumo']);
+
+    const def = await rpc('tools/call', { name: 'cosmic_render', arguments: {} });
+    expect(def.result.structuredContent.renderer).toBe('canvas');
+
+    const kumo = await rpc('tools/call', {
+      name: 'cosmic_render',
+      arguments: {
+        title: 'Kumo MCP Check',
+        renderer: 'kumo',
+        spec: { type: 'col', children: [{ type: 'heading', text: 'Live Kumo' }, { type: 'button', id: 'go', label: 'Ship it', variant: 'primary' }] },
+      },
+    });
+    expect(kumo.result.isError).toBeUndefined();
+    expect(kumo.result.structuredContent.renderer).toBe('kumo');
+    expect(kumo.result.content[0].text).toContain('@cloudflare/kumo DOM');
+
+    const bad = await rpc('tools/call', { name: 'cosmic_render', arguments: { renderer: 'svg' } });
+    expect(bad.result.isError).toBe(true);
+  });
+});
+
+import { normalizeCosmicRender, SpecError } from '../src/mcp.js';
+// ---------------------------------------------------------------------------------------------------------
+// renderer: "kumo" — the same spec compiled to real @cloudflare/kumo 2.19.0 DOM inside ui://cosmic/app
+// Minimal DOM tree (children, attributes, text, listeners) layered over fakeBrowser() so the kumo path runs under node:vm.
+function kumoDOM(b) {
+  const doc = b.document;
+  const mk = (tag) => {
+    const l = {}; const attrs = {}; let text = '';
+    const el = {
+      tagName: String(tag).toUpperCase(), attrs, listeners: l, children: [], parentNode: null, className: '', hidden: false, value: '', media: '',
+      style: { setProperty(k, v) { this[k] = v; } },
+      setAttribute(k, v) { attrs[k] = String(v); if (k === 'hidden') el.hidden = true; if (k === 'media') el.media = String(v); },
+      getAttribute: (k) => (k in attrs ? attrs[k] : null), removeAttribute: (k) => { delete attrs[k]; },
+      addEventListener: (n, f) => { (l[n] = l[n] || []).push(f); },
+      dispatch: (n, ev) => (l[n] || []).forEach((f) => f({ preventDefault() {}, ...(ev || {}) })),
+      appendChild(c) { if (c.parentNode) c.parentNode.removeChild(c); el.children.push(c); c.parentNode = el; return c; },
+      removeChild(c) { const i = el.children.indexOf(c); if (i >= 0) el.children.splice(i, 1); c.parentNode = null; return c; },
+      replaceChildren() { el.children.slice().forEach((c) => el.removeChild(c)); },
+      get lastChild() { return el.children[el.children.length - 1] || null; },
+      get textContent() { return text + el.children.map((c) => c.textContent).join(''); },
+      set textContent(v) { el.replaceChildren(); text = String(v); },
+      get scrollHeight() { return el.tagName === 'DIV' && el.attrs.id === 'kumo-root' ? 40 + 24 * all(el).length : 0; },
+      focus() { doc.activeElement = el; }, blur() {}, getContext: () => null, setPointerCapture() {},
+    };
+    return el;
+  };
+  const root = mk('div'); root.setAttribute('id', 'kumo-root'); root.hidden = true;
+  const css = mk('style'); css.media = 'not all';
+  const html = { attrs: {}, clientWidth: 640, setAttribute(k, v) { this.attrs[k] = String(v); } };
+  const orig = doc.getElementById;
+  doc.documentElement = html;
+  doc.getElementById = (id) => (id === 'kumo-root' ? root : id === 'kumo-css' ? css : orig(id));
+  doc.createElement = (tag) => mk(tag);
+  doc.createElementNS = (ns, tag) => mk(tag);
+  doc.createTextNode = (s) => { const t = mk('#text'); t.textContent = s; return t; };
+  return { root, css, html };
+}
+const all = (el, out = []) => { for (const c of el.children || []) { out.push(c); all(c, out); } return out; };
+const byKumo = (root, name) => all(root).filter((e) => e.attrs['data-kumo-component'] === name);
+const byAttr = (root, k, v) => all(root).filter((e) => e.attrs[k] === v);
+
+const bootKumo = async (spec, extra) => {
+  const b = fakeBrowser();
+  const k = kumoDOM(b);
+  vm.runInNewContext(appScript(appHTML()), b.sandbox);
+  const init = b.posted.find((m) => m.method === 'ui/initialize');
+  b.send({ jsonrpc: '2.0', id: init.id, result: { protocolVersion: '2025-11-21', hostInfo: { name: 'test-host' } } });
+  await new Promise((r) => setTimeout(r, 2));
+  const call = await renderSpec(spec, { renderer: 'kumo', ...(extra || {}) });
+  expect(call.isError).toBeUndefined();
+  b.send({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: call });
+  return { b, k, call, app: b.sandbox.window.__cosmicApp };
+};
+
+describe('cosmic_render renderer: canvas | kumo', () => {
+  test('schema advertises renderer enum; defaults to canvas, accepts kumo, rejects anything else', async () => {
+    const { json } = await mcp({ jsonrpc: '2.0', id: 'k1', method: 'tools/list' });
+    const r = json.result.tools.find((t) => t.name === 'cosmic_render').inputSchema.properties.renderer;
+    expect(r.type).toBe('string');
+    expect(r.enum).toEqual(['canvas', 'kumo']);
+    expect(r.description).toContain('@cloudflare/kumo 2.19.0');
+    expect((await renderSpec({ type: 'text', text: 'hi' })).structuredContent.renderer).toBe('canvas');
+    expect((await renderSpec({ type: 'text', text: 'hi' }, { renderer: 'canvas' })).structuredContent.renderer).toBe('canvas');
+    const k = await renderSpec({ type: 'text', text: 'hi' }, { renderer: 'kumo' });
+    expect(k.isError).toBeUndefined();
+    expect(k.structuredContent.renderer).toBe('kumo');
+    expect(k.content[0].text).toContain('@cloudflare/kumo');
+    for (const bad of ['react', 'KUMO', 1, true]) {
+      const e = await renderSpec({ type: 'text', text: 'hi' }, { renderer: bad });
+      expect(e.isError).toBe(true);
+      expect(e.content[0].text).toContain('renderer must be one of canvas|kumo');
+    }
+    expect(normalizeCosmicRender({ renderer: 'kumo' }).renderer).toBe('kumo');
+    expect(() => normalizeCosmicRender({ renderer: 'svg' })).toThrow(SpecError);
+    const disc = await (await get('/mcp')).json();
+    expect(disc.renderers).toEqual(['canvas', 'kumo']);
+    const st = await (await get('/status.json')).json();
+    expect(st.mcp.renderers).toEqual(['canvas', 'kumo']);
+    expect(await (await get('/llms.txt')).text()).toContain('renderer: "canvas" | "kumo"');
+  });
+
+  test('ui://cosmic/app ships the kumo stylesheet disabled + #kumo-root hidden; canvas mode never touches it', async () => {
+    const html = appHTML();
+    expect(html).toContain('<div id="kumo-root" hidden></div>');
+    expect(html).toContain('<style id="kumo-css" media="not all">');
+    expect(html).toContain('[data-mode=dark]{color-scheme:dark;--color-kumo-canvas:#141312');
+    expect(html).toContain('[data-mode=light]{color-scheme:light;--color-kumo-canvas:#faf9f7');
+    expect(html).toContain('data-kumo-component');
+    const b = fakeBrowser();
+    const k = kumoDOM(b);
+    vm.runInNewContext(appScript(html), b.sandbox);
+    b.send({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: await renderSpec({ type: 'button', id: 'go', label: 'Go' }) });
+    const app = b.sandbox.window.__cosmicApp;
+    expect(app.state.renderer).toBe('canvas');
+    expect(app.kumo()).toBe(false);
+    expect(k.root.hidden).toBe(true);
+    expect(k.root.children.length).toBe(0);
+    expect(k.css.media).toBe('not all');
+    expect(b.canvas.style.display).toBeUndefined();
+    expect(app.layout().rects.length).toBeGreaterThan(1);
+  });
+
+  test('renderer: kumo renders #kumo-root with data-kumo-component nodes, hides the canvas, reports size', async () => {
+    const spec = { type: 'col', children: [
+      { type: 'heading', text: 'Ops' },
+      { type: 'row', children: [{ type: 'metric', label: 'RPS', value: '12k', delta: 4 }, { type: 'badge', text: 'live', tone: 'good' }] },
+      { type: 'sparkline', label: 'p50', data: [1, 3, 2, 5] },
+      { type: 'slider', id: 'rate', label: 'Rate', min: 0, max: 10, value: 3 },
+      { type: 'toggle', id: 'on', label: 'On' }, { type: 'checkbox', id: 'ok', label: 'OK' },
+      { type: 'select', id: 'env', options: ['dev', 'prod'] }, { type: 'textarea', id: 'note' },
+      { type: 'bar', items: [{ label: 'a', value: 2 }] }, { type: 'progress', value: 40 }, { type: 'code', code: 'let x = 1', lang: 'js' },
+      { type: 'kv', items: [{ k: 'colo', v: 'SFO' }] }, { type: 'divider' }, { type: 'swarm', count: 50 }, { type: 'scene3d', mode: 'galaxy' },
+      { type: 'button', id: 'go', label: 'Go' },
+    ] };
+    const { b, k, app } = await bootKumo(spec, { theme: 'light' });
+    expect(app.state.renderer).toBe('kumo');
+    expect(app.kumo()).toBe(true);
+    expect(k.root.hidden).toBe(false);
+    expect(k.css.media).toBe('all');
+    expect(b.canvas.style.display).toBe('none');
+    expect(k.html.attrs['data-mode']).toBe('light');
+    expect(k.html.attrs['data-renderer']).toBe('kumo');
+    const comps = new Set(all(k.root).map((e) => e.attrs['data-kumo-component']).filter(Boolean));
+    for (const c of ['Button', 'Badge', 'Switch', 'Checkbox', 'Select', 'InputArea', 'Slider', 'Meter', 'CodeBlock', 'Surface']) expect(comps.has(c)).toBe(true);
+    const types = new Set(all(k.root).map((e) => e.attrs['data-cosmic-type']).filter(Boolean));
+    for (const t of ['col', 'row', 'heading', 'metric', 'badge', 'sparkline', 'slider', 'toggle', 'checkbox', 'select', 'textarea', 'bar', 'progress', 'code', 'kv', 'divider', 'swarm', 'scene3d', 'button']) expect(types.has(t)).toBe(true);
+    const btn = byKumo(k.root, 'Button').find((e) => e.attrs['data-cosmic-id'] === 'go');
+    expect(btn.className).toContain('bg-(--kumo-button-emphasis-bg)');
+    const sz = sent(b, 'ui/notifications/size-changed').pop();
+    expect(sz.params.height).toBe(k.root.scrollHeight);
+    expect(sz.params.height).toBeGreaterThan(60);
+    expect(app.state.frames).toBe(0); // the canvas never painted
+  });
+
+  test('kumo: button click emits ui/message + tools/call (cosmic_emit_event); submit collects multi-field values', async () => {
+    const spec = { type: 'col', children: [
+      { type: 'field', id: 'name', label: 'Name' }, { type: 'toggle', id: 'urgent', label: 'Urgent' }, { type: 'select', id: 'env', options: ['dev', 'prod'] },
+      { type: 'slider', id: 'n', label: 'N', min: 0, max: 10, value: 2 },
+      { type: 'button', id: 'ping', label: 'Ping', event: { webhookUrl: 'https://my.ax.cloudflare.dev/api/mcp-events/hook/mev_x', eventType: 'cosmic.ping' } },
+      { type: 'button', id: 'send', label: 'Send', submit: ['name', 'urgent', 'env', 'n'] },
+    ] };
+    const { b, k, app } = await bootKumo(spec);
+    const n0 = b.posted.length;
+    byKumo(k.root, 'Button').find((e) => e.attrs['data-cosmic-id'] === 'ping').dispatch('click');
+    const after = b.posted.slice(n0);
+    const call = after.find((m) => m.method === 'tools/call');
+    expect(call.params).toEqual({ name: 'cosmic_emit_event', arguments: { webhookUrl: 'https://my.ax.cloudflare.dev/api/mcp-events/hook/mev_x', eventType: 'cosmic.ping', payload: { id: 'ping', kind: 'button', value: 'ping', label: 'Ping' } } });
+    expect(after.find((m) => m.method === 'ui/message').params.content[0].text).toBe('cosmic: tapped Ping (ping)');
+    const input = byKumo(k.root, 'Input')[0];
+    input.value = 'Ada'; input.dispatch('input');
+    byKumo(k.root, 'Switch')[0].dispatch('click');
+    const sel = byKumo(k.root, 'Select')[0]; sel.value = 'prod'; sel.dispatch('change');
+    const rng = byKumo(k.root, 'Slider')[0]; rng.value = '7'; rng.dispatch('change');
+    expect(sent(b, 'ui/update-model-context').pop().params.structuredContent).toEqual({ cosmic: { select: { env: 'prod' }, toggle: { urgent: true } } });
+    expect(byKumo(k.root, 'Switch')[0].attrs['aria-checked']).toBe('true');
+    expect(sent(b, 'ui/message').pop().params.content[0].text).toBe('cosmic: set N (n) to 7');
+    byKumo(k.root, 'Button').find((e) => e.attrs['data-cosmic-id'] === 'send').dispatch('click');
+    expect(JSON.parse(sent(b, 'ui/message').pop().params.content[0].text)).toEqual({ cosmic: 'submit', id: 'send', label: 'Send', values: { name: 'Ada', urgent: true, env: 'prod', n: 7 } });
+    expect(app.state.submits.pop()).toEqual({ id: 'send', values: { name: 'Ada', urgent: true, env: 'prod', n: 7 } });
+    input.dispatch('keydown', { key: 'Enter' });
+    expect(sent(b, 'ui/message').pop().params.content[0].text).toBe('cosmic: Name (name) = "Ada"');
+  });
+
+  test('kumo: local tabs switch, field.filterTable filters per keystroke, headers sort — zero round-trips', async () => {
+    const spec = { type: 'tabs', id: 'main', tabs: [
+      { id: 'data', label: 'Data', child: { type: 'col', children: [{ type: 'field', id: 'q', label: 'Filter', filterTable: 't' }, { type: 'table', id: 't', columns: ['city', 'rps'], rows: [['SFO', 1200], ['LHR', 980], ['SIN', 1500]] }] } },
+      { id: 'logs', label: 'Logs', child: { type: 'text', text: 'log stream' } },
+    ] };
+    const { b, k, app } = await bootKumo(spec);
+    expect(byKumo(k.root, 'Tabs').length).toBe(1);
+    expect(byKumo(k.root, 'Table').length).toBe(1);
+    const rows = () => all(byKumo(k.root, 'Table')[0]).filter((e) => e.tagName === 'TR' && e.parentNode.tagName === 'TBODY').map((r) => r.children[0].textContent);
+    expect(rows()).toEqual(['SFO', 'LHR', 'SIN']);
+    const n0 = b.posted.length;
+    const input = byKumo(k.root, 'Input')[0];
+    input.value = 's'; input.dispatch('input');
+    expect(rows()).toEqual(['SFO', 'SIN']);
+    input.value = 'si'; input.dispatch('input');
+    expect(rows()).toEqual(['SIN']);
+    input.value = ''; input.dispatch('input');
+    const ths = all(k.root).filter((e) => e.tagName === 'TH');
+    ths[1].dispatch('click');
+    expect(rows()).toEqual(['LHR', 'SFO', 'SIN']);
+    expect(ths[1].attrs['aria-sort']).toBe('ascending');
+    ths[1].dispatch('click');
+    expect(rows()).toEqual(['SIN', 'SFO', 'LHR']);
+    expect(b.posted.slice(n0).filter((m) => m.method === 'ui/message' || m.method === 'tools/call')).toEqual([]);
+    const tabBtn = byAttr(k.root, 'data-cosmic-tab', 'logs')[0];
+    tabBtn.dispatch('click');
+    expect(app.state.tabs.main).toBe('logs');
+    expect(byAttr(k.root, 'data-cosmic-tab', 'logs')[0].attrs['aria-selected']).toBe('true');
+    expect(byKumo(k.root, 'Table').length).toBe(0);
+    expect(k.root.textContent).toContain('log stream');
+    expect(sent(b, 'ui/update-model-context').pop().params.structuredContent).toEqual({ cosmic: { tabs: { main: 'logs' } } });
+    expect(b.posted.slice(n0).filter((m) => m.method === 'ui/message' || m.method === 'tools/call')).toEqual([]);
+    expect(sent(b, 'ui/notifications/size-changed').pop().params.height).toBe(k.root.scrollHeight);
+  });
+
+  test('switching back to renderer: canvas restores the canvas runtime exactly', async () => {
+    const { b, k, app } = await bootKumo({ type: 'button', id: 'go', label: 'Go' });
+    expect(app.kumo()).toBe(true);
+    b.send({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: await renderSpec({ type: 'button', id: 'go', label: 'Go' }) });
+    expect(app.state.renderer).toBe('canvas');
+    expect(app.kumo()).toBe(false);
+    expect(k.root.hidden).toBe(true);
+    expect(k.root.children.length).toBe(0);
+    expect(k.css.media).toBe('not all');
+    expect(b.canvas.style.display).toBe('');
+    expect(app.layout().rects.find((r) => r.id === 'spec')).toBeTruthy();
+  });
+});
