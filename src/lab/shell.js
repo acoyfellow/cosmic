@@ -4,47 +4,98 @@ import COMMON_JS from './client/common.str.js';
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const safeScript = (s) => String(s).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 
-const NAV = [
-  ['/', 'Index'],
-  ['/intent', '1 · Intent UI'],
-  ['/kumo', '2 · Kumo renderer'],
-  ['/hybrid', '3 · Hybrid portal'],
+const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&family=Google+Sans+Code:wght@400;500&display=swap';
+const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost', 'lab'];
+const LAB_TABS = [
+  ['/lab', 'Overview'],
+  ['/hybrid', 'Hybrid Portal'],
+  ['/kumo', 'Kumo DOM'],
+  ['/intent', 'Intent UI'],
 ];
 
-const THEME_INIT = "(function(){var m;try{m=localStorage.getItem('cosmic-lab-mode')}catch(e){}if(m!=='light'&&m!=='dark')m=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-mode',m)})()";
-
-// Ghost/sm Kumo Button classes (KUMO_BUTTON_VARIANTS: size.sm + variant.ghost).
-const GHOST_SM = 'group flex w-max shrink-0 items-center font-medium select-none border-0 shadow-xs focus:ring-kumo-focus/50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-kumo-brand cursor-pointer h-6.5 gap-1 rounded-md px-2 text-xs bg-kumo-base !text-kumo-default ring not-disabled:hover:bg-kumo-tint ring-kumo-line';
+const THEME_INIT = "(function(){var m;try{m=localStorage.getItem('cosmic-theme')||localStorage.getItem('cosmic-lab-mode')}catch(e){}if(m!=='light'&&m!=='dark')m=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-mode',m);document.documentElement.setAttribute('data-theme',m)})()";
 
 export const BASE_CSS = `
 *,*::before,*::after{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--color-kumo-canvas);color:var(--text-color-kumo-default);font-family:var(--font-sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-a{color:var(--text-color-kumo-link)}
-.lab-top{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;border-bottom:1px solid var(--color-kumo-hairline);background:color-mix(in oklab,var(--color-kumo-canvas) 86%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(10px);backdrop-filter:saturate(1.4) blur(10px)}
-.lab-brand{display:flex;align-items:center;gap:9px;font-weight:600;text-decoration:none;color:var(--text-color-kumo-default);font-size:13.5px;white-space:nowrap}
-.lab-brand small{font-weight:400;color:var(--text-color-kumo-subtle)}
-.lab-mark{width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#f6821f,#fbad41);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
-.lab-nav{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
-.lab-nav a{padding:5px 10px;border-radius:6px;color:var(--text-color-kumo-subtle);text-decoration:none;font-size:13px;white-space:nowrap}
-.lab-nav a:hover{background:var(--color-kumo-tint);color:var(--text-color-kumo-default)}
-.lab-nav a[aria-current=page]{color:var(--text-color-kumo-default);background:var(--color-kumo-recessed);box-shadow:inset 0 0 0 1px var(--color-kumo-line)}
-.lab-wrap{max-width:1200px;margin:0 auto;padding:28px 20px 72px}
-.lab-eyebrow{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#f6821f;font-weight:600;margin:0 0 6px}
-.lab-h1{font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.015em;margin:0 0 8px}
-.lab-h2{font-size:15px;font-weight:600;margin:0}
-.lab-sub{color:var(--text-color-kumo-subtle);margin:0 0 22px;max-width:780px;font-size:14.5px}
-.lab-card{background:var(--color-kumo-base);border:1px solid var(--color-kumo-line);border-radius:10px}
-.lab-card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--color-kumo-hairline)}
-.lab-card-b{padding:14px}
+:root,[data-mode=dark]{
+  --bg:#141312;--card:#1b1a18;--fg:#faf9f7;--mut:#a29d97;--line:#2c2a27;--brand:#f38020;
+  --font-sans:"Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;
+  --font-mono:"Google Sans Code",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --color-kumo-canvas:#141312;
+  --color-kumo-base:#1b1a18;
+  --color-kumo-recessed:#100f0e;
+  --color-kumo-tint:#242220;
+  --color-kumo-line:#2c2a27;
+  --color-kumo-hairline:#262421;
+  --text-color-kumo-default:#faf9f7;
+  --text-color-kumo-subtle:#a29d97;
+  --text-color-kumo-link:#f38020;
+}
+[data-mode=light]{
+  --bg:#faf9f7;--card:#ffffff;--fg:#141312;--mut:#6b655f;--line:#e6e1db;--brand:#f38020;
+  --color-kumo-canvas:#faf9f7;
+  --color-kumo-base:#ffffff;
+  --color-kumo-recessed:#f3efe9;
+  --color-kumo-tint:#efeae3;
+  --color-kumo-line:#e6e1db;
+  --color-kumo-hairline:#ebe6df;
+  --text-color-kumo-default:#141312;
+  --text-color-kumo-subtle:#6b655f;
+  --text-color-kumo-link:#d96c12;
+}
+html,body{margin:0;background:var(--bg);color:var(--fg)}
+body{font-family:var(--font-sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:var(--brand)}
+
+/* Exact cosmic homepage top navigation bar */
+.c-header{position:sticky;top:0;z-index:60;background:color-mix(in oklab,var(--bg) 90%,transparent);-webkit-backdrop-filter:saturate(1.2) blur(10px);backdrop-filter:saturate(1.2) blur(10px);border-bottom:1px solid var(--line)}
+.c-nav-in{max-width:1200px;margin:0 auto;padding:10px 28px;display:flex;align-items:center;gap:12px}
+.c-logo{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--fg);font-size:20px;font-weight:600;letter-spacing:-0.01em;flex-shrink:0;width:132px;height:44px}
+.c-logo svg{width:28px;height:28px;overflow:visible;flex-shrink:0}
+.c-logo .c-sat{transform-origin:14px 14px;animation:c-orbit 4.5s linear infinite}
+@keyframes c-orbit{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.c-logo .c-sat{animation:none}}
+.c-tabs{display:flex;align-items:center;flex:1;min-width:0;max-width:800px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.c-tabs::-webkit-scrollbar{display:none}
+.c-tabs a{flex:1 0 auto;text-align:center;padding:8px 8px 10px;text-decoration:none;font-family:var(--font-mono);font-size:12px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--mut);position:relative;white-space:nowrap;transition:color .12s}
+.c-tabs a:hover{color:var(--fg)}
+.c-tabs a[aria-current=true]{color:var(--fg)}
+.c-tabs a[aria-current=true]::after{content:"";position:absolute;left:50%;bottom:2px;width:20px;height:2px;margin-left:-10px;background:var(--brand)}
+.c-theme{width:36px;height:36px;flex-shrink:0;display:grid;place-items:center;background:transparent;border:0;border-radius:8px;color:var(--fg);cursor:pointer;padding:0}
+.c-theme:hover{background:var(--color-kumo-tint)}
+
+/* Restrained Lab sub-navigation bar */
+.c-subbar{border-bottom:1px solid var(--line);background:var(--bg)}
+.c-subbar-in{max-width:1200px;margin:0 auto;padding:8px 28px;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none}
+.c-subbar-lbl{font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:0.12em;text-transform:uppercase;color:var(--brand);margin-right:6px;white-space:nowrap}
+.c-subbar a{padding:4px 10px;border-radius:7px;font-family:var(--font-mono);font-size:11.5px;text-decoration:none;color:var(--mut);border:1px solid transparent;white-space:nowrap;transition:color .12s,border-color .12s,background .12s}
+.c-subbar a:hover{color:var(--fg);background:var(--color-kumo-tint)}
+.c-subbar a[aria-current=page]{color:var(--fg);background:var(--card);border-color:var(--line)}
+.c-subbar-back{margin-left:auto;font-family:var(--font-mono);font-size:11.5px;color:var(--mut);text-decoration:none;white-space:nowrap}
+.c-subbar-back:hover{color:var(--brand)}
+
+.lab-wrap{max-width:1200px;margin:0 auto;padding:32px 28px 64px}
+.lab-eyebrow{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--brand);font-weight:500;margin:0 0 8px}
+.lab-h1{font-size:32px;line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:0 0 10px;color:var(--fg)}
+.lab-h2{font-size:15px;font-weight:600;margin:0;color:var(--fg)}
+.lab-sub{color:var(--mut);margin:0 0 24px;max-width:760px;font-size:15px;line-height:1.55}
+.lab-card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.lab-card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.lab-card-b{padding:16px}
 .lab-mono{font-family:var(--font-mono);font-size:12px}
-.lab-muted{color:var(--text-color-kumo-subtle)}
-.lab-pre{margin:0;padding:12px 14px;font-family:var(--font-mono);font-size:11.5px;line-height:1.55;color:var(--text-color-kumo-default);background:var(--color-kumo-recessed);border-radius:8px;overflow:auto;white-space:pre;tab-size:2}
+.lab-muted{color:var(--mut)}
+.lab-pre{margin:0;padding:12px 14px;font-family:var(--font-mono);font-size:11.5px;line-height:1.55;color:var(--fg);background:var(--color-kumo-recessed);border-radius:8px;overflow:auto;white-space:pre;tab-size:2}
 .lab-stat{display:flex;flex-direction:column;gap:2px;min-width:0}
-.lab-stat b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.lab-stat span{font-size:11.5px;color:var(--text-color-kumo-subtle)}
+.lab-stat b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--fg)}
+.lab-stat span{font-size:11.5px;color:var(--mut)}
 .lab-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.lab-foot{margin-top:40px;padding-top:16px;border-top:1px solid var(--color-kumo-hairline);color:var(--text-color-kumo-subtle);font-size:12px;display:flex;gap:16px;flex-wrap:wrap}
+
+/* Exact cosmic homepage footer */
+.c-footer{max-width:1200px;margin:0 auto;padding:24px 28px 48px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-family:var(--font-mono);font-size:12px;color:var(--mut)}
+.c-footer a{color:var(--brand);text-decoration:none}
+.c-footer a:hover{text-decoration:underline}
+.lab-foot{margin-top:32px;padding-top:16px;border-top:1px solid var(--line);color:var(--mut);font-size:12px;display:flex;gap:16px;flex-wrap:wrap}
+
 [data-mode=dark] .lab-sw[aria-checked=true]{background-color:var(--color-blue-600);--tw-ring-color:var(--color-blue-500)}
 [data-mode=dark] .lab-sw[aria-checked=false]{background-color:var(--color-neutral-700);--tw-ring-color:var(--color-neutral-600)}
 [data-mode=dark] .lab-sw[aria-checked=true] .lab-sw-thumb{background-color:var(--color-blue-300)}
@@ -52,30 +103,76 @@ a{color:var(--text-color-kumo-link)}
 [data-mode=light] .lab-sw[aria-checked=true]{background-color:var(--color-blue-500);--tw-ring-color:var(--color-blue-600)}
 [data-mode=light] .lab-sw[aria-checked=false]{background-color:var(--color-neutral-200);--tw-ring-color:var(--color-neutral-300)}
 [data-mode=light] .lab-sw .lab-sw-thumb{background-color:var(--color-kumo-base)}
-@media (max-width:640px){.lab-brand small{display:none}.lab-top{gap:8px;padding:0 10px}.lab-wrap{padding:20px 14px 56px}}
+
+@media (max-width:640px){
+  .c-nav-in{flex-wrap:wrap;padding:8px 18px;gap:4px}
+  .c-logo{width:auto;height:40px}
+  .c-theme{margin-left:auto}
+  .c-tabs{order:3;flex-basis:100%;max-width:none;margin-left:0}
+  .c-tabs a{font-size:10.5px;letter-spacing:0.04em;padding:6px 5px 8px}
+  .c-subbar-in{padding:8px 18px}
+  .lab-wrap{padding:24px 18px 48px}
+  .c-footer{padding:20px 18px 40px}
+}
 `;
 
 export function page({ title, path, body, css = '', scripts = [], version = '' }) {
-  const nav = NAV.map(([href, label]) => `<a href="${href}"${href === path ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('');
+  const mainNav = SECTIONS.map((s) => {
+    const href = s === 'start' ? '/' : '/#' + s;
+    const cur = s === 'lab' ? ' aria-current="true"' : '';
+    return `<a href="${href}"${cur}>${s.toUpperCase()}</a>`;
+  }).join('');
+  const labNav = LAB_TABS.map(([href, label]) => {
+    const cur = (path === href || (path === '/' && href === '/lab')) ? ' aria-current="page"' : '';
+    return `<a href="${href}"${cur}>${esc(label)}</a>`;
+  }).join('');
   return `<!doctype html>
-<html lang="en" data-mode="dark">
+<html lang="en" data-mode="dark" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<title>${esc(title)}</title>
-<link rel="icon" href="data:,">
+<title>${esc(title.replace(/cosmic-lab/gi, 'cosmic'))}</title>
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="${FONTS_CSS}">
 <script>${THEME_INIT}</script>
 <style>${KUMO_CSS}</style>
 <style>${BASE_CSS}${css}</style>
 </head>
 <body>
-<header class="lab-top">
-<a class="lab-brand" href="/"><span class="lab-mark" aria-hidden="true"></span>cosmic-lab <small>customer0</small></a>
-<nav class="lab-nav" aria-label="Prototypes">${nav}</nav>
-<button id="lab-theme" type="button" class="${GHOST_SM}" data-kumo-component="Button"><span class="contents">Theme</span></button>
+<header class="c-header">
+  <div class="c-nav-in">
+    <a class="c-logo" href="/" aria-label="cosmic home">
+      <svg viewBox="0 0 28 28" aria-hidden="true">
+        <circle cx="14" cy="14" r="11" fill="none" stroke="var(--mut)" stroke-width="1.5"/>
+        <circle cx="14" cy="14" r="4.5" fill="var(--brand)"/>
+        <g class="c-sat"><circle cx="25" cy="14" r="2.5" fill="var(--fg)"/></g>
+      </svg>
+      <span>cosmic</span>
+    </a>
+    <nav class="c-tabs" aria-label="Primary">${mainNav}</nav>
+    <button id="lab-theme" type="button" class="c-theme" aria-label="Toggle color theme" title="Toggle color theme">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+        <circle cx="9" cy="9" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M9 1.5 A7.5 7.5 0 0 1 9 16.5 Z" fill="currentColor"/>
+      </svg>
+    </button>
+  </div>
 </header>
+<nav class="c-subbar" aria-label="Lab render targets">
+  <div class="c-subbar-in">
+    <span class="c-subbar-lbl">10 / LAB</span>
+    ${labNav}
+    <a class="c-subbar-back" href="/#lab">← 3D world</a>
+  </div>
+</nav>
 ${body}
+<footer class="c-footer">
+  <span>cosmic v0.1.0 · customer0 · MIT</span>
+  <a href="https://github.com/acoyfellow/cosmic" target="_blank" rel="noopener">github.com/acoyfellow/cosmic ↗</a>
+</footer>
 <script>${safeScript(COMMON_JS)}</script>
 ${scripts.map((s) => `<script>${safeScript(s)}</script>`).join('\n')}
 </body>
