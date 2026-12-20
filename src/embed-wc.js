@@ -2,7 +2,7 @@
 // Reuses the exact same Canvas2D + WebGL2 + @cloudflare/kumo 2.19.0 runtime as ui://cosmic/app.
 import { row, col, solveLayout, drawTextWrap } from './cosmic.js';
 import { appMain, DEFAULT_SPEC, DEFAULT_TITLE, KUMO_THEME_CSS } from './mcp.js';
-import { KUMO_CSS } from './lab/kumo.css.js';
+import KUMO_CSS from './lab/kumo.css.js';
 
 const BASE_CSS = `:host{display:block;contain:layout style;position:relative}
 .chost{position:relative;display:block;width:100%;background:#141312;border-radius:12px;overflow:hidden}
