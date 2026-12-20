@@ -2162,7 +2162,7 @@ export function clientMain(C) {
 
     AW.morph += (AW.morphTarget - AW.morph) * Math.min(1, dt * 6.5);
     if (Math.abs(AW.morph - AW.morphTarget) < 0.002) AW.morph = AW.morphTarget;
-    if (!AW.drag && !S.reduced && AW.morph > 0.05) AW.yaw += dt * 0.17;
+    if (!AW.drag && !AW.hoverId && !S.reduced && AW.morph > 0.05) AW.yaw += dt * 0.17;
 
     const ease = AW.morph * AW.morph * (3 - 2 * AW.morph);
     const cam = alienCam(AW.yaw, AW.pitch, dist);
@@ -2377,7 +2377,7 @@ export function clientMain(C) {
       if (awHitBox(AW.breakerBox, px, py)) next = '__breaker';
       else if (awHitBox(AW.morphBox, px, py)) next = '__morph';
       else { const b = awHitBeacon(px, py); if (b) next = b.id; }
-      if (next !== AW.hoverId) { AW.hoverId = next; wake('alien-hover'); }
+      if (next !== AW.hoverId) { AW.hoverId = next; canvas.style.cursor = next ? 'pointer' : ''; wake('alien-hover'); }
     }, { passive: true });
     window.addEventListener('pointerup', (e) => {
       if (AW.drag && AW.drag.id === e.pointerId) {
@@ -2395,9 +2395,10 @@ export function clientMain(C) {
         onTap: (pt) => {
           if (AW._suppressTapAt && performance.now() - AW._suppressTapAt < 250) return;
           if (!pt) return;
-          if (awHitBox(AW.breakerBox, pt.x, pt.y)) { awTrip(performance.now() / 1000 - AW.t0, true); return; }
-          if (awHitBox(AW.morphBox, pt.x, pt.y)) { AW.morphTarget = AW.morphTarget > 0.5 ? 0 : 1; wake('aw-morph'); return; }
-          const b = awHitBeacon(pt.x, pt.y);
+          const px = pt.x, py = pt.y + S.scrollY;
+          if (awHitBox(AW.breakerBox, px, py)) { awTrip(performance.now() / 1000 - AW.t0, true); return; }
+          if (awHitBox(AW.morphBox, px, py)) { AW.morphTarget = AW.morphTarget > 0.5 ? 0 : 1; wake('aw-morph'); return; }
+          const b = awHitBeacon(px, py);
           if (b) location.href = b.href;
         },
         draw: drawAlienStage,
