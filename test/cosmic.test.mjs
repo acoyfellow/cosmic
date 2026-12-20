@@ -114,7 +114,9 @@ describe('worker', () => {
       'window.__cosmic', 'modelContext', 'serviceWorker',
       'var solveLayout = (', 'var createCosmic = (', 'var __name',
     ]) expect(html).toContain(needle);
-    for (const s of ['HERO', 'DEMO', 'DOCS', 'BRAND', 'SINK', 'BOARD', 'EVAL']) expect(html).toContain(`>${s}</button>`);
+    for (const s of ['HERO', 'DEMO', 'DOCS', 'SINK', 'BOARD', 'EVAL']) expect(html).toContain(`>${s}</button>`);
+    expect(html).not.toContain('>BRAND</button>');
+    expect(html).not.toContain('id="s-brand"');
     // the inlined client must be valid JavaScript
     const start = html.lastIndexOf('<script>') + 8;
     const script = html.slice(start, html.indexOf('</script>', start));
@@ -322,7 +324,8 @@ describe('sink engine (Float32Array SoA, 2,400 nodes)', () => {
     expect(html).toMatch(/ FPS["']/);
     expect(html).toMatch(/nodes["']/);
     const s = await (await get('/status.json')).json();
-    expect(s.sections).toEqual(['hero', 'demo', 'docs', 'brand', 'sink', 'board', 'eval']);
+    expect(s.sections).toEqual(['hero', 'demo', 'docs', 'sink', 'board', 'eval']);
+    expect(s.sections).not.toContain('brand');
     expect(s.sink.nodes).toBeGreaterThanOrEqual(2400);
   });
 });
@@ -702,11 +705,13 @@ describe('flip 2: offscreen text / card bitmap cache', () => {
     expect(T.stats.frame.painted).toBe(4);
   });
 
-  test('client caches hero/headings/docs/brand/code/notes and reports hit rate + saved fillText in the HUD', () => {
+  test('client caches hero/headings/docs/code/notes and reports hit rate + saved fillText in the HUD', () => {
     const src = CLIENT_SRC;
     expect(src).toContain('createTileCache(');
-    expect(src).toContain("cache: typeof str === 'function' ? undefined : true"); // static text leaves (hero, headings, brand type)
-    expect(src).toContain("id: 'swatch-' + name, h: 128, grow: 1, cache: true");
+    expect(src).toContain("cache: typeof str === 'function' ? undefined : true"); // static text leaves (hero, headings)
+    expect(src).not.toContain("id: 'swatch-'");
+    expect(src).not.toContain('M.brand');
+    expect(src).toContain("brand: '#f38020'"); // p.brand colour token stays
     expect(src).toMatch(/cache: \(\) => \{ const cv = cvState\(id\)/); // syntax-highlighted code views
     expect(src).toContain("' · TILES ' +");
     expect(src).toContain("'% · TXT ' + PERF.tileText");

@@ -10,7 +10,7 @@ export function clientMain(C) {
   const spacer = document.getElementById('spacer');
   const probe = document.getElementById('safe');
   const $ = (id) => document.getElementById(id);
-  const SECTIONS = ['hero', 'demo', 'docs', 'brand', 'sink', 'board', 'eval'];
+  const SECTIONS = ['hero', 'demo', 'docs', 'sink', 'board', 'eval'];
   const PAL = {
     dark: { bg: '#141312', fg: '#faf9f7', mut: '#a29d97', line: '#2c2a27', card: '#1b1a18', brand: '#f38020', soft: 'rgba(243,128,32,0.14)' },
     light: { bg: '#faf9f7', fg: '#141312', mut: '#6b655f', line: '#e6e1db', card: '#ffffff', brand: '#f38020', soft: 'rgba(243,128,32,0.12)' },
@@ -326,7 +326,6 @@ export function clientMain(C) {
     hero: { render: drawOrbit, run: { get_state: () => api.state } },
     limiter: { render: drawLimiter, value: () => S.limit, run: { set_limit: (a) => ({ limit: setLimit(a.value) }), toggle_morph: () => ({ orientation: toggleMorph() }) }, current: { set_limit: () => S.limit } },
     docs: { run: { get_docs: () => C.docs.code.map((c) => ({ title: c.title, lang: c.lang || 'js', code: c.code })) } },
-    brand: { run: { get_brand: () => ({ colors: { obsidian: '#141312', paper: '#faf9f7', signal: '#f38020', ash: '#a29d97' }, fonts: { sans: 'Google Sans Flex', mono: 'Google Sans Mono' } }) } },
     sink: { run: { sink_layout: (a) => ({ mode: setSinkMode(a.mode) }), reset_camera: () => { resetCam(); return { zoom: CAM.zoom }; } }, current: { sink_layout: () => eng.mode } },
     board: { run: { post_note: (a) => { const note = postNote(a.name, a.message); if (note && String(a.message || '').trim() === S.form.message.trim()) { S.form.message = ''; PROMO_EL.message.value = ''; syncMirror(); } return { note }; } } },
     eval: {
@@ -407,7 +406,7 @@ export function clientMain(C) {
   const FIELD_G = { x: 0, y: 0, w: 0, h: 0, on: false };
   const STEP_G = { x: 0, y: 0, w: 0, h: 0 };
   const PERF = { fps: 0, ms: 0, step: 0, vis: 0, frames: 0, win: 0, count: 0, hud: 'ACTIVE · — FPS · — ms', tilesWin: { h: 0, m: 0 }, tileAcc: { h: 0, m: 0 }, tileText: 0, tileSaved: 0 };
-  // offscreen bitmap tiles for static / heavy cards (hero + headings, docs + eval code, brand, notes)
+  // offscreen bitmap tiles for static / heavy cards (hero + headings, docs + eval code, notes)
   const TILES = createTileCache({ max: 64 });
   const KNOB = new Float32Array([0.62, 0.38, 0.5, 0.5]);
   const KNOB_NAMES = ['GAIN', 'FREQ', 'SPRING', 'DAMP'];
@@ -788,7 +787,7 @@ export function clientMain(C) {
       row({ h: 112, gap: 12 }, mod('scope', 'OSCILLOSCOPE', { grow: 1 }, bodyScope), mod('xy', 'LISSAJOUS · XY', { grow: 1 }, bodyXY)),
       row({ h: 220, gap: 12 }, limMod(0, { w: 84 }), col({ grow: 1, gap: 12 }, limMod(1, { h: 104 }), mod('waterfall', 'WATERFALL', { h: 104 }, bodyWaterfall))));
     return col({ id: 'sink', gap: 24 },
-      heading('05', 'sink', C.sink.title, C.sink.body),
+      heading('04', 'sink', C.sink.title, C.sink.body),
       M.sink.tag(col({ id: 'sink-wall', gap: 12, pad: small ? 10 : 16, live: true, draw: (r) => card(r) },
         row({ h: 36, gap: 8 }, ...SINK_MODES.map((m) => segBtn(m, small)), segBtn('fit', small), small ? null : { id: 'sink-readout', grow: 1, h: 36, draw: drawSinkReadout }),
         row({ stackBelow: 900, gap: 12, align: 'start' }, field, right),
@@ -1356,7 +1355,7 @@ export function clientMain(C) {
   function buildEval(W, small) {
     const tall = small ? 300 : 340;
     return col({ id: 'eval', gap: 24 },
-      heading('07', 'eval', C.eval.title, C.eval.body),
+      heading('06', 'eval', C.eval.title, C.eval.body),
       M.eval.tag(col({ id: 'eval-wall', gap: 12, pad: small ? 10 : 16, live: true, draw: (r) => card(r) },
         { id: 'eval-badges', h: (w) => Math.ceil(EVAL_KEYS.length / badgeCols(w)) * 38 - 8, draw: drawBadges },
         row({ stackBelow: 900, gap: 12, align: 'start' },
@@ -1368,17 +1367,6 @@ export function clientMain(C) {
   }
 
   // ---------- layout tree ----------
-  function swatch(name, hex, ink) {
-    return {
-      id: 'swatch-' + name, h: 128, grow: 1, cache: true,
-      draw(r) {
-        rr(r.x, r.y, r.w, r.h, 16); ctx.fillStyle = hex; ctx.fill(); ctx.strokeStyle = P().line; ctx.lineWidth = 1; ctx.stroke();
-        ctx.fillStyle = ink; ctx.textBaseline = 'top';
-        ctx.font = font(15, 600); ctx.fillText(name, r.x + 16, r.y + r.h - 50);
-        ctx.font = font(12, 500, true); ctx.fillText(hex.toUpperCase(), r.x + 16, r.y + r.h - 28);
-      },
-    };
-  }
   function noteCard(n, i) {
     const f = font(15, 400);
     return {
@@ -1457,18 +1445,11 @@ export function clientMain(C) {
       row({ stackBelow: 820, gap: 16, align: 'start' }, ...C.docs.code.slice(0, 2).map((c, i) => codeView('code-' + i, c.title, () => c.code, () => c.lang || 'js', { grow: 1 }))),
       row({ stackBelow: 820, gap: 16, align: 'start' }, ...C.docs.code.slice(2, 4).map((c, i) => codeView('code-' + (i + 2), c.title, () => c.code, () => c.lang || 'js', { grow: 1 })))));
 
-    const brand = M.brand.tag(col({ id: 'brand', gap: 24 },
-      heading('04', 'brand', C.brand.title, C.brand.body),
-      row({ stackBelow: 640, gap: 12 }, swatch('obsidian', '#141312', '#faf9f7'), swatch('paper', '#faf9f7', '#141312'), swatch('signal', '#f38020', '#141312'), swatch('ash', '#a29d97', '#141312')),
-      row({ stackBelow: 640, gap: 16, align: 'start' },
-        col({ grow: 1, gap: 6 }, text('type-sans-l', 'GOOGLE SANS FLEX', 11, 500, 'brand', { mono: true, track: '0.12em' }), text('type-sans', 'Aa — calm, warm, legible.', small ? 30 : 40, 600, 'fg', { lh: 1.15 })),
-        col({ grow: 1, gap: 6 }, text('type-mono-l', 'GOOGLE SANS MONO', 11, 500, 'brand', { mono: true, track: '0.12em' }), text('type-mono', 'row(col(), col())', small ? 22 : 28, 500, 'fg', { mono: true, lh: 1.3 })))));
-
     const sink = buildSink(W, small);
 
     // form card: 24px inner padding, 8px label→input, 20px between field groups
     const board = col({ id: 'board', gap: 24 },
-      heading('06', 'board', C.board.title, C.board.body),
+      heading('05', 'board', C.board.title, C.board.body),
       row({ stackBelow: 820, gap: 24, align: 'start' },
         M.board.tag(col({ id: 'board-form', grow: 1, gap: 20, pad: small ? 20 : 24, draw: (r) => card(r) },
           col({ gap: 8 },
@@ -1489,7 +1470,7 @@ export function clientMain(C) {
         draw(r) { ctx.font = font(12, 500, true); ctx.fillStyle = P().brand; ctx.textBaseline = 'top'; ctx.textAlign = small ? 'left' : 'right'; ctx.fillText('github.com/acoyfellow/cosmic ↗', small ? r.x : r.x + r.w, r.y + 2); ctx.textAlign = 'left'; } });
 
     const pad = small ? 18 : 28;
-    return col({ gap: small ? 64 : 96, pad: [S.safe.t + 12, pad + S.safe.r, S.safe.b + 48, pad + S.safe.l] }, nav, hero, demo, docs, brand, sink, board, buildEval(W, small), footer);
+    return col({ gap: small ? 64 : 96, pad: [S.safe.t + 12, pad + S.safe.r, S.safe.b + 48, pad + S.safe.l] }, nav, hero, demo, docs, sink, board, buildEval(W, small), footer);
   }
   function relayout(W) {
     const cs = getComputedStyle(probe);

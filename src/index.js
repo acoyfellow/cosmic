@@ -7,7 +7,7 @@ import { SAMPLES, REFLOW_TEXT } from './samples.js';
 
 export const ORIGIN = 'https://cosmic.customer0.dev';
 export const VERSION = '0.1.0';
-export const SECTIONS = ['hero', 'demo', 'docs', 'brand', 'sink', 'board', 'eval'];
+export const SECTIONS = ['hero', 'demo', 'docs', 'sink', 'board', 'eval'];
 export const EVAL_BADGES = ['SYNTAX', 'REFLOW', 'WEBGL', 'IFRAME', 'ARIA', '2400-SOA'];
 export const EVAL_LANGS = ['js', 'ts', 'json', 'rust'];
 export const SINK_MODES = ['snap', 'grid', 'ring', 'wave'];
@@ -40,9 +40,6 @@ export const MODULE_SPECS = [
   } },
   { id: 'docs', role: 'group', label: 'Code samples', actions: {
     get_docs: { read: true, label: 'Code samples', description: 'Read the four cosmic API code samples (title, language, source).' },
-  } },
-  { id: 'brand', role: 'group', label: 'Brand tokens', actions: {
-    get_brand: { read: true, label: 'Brand tokens', description: 'Read the Customer0 colour and type tokens.' },
   } },
   { id: 'sink', role: 'group', label: 'Kitchen sink layout', actions: {
     sink_layout: { label: 'Layout', description: 'Spring-morph all 2400 kitchen-sink nodes into a sub-layout.', params: { mode: { type: 'string', enum: SINK_MODES, default: 'snap' } } },
@@ -95,10 +92,6 @@ export const CONTENT = {
       { title: 'drawTextWrap', code: "ctx.font = '400 16px \"Google Sans Flex\"'\nconst { lines, height } =\n  drawTextWrap(ctx, copy, x, y, maxW, 22)\n\n// draw:false measures without painting" },
       { title: 'createCosmic', code: "createCosmic(canvas, {\n  render(ctx, { w, h, t, dt }, api) {\n    api.region({ x, y, w, h, onTap })\n  }\n})" },
     ],
-  },
-  brand: {
-    title: 'Warm obsidian, warm paper, one signal.',
-    body: 'Customer0 tokens: #141312 and #faf9f7 surfaces, #f38020 for signal, Google Sans Flex for words and Google Sans Mono for machines.',
   },
   sink: {
     title: 'Kitchen sink: 2,400 live nodes.',
@@ -279,12 +272,6 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
     <p>${esc(C.docs.body)}</p>
     ${C.docs.code.map((c) => `<h3>${esc(c.title)}</h3>\n    <pre><code>${esc(c.code)}</code></pre>`).join('\n    ')}
     ${aria('docs')}
-  </section>
-  <section id="s-brand" aria-labelledby="h-brand">
-    <h2 id="h-brand">${esc(C.brand.title)}</h2>
-    <p>${esc(C.brand.body)}</p>
-    <ul><li>obsidian #141312</li><li>paper #faf9f7</li><li>signal #f38020</li><li>ash #a29d97</li></ul>
-    ${aria('brand')}
   </section>
   <section id="s-sink" aria-labelledby="h-sink">
     <h2 id="h-sink">${esc(C.sink.title)}</h2>
@@ -476,7 +463,7 @@ Status: ${ORIGIN}/status.json
 - iframe portal: same-origin ${ORIGIN}/embed synced to the card's projected rect with translate3d + scale; pointer-events none while panning, pinching, scrolling or morphing.
 
 ## Sections
-HERO · DEMO · DOCS · BRAND · SINK · BOARD · EVAL
+HERO · DEMO · DOCS · SINK · BOARD · EVAL
 `;
 
 export function status() {
