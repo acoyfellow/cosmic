@@ -99,11 +99,11 @@ export const CONTENT = {
   hero: {
     eyebrow: '01 / START · CUSTOMER0',
     title: 'cosmic',
-    tagline: 'Spatial canvas interfaces that still feel like the web. Zoom out to 2,400 live morphing nodes, tap into native text and inputs, and let agents drive the same surface via ARIA + WebMCP.',
+    tagline: 'Canvas layout and rendering for the web. Plain ESM, native text and inputs, ARIA mirror, and MCP Apps.',
   },
   demo: {
-    title: 'A limiter that changes its mind.',
-    body: 'Drag the knob. The control morphs between horizontal and vertical as its box narrows — same state, re-solved layout, one canvas.',
+    title: 'Responsive canvas layout',
+    body: 'Drag the knob or resize the window. When the container narrows, the limiter switches from horizontal to vertical using the same state and layout pass.',
     points: [
       'Layout is solved every frame from a row/col tree — no DOM reflow.',
       'Narrow boxes flip the limiter vertical; wide boxes lay it flat.',
@@ -111,8 +111,8 @@ export const CONTENT = {
     ],
   },
   docs: {
-    title: 'Four functions. Zero dependencies.',
-    body: 'Import from /cosmic.js or copy src/cosmic.js. Everything is plain ESM.',
+    title: 'API',
+    body: 'Four exports in plain ESM. Import from /cosmic.js or copy src/cosmic.js directly.',
     code: [
       { title: 'row + col', code: "import { row, col } from '/cosmic.js'\n\nconst tree = row({ gap: 16, stackBelow: 820 },\n  col({ grow: 1 }, { id: 'copy', h: 120 }),\n  { id: 'chart', grow: 2, h: 320 })" },
       { title: 'solveLayout', code: "const { rects, byId, height } =\n  solveLayout(tree, { x: 0, y: 0, w: 1024 })\n\n// byId.chart → { x, y, w, h, dir }\n// rows below stackBelow become columns" },
@@ -121,37 +121,37 @@ export const CONTENT = {
     ],
   },
   sink: {
-    title: 'Kitchen sink: 2,400 live nodes.',
-    body: 'A Sentinel-2-density instrument wall: 23 modules over one Float32Array engine. Every node springs between SNAP, GRID, RING and WAVE with dashed trajectory guides. Drag or pinch the field; the HUD shows the exact render cost.',
+    title: '2,400-node stress test',
+    body: '23 modules backed by a single Float32Array particle buffer. Switch between SNAP, GRID, RING, and WAVE or drag the field; the HUD reports frame time and cache hits.',
     nodes: 2400,
   },
   board: {
-    title: 'Leave a note.',
-    body: 'A canvas-native form. Tapping a field focuses a 16px proxy input so iOS never zooms, and the ARIA mirror keeps a real form in sync.',
+    title: 'Notes',
+    body: 'Canvas fields focus a 16px native input so iOS does not zoom, and the sr-only form stays synced with canvas state.',
   },
   eval: {
-    title: 'Edge cases, graded live.',
-    body: 'Four stress modules on one canvas: a zero-dep syntax highlighter, mid-morph word reflow with unbroken SHA-256 hashes, a nested WebGL shader composited with drawImage(), and a camera-synced <iframe> portal. The badge strip re-grades every half second.',
+    title: 'Edge-case checks',
+    body: 'Four tests on one canvas: syntax highlighting, live word reflow with unbroken SHA-256 strings, a nested WebGL pass composited with drawImage(), and an iframe portal synced to its layout rect.',
     badges: EVAL_BADGES,
     langs: EVAL_LANGS,
     samples: SAMPLES,
     reflow: REFLOW_TEXT,
   },
   slides: {
-    title: 'Three movements. Zero text.',
-    body: 'A weird benchmark slideshow painted straight onto the cosmic canvas: 4,500 orbital shards, 2,400 parallax motes and 6,000 ceramic mosaic shards. It only animates while its solveLayout() rect is on screen. Tap the pips to jump; hold the stage to boost.',
+    title: 'Particle studies',
+    body: 'Three canvas scenes (4,500 orbital shards, 2,400 parallax motes, and 6,000 mosaic tiles) that only animate while in view. Click the dots to switch scenes or hold to speed up.',
     movements: SLIDE_MOVEMENTS,
     period: 6.5,
   },
   e3d: Object.assign({
-    title: '50,000 instances. One draw call.',
-    body: '50,000 lit cubes (600,000 triangles) stream from Float32Array SoA into a single gl.drawElementsInstanced call, plus a real-time raymarched SDF. Tabs, buttons and the profiler are cosmic canvas; only the WebGL2 viewport is a DOM canvas tracking its solveLayout() rect. Drag to orbit.',
+    title: 'WebGL2 instancing and SDF',
+    body: '50,000 lit cubes (600,000 triangles) rendered from a Float32Array via gl.drawElementsInstanced, alongside a raymarched SDF. Controls and profiler paint on the 2D canvas; only the WebGL2 viewport uses a DOM canvas. Drag to orbit.',
     cams: E3D_CAMS,
   }, E3D_CONFIG),
   // 100% real measured receipts: same prompt, same model, cosmic_render JSON spec vs hand-written HTML+CSS+JS
   cost: {
-    title: '4.75× cheaper for agents to draw.',
-    body: 'Same prompt, same model (claude-opus-5-5): a live Edge Rate-Limiter with 3 KPIs, 60 FPS waveform, slider, and 2,400-node swarm.',
+    title: 'MCP App token cost',
+    body: 'Measured on claude-opus-5-5 with the same prompt (an edge rate-limiter with 3 metrics, live waveform, slider, and 2,400-node swarm): cosmic_render JSON spec vs raw HTML, CSS, and JS.',
     model: 'claude-opus-5-5',
     a: 'cosmic_render', b: 'Raw HTML+CSS+JS',
     metrics: [
@@ -317,7 +317,7 @@ ${DIAG_SCRIPT}
     <p>${esc(C.hero.eyebrow)}</p>
     <h1 id="h-hero">${esc(C.hero.title)}</h1>
     <p>${esc(C.hero.tagline)}</p>
-    <p><a href="${REPO}">Source on GitHub</a> · <a href="/cosmic.js">cosmic.js</a> · <a href="/llms.txt">llms.txt</a> · <a href="#sink">Kitchen sink: 2,400 live nodes</a> · <a href="#eval">Eval gate</a> · <a href="#slides">Zero-text benchmark slideshow</a> · <a href="#3d">3D: 50,000 WebGL2 instances in 1 draw call</a> · <a href="#cost">Cost: 4.75× cheaper for agents to draw</a></p>
+    <p><a href="${REPO}">Source on GitHub</a> · <a href="/cosmic.js">cosmic.js</a> · <a href="/llms.txt">llms.txt</a> · <a href="#sink">2,400-node stress test</a> · <a href="#eval">Edge-case checks</a> · <a href="#slides">Particle studies</a> · <a href="#3d">WebGL2 instancing and SDF</a> · <a href="#cost">MCP App token cost</a></p>
     <p>Animated illustration: a Sentinel-2 satellite on a dashed orbit casts dashed trajectory lines onto a ground footprint that morphs between circle, square, triangle and hexagon.</p>
     ${aria('hero')}
   </section>

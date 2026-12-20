@@ -2005,8 +2005,8 @@ describe('cosmic_emit_event: MCP Events (SEP-3415) webhook + SSRF guard', () => 
 describe('COST: 4.75× cheaper for agents to draw (pure cosmic canvas)', () => {
   test('real claude-opus-5-5 receipts with consistent ratios', () => {
     const c = CONTENT.cost;
-    expect(c.title).toBe('4.75× cheaper for agents to draw.');
-    expect(c.body).toBe('Same prompt, same model (claude-opus-5-5): a live Edge Rate-Limiter with 3 KPIs, 60 FPS waveform, slider, and 2,400-node swarm.');
+    expect(c.title).toBe('MCP App token cost');
+    expect(c.body).toBe('Measured on claude-opus-5-5 with the same prompt (an edge rate-limiter with 3 metrics, live waveform, slider, and 2,400-node swarm): cosmic_render JSON spec vs raw HTML, CSS, and JS.');
     expect(c.model).toBe('claude-opus-5-5');
     expect([c.a, c.b]).toEqual(['cosmic_render', 'Raw HTML+CSS+JS']);
     const by = Object.fromEntries(c.metrics.map((m) => [m.key, m]));
@@ -2085,7 +2085,7 @@ describe('COST: 4.75× cheaper for agents to draw (pure cosmic canvas)', () => {
     expect(st.cost).toMatchObject({ url: 'https://cosmic.customer0.dev/#cost', model: 'claude-opus-5-5', mcp: 'https://cosmic.customer0.dev/mcp' });
     expect(st.cost.race).toMatchObject({ api: 'window.__cosmic.race', speeds: [3, 1], defaultSpeed: 3, durationS: { fast: 13.7, real: 41.0 }, finishS: { cosmic_render: 10.9, raw: 41.0 } });
     const llms = await (await get('/llms.txt')).text();
-    for (const n of ['## COST section (https://cosmic.customer0.dev/#cost)', '4.75× cheaper for agents to draw.', 'OUTPUT TOKENS: cosmic_render 1,128 vs Raw HTML+CSS+JS 5,363 (4.75× fewer)', 'LATENCY: cosmic_render 10.9 s vs Raw HTML+CSS+JS 41.0 s (3.76× faster)', 'OUTPUT COST: cosmic_render $0.023 vs Raw HTML+CSS+JS $0.107 (79% cheaper)', 'PAYLOAD: cosmic_render 2.38 KB JSON vs Raw HTML+CSS+JS 7.42 KB raw HTML/CSS/JS (3.1× smaller)', 'cosmic_copy_mcp_url', 'cosmic_cost_replay', 'cosmic_cost_speed', 'REPLAY RACE, 3× FAST / 1× REAL TIME and COPY MCP URL are canvas buttons.']) expect(llms).toContain(n);
+    for (const n of ['## COST section (https://cosmic.customer0.dev/#cost)', 'MCP App token cost', 'OUTPUT TOKENS: cosmic_render 1,128 vs Raw HTML+CSS+JS 5,363 (4.75× fewer)', 'LATENCY: cosmic_render 10.9 s vs Raw HTML+CSS+JS 41.0 s (3.76× faster)', 'OUTPUT COST: cosmic_render $0.023 vs Raw HTML+CSS+JS $0.107 (79% cheaper)', 'PAYLOAD: cosmic_render 2.38 KB JSON vs Raw HTML+CSS+JS 7.42 KB raw HTML/CSS/JS (3.1× smaller)', 'cosmic_copy_mcp_url', 'cosmic_cost_replay', 'cosmic_cost_speed', 'REPLAY RACE, 3× FAST / 1× REAL TIME and COPY MCP URL are canvas buttons.']) expect(llms).toContain(n);
     expect(llms).not.toContain('\\n- OUTPUT');
   });
 });
