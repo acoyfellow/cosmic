@@ -221,10 +221,12 @@ export function benchMain(CFG, L) {
   function compare(c, d) {
     return { p50: ratio(d.p50, c.p50), p95: ratio(d.p95, c.p95), p99: ratio(d.p99, c.p99), js: ratio(d.jsP95, c.jsP95), droppedDelta: d.dropped - c.dropped, domNodesSaved: d.domNodes - c.domNodes };
   }
+  // winner = lower mean rAF delta (throughput); within 5% is a tie. Every other number is reported as-is.
   function verdict(c, d) {
-    const p95 = d.p95 / (c.p95 || 1);
-    if (Math.abs(p95 - 1) < 0.08 && c.dropped === d.dropped) return 'tie on frame pacing (both held vsync); cosmic used ' + (d.jsP95 > c.jsP95 ? r2(d.jsP95 / (c.jsP95 || 0.01)) + 'x less JS per frame' : 'more JS per frame') + ' and ' + (d.domNodes - c.domNodes) + ' fewer DOM nodes';
-    return p95 > 1 ? 'cosmic faster: P95 ' + c.p95 + ' ms vs ' + d.p95 + ' ms (' + r2(p95) + 'x), ' + c.dropped + ' vs ' + d.dropped + ' dropped frames' : 'DOM faster: P95 ' + d.p95 + ' ms vs ' + c.p95 + ' ms (' + r2(1 / p95) + 'x), ' + d.dropped + ' vs ' + c.dropped + ' dropped frames';
+    const m = d.mean / (c.mean || 1);
+    const tail = 'P50 ' + c.p50 + ' vs ' + d.p50 + ' ms, P95 ' + c.p95 + ' vs ' + d.p95 + ' ms, missed ' + c.missed + ' vs ' + d.missed + ', JS ' + c.jsP95 + ' vs ' + d.jsP95 + ' ms, DOM nodes ' + c.domNodes + ' vs ' + d.domNodes + ' (cosmic vs DOM)';
+    if (Math.abs(m - 1) < 0.05) return 'tie on mean frame time (' + c.mean + ' vs ' + d.mean + ' ms) · ' + tail;
+    return (m > 1 ? 'cosmic faster: mean frame ' + c.mean + ' vs ' + d.mean + ' ms (' + r2(m) + 'x)' : 'DOM faster: mean frame ' + d.mean + ' vs ' + c.mean + ' ms (' + r2(1 / m) + 'x)') + ' · ' + tail;
   }
   const fmt = (v) => (v == null ? '—' : typeof v === 'number' ? (Math.round(v * 100) / 100).toString() : String(v));
   function renderTable(card) {
@@ -235,7 +237,7 @@ export function benchMain(CFG, L) {
     $('results').innerHTML = '<table><thead><tr><th>round</th><th>engine</th><th>P50 ms</th><th>P95 ms</th><th>P99 ms</th><th>dropped &gt;16.67</th><th>missed &gt;25</th><th>JS P95 ms</th><th>DOM nodes</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>' +
       (card.round1 ? '<p class="v"><b>R1</b> ' + card.round1.verdict + '</p>' : '') + (card.round2 ? '<p class="v"><b>R2</b> ' + card.round2.verdict + '</p>' : '');
     $('json').textContent = JSON.stringify(card, null, 2);
-    const txt = 'cosmic vs GPU-DOM on my ' + (navigator.platform || 'device') + ': 2,400-node morph P95 ' + card.round1.cosmic.p95 + 'ms vs ' + card.round1.dom.p95 + 'ms, 500 waveforms P95 ' + card.round2.cosmic.p95 + 'ms vs ' + card.round2.dom.p95 + 'ms. Run it yourself:';
+    const txt = 'cosmic vs GPU-DOM on my ' + (window.navigator.platform || 'device') + ': 2,400-node morph P95 ' + card.round1.cosmic.p95 + 'ms vs ' + card.round1.dom.p95 + 'ms, 500 waveforms P95 ' + card.round2.cosmic.p95 + 'ms vs ' + card.round2.dom.p95 + 'ms. Run it yourself:';
     $('share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(txt) + '&url=' + encodeURIComponent(location.origin + '/bench');
     $('share').hidden = false; $('copy').hidden = false;
   }
@@ -252,7 +254,7 @@ export function benchMain(CFG, L) {
       btn.disabled = true; document.body.classList.add('running');
       const card = {
         name: 'cosmic-bench', version: CFG.version, at: new Date().toISOString(), url: location.href,
-        env: { ua: navigator.userAgent, dpr: window.devicePixelRatio || 1, viewport: [innerWidth, innerHeight], cores: navigator.hardwareConcurrency || null, memoryGB: navigator.deviceMemory || null },
+        env: { ua: window.navigator['userAgent'], dpr: window.devicePixelRatio || 1, viewport: [innerWidth, innerHeight], cores: window.navigator.hardwareConcurrency || null, memoryGB: window.navigator.deviceMemory || null },
         config: { nodes: N, morphFrames: mf, waves: W, waveFrames: wf, samples: CFG.samples, warmup: CFG.warmup, budgetMs: CFG.budgetMs, metric: 'requestAnimationFrame timestamp delta (ms)' },
       };
       try {

@@ -1229,3 +1229,18 @@ describe('bench survives bundling (bindings renamed by esbuild/wrangler)', () =>
     } finally { rmSync(file, { force: true }); }
   });
 });
+
+describe('bench scorecard honesty', () => {
+  test('never reads bare navigator.userAgent (wrangler defines it as "Cloudflare-Workers" at build time)', () => {
+    expect(benchMain.toString()).not.toMatch(/(^|[^.\w])navigator\.userAgent/);
+    expect(benchMain.toString()).toContain('window.navigator');
+  });
+  test('verdict picks the winner by mean frame time with a 5% tie band and reports both engines', async () => {
+    const { g } = fakeDom(); const names = Object.keys(g); const win = Object.assign({}, g);
+    const api = new Function(...names, 'window', 'CFG', 'L', '(' + benchMain.toString() + ')(CFG, L); return window.__cosmicBench;')(...names.map((n) => g[n]), win, { ...BC, version: VERSION }, { createSink, sinkLayout, sinkStep, sinkDraw });
+    const card = await api.run({ nodes: 60, waves: 12, morphFrames: 5, waveFrames: 5 });
+    expect(card.round1.verdict).toMatch(/^(tie on mean frame time|cosmic faster|DOM faster)/);
+    expect(card.round1.verdict).toContain('(cosmic vs DOM)');
+    expect(card.env.ua).toBe('bun');
+  });
+});
