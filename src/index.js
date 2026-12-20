@@ -75,7 +75,7 @@ export const CONTENT = {
   hero: {
     eyebrow: '01 / HERO · CUSTOMER0',
     title: 'cosmic',
-    tagline: 'Canvas-native layout for the web. row() and col() solve into pixels, stack on phones, and stay readable to screen readers and agents.',
+    tagline: 'Spatial canvas interfaces that still feel like the web. Zoom out to 2,400 live morphing nodes, tap into native text and inputs, and let agents drive the same surface via ARIA + WebMCP.',
   },
   demo: {
     title: 'A limiter that changes its mind.',
