@@ -1199,7 +1199,7 @@ describe('bench + kitchen sink are wired into indexing and the PWA', () => {
   test('home page links to both routes and the canvas nav gains BENCH + KIT tabs', async () => {
     const html = await (await get('/')).text();
     expect(html).toContain('href="/bench"'); expect(html).toContain('href="/kitchen-sink"');
-    expect(CLIENT_SRC).toContain("const LINKS = { bench: '/bench', kit: '/kitchen-sink' }");
+    expect(CLIENT_SRC).toContain("const LINKS = { bench: '/bench', kit: '/kitchen-sink', '3d': '/3d' }");
   });
   test('renderBench / renderKitchen are deterministic', () => {
     expect(renderBench()).toBe(renderBench()); expect(renderKitchen()).toBe(renderKitchen());
@@ -1242,5 +1242,145 @@ describe('bench scorecard honesty', () => {
     expect(card.round1.verdict).toMatch(/^(tie on mean frame time|cosmic faster|DOM faster)/);
     expect(card.round1.verdict).toContain('(cosmic vs DOM)');
     expect(card.env.ua).toBe('bun');
+  });
+});
+
+// ---------- /3d WebGL2 engine ----------
+import { render3d, engine3dMain, createField, fieldStep, mat4Persp, mat4LookAt, mat4Mul, projectPoint, E3D_CONFIG, E3D_LIB, E3D_MODES } from '../src/engine3d.js';
+
+// Minimal DOM + rAF stub for engine3dMain. gl: null → no WebGL2; otherwise a recording WebGL2 mock.
+function fake3d(gl) {
+  const els = {};
+  const mk = (id) => ({
+    id, style: {}, textContent: '', value: id === 'card3d-in' ? 'cosmic in 3D' : '', hidden: id === 'fallback3d', width: 400, height: 72, tagName: 'DIV',
+    _l: {}, addEventListener(t, f) { (this._l[t] = this._l[t] || []).push(f); }, dispatchEvent(e) { for (const f of this._l[e.type] || []) f(e); },
+    setAttribute(k, v) { this['attr_' + k] = v; }, getAttribute(k) { return this['attr_' + k]; },
+    getBoundingClientRect: () => ({ width: 1000, height: 600, left: 0, top: 0 }), setPointerCapture() {},
+    getContext(kind) { if (kind === 'webgl2') return gl; return new Proxy({}, { get: () => () => {}, set: () => true }); },
+  });
+  const buttons = E3D_MODES.map((m) => { const b = mk('b-' + m); b.attr_data_mode3d = m; b.getAttribute = (k) => (k === 'data-mode3d' ? m : b['attr_' + k]); return b; });
+  const doc = { getElementById: (id) => (els[id] = els[id] || mk(id)), querySelectorAll: (q) => (q === '[data-mode3d]' ? buttons : []) };
+  const raf = [];
+  const win = {};
+  const g = { document: doc, window: win, location: { search: '' }, requestAnimationFrame: (f) => raf.push(f), addEventListener() {}, performance: { now: () => Date.now() }, devicePixelRatio: 1, Event: class { constructor(t) { this.type = t; } }, setTimeout, clearTimeout };
+  return { g, els, raf, win, buttons };
+}
+function run3d(gl) {
+  const f = fake3d(gl); const names = Object.keys(f.g);
+  const api = new Function(...names, 'CFG', 'L', '(' + engine3dMain.toString() + ')(CFG, L); return window.__cosmic3d;')(...names.map((n) => f.g[n]), { ...E3D_CONFIG, version: VERSION }, E3D_LIB);
+  const tick = (n, t0 = 1000) => { for (let k = 0; k < n; k++) { const q = f.raf.splice(0); for (const fn of q) fn(t0 + k * 16.7); } };
+  return { api, tick, ...f };
+}
+function mockGL() {
+  const calls = [];
+  const C = { VERTEX_SHADER: 1, FRAGMENT_SHADER: 2, COMPILE_STATUS: 3, LINK_STATUS: 4, ARRAY_BUFFER: 5, ELEMENT_ARRAY_BUFFER: 6, STATIC_DRAW: 7, DYNAMIC_DRAW: 8, FLOAT: 9, TRIANGLES: 10, UNSIGNED_SHORT: 11, DEPTH_TEST: 12, CULL_FACE: 13, COLOR_BUFFER_BIT: 14, DEPTH_BUFFER_BIT: 15, RENDERER: 16 };
+  return { calls, gl: new Proxy(C, { get(t, k) {
+    if (k in t) return t[k];
+    if (k === 'getShaderParameter' || k === 'getProgramParameter') return () => true;
+    if (k === 'getExtension') return () => null;
+    if (k === 'getParameter') return () => 'MockGPU';
+    if (k === 'canvas') return {};
+    return (...a) => { calls.push([k, a]); return { k }; };
+  } }) };
+}
+
+describe('3d page', () => {
+  test('GET /3d and /3d/ serve HTML 200 with canonical + security headers', async () => {
+    for (const p of ['/3d', '/3d/']) {
+      const res = await get(p);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toContain('text/html');
+      expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(res.headers.get('link')).toContain('https://cosmic.customer0.dev/3d');
+    }
+  });
+  test('page has the stage, profiler HUD, every mode, AGENT ORBIT, projected input card, fallback and back-link', async () => {
+    const html = await (await get('/3d')).text();
+    for (const n of ['id="gl3d"', 'id="hud3d"', 'DRAW CALLS', 'INSTANCES', 'TRIS', 'STEP ms', 'FPS', 'id="hud-spark"', '2D GRID', 'TERRAIN', 'GALAXY', 'BOIDS 3D', 'COCKPIT', 'SDF RAYMARCH', 'AGENT ORBIT', 'id="card3d-in"', 'id="fallback3d"', 'WEBGL2 UNAVAILABLE', '<a href="/">← cosmic</a>', 'window.__cosmic3d', '50,000', '600,000', '#141312', '#f38020', 'Google Sans', '<link rel="canonical" href="https://cosmic.customer0.dev/3d">', 'href="/3d" aria-current="page">3D</a>']) expect(html).toContain(n);
+    for (const s of ['drawElementsInstanced', 'vertexAttribDivisor', 'smin', 'shadow(', 'fres', 'translate3d']) expect(html).toContain(s);
+    expect(html).toMatch(/pointerEvents = ["']none["']/);
+  });
+  test('every inline /3d script parses and render3d is deterministic', async () => {
+    const html = await (await get('/3d')).text();
+    for (const js of inlineScripts(html)) expect(() => new Function(js)).not.toThrow();
+    expect(render3d()).toBe(render3d());
+  });
+  test('other pages carry the 3D nav tab; sitemap, sw.js, llms.txt and status.json list /3d', async () => {
+    expect(await (await get('/bench')).text()).toContain('<a class="t" href="/3d">3D</a>');
+    expect(await (await get('/')).text()).toContain('href="/3d"');
+    expect(await (await get('/sitemap.xml')).text()).toContain('<loc>https://cosmic.customer0.dev/3d</loc>');
+    expect(await (await get('/sw.js')).text()).toContain("'/3d'");
+    const llms = await (await get('/llms.txt')).text();
+    for (const n of ['/3d', 'window.__cosmic3d', 'drawElementsInstanced', 'SDF RAYMARCH', '600,000']) expect(llms).toContain(n);
+    const st = await (await get('/status.json')).json();
+    expect(st.engine3d).toMatchObject({ url: 'https://cosmic.customer0.dev/3d', instances: 50000, tris: 600000, drawCalls: 1 });
+  });
+});
+
+describe('3d engine core (pure SoA + matrices)', () => {
+  test('50,000 instances × 12 tris = 600,000 triangles, in flat Float32Array buffers', () => {
+    expect(E3D_CONFIG.instances * E3D_CONFIG.trisPerInstance).toBe(600000);
+    const f = createField(E3D_CONFIG.instances);
+    for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 's', 'hue']) { expect(f[k]).toBeInstanceOf(Float32Array); expect(f[k].length).toBe(50000); }
+    expect(f.inst.length).toBe(200000);
+  });
+  test('every instanced mode steps to finite positions without allocating new buffers', () => {
+    const f = createField(5000); const inst = f.inst;
+    for (const m of ['grid', 'terrain', 'galaxy', 'boids', 'cockpit']) {
+      for (let k = 0; k < 20; k++) fieldStep(f, m, k / 60, 1 / 60);
+      expect(f.inst).toBe(inst);
+      for (let i = 0; i < inst.length; i++) if (!Number.isFinite(inst[i])) throw new Error(m + ' non-finite at ' + i);
+      for (let i = 0; i < f.n; i++) if (f.hue[i] < 0 || f.hue[i] > 1) throw new Error(m + ' hue out of range');
+    }
+  });
+  test('MVP projects the look-at target to screen centre', () => {
+    const m = mat4Mul(mat4Persp(0.9, 2, 0.5, 2000), mat4LookAt([0, 50, 100], [0, 0, 0], [0, 1, 0]));
+    const p = projectPoint(m, [0, 0, 0], 1000, 500);
+    expect(p.visible).toBe(true); expect(Math.abs(p.x - 500)).toBeLessThan(1e-3); expect(Math.abs(p.y - 250)).toBeLessThan(1e-3);
+    expect(projectPoint(m, [0, 100, 300], 1000, 500).visible).toBe(false);
+  });
+  test('engine3dMain is self-contained (no free references to the module-scope helpers)', () => {
+    const src = engine3dMain.toString();
+    expect(src).toMatch(/projectPoint \} = L\b/);
+    expect(src).not.toMatch(/(createField2|fieldStep2|mat4Mul2)\b/);
+  });
+});
+
+describe('3d engine in a stub browser', () => {
+  test('no WebGL2 → graceful fallback, zero exceptions, API still answers', () => {
+    const { api, tick, els } = run3d(null);
+    expect(() => tick(5)).not.toThrow();
+    expect(api.supported).toBe(false);
+    expect(els.fallback3d.hidden).toBe(false);
+    expect(api.stats().reason).toContain('WebGL2');
+    expect(api.setMode('galaxy')).toEqual({ ok: false, mode: 'galaxy' });
+    expect(api.stats().errors).toBe(0);
+  });
+  test('WebGL2 path: exactly 1 drawElementsInstanced of 50,000 instances per frame; SDF is 1 fullscreen draw', () => {
+    const { gl, calls } = mockGL();
+    const { api, tick } = run3d(gl);
+    expect(api.supported).toBe(true);
+    calls.length = 0; tick(1);
+    const draws = calls.filter((c) => c[0].startsWith('draw'));
+    expect(draws.length).toBe(1);
+    expect(draws[0][0]).toBe('drawElementsInstanced');
+    expect(draws[0][1][1]).toBe(36); expect(draws[0][1][4]).toBe(50000);
+    const st = api.stats();
+    expect(st).toMatchObject({ drawCalls: 1, instances: 50000, tris: 600000, errors: 0 });
+    for (const m of ['terrain', 'galaxy', 'boids', 'cockpit']) { expect(api.setMode(m).ok).toBe(true); tick(2); expect(api.stats().drawCalls).toBe(1); }
+    api.setMode('sdf'); calls.length = 0; tick(1);
+    expect(calls.filter((c) => c[0].startsWith('draw')).map((c) => c[0])).toEqual(['drawArrays']);
+    expect(api.stats().errors).toBe(0);
+  });
+  test('AGENT ORBIT advances yaw; card goes pointer-events:none while dragging; card text is a real input', () => {
+    const { gl } = mockGL();
+    const { api, tick, els } = run3d(gl);
+    const y0 = api.camera().yaw; expect(api.orbit(true)).toBe(true); tick(10); expect(api.camera().yaw).toBeGreaterThan(y0);
+    els.gl3d.dispatchEvent({ type: 'pointerdown', pointerId: 1, clientX: 10, clientY: 10 });
+    expect(api.state.cardPointerEvents).toBe('none');
+    els.gl3d.dispatchEvent({ type: 'pointerup', pointerId: 1 });
+    expect(api.state.cardPointerEvents).toBe('auto');
+    expect(api.setCardText('hello')).toBe('hello');
+    expect(api.setMode('nope').ok).toBe(false);
   });
 });

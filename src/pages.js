@@ -12,10 +12,10 @@ export const BENCH_ROUNDS = [
 export const KITCHEN_MODULES = ['table', 'audio', 'forms', 'unicode', 'tiling'];
 
 const BENCH_LIB = { createSink, sinkLayout, sinkStep, sinkDraw };
-const NAME_SHIM = 'var __name = (f) => f;';
+export const NAME_SHIM = 'var __name = (f) => f;';
 const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&family=Google+Sans+Code:wght@400;500&display=swap';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const jsonScript = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+export const jsonScript = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
 /* ------------------------------------------------------------------ bench client ------------------------------------------------------------------ */
 export function benchMain(CFG, L) {
@@ -704,7 +704,7 @@ button.ghost{font:500 13px/1 inherit;font-family:inherit;background:none;color:v
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 footer{margin-top:48px;color:var(--mut);font-size:13px}`;
 
-function head(title, desc, path, extraCss) {
+export function head(title, desc, path, extraCss) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -737,11 +737,11 @@ ${extraCss}
 </head>`;
 }
 
-function topNav(cur) {
-  const tabs = [['/', 'HOME'], ['/eval', 'EVAL'], ['/bench', 'BENCH'], ['/kitchen-sink', 'KITCHEN SINK']];
+export function topNav(cur) {
+  const tabs = [['/', 'HOME'], ['/eval', 'EVAL'], ['/bench', 'BENCH'], ['/kitchen-sink', 'KITCHEN SINK'], ['/3d', '3D']];
   return `<nav class="top" aria-label="cosmic"><a class="logo" href="/"><i aria-hidden="true"></i>cosmic</a>${tabs.map(([h, l]) => `<a class="t" href="${h}"${h === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('')}<button class="theme" type="button" id="theme" aria-label="Toggle colour theme">◐</button></nav>`;
 }
-const THEME_JS = `document.getElementById('theme').addEventListener('click',function(){var r=document.documentElement,t=r.dataset.theme==='light'?'dark':'light';r.dataset.theme=t;try{localStorage.setItem('cosmic-theme',t)}catch(e){}dispatchEvent(new Event('resize'));});
+export const THEME_JS = `document.getElementById('theme').addEventListener('click',function(){var r=document.documentElement,t=r.dataset.theme==='light'?'dark':'light';r.dataset.theme=t;try{localStorage.setItem('cosmic-theme',t)}catch(e){}dispatchEvent(new Event('resize'));});
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})});`;
 
 const BENCH_CSS = `#stage{position:relative;width:100%;min-height:200px;background:var(--stage);border:1px solid var(--line);border-radius:14px;overflow:hidden;contain:strict;height:200px;margin:20px 0}

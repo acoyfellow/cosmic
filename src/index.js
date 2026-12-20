@@ -5,8 +5,9 @@ import { clientMain } from './client.js';
 import { ICONS } from './icons.js';
 import { SAMPLES, REFLOW_TEXT } from './samples.js';
 import { renderBench, renderKitchen, BENCH_CONFIG, BENCH_ROUNDS, KITCHEN_MODULES } from './pages.js';
-export { BENCH_CONFIG, BENCH_ROUNDS, KITCHEN_MODULES };
-export const PAGE_ROUTES = ['/bench', '/kitchen-sink'];
+import { render3d, E3D_CONFIG } from './engine3d.js';
+export { BENCH_CONFIG, BENCH_ROUNDS, KITCHEN_MODULES, E3D_CONFIG };
+export const PAGE_ROUTES = ['/bench', '/kitchen-sink', '/3d'];
 
 export const ORIGIN = 'https://cosmic.customer0.dev';
 export const VERSION = '0.1.0';
@@ -260,7 +261,7 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
     <p>${esc(C.hero.eyebrow)}</p>
     <h1 id="h-hero">${esc(C.hero.title)}</h1>
     <p>${esc(C.hero.tagline)}</p>
-    <p><a href="${REPO}">Source on GitHub</a> · <a href="/cosmic.js">cosmic.js</a> · <a href="/llms.txt">llms.txt</a> · <a href="/bench">Live benchmark: cosmic vs GPU-composited DOM</a> · <a href="/kitchen-sink">Kitchen sink: all the web tech</a></p>
+    <p><a href="${REPO}">Source on GitHub</a> · <a href="/cosmic.js">cosmic.js</a> · <a href="/llms.txt">llms.txt</a> · <a href="/bench">Live benchmark: cosmic vs GPU-composited DOM</a> · <a href="/kitchen-sink">Kitchen sink: all the web tech</a> · <a href="/3d">3D: 50,000 WebGL2 instances in 1 draw call</a></p>
     <p>Animated illustration: a Sentinel-2 satellite on a dashed orbit casts dashed trajectory lines onto a ground footprint that morphs between circle, square, triangle and hexagon.</p>
     ${aria('hero')}
   </section>
@@ -337,8 +338,8 @@ export function manifest() {
 }
 
 export const SW = `// cosmic service worker — network-first with offline fallback.
-const CACHE = 'cosmic-${VERSION}-bench';
-const PRECACHE = ['/', '/eval', '/embed', '/bench', '/kitchen-sink', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png'];
+const CACHE = 'cosmic-${VERSION}-3d';
+const PRECACHE = ['/', '/eval', '/embed', '/bench', '/kitchen-sink', '/3d', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
 });
@@ -419,6 +420,7 @@ const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
   <url><loc>${ORIGIN}/eval</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>${ORIGIN}/bench</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>${ORIGIN}/kitchen-sink</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>${ORIGIN}/3d</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>${ORIGIN}/llms.txt</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
   <url><loc>${ORIGIN}/cosmic.js</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
 </urlset>
@@ -482,8 +484,16 @@ Status: ${ORIGIN}/status.json
 - CMUX-style BSP tiling: drag pane headers to split (edge) or swap (centre), drag gutters or arrow keys to resize.
 - window.__cosmicSink: table.sort(i) / table.filter(q) / table.state, audio.toggle() / audio.state, form.state, bsp.move(id, target, zone) / swap / split / close / resize(path, ratio) / tree.
 
+## 3D view (${ORIGIN}/3d)
+- Zero-dependency WebGL2 engine: ${E3D_CONFIG.instances.toLocaleString('en-US')} lit cube instances (${(E3D_CONFIG.instances * E3D_CONFIG.trisPerInstance).toLocaleString('en-US')} triangles) in ${E3D_CONFIG.drawCalls} gl.drawElementsInstanced call, simulated in Float32Array SoA and uploaded with one bufferSubData per frame.
+- Modes: 2D GRID, TERRAIN, GALAXY, BOIDS 3D, COCKPIT, SDF RAYMARCH (fullscreen raymarch: smin CSG, soft penumbra shadows, #f38020 Fresnel rim).
+- 3D-projected live native DOM card: world anchor → MVP → translate3d/scale, real editable <input>, pointer-events: none while orbiting.
+- Engine profiler HUD: DRAW CALLS, INSTANCES, TRIS, STEP ms, FPS, rolling frame-time sparkline.
+- Agent API: window.__cosmic3d.setMode('grid'|'terrain'|'galaxy'|'boids'|'cockpit'|'sdf') / orbit(on) / camera({ yaw, pitch, dist }) / setCardText(s) / stats() / state. AGENT ORBIT button, keys 1–6 and O, ?mode=sdf&orbit=1.
+- Graceful fallback message when WebGL2 is unavailable; the API still answers with supported: false.
+
 ## Sections
-HERO · DEMO · DOCS · SINK · BOARD · EVAL · BENCH (/bench) · KITCHEN SINK (/kitchen-sink)
+HERO · DEMO · DOCS · SINK · BOARD · EVAL · BENCH (/bench) · KITCHEN SINK (/kitchen-sink) · 3D (/3d)
 `;
 
 export function status() {
@@ -501,6 +511,7 @@ export function status() {
     eval: { url: ORIGIN + '/eval', embed: '/embed', badges: EVAL_BADGES, languages: EVAL_LANGS },
     bench: { url: ORIGIN + '/bench', api: 'window.__cosmicBench.run()', rounds: BENCH_ROUNDS.map((r) => r.id), config: BENCH_CONFIG },
     kitchenSink: { url: ORIGIN + '/kitchen-sink', api: 'window.__cosmicSink', modules: KITCHEN_MODULES },
+    engine3d: { url: ORIGIN + '/3d', api: 'window.__cosmic3d', instances: E3D_CONFIG.instances, tris: E3D_CONFIG.instances * E3D_CONFIG.trisPerInstance, drawCalls: E3D_CONFIG.drawCalls, modes: E3D_CONFIG.modes },
     pwa: { manifest: '/manifest.webmanifest', serviceWorker: '/sw.js' },
     indexing: { robots: '/robots.txt', sitemap: '/sitemap.xml', llms: '/llms.txt' },
   };
@@ -546,6 +557,10 @@ export default {
       case '/kitchen-sink/':
         PAGES.kitchen = PAGES.kitchen || renderKitchen();
         return send(PAGES.kitchen, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', link: `<${ORIGIN}/kitchen-sink>; rel="canonical"` });
+      case '/3d':
+      case '/3d/':
+        PAGES.e3d = PAGES.e3d || render3d();
+        return send(PAGES.e3d, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', link: `<${ORIGIN}/3d>; rel="canonical"` });
       case '/embed':
         return send(EMBED, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=300', 'content-security-policy': "frame-ancestors 'self'", 'x-frame-options': 'SAMEORIGIN' });
       case '/manifest.webmanifest':

@@ -1399,8 +1399,8 @@ export function clientMain(C) {
         ctx.font = font(20, 600); ctx.textBaseline = 'middle'; ctx.fillStyle = p.fg; ctx.fillText('cosmic', cx + 22, cy + 1);
       },
     };
-    // in-page sections + two route tabs (/bench, /kitchen-sink) that leave the canvas page
-    const LINKS = { bench: '/bench', kit: '/kitchen-sink' };
+    // in-page sections + three route tabs (/bench, /kitchen-sink, /3d) that leave the canvas page
+    const LINKS = { bench: '/bench', kit: '/kitchen-sink', '3d': '/3d' };
     const tabs = SECTIONS.concat(Object.keys(LINKS)).map((s) => ({
       id: 'tab-' + s, grow: 1, h: 36, onTap: () => { if (LINKS[s]) location.href = LINKS[s]; else navigate(s); },
       draw(r) {
