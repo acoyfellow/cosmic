@@ -6,12 +6,14 @@ import { ICONS } from './icons.js';
 import { SAMPLES, REFLOW_TEXT } from './samples.js';
 import { renderBench, renderKitchen, BENCH_CONFIG, BENCH_ROUNDS, KITCHEN_MODULES } from './pages.js';
 import { render3d, E3D_CONFIG } from './engine3d.js';
+import { showcaseScript, showcaseHTML, SHOWCASE_CSS, SHOWCASE_CONFIG, SHOWCASE_SECTIONS } from './showcase.js';
+export { SHOWCASE_CONFIG, SHOWCASE_SECTIONS };
 export { BENCH_CONFIG, BENCH_ROUNDS, KITCHEN_MODULES, E3D_CONFIG };
 export const PAGE_ROUTES = ['/bench', '/kitchen-sink', '/3d'];
 
 export const ORIGIN = 'https://cosmic.customer0.dev';
 export const VERSION = '0.1.0';
-export const SECTIONS = ['hero', 'demo', 'docs', 'sink', 'board', 'eval'];
+export const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval'];
 export const EVAL_BADGES = ['SYNTAX', 'REFLOW', 'WEBGL', 'IFRAME', 'ARIA', '2400-SOA'];
 export const EVAL_LANGS = ['js', 'ts', 'json', 'rust'];
 export const SINK_MODES = ['snap', 'grid', 'ring', 'wave'];
@@ -30,7 +32,7 @@ const sinkDecls = () => Object.entries(SINK_LIB).map(([n, f]) => 'var ' + n + ' 
 
 export const MODULE_SPECS = [
   { id: 'nav', role: 'navigation', label: 'Sections', actions: {
-    navigate: { label: 'Go to section', description: 'Scroll to a section of the cosmic site.', params: { section: { type: 'string', enum: SECTIONS, default: 'hero' } } },
+    navigate: { label: 'Go to section', description: 'Scroll to a section of the cosmic site.', params: { section: { type: 'string', enum: SECTIONS, default: 'start' } } },
   } },
   { id: 'theme', role: 'group', label: 'Colour theme', actions: {
     set_theme: { label: 'Theme', description: 'Switch between dark (obsidian) and light (paper) themes.', params: { theme: { type: 'string', enum: ['dark', 'light'] } } },
@@ -74,7 +76,7 @@ export const CONTENT = {
   version: VERSION,
   repo: REPO,
   hero: {
-    eyebrow: '01 / HERO · CUSTOMER0',
+    eyebrow: '01 / START · CUSTOMER0',
     title: 'cosmic',
     tagline: 'Spatial canvas interfaces that still feel like the web. Zoom out to 2,400 live morphing nodes, tap into native text and inputs, and let agents drive the same surface via ARIA + WebMCP.',
   },
@@ -142,11 +144,17 @@ function fnv1a(str) {
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
   return (h >>> 0).toString(16).padStart(8, '0');
 }
+// homepage showcase (full kitchen sink + full 3D engine): its own content-hashed script, fetched lazily by an
+// IntersectionObserver loader so the canvas page's first paint never pays for it.
+const SHOWCASE = { js: null, hash: null };
+export function showcaseJs() { return SHOWCASE.js || (SHOWCASE.js = showcaseScript()); }
+export function showcasePath() { return '/showcase.' + (SHOWCASE.hash || (SHOWCASE.hash = fnv1a(showcaseJs()))) + '.js'; }
 export function clientPath() { return '/client.' + (CLIENT.hash || (CLIENT.hash = fnv1a(clientScript()))) + '.js'; }
 
 export function renderPage(path) {
   const C = CONTENT;
   const canon = ORIGIN + (path === '/eval' ? '/eval' : '/');
+  const home = path !== '/eval'; // `/` = one giant showcase: canvas site, then the full kitchen sink, then the full 3D engine
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareSourceCode',
@@ -243,6 +251,7 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
 #portal{position:absolute;left:0;top:0;width:380px;height:230px;transform-origin:0 0;will-change:transform;pointer-events:none;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--brand)}
 #portal iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
 @media (prefers-reduced-motion:reduce){#portal{will-change:auto}}
+${home ? SHOWCASE_CSS : ''}
 </style>
 </head>
 <body>
@@ -308,7 +317,7 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
   <section id="s-hud" aria-label="Render HUD">${aria('hud')}</section>
   <footer><p>${esc(C.footer)} · <a href="${REPO}">github.com/acoyfellow/cosmic</a></p></footer>
 </main>
-</body>
+${home ? showcaseHTML(showcasePath()) + '\n' : ''}</body>
 </html>`;
 }
 
@@ -493,7 +502,12 @@ Status: ${ORIGIN}/status.json
 - Graceful fallback message when WebGL2 is unavailable; the API still answers with supported: false.
 
 ## Sections
-HERO · DEMO · DOCS · SINK · BOARD · EVAL · BENCH (/bench) · KITCHEN SINK (/kitchen-sink) · 3D (/3d)
+START · DEMO · DOCS · SINK · BOARD · EVAL · BENCH (/bench) · KITCHEN SINK (/kitchen-sink) · 3D (/3d)
+
+## Homepage showcase (${ORIGIN}/)
+- / is one page: the canvas site (START → EVAL), then the full KITCHEN SINK (#showcase-kit), then the full 3D WebGL2 engine (#showcase-3d) as the footer showcase.
+- Perf gating: the showcase script is fetched lazily by IntersectionObserver, each module boots only when scrolled near, and each requestAnimationFrame loop only runs while on screen.
+- window.__cosmicShowcase: state() / booted / mountAll() / boot('kit'|'e3d') / kit (= window.__cosmicSink) / e3d (= window.__cosmic3d).
 `;
 
 export function status() {
@@ -511,6 +525,7 @@ export function status() {
     eval: { url: ORIGIN + '/eval', embed: '/embed', badges: EVAL_BADGES, languages: EVAL_LANGS },
     bench: { url: ORIGIN + '/bench', api: 'window.__cosmicBench.run()', rounds: BENCH_ROUNDS.map((r) => r.id), config: BENCH_CONFIG },
     kitchenSink: { url: ORIGIN + '/kitchen-sink', api: 'window.__cosmicSink', modules: KITCHEN_MODULES },
+    showcase: { url: ORIGIN + '/', api: 'window.__cosmicShowcase', sections: SHOWCASE_SECTIONS, embeds: ['kitchen-sink', '3d'] },
     engine3d: { url: ORIGIN + '/3d', api: 'window.__cosmic3d', instances: E3D_CONFIG.instances, tris: E3D_CONFIG.instances * E3D_CONFIG.trisPerInstance, drawCalls: E3D_CONFIG.drawCalls, modes: E3D_CONFIG.modes },
     pwa: { manifest: '/manifest.webmanifest', serviceWorker: '/sw.js' },
     indexing: { robots: '/robots.txt', sitemap: '/sitemap.xml', llms: '/llms.txt' },
@@ -585,6 +600,8 @@ export default {
         return send(librarySource(), 'text/javascript; charset=utf-8', { ...short, 'access-control-allow-origin': '*' });
     }
     if (p === clientPath()) return send(clientScript(), 'text/javascript; charset=utf-8', IMMUTABLE);
+    if (p === showcasePath()) return send(showcaseJs(), 'text/javascript; charset=utf-8', IMMUTABLE);
+    if (p === '/showcase.js') return send(showcaseJs(), 'text/javascript; charset=utf-8', short);
     const icon = p.slice(1);
     if (ICONS[icon]) return send(b64(ICONS[icon]), 'image/png', IMMUTABLE);
     return new Response('not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', ...SEC } });

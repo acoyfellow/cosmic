@@ -326,6 +326,8 @@ void main(){
     canvas.addEventListener('pointerup', dragEnd);
     canvas.addEventListener('pointercancel', dragEnd);
     canvas.addEventListener('wheel', (e) => {
+      // embedded (CFG.wheel === 'modifier'): plain wheel scrolls the page; ctrl/⌘ + wheel or trackpad pinch zooms
+      if (CFG.wheel === 'modifier' && !(e.ctrlKey || e.metaKey)) return;
       e.preventDefault(); const base = DEF[ST.mode][2] || 1;
       CAM.dist = Math.max(base * 0.25, Math.min(base * 3, CAM.dist * Math.exp(e.deltaY * 0.001)));
       ST.dragging = true; if (card) card.style.pointerEvents = 'none';
@@ -336,7 +338,7 @@ void main(){
   if (orbitBtn) orbitBtn.addEventListener('click', () => orbit());
   if (cardIn) cardIn.addEventListener('input', () => { ST.cardText = cardIn.value; if (cardEcho) cardEcho.textContent = cardIn.value.length + ' chars · native <input>'; });
   addEventListener('keydown', (e) => {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (!RUN.on || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || ''))) return;
     const k = Number(e.key); if (k >= 1 && k <= MODES.length) setMode(MODES[k - 1]);
     if (e.key === 'o' || e.key === 'O') orbit();
   });
@@ -398,8 +400,13 @@ void main(){
 
   // ---- frame loop ----
   let last = 0, fpsAcc = 0, fpsN = 0, fpsT = 0;
+  // rAF only spins while the stage is on screen (CFG.gate + IntersectionObserver); setActive(false) parks the loop.
+  const RUN = { on: true, raf: 0 };
+  function setActive(on) { RUN.on = !!on; if (RUN.on && !RUN.raf) RUN.raf = requestAnimationFrame(frame); return RUN.on; }
   function frame(now) {
-    requestAnimationFrame(frame);
+    RUN.raf = 0;
+    if (!RUN.on) { last = 0; return; }
+    RUN.raf = requestAnimationFrame(frame);
     try {
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       const fm = last ? now - last : 16.67; last = now;
@@ -448,10 +455,11 @@ void main(){
     modes: MODES.slice(), labels: Object.assign({}, LABELS),
     get supported() { return ST.supported; },
     get mode() { return ST.mode; },
-    setMode, orbit,
+    setMode, orbit, setActive,
+    get running() { return RUN.on; },
     camera(o) { if (o) { if (typeof o.yaw === 'number') CAM.yaw = o.yaw; if (typeof o.pitch === 'number') CAM.pitch = Math.max(-1.45, Math.min(1.45, o.pitch)); if (typeof o.dist === 'number') CAM.dist = o.dist; } return { yaw: CAM.yaw, pitch: CAM.pitch, dist: CAM.dist, eye: eye.slice() }; },
     setCardText(s) { if (cardIn) { cardIn.value = String(s); cardIn.dispatchEvent(new Event('input')); } return ST.cardText; },
-    stats() { return { supported: ST.supported, reason: ST.reason, mode: ST.mode, label: LABELS[ST.mode], drawCalls: ST.drawCalls, instances: ST.instances, tris: ST.tris, stepMs: +ST.stepMs.toFixed(3), fps: +ST.fps.toFixed(1), frameMs: +ST.frameMs.toFixed(2), frames: ST.frames, orbit: ST.orbit, gpu: gpuName, errors: ST.errors }; },
+    stats() { return { supported: ST.supported, reason: ST.reason, mode: ST.mode, label: LABELS[ST.mode], drawCalls: ST.drawCalls, instances: ST.instances, tris: ST.tris, stepMs: +ST.stepMs.toFixed(3), fps: +ST.fps.toFixed(1), frameMs: +ST.frameMs.toFixed(2), frames: ST.frames, orbit: ST.orbit, gpu: gpuName, errors: ST.errors, running: RUN.on }; },
     get state() { return { mode: ST.mode, orbit: ST.orbit, dragging: ST.dragging, cardText: ST.cardText, cardPointerEvents: card ? card.style.pointerEvents || 'auto' : null, supported: ST.supported }; },
   };
 
@@ -459,11 +467,12 @@ void main(){
   const qm = (location.search.match(/[?&]mode=([a-z]+)/) || [])[1];
   setMode(MODES.includes(qm) ? qm : 'grid');
   if (/[?&]orbit=1/.test(location.search)) orbit(true);
-  requestAnimationFrame(frame);
+  setActive(true);
+  if (CFG.gate && typeof IntersectionObserver === 'function' && $(CFG.gate)) new IntersectionObserver((es) => setActive(es[es.length - 1].isIntersecting), { rootMargin: '200px 0px' }).observe($(CFG.gate));
   return window.__cosmic3d;
 }
 
-const E3D_CSS = `#stage3d{position:relative;width:100%;height:min(72vh,720px);min-height:360px;background:#141312;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:18px 0;touch-action:none;contain:strict}
+export const E3D_CSS = `#stage3d{position:relative;width:100%;height:min(72vh,720px);min-height:360px;background:#141312;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:18px 0;touch-action:none;contain:strict}
 #gl3d{display:block;width:100%;height:100%;cursor:grab}
 #gl3d:active{cursor:grabbing}
 #card3d{position:absolute;left:0;top:0;width:260px;transform-origin:0 0;will-change:transform;background:rgba(27,26,24,0.92);border:1px solid #3a3633;border-radius:12px;padding:12px 14px;color:#faf9f7;box-shadow:0 0 0 1px rgba(243,128,32,0.25),0 12px 40px rgba(0,0,0,0.45);visibility:hidden}
@@ -490,17 +499,11 @@ const E3D_CSS = `#stage3d{position:relative;width:100%;height:min(72vh,720px);mi
 @media (max-width:720px){.grid2{grid-template-columns:1fr}#hud3d{min-width:0;font-size:10px}#hud3d canvas{width:140px}.modes3d button.agent{margin-left:0}}
 .grid2 h3{margin:0 0 6px;font-size:15px}.grid2 p{margin:0;color:var(--mut);font-size:14px}`;
 
-export function render3d() {
+// modes toolbar + stage (canvas, HUD, projected DOM card, fallback) + explainer cards — shared by /3d and the homepage
+export function e3dBody() {
   const C = E3D_CONFIG;
-  const n = C.instances.toLocaleString('en-US'), tris = (C.instances * C.trisPerInstance).toLocaleString('en-US');
-  return `${head('cosmic 3D — 50,000 WebGL2 instances in 1 draw call, raymarched SDF, projected DOM', 'A zero-dependency WebGL2 3D engine: ' + n + ' lit instances (' + tris + ' triangles) in one drawElementsInstanced call from Float32Array SoA, a real-time raymarched SDF mode, a 3D-projected live native DOM card and an engine profiler HUD.', '/3d', E3D_CSS)}
-<body>
-<div class="wrap">
-${topNav('/3d')}
-<p class="k">3D · ZERO-DEP WEBGL2 · 1 DRAW CALL</p>
-<h1>${n} instances. One draw call.</h1>
-<p class="lede">${n} lit cubes (${tris} triangles) stream from flat <code>Float32Array</code> SoA buffers into a single <code>gl.drawElementsInstanced</code> call. Switch to a real-time raymarched SDF with <code>smin</code> CSG, soft penumbra shadows and ember Fresnel rims. The card floating in the scene is a real DOM node — type in it — projected with the same MVP matrix. Drag to orbit, scroll or pinch to zoom.</p>
-<div class="modes3d" role="toolbar" aria-label="Engine mode">
+  const n = C.instances.toLocaleString('en-US');
+  return `<div class="modes3d" role="toolbar" aria-label="Engine mode">
 ${C.modes.map((m, i) => `<button type="button" data-mode3d="${m}" aria-pressed="${i === 0}" title="key ${i + 1}">${C.labels[m]}</button>`).join('\n')}
 <button type="button" class="agent" id="orbit3d" aria-pressed="false" title="key O">AGENT ORBIT</button>
 </div>
@@ -518,7 +521,20 @@ ${C.modes.map((m, i) => `<button type="button" data-mode3d="${m}" aria-pressed="
 <div class="card"><h3>SDF raymarch</h3><p>A fullscreen-triangle fragment shader marches a hollowed rounded box, two orbiting spheres and a spinning torus blended with polynomial <code>smin</code>, with soft penumbra shadows, cheap AO and <code>#f38020</code> Fresnel rim light.</p></div>
 <div class="card"><h3>Projected native DOM</h3><p>The card is a real <code>&lt;div&gt;</code> with an <code>&lt;input&gt;</code>. Its world anchor goes through MVP → NDC → CSS pixels, then <code>translate3d + scale</code> by depth. While you orbit it switches to <code>pointer-events: none</code> so drags never get stolen.</p></div>
 <div class="card"><h3>Agent API</h3><p><code>window.__cosmic3d.setMode('galaxy')</code>, <code>.orbit(true)</code>, <code>.camera({ yaw, pitch, dist })</code>, <code>.setCardText(s)</code>, <code>.stats()</code> → draw calls, instances, tris, step ms, FPS. Query: <code>?mode=sdf&amp;orbit=1</code>. Keys 1–6 and O.</p></div>
-</div>
+</div>`;
+}
+
+export function render3d() {
+  const C = E3D_CONFIG;
+  const n = C.instances.toLocaleString('en-US'), tris = (C.instances * C.trisPerInstance).toLocaleString('en-US');
+  return `${head('cosmic 3D — 50,000 WebGL2 instances in 1 draw call, raymarched SDF, projected DOM', 'A zero-dependency WebGL2 3D engine: ' + n + ' lit instances (' + tris + ' triangles) in one drawElementsInstanced call from Float32Array SoA, a real-time raymarched SDF mode, a 3D-projected live native DOM card and an engine profiler HUD.', '/3d', E3D_CSS)}
+<body>
+<div class="wrap">
+${topNav('/3d')}
+<p class="k">3D · ZERO-DEP WEBGL2 · 1 DRAW CALL</p>
+<h1>${n} instances. One draw call.</h1>
+<p class="lede">${n} lit cubes (${tris} triangles) stream from flat <code>Float32Array</code> SoA buffers into a single <code>gl.drawElementsInstanced</code> call. Switch to a real-time raymarched SDF with <code>smin</code> CSG, soft penumbra shadows and ember Fresnel rims. The card floating in the scene is a real DOM node — type in it — projected with the same MVP matrix. Drag to orbit, scroll or pinch to zoom.</p>
+${e3dBody()}
 <footer><a href="/">← cosmic</a> · customer0 · MIT · <a href="https://github.com/acoyfellow/cosmic/blob/main/src/engine3d.js">src/engine3d.js</a></footer>
 </div>
 <script>${THEME_JS}</script>

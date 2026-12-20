@@ -10,7 +10,7 @@ export function clientMain(C) {
   const spacer = document.getElementById('spacer');
   const probe = document.getElementById('safe');
   const $ = (id) => document.getElementById(id);
-  const SECTIONS = ['hero', 'demo', 'docs', 'sink', 'board', 'eval'];
+  const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval'];
   const PAL = {
     dark: { bg: '#141312', fg: '#faf9f7', mut: '#a29d97', line: '#2c2a27', card: '#1b1a18', brand: '#f38020', soft: 'rgba(243,128,32,0.14)' },
     light: { bg: '#faf9f7', fg: '#141312', mut: '#6b655f', line: '#e6e1db', card: '#ffffff', brand: '#f38020', soft: 'rgba(243,128,32,0.12)' },
@@ -21,7 +21,7 @@ export function clientMain(C) {
   try { stored = localStorage.getItem('cosmic-theme'); } catch (e) { /* private mode */ }
   const S = {
     theme: stored || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'),
-    section: 'hero', limit: 64, limitMorph: -1, limitForce: null, dragging: false,
+    section: 'start', limit: 64, limitMorph: -1, limitForce: null, dragging: false,
     form: { name: '', message: '' }, focus: null, status: '',
     notes: loadNotes(), scrollY: 0, layout: null, layoutW: 0, dirty: true,
     safe: { t: 0, r: 0, b: 0, l: 0 }, traffic: 0,
@@ -283,6 +283,7 @@ export function clientMain(C) {
 
   // ---------- actions (shared by canvas, ARIA mirror, window.__cosmic and WebMCP) ----------
   function navigate(id) {
+    if (id === 'hero') id = 'start'; // legacy alias: the first tab used to be labelled HERO
     if (!SECTIONS.includes(id)) return false;
     demoteField('navigate');
     const r = S.layout && S.layout.byId[id];
@@ -296,6 +297,8 @@ export function clientMain(C) {
     S.theme = t === 'light' ? 'light' : 'dark';
     try { localStorage.setItem('cosmic-theme', S.theme); } catch (e) { /* ignore */ }
     document.documentElement.style.background = P().bg;
+    document.documentElement.dataset.theme = S.theme;
+    try { dispatchEvent(new Event('cosmic-theme')); } catch (e) { /* ignore */ }
     document.querySelector('meta[name="theme-color"]').setAttribute('content', P().bg);
     postTheme();
     if (PROMO.active) styleOverlay(PROMO_EL[PROMO.active]);
@@ -1390,7 +1393,7 @@ export function clientMain(C) {
     const small = W < 640;
     const logo = {
       id: 'logo', w: 132, h: 44, live: true,
-      onTap: () => navigate('hero'),
+      onTap: () => navigate('start'),
       draw(r, st) {
         const p = P(); const cx = r.x + 16, cy = r.y + r.h / 2;
         ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.strokeStyle = p.mut; ctx.lineWidth = 1.5; ctx.stroke();
@@ -1423,7 +1426,7 @@ export function clientMain(C) {
       ? col({ id: 'nav', gap: 4 }, row({ h: 44 }, logo, { grow: 1, h: 44 }, { ...themeBtn, h: 44 }), row({ h: 36 }, ...tabs))
       : row({ id: 'nav', h: 44, gap: 4 }, logo, { grow: 1, h: 44 }, row({ w: Math.max(400, Math.min(800, W - 260)), h: 44, pad: [4, 0, 4, 0] }, ...tabs), { ...themeBtn, h: 44 }));
 
-    const hero = row({ id: 'hero', stackBelow: 820, gap: 32, align: 'start' },
+    const hero = row({ id: 'start', stackBelow: 820, gap: 32, align: 'start' },
       col({ grow: 1, gap: 18, pad: [small ? 8 : 40, 0, 0, 0] },
         text('hero-eyebrow', C.hero.eyebrow, 12, 500, 'brand', { mono: true, track: '0.12em' }),
         text('hero-title', C.hero.title, small ? 56 : 84, 600, 'fg', { lh: 1.0 }),
@@ -1552,7 +1555,7 @@ export function clientMain(C) {
       const max = Math.max(1, document.documentElement.scrollHeight - st.h);
       c.fillStyle = p.brand; c.fillRect(0, 0, st.w * clamp01(S.scrollY / max), 2);
       // section tracking
-      let cur = 'hero';
+      let cur = 'start';
       for (const s of SECTIONS) { const r = S.layout.byId[s]; if (r && r.y <= S.scrollY + st.h * 0.35) cur = s; }
       if (cur !== S.section) { S.section = cur; syncMirror(); }
       // promoted native field follows the field's projected rect (scroll / relayout) via translate3d

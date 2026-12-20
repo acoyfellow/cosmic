@@ -652,22 +652,29 @@ export function kitchenMain(K) {
   }
 
   // ---------- frame loop + resize + API ----------
+  // rAF only spins while the kit is on screen (K.gate + IntersectionObserver); setActive(false) parks the loop.
+  const RUN = { on: true, raf: 0 };
   function frame(ts) {
+    RUN.raf = 0;
+    if (!RUN.on) return;
     const t = ts / 1000;
     drawAudio(t);
     if (F.pulse) drawForm(t);
-    requestAnimationFrame(frame);
+    RUN.raf = requestAnimationFrame(frame);
   }
+  function setActive(on) { RUN.on = !!on; if (RUN.on && !RUN.raf) RUN.raf = requestAnimationFrame(frame); return RUN.on; }
   function redrawAll() { applyView(); drawForm(performance.now() / 1000); drawUnicode(); renderBsp(); }
   let rz = 0;
   addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(redrawAll); });
+  addEventListener('cosmic-theme', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(redrawAll); });
   ['f-region', 'f-color', 'f-date', 'f-grid', 'f-glow', 'f-pulse', 'f-radius'].forEach((id) => $(id).addEventListener('input', () => drawForm(performance.now() / 1000)));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawTable(); drawUnicode(); });
   $('f-date').value = new Date().toISOString().slice(0, 10);
-  readForm(); syncAudio(); redrawAll(); requestAnimationFrame(frame);
+  readForm(); syncAudio(); redrawAll(); setActive(true);
+  if (K.gate && typeof IntersectionObserver === 'function' && $(K.gate)) new IntersectionObserver((es) => setActive(es[es.length - 1].isIntersecting), { rootMargin: '200px 0px' }).observe($(K.gate));
 
   window.__cosmicSink = {
-    modules: K.modules, errors,
+    modules: K.modules, errors, setActive, get running() { return RUN.on; },
     table: { sort: sortBy, filter, get state() { return { rows: T.rows.length, visible: T.view.length, drawn: T.drawn, paintMs: Math.round(T.paintMs * 1000) / 1000, sort: { col: COLS[T.sort.col].k, dir: T.sort.dir > 0 ? 'asc' : 'desc' }, q: T.q, top: T.view.slice(0, 3).map((r) => r.svc) }; }, scrollTo(i) { tWrap.scrollTop = Math.max(0, i) * T.rowH; drawTable(); return T.drawn; } },
     audio: { toggle: audioToggle, get state() { return audioState(); } },
     form: { get state() { readForm(); return Object.assign({}, F); } },
@@ -799,7 +806,7 @@ ${Object.entries(BENCH_LIB).map(([n, f]) => 'var ' + n + ' = (' + f.toString() +
 </html>`;
 }
 
-const KITCHEN_CSS = `.mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+export const KITCHEN_CSS = `.mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .mods .wide{grid-column:1/-1}
 @media (max-width:820px){.mods{grid-template-columns:1fr}}
 .card h2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -846,15 +853,9 @@ input[type=checkbox]{width:18px;height:18px}
 #bsp-drop{position:absolute;left:0;top:0;z-index:3;background:var(--soft);border:2px solid var(--brand);border-radius:8px;pointer-events:none;display:grid;place-items:center;font:600 11px/1 "Google Sans Code",ui-monospace,monospace;letter-spacing:.1em;color:var(--brand);text-transform:uppercase}
 #bsp-drop[hidden]{display:none}`;
 
-export function renderKitchen() {
-  return `${head('cosmic kitchen sink — all the web tech', 'Interactive web-tech stress modules for cosmic: a 1,000-row canvas-virtualized sortable table, a Web Audio synth with a real AnalyserNode FFT, native form controls, Unicode / emoji / RTL / links and a CMUX-style drag-and-drop BSP tiling widget.', '/kitchen-sink', KITCHEN_CSS)}
-<body>
-<div class="wrap">
-${topNav('/kitchen-sink')}
-<p class="k">KITCHEN SINK · ALL THE WEB TECH</p>
-<h1>Everything the web does, on one page.</h1>
-<p class="lede">Canvas where it is faster, native DOM where it is better. A virtualized 1,000-row table, a Web Audio synth with a real FFT, every native form control, the hard parts of Unicode, and a drag-and-drop tiling window manager.</p>
-<div class="mods">
+// the five kitchen modules as one DOM fragment — shared by /kitchen-sink and the homepage showcase
+export function kitchenBody() {
+  return `<div class="mods">
 <section class="card wide" id="m-table" aria-labelledby="h-table">
 <h2 id="h-table">1,000-row virtualized table <span class="k">CANVAS · SORT · FILTER</span></h2>
 <p class="d">Only the visible rows are drawn. Click a column header to sort (click again to reverse), type to filter, scroll inside the table.</p>
@@ -900,7 +901,18 @@ ${topNav('/kitchen-sink')}
 <div class="bar"><span class="meta" id="bsp-tree"></span></div>
 <div id="bsp"><div id="bsp-drop" hidden></div></div>
 </section>
-</div>
+</div>`;
+}
+
+export function renderKitchen() {
+  return `${head('cosmic kitchen sink — all the web tech', 'Interactive web-tech stress modules for cosmic: a 1,000-row canvas-virtualized sortable table, a Web Audio synth with a real AnalyserNode FFT, native form controls, Unicode / emoji / RTL / links and a CMUX-style drag-and-drop BSP tiling widget.', '/kitchen-sink', KITCHEN_CSS)}
+<body>
+<div class="wrap">
+${topNav('/kitchen-sink')}
+<p class="k">KITCHEN SINK · ALL THE WEB TECH</p>
+<h1>Everything the web does, on one page.</h1>
+<p class="lede">Canvas where it is faster, native DOM where it is better. A virtualized 1,000-row table, a Web Audio synth with a real FFT, every native form control, the hard parts of Unicode, and a drag-and-drop tiling window manager.</p>
+${kitchenBody()}
 <footer>cosmic · customer0 · MIT · <a href="https://github.com/acoyfellow/cosmic">github.com/acoyfellow/cosmic</a></footer>
 </div>
 <script>${THEME_JS}</script>

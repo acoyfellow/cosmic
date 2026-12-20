@@ -48,7 +48,7 @@ createCosmic(canvas, {
 
 ## The site
 
-Sections: **HERO · DEMO · DOCS · SINK · BOARD · EVAL**, all canvas. A compact HUD (`FPS · frame ms · visible/total nodes`) shows live render cost.
+Sections: **START · DEMO · DOCS · SINK · BOARD · EVAL**, all canvas. A compact HUD (`FPS · frame ms · visible/total nodes`) shows live render cost.
 
 - **Sentinel-2 hero** — a satellite on a dashed, flowing orbit casts dashed trajectory lines onto a ground footprint that morphs circle → square → triangle → hexagon on a choreographed beat.
 - **Limiter demo** — a rate-limit slider that morphs between horizontal and vertical as its box narrows (or on demand).
