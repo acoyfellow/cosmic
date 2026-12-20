@@ -1579,15 +1579,49 @@ describe('COST: 4.75× cheaper for agents to draw (pure cosmic canvas)', () => {
     expect(c.mcp).toBe('https://cosmic.customer0.dev/mcp');
     expect([c.tool, c.uri]).toEqual(['cosmic_render', 'ui://cosmic/app']);
   });
-  test('painted with row()/col()/card() + #f38020 vs grey bars + canvas COPY MCP URL button', () => {
+  test('live animated token race: real receipts drive both lanes on <canvas id="c">', () => {
     expect(CLIENT_SRC).toContain("return col({ id: 'cost', gap: 24 },");
     expect(CLIENT_SRC).toContain("heading('09', 'cost', C.cost.title, C.cost.body)");
-    expect(CLIENT_SRC).toContain("row({ stackBelow: 820, gap: 16, align: 'start' }, costCard(ms[0]), costCard(ms[1]))");
-    expect(CLIENT_SRC).toContain('costBar(x, r.y + 102, w, m.a / m.b, p.brand,');
-    expect(CLIENT_SRC).toContain("button('cost-copy', copyLabel, { w: 168, primary: true, mono: true, fs: 13, onTap: copyMcp })");
+    // the stage is a live leaf: registered in S.liveRects, so it animates only while #cost is on screen
+    expect(CLIENT_SRC).toContain("{ id: 'cost-stage', h: small ? 480 : 560, live: true, onTap: () => raceReplay(), draw: drawRace }");
+    expect(CLIENT_SRC).toContain('if (q.live) S.liveRects.push(r);');
+    // simulated clock: exact measured latency per lane, 3× FAST default, 1× REAL TIME toggle
+    expect(CLIENT_SRC).toContain('t: 0, speed: 3,');
+    expect(CLIENT_SRC).toContain('RACE.t = Math.min(RACE_TEND, RACE.t + dt * RACE.speed);');
+    expect(CLIENT_SRC).toContain('RACE.speed = v === 1 || v === 3 ? v : RACE.speed === 3 ? 1 : 3;');
+    expect(CLIENT_SRC).toContain("tok: m[0][k], T: m[1][k], usd: m[2][k]");
+    // odometers, finish-line shockwave + booted live app, crimson wait counter, 4.75× taller stack
+    for (const n of ["'TOKENS'", "'ELAPSED (s)'", "'COST'", "'WAITING… +'", "s WASTED'", "'× TALLER'", "'LIVE · RATE LIMITER · 60 FPS'", "const RACE_RED = '#ef4444';", 'raceShock(', 'raceLive(ax, ay, aw, ah - ph - 6, now, now - RACE.shockA, p)'])
+      expect(CLIENT_SRC).toContain(n);
+    // zero per-frame allocation for particles: preallocated typed arrays
+    expect(CLIENT_SRC).toContain('px: new Float32Array(RACE_N), py: new Float32Array(RACE_N), vy: new Float32Array(RACE_N), life: new Float32Array(RACE_N)');
+  });
+  test('race maths: 1,128 tok · 10.9 s · $0.023 vs 5,363 tok · 41.0 s · $0.107; left lane finishes while right is 26% done', () => {
+    const m = CONTENT.cost.metrics;
+    expect([m[0].fa, m[1].fa, m[2].fa]).toEqual(['1,128', '10.9 s', '$0.023']);
+    expect([m[0].fb, m[1].fb, m[2].fb]).toEqual(['5,363', '41.0 s', '$0.107']);
+    expect(Math.floor((m[1].a / m[1].b) * 100)).toBe(26);
+    expect((m[1].b - m[1].a).toFixed(1)).toBe('30.1');
+    expect((m[1].b / 3).toFixed(1)).toBe('13.7');
+    expect((m[0].b / m[0].a).toFixed(2)).toBe('4.75');
+    const fmtTok = (n) => (n >= 1000 ? Math.floor(n / 1000) + ',' + String(n % 1000).padStart(3, '0') : String(n));
+    expect(CLIENT_SRC).toContain("const fmtTok = (n) => (n >= 1000 ? Math.floor(n / 1000) + ',' + String(n % 1000).padStart(3, '0') : String(n));");
+    expect([fmtTok(1128), fmtTok(5363), fmtTok(1005), fmtTok(42)]).toEqual(['1,128', '5,363', '1,005', '42']);
+  });
+  test('canvas race controls: REPLAY RACE, 3× FAST / 1× REAL TIME, COPY MCP URL + summary strip', () => {
+    expect(CLIENT_SRC).toContain("button('cost-replay', 'REPLAY RACE', { ...bo, primary: true, onTap: () => raceReplay() })");
+    expect(CLIENT_SRC).toContain("button('cost-speed', speedLabel, { ...bo, onTap: () => raceSpeed() })");
+    expect(CLIENT_SRC).toContain("const speedLabel = () => (RACE.speed === 3 ? '3× FAST' : '1× REAL TIME');");
+    expect(CLIENT_SRC).toContain("button('cost-copy', copyLabel, { ...bo, onTap: copyMcp })");
     expect(CLIENT_SRC).toContain("'COPY MCP URL'");
     expect(CLIENT_SRC).toContain('copyText(C.cost.mcp);');
     expect(CLIENT_SRC).toContain('if (now - COST.copiedAt < 1.6) return false;');
+    expect(CLIENT_SRC).toContain("id: 'cost-summary', h: small ? 96 : 104, cache: true,");
+    expect(CLIENT_SRC).toContain("unit = { tokens: ' TOKENS', latency: '', cost: '' }");
+    expect(CLIENT_SRC).toContain('get race() { return raceState(); }, raceReplay, raceSpeed,');
+    expect(CLIENT_SRC).toContain("cost_replay: () => raceReplay(), cost_speed: (a) => raceSpeed(a && a.speed ? Number(a.speed) : undefined)");
+    expect(SCENE.byTool.cosmic_cost_replay).toBeTruthy();
+    expect(SCENE.byTool.cosmic_cost_speed).toBeTruthy();
   });
   test('module, tools, ARIA mirror, status.json and llms.txt', async () => {
     expect(SCENE.byTool.cosmic_copy_mcp_url).toBeTruthy();
@@ -1595,6 +1629,10 @@ describe('COST: 4.75× cheaper for agents to draw (pure cosmic canvas)', () => {
     const html = await (await get('/')).text();
     expect(html).toContain('<section id="s-cost" aria-labelledby="h-cost">');
     expect(html).toContain('id="m-cost-copy"');
+    expect(html).toContain('id="m-cost-replay"');
+    expect(html).toContain('data-tool="cosmic_cost_speed"');
+    expect(html).toContain('1,128 tokens at 10.9 s ($0.023)');
+    expect(html).toContain('5,363 tokens at 41.0 s ($0.107), +30.1 s wasted');
     expect(html).toContain('data-arg="cost">COST</button>');
     for (const k of ['tokens', 'latency', 'cost', 'payload']) expect(html).toContain(`data-cost-metric="${k}"`);
     expect(html).toContain('Output tokens: cosmic_render 1,128 vs Raw HTML+CSS+JS 5,363 (4.75× fewer)');
@@ -1602,8 +1640,9 @@ describe('COST: 4.75× cheaper for agents to draw (pure cosmic canvas)', () => {
     expect(visibleDom(html)).not.toMatch(/4\.75×|COPY MCP URL|<button|<h2/);
     const st = await (await get('/status.json')).json();
     expect(st.cost).toMatchObject({ url: 'https://cosmic.customer0.dev/#cost', model: 'claude-opus-5-5', mcp: 'https://cosmic.customer0.dev/mcp' });
+    expect(st.cost.race).toMatchObject({ api: 'window.__cosmic.race', speeds: [3, 1], defaultSpeed: 3, durationS: { fast: 13.7, real: 41.0 }, finishS: { cosmic_render: 10.9, raw: 41.0 } });
     const llms = await (await get('/llms.txt')).text();
-    for (const n of ['## COST section (https://cosmic.customer0.dev/#cost)', '4.75× cheaper for agents to draw.', 'OUTPUT TOKENS: cosmic_render 1,128 vs Raw HTML+CSS+JS 5,363 (4.75× fewer)', 'LATENCY: cosmic_render 10.9 s vs Raw HTML+CSS+JS 41.0 s (3.76× faster)', 'OUTPUT COST: cosmic_render $0.023 vs Raw HTML+CSS+JS $0.107 (79% cheaper)', 'PAYLOAD: cosmic_render 2.38 KB JSON vs Raw HTML+CSS+JS 7.42 KB raw HTML/CSS/JS (3.1× smaller)', 'cosmic_copy_mcp_url']) expect(llms).toContain(n);
+    for (const n of ['## COST section (https://cosmic.customer0.dev/#cost)', '4.75× cheaper for agents to draw.', 'OUTPUT TOKENS: cosmic_render 1,128 vs Raw HTML+CSS+JS 5,363 (4.75× fewer)', 'LATENCY: cosmic_render 10.9 s vs Raw HTML+CSS+JS 41.0 s (3.76× faster)', 'OUTPUT COST: cosmic_render $0.023 vs Raw HTML+CSS+JS $0.107 (79% cheaper)', 'PAYLOAD: cosmic_render 2.38 KB JSON vs Raw HTML+CSS+JS 7.42 KB raw HTML/CSS/JS (3.1× smaller)', 'cosmic_copy_mcp_url', 'cosmic_cost_replay', 'cosmic_cost_speed', 'REPLAY RACE, 3× FAST / 1× REAL TIME and COPY MCP URL are canvas buttons.']) expect(llms).toContain(n);
     expect(llms).not.toContain('\\n- OUTPUT');
   });
 });

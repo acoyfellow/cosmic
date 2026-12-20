@@ -726,7 +726,7 @@ export function clientMain(C) {
     },
     slides: { run: { slide_go: (a) => ({ movement: slideGo(a.movement) }) }, current: { slide_go: () => C.slides.movements[SL.i] } },
     e3d: { run: { e3d_mode: (a) => ({ mode: e3Mode(a.mode) }), e3d_orbit: () => ({ orbit: e3Orbit() }), e3d_stats: () => e3Stats() }, current: { e3d_mode: () => E3.mode } },
-    cost: { run: { copy_mcp_url: () => copyMcp(), cost: () => costReport() } },
+    cost: { run: { cost_replay: () => raceReplay(), cost_speed: (a) => raceSpeed(a && a.speed ? Number(a.speed) : undefined), copy_mcp_url: () => copyMcp(), cost: () => costReport() }, current: { cost_speed: () => String(RACE.speed) } },
     hud: { run: { perf: () => api.perf, set_sleep: (a) => ({ mode: setSleep(a.mode) }) }, current: { set_sleep: () => S.sleepMode } },
   };
   function bind(spec) {
@@ -1761,8 +1761,55 @@ export function clientMain(C) {
           mod('portal', 'IFRAME PORTAL', { grow: 1, h: tall, onTap: tapPortal }, bodyPortal)))));
   }
 
-  // ---------- COST: measured claude-opus-5-5 receipts, cosmic_render vs raw HTML+CSS+JS (pure canvas cards + bars) ----------
+  // ---------- COST: live animated token-streaming race, cosmic_render vs raw HTML+CSS+JS (100% Canvas2D) ----------
+  // The real measured claude-opus-5-5 receipts drive a simulation: each lane streams its exact token count over its
+  // exact latency (10.9 s vs 41.0 s) in simulated time. Default 3× FAST (≈13.7 s race) or 1× REAL TIME (the full 41 s).
+  // Sparks, code lines, swarm and waveform live in preallocated typed arrays: the hot loop allocates no objects.
   const COST = { copiedAt: -10, copies: 0 };
+  const RACE_N = 120, RACE_SW = 84, RACE_LINES = 64, RACE_WAVE = 72, RACE_HOLD = 4.5;
+  const RACE_RED = '#ef4444';
+  const RL = [0, 1].map((i) => {
+    const m = C.cost.metrics, k = i ? 'b' : 'a';
+    return { name: i ? C.cost.b : C.cost.a, label: i ? 'Raw HTML + CSS + JS' : 'cosmic_render', tok: m[0][k], T: m[1][k], usd: m[2][k], kb: m[3][k],
+      sub: (i ? m[3].fb + ' ' + m[3].nb : m[3].fa + ' ' + m[3].na), lines: Math.round((m[3][k] * 1024) / 40) };
+  });
+  const RACE_TEND = RL[1].T;
+  const RACE = {
+    t: 0, speed: 3, hold: 0, frames: 0, replays: 0, loops: 0, lastDraw: -10, shockA: -10, shockB: -10, doneA: false, doneB: false,
+    box: { x: 0, y: 0, w: 0, h: 0, on: false },
+    lanes: [0, 1].map(() => ({ px: new Float32Array(RACE_N), py: new Float32Array(RACE_N), vy: new Float32Array(RACE_N), life: new Float32Array(RACE_N), acc: 0, prevTok: 0, head: 0 })),
+    lw: new Float32Array(RACE_LINES * 4), sw: new Float32Array(RACE_SW * 4),
+  };
+  (function seedRace() {
+    let s = 1337; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < RACE_LINES * 4; i++) RACE.lw[i] = 0.06 + rnd() * 0.28;
+    for (let i = 0; i < RACE_SW; i++) { RACE.sw[i * 4] = rnd() * 6.2832; RACE.sw[i * 4 + 1] = 0.3 + rnd() * 0.7; RACE.sw[i * 4 + 2] = 0.5 + rnd() * 1.8; RACE.sw[i * 4 + 3] = rnd() * 6.2832; }
+  })();
+  const fmtTok = (n) => (n >= 1000 ? Math.floor(n / 1000) + ',' + String(n % 1000).padStart(3, '0') : String(n));
+  function raceReset(src) {
+    RACE.t = 0; RACE.hold = 0; RACE.doneA = false; RACE.doneB = false; RACE.shockA = -10; RACE.shockB = -10;
+    for (let i = 0; i < 2; i++) { const L = RACE.lanes[i]; L.life.fill(0); L.acc = 0; L.prevTok = 0; }
+    if (src === 'loop') RACE.loops++;
+  }
+  function raceReplay() {
+    raceReset('tap'); RACE.replays++; RACE.lastDraw = performance.now() / 1000;
+    S.status = 'race replay · ' + (RACE.speed === 3 ? '3× FAST' : '1× REAL TIME'); logEvent('REPLAY RACE'); syncMirror(); wake('race');
+    return raceState();
+  }
+  function raceSpeed(v) {
+    RACE.speed = v === 1 || v === 3 ? v : RACE.speed === 3 ? 1 : 3;
+    S.status = 'race speed ' + (RACE.speed === 3 ? '3× FAST' : '1× REAL TIME'); logEvent('RACE ' + (RACE.speed === 3 ? '3× FAST' : '1× REAL TIME')); syncMirror(); wake('race');
+    return raceState();
+  }
+  function raceState() {
+    const t = Math.min(RACE.t, RACE_TEND);
+    return {
+      t: +t.toFixed(2), speed: RACE.speed, mode: RACE.speed === 3 ? '3× FAST' : '1× REAL TIME', durationS: +(RACE_TEND / RACE.speed).toFixed(1),
+      frames: RACE.frames, replays: RACE.replays, loops: RACE.loops, wasted: +Math.max(0, t - RL[0].T).toFixed(1),
+      lanes: RL.map((l) => { const f = Math.min(1, t / l.T); return { name: l.name, tokens: Math.round(l.tok * f), elapsed: +Math.min(t, l.T).toFixed(1), cost: +(l.usd * f).toFixed(3), progress: +f.toFixed(3), done: f >= 1 }; }),
+      rect: RACE.box.on ? { ...RACE.box } : null,
+    };
+  }
   function copyMcp() {
     copyText(C.cost.mcp); COST.copiedAt = performance.now() / 1000; COST.copies++;
     S.status = 'copied ' + C.cost.mcp; logEvent('COPY MCP URL'); syncMirror(); wake('copy');
@@ -1770,54 +1817,244 @@ export function clientMain(C) {
   }
   function costReport() {
     return { model: C.cost.model, a: C.cost.a, b: C.cost.b, mcp: C.cost.mcp, tool: C.cost.tool, resource: C.cost.uri, copies: COST.copies,
-      metrics: C.cost.metrics.map((m) => ({ key: m.key, label: m.label, cosmic: m.fa, raw: m.fb, ratio: +(m.b / m.a).toFixed(2), win: m.win })) };
+      metrics: C.cost.metrics.map((m) => ({ key: m.key, label: m.label, cosmic: m.fa, raw: m.fb, ratio: +(m.b / m.a).toFixed(2), win: m.win })),
+      race: raceState() };
   }
   const COST_GREY = () => (S.theme === 'dark' ? '#57524c' : '#c4bdb5');
-  function costBar(x, y, w, frac, fill, label, value, p) {
-    ctx.font = font(11, 500, true); ctx.textBaseline = 'top'; ctx.fillStyle = p.mut; ctx.textAlign = 'left';
-    ctx.fillText(label, x, y);
-    ctx.textAlign = 'right'; ctx.fillStyle = p.fg; ctx.fillText(value, x + w, y); ctx.textAlign = 'left';
-    rr(x, y + 18, w, 10, 5); ctx.fillStyle = p.line; ctx.fill();
-    rr(x, y + 18, Math.max(10, w * frac), 10, 5); ctx.fillStyle = fill; ctx.fill();
+  // shrink-to-fit single-line text: never clips, whatever the lane width
+  function fitText(str, x, y, maxW, size, weight, mono) {
+    let fs = size; ctx.font = font(fs, weight, mono);
+    while (fs > 7 && ctx.measureText(str).width > maxW) { fs -= 0.5; ctx.font = font(fs, weight, mono); }
+    ctx.fillText(str, x, y);
+    return fs;
   }
-  function costCard(m) {
+  function raceTick(st, now) {
+    if (now - RACE.lastDraw > 1.5) raceReset(RACE.frames ? 'loop' : 'boot'); // scrolled (back) into view → auto-play from the start
+    RACE.lastDraw = now;
+    const dt = Math.min(0.05, st.dt);
+    if (S.reduced) RACE.t = RACE_TEND;
+    else if (RACE.t < RACE_TEND) RACE.t = Math.min(RACE_TEND, RACE.t + dt * RACE.speed);
+    else { RACE.hold += dt; if (RACE.hold > RACE_HOLD) raceReset('loop'); }
+    if (!RACE.doneA && RACE.t >= RL[0].T) { RACE.doneA = true; RACE.shockA = S.reduced ? -10 : now; }
+    if (!RACE.doneB && RACE.t >= RACE_TEND) { RACE.doneB = true; RACE.shockB = S.reduced ? -10 : now; }
+    return dt;
+  }
+  function raceShock(cx, cy, maxR, age, color, rings) {
+    if (age < 0 || age > 1.2) return;
+    for (let k = 0; k < rings; k++) {
+      const e = clamp01((age - k * 0.12) / 0.9); if (e <= 0 || e >= 1) continue;
+      ctx.beginPath(); ctx.arc(cx, cy, 6 + ease(e) * maxR, 0, Math.PI * 2);
+      ctx.globalAlpha = (1 - e) * 0.9; ctx.strokeStyle = color; ctx.lineWidth = 2 + (1 - e) * 6; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function raceCode(i, x, y, w, h, f, l, p) {
+    const rowH = w < 180 ? 7 : 9, pos = f * l.lines, n = Math.floor(pos), frac = f >= 1 ? 1 : pos - n, vis = Math.ceil(h / rowH) + 1;
+    const c0 = i ? COST_GREY() : p.brand, c1 = i ? RACE_RED : p.fg;
+    for (let k = 0; k < vis; k++) {
+      const j = n - k; if (j < 0) break;
+      const yy = y + 6 + (k + frac - 1) * rowH; if (yy > y + h) break;
+      const b = (j % RACE_LINES) * 4;
+      let xx = x + 8 + ((j * 7) % 4) * w * 0.05;
+      ctx.globalAlpha = (k === 0 ? frac : 1) * (0.85 - Math.min(0.6, k / vis));
+      for (let s = 0; s < 3; s++) {
+        const sw = RACE.lw[b + s] * (w - 16) * 0.8; if (xx + sw > x + w - 6) break;
+        ctx.fillStyle = s === 1 ? c1 : s === 2 ? p.mut : c0;
+        if (s === 1 && i) ctx.globalAlpha *= 0.35 + 0.65 * f;
+        ctx.fillRect(xx, yy, sw, rowH - 4); xx += sw + 4;
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function raceLive(x, y, w, h, now, age, p) {
+    if (h < 40) return;
+    const boot = S.reduced ? 1 : ease(clamp01(age / 0.7));
+    ctx.globalAlpha = boot;
+    // header: pulsing LIVE dot + label
+    ctx.beginPath(); ctx.arc(x + 12, y + 13, 3.5 + Math.sin(now * 6) * 1.2, 0, Math.PI * 2); ctx.fillStyle = p.brand; ctx.fill();
+    ctx.fillStyle = p.brand; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    fitText(w < 180 ? 'LIVE · 60 FPS' : 'LIVE · RATE LIMITER · 60 FPS', x + 22, y + 13.5, w - 30, 10, 600, true);
+    // waveform: requests/s vs limit; over-limit spikes paint crimson (429s)
+    const wy = y + 26, wh = Math.max(24, h * 0.36), lim = wy + wh * 0.28, step = (w - 16) / (RACE_WAVE - 1);
+    ctx.beginPath();
+    for (let k = 0; k < RACE_WAVE; k++) {
+      const v = 0.5 + 0.24 * Math.sin(k * 0.17 + now * 3.1) + 0.13 * Math.sin(k * 0.41 - now * 5.3) + 0.08 * Math.sin(k * 0.93 + now * 9.7);
+      const yy = wy + wh * (1 - v * boot), xx = x + 8 + k * step;
+      if (k) ctx.lineTo(xx, yy); else ctx.moveTo(xx, yy);
+    }
+    ctx.lineTo(x + w - 8, wy + wh); ctx.lineTo(x + 8, wy + wh); ctx.closePath();
+    ctx.fillStyle = p.soft; ctx.fill();
+    ctx.fillStyle = RACE_RED;
+    for (let k = 0; k < RACE_WAVE; k++) {
+      const v = 0.5 + 0.24 * Math.sin(k * 0.17 + now * 3.1) + 0.13 * Math.sin(k * 0.41 - now * 5.3) + 0.08 * Math.sin(k * 0.93 + now * 9.7);
+      const yy = wy + wh * (1 - v * boot); if (yy < lim) ctx.fillRect(x + 8 + k * step - 1, yy, 2, lim - yy);
+    }
+    ctx.beginPath();
+    for (let k = 0; k < RACE_WAVE; k++) {
+      const v = 0.5 + 0.24 * Math.sin(k * 0.17 + now * 3.1) + 0.13 * Math.sin(k * 0.41 - now * 5.3) + 0.08 * Math.sin(k * 0.93 + now * 9.7);
+      const yy = wy + wh * (1 - v * boot), xx = x + 8 + k * step;
+      if (k) ctx.lineTo(xx, yy); else ctx.moveTo(xx, yy);
+    }
+    ctx.strokeStyle = p.brand; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x + 8, lim); ctx.lineTo(x + w - 8, lim); ctx.strokeStyle = p.mut; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+    // mini KPIs
+    const rps = 840 + Math.round(Math.sin(now * 2.3) * 60 + Math.sin(now * 7.1) * 18);
+    ctx.fillStyle = p.mut; ctx.textBaseline = 'top';
+    fitText(w < 180 ? rps + ' rps · 429 ' + (1.2 + Math.abs(Math.sin(now * 1.7)) * 1.4).toFixed(1) + '%' : 'LIMIT 1k rps · ' + rps + ' rps · 429s ' + (1.2 + Math.abs(Math.sin(now * 1.7)) * 1.4).toFixed(1) + '%', x + 8, wy + wh + 6, w - 16, 10, 500, true);
+    // particle swarm
+    const sy = wy + wh + 22, sh = y + h - sy; if (sh > 24) {
+      const cx = x + w / 2, cy = sy + sh / 2, R = Math.min(w * 0.42, sh * 0.44) * boot;
+      ctx.fillStyle = p.brand;
+      for (let k = 0; k < RACE_SW; k++) {
+        const b = k * 4, a = RACE.sw[b] + now * RACE.sw[b + 2] * (k & 1 ? 1 : -1), rr0 = R * RACE.sw[b + 1] * (0.82 + 0.18 * Math.sin(now * 2 + RACE.sw[b + 3]));
+        ctx.globalAlpha = boot * (0.45 + 0.55 * RACE.sw[b + 1]);
+        ctx.fillRect(cx + Math.cos(a) * rr0 - 1.2, cy + Math.sin(a) * rr0 * 0.8 - 1.2, 2.4, 2.4);
+      }
+      ctx.globalAlpha = boot;
+      ctx.beginPath(); ctx.arc(cx, cy, 3 + Math.sin(now * 4) * 1, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function raceLane(i, x, y, w, h, now, dt, small, p) {
+    const l = RL[i], L = RACE.lanes[i], f = Math.min(1, RACE.t / l.T), tok = Math.round(l.tok * f), done = f >= 1;
+    const g = S.theme === 'dark' ? [87, 82, 76] : [196, 189, 181];
+    const heat = i ? 'rgb(' + Math.round(lerp(g[0], 239, f)) + ',' + Math.round(lerp(g[1], 68, f)) + ',' + Math.round(lerp(g[2], 68, f)) + ')' : p.brand;
+    rr(x, y, w, h, 12); ctx.fillStyle = p.card; ctx.fill();
+    ctx.strokeStyle = !i && done ? p.brand : i && RACE.doneA && !done ? 'rgba(239,68,68,0.55)' : p.line; ctx.lineWidth = !i && done ? 2 : 1; ctx.stroke();
+    const ix = x + 12, iw = w - 24;
+    // header
+    ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    ctx.fillStyle = i ? p.fg : p.brand; fitText(l.label, ix, y + 12, iw, small ? 13 : 17, 600, true);
+    ctx.fillStyle = p.mut; fitText(l.sub + (small ? '' : i ? ' · hand-written' : ' · declarative spec'), ix, y + (small ? 30 : 36), iw, small ? 10 : 11, 500, true);
+    // live odometers: TOKENS · ELAPSED (s) · COST
+    const oy = y + (small ? 48 : 60), ela = Math.min(RACE.t, l.T), usd = l.usd * f;
+    const vTok = fmtTok(tok), vEla = ela.toFixed(1), vUsd = '$' + usd.toFixed(3), vc = done ? (i ? RACE_RED : p.brand) : p.fg;
+    let odH;
+    if (small) {
+      odH = 3 * 17;
+      for (let k = 0; k < 3; k++) {
+        const yy = oy + k * 17; ctx.textAlign = 'left'; ctx.fillStyle = p.mut; fitText(k === 0 ? 'TOKENS' : k === 1 ? 'ELAPSED (s)' : 'COST', ix, yy + 2, iw * 0.5, 9, 500, true);
+        ctx.textAlign = 'right'; ctx.fillStyle = vc; fitText(k === 0 ? vTok : k === 1 ? vEla : vUsd, ix + iw, yy, iw * 0.5, 13, 600, true);
+      }
+      ctx.textAlign = 'left';
+    } else {
+      odH = 48; const cw = iw / 3;
+      for (let k = 0; k < 3; k++) {
+        const cx = ix + k * cw; ctx.fillStyle = p.mut; ctx.letterSpacing = '0.08em'; fitText(k === 0 ? 'TOKENS' : k === 1 ? 'ELAPSED (s)' : 'COST', cx, oy, cw - 8, 10, 500, true); ctx.letterSpacing = '0px';
+        ctx.fillStyle = vc; fitText(k === 0 ? vTok : k === 1 ? vEla : vUsd, cx, oy + 16, cw - 8, 26, 600, true);
+      }
+    }
+    // progress bar + checkered finish flag
+    const by = oy + odH + (small ? 6 : 10), fw = 10;
+    rr(ix, by, iw - fw - 4, 6, 3); ctx.fillStyle = p.line; ctx.fill();
+    rr(ix, by, Math.max(6, (iw - fw - 4) * f), 6, 3); ctx.fillStyle = heat; ctx.fill();
+    for (let a = 0; a < 2; a++) for (let b = 0; b < 3; b++) { ctx.fillStyle = (a + b) & 1 ? p.fg : p.card; ctx.fillRect(ix + iw - fw + a * 5, by - 3 + b * 4, 5, 4); }
+    // arena: code stream (or the booted live app), falling token sparks, token pile on one shared scale
+    const ay = by + 16, ah = y + h - 32 - ay, ax = ix, aw = iw;
+    ctx.save(); rr(ax, ay, aw, ah, 8); ctx.clip();
+    ctx.fillStyle = S.theme === 'dark' ? 'rgba(0,0,0,0.28)' : 'rgba(20,19,18,0.035)'; ctx.fillRect(ax, ay, aw, ah);
+    const pileMax = ah * 0.8, ph = pileMax * (tok / RL[1].tok), pt = ay + ah - ph;
+    if (!i && done) raceLive(ax, ay, aw, ah - ph - 6, now, now - RACE.shockA, p);
+    else raceCode(i, ax, ay, aw, ah - ph, f, l, p);
+    // sparks: one per N streamed tokens, gravity-fall into the pile
+    const dtok = tok - L.prevTok; L.prevTok = tok;
+    if (dtok > 0 && !S.reduced) { L.acc += dtok / (small ? 12 : 8); while (L.acc >= 1) { L.acc -= 1; const k = L.head; L.head = (L.head + 1) % RACE_N; L.px[k] = ax + 6 + Math.random() * (aw - 12); L.py[k] = ay + Math.random() * 16; L.vy[k] = 30 + Math.random() * 70; L.life[k] = 1; } }
+    const sdt = dt * (RACE.speed === 3 ? 1.6 : 1);
+    for (let k = 0; k < RACE_N; k++) {
+      if (L.life[k] <= 0) continue;
+      L.vy[k] += 420 * sdt; L.py[k] += L.vy[k] * sdt;
+      if (L.py[k] >= pt - 2) { L.life[k] = 0; continue; }
+      ctx.globalAlpha = 0.22; ctx.fillStyle = heat; ctx.fillRect(L.px[k] - 3, L.py[k] - 3, 6, 6);
+      ctx.globalAlpha = 1; ctx.fillStyle = i ? (f > 0.5 ? RACE_RED : p.fg) : '#ffd2a8'; ctx.fillRect(L.px[k] - 1, L.py[k] - 1, 2, 2 + Math.min(6, L.vy[k] * 0.02));
+    }
+    ctx.globalAlpha = 1;
+    // token pile: brick rows, same tokens-per-pixel in both lanes (so the raw stack ends 4.75× taller)
+    if (ph > 0.5) {
+      ctx.fillStyle = heat; ctx.fillRect(ax, pt, aw, ph);
+      ctx.beginPath();
+      for (let yy = ay + ah - 4, row = 0; yy > pt; yy -= 4, row++) { ctx.moveTo(ax, yy); ctx.lineTo(ax + aw, yy); for (let xx = ax + (row & 1 ? 7 : 0); xx < ax + aw; xx += 14) { ctx.moveTo(xx, yy); ctx.lineTo(xx, yy - 4); } }
+      ctx.strokeStyle = S.theme === 'dark' ? 'rgba(20,19,18,0.55)' : 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = p.fg; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+      if (pt - ay > 16) fitText(vTok + ' tok' + (i && done ? ' · ' + (RL[1].tok / RL[0].tok).toFixed(2) + '× TALLER' : ''), ax + aw - 6, pt - 3, aw - 12, small ? 9 : 11, 600, true);
+      ctx.textAlign = 'left';
+    }
+    // shared-scale target line (where the 5,363-token raw stack will top out)
+    ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(ax, ay + ah - pileMax); ctx.lineTo(ax + aw, ay + ah - pileMax); ctx.strokeStyle = p.mut; ctx.globalAlpha = 0.5; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    ctx.restore();
+    // finish-line shockwaves (clipped to the lane)
+    ctx.save(); rr(x, y, w, h, 12); ctx.clip();
+    const sa = now - (i ? RACE.shockB : RACE.shockA);
+    if (sa >= 0 && sa < 1.2) {
+      ctx.globalAlpha = 0.28 * (1 - clamp01(sa / 0.5)); ctx.fillStyle = i ? RACE_RED : p.brand; ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1;
+      raceShock(ix + iw - fw / 2, by + 3, Math.max(w, h) * (i ? 0.8 : 1.1), sa, i ? RACE_RED : p.brand, i ? 2 : 3);
+    }
+    ctx.restore();
+    // status line
+    const sy = y + h - 24; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    let msg, mc = p.mut;
+    if (!i) { if (done) { msg = small ? 'FINISHED · LIVE APP' : 'FINISHED ' + l.T.toFixed(1) + ' s · LIVE APP BOOTED'; mc = p.brand; } else msg = 'STREAMING… ' + Math.floor(f * 100) + '%'; }
+    else if (done) { msg = (small ? '+' : 'DONE · +') + (l.T - RL[0].T).toFixed(1) + 's WASTED'; mc = RACE_RED; }
+    else if (RACE.doneA) { msg = 'WAITING… +' + (RACE.t - RL[0].T).toFixed(1) + 's WASTED'; mc = RACE_RED; }
+    else msg = 'STREAMING… ' + Math.floor(f * 100) + '%';
+    ctx.fillStyle = mc; fitText(msg, ix, sy, iw, small ? 10 : 12, 600, true);
+  }
+  function drawRace(r, st) {
+    const p = P(), now = performance.now() / 1000, small = r.w < 640;
+    RACE.box.x = r.x; RACE.box.y = r.y; RACE.box.w = r.w; RACE.box.h = r.h; RACE.box.on = true;
+    const dt = raceTick(st, now);
+    card(r);
+    const pad = small ? 10 : 16, gap = small ? 8 : 16, top = r.y + pad;
+    // top bar: what is racing + the simulated clock
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = p.mut; ctx.letterSpacing = '0.08em';
+    const sim = 'SIM ' + Math.min(RACE.t, RACE_TEND).toFixed(1) + ' s · ' + (RACE.speed === 3 ? '3× FAST' : '1× REAL TIME');
+    ctx.font = font(small ? 10 : 11, 600, true); const simW = Math.min(r.w * 0.5, ctx.measureText(sim).width + 4);
+    fitText(small ? 'LIVE RACE · SAME PROMPT' : 'LIVE TOKEN RACE · ' + C.cost.model.toUpperCase() + ' · SAME PROMPT', r.x + pad, top + 9, r.w - pad * 2 - simW - 12, small ? 10 : 11, 500, true);
+    ctx.textAlign = 'right'; ctx.fillStyle = RACE.speed === 3 ? p.brand : p.fg; fitText(sim, r.x + r.w - pad, top + 9, simW, small ? 10 : 11, 600, true);
+    ctx.textAlign = 'left'; ctx.letterSpacing = '0px';
+    const ly = top + 26, lh = r.y + r.h - pad - ly, lw = (r.w - pad * 2 - gap) / 2;
+    raceLane(0, r.x + pad, ly, lw, lh, now, dt, small, p);
+    raceLane(1, r.x + pad + lw + gap, ly, lw, lh, now, dt, small, p);
+    RACE.frames++;
+  }
+  function costSummary(small) {
+    const ms = C.cost.metrics.slice(0, 3), unit = { tokens: ' TOKENS', latency: '', cost: '' };
+    const cells = ms.map((m) => { const sp = m.win.indexOf(' '); return { m, big: m.win.slice(0, sp), word: (m.win.slice(sp + 1) + unit[m.key]).toUpperCase(), vs: m.fa + ' vs ' + m.fb, frac: m.a / m.b }; });
     return {
-      id: 'cost-' + m.key, grow: 1, h: 196, cache: true,
+      id: 'cost-summary', h: small ? 96 : 104, cache: true,
       draw(r) {
-        const p = P(), x = r.x + 20, w = r.w - 40; card(r);
-        ctx.textBaseline = 'top'; ctx.font = font(11, 500, true); ctx.letterSpacing = '0.12em'; ctx.fillStyle = p.mut; ctx.fillText(m.label, x, r.y + 20); ctx.letterSpacing = '0px';
-        ctx.font = font(13, 600, true); ctx.fillStyle = p.brand; ctx.textAlign = 'right'; ctx.fillText(m.win.toUpperCase(), x + w, r.y + 19); ctx.textAlign = 'left';
-        ctx.font = font(34, 600); ctx.fillStyle = p.fg; ctx.fillText(m.fa, x, r.y + 44);
-        const aw = ctx.measureText(m.fa).width; ctx.font = font(15, 400); ctx.fillStyle = p.mut; ctx.fillText('vs ' + m.fb, x + aw + 10, r.y + 60);
-        costBar(x, r.y + 102, w, m.a / m.b, p.brand, C.cost.a + (m.na ? ' · ' + m.na : ''), m.fa, p);
-        costBar(x, r.y + 146, w, 1, COST_GREY(), C.cost.b + (m.nb && r.w > 360 ? ' · ' + m.nb : ''), m.fb, p);
+        const p = P(), gap = small ? 8 : 16, cw = (r.w - gap * 2) / 3;
+        for (let k = 0; k < 3; k++) {
+          const c = cells[k], x = r.x + k * (cw + gap), ix = x + (small ? 8 : 16), iw = cw - (small ? 16 : 32);
+          rr(x, r.y, cw, r.h, 12); ctx.fillStyle = p.card; ctx.fill(); ctx.strokeStyle = p.line; ctx.lineWidth = 1; ctx.stroke();
+          ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+          ctx.fillStyle = p.brand; fitText(c.big, ix, r.y + (small ? 10 : 14), iw, small ? 22 : 30, 700, false);
+          ctx.fillStyle = p.fg; fitText(c.word, ix, r.y + (small ? 38 : 50), iw, small ? 10 : 12, 600, true);
+          ctx.fillStyle = p.mut; fitText(c.vs, ix, r.y + (small ? 54 : 68), iw, small ? 9 : 11, 500, true);
+          const by = r.y + r.h - (small ? 14 : 16);
+          rr(ix, by, iw, 5, 2.5); ctx.fillStyle = COST_GREY(); ctx.fill();
+          rr(ix, by, Math.max(5, iw * c.frac), 5, 2.5); ctx.fillStyle = p.brand; ctx.fill();
+        }
       },
     };
   }
   function buildCost(W, small) {
-    const ms = C.cost.metrics;
-    const legend = { id: 'cost-legend', h: small ? 40 : 18, cache: true, draw(r) {
-      const p = P(); ctx.font = font(11, 500, true); ctx.textBaseline = 'middle'; ctx.letterSpacing = '0.06em';
-      const sw = (x, y, c, t) => { rr(x, y - 5, 10, 10, 3); ctx.fillStyle = c; ctx.fill(); ctx.fillStyle = p.fg; ctx.fillText(t, x + 18, y + 0.5); return x + 18 + ctx.measureText(t).width + 24; };
-      const y0 = r.y + 9, nx = sw(r.x, y0, p.brand, C.cost.a.toUpperCase());
-      if (small) sw(r.x, y0 + 22, COST_GREY(), C.cost.b.toUpperCase()); else sw(nx, y0, COST_GREY(), C.cost.b.toUpperCase());
-      if (!small) { ctx.textAlign = 'right'; ctx.fillStyle = p.mut; ctx.fillText('MODEL · ' + C.cost.model.toUpperCase(), r.x + r.w, y0 + 0.5); ctx.textAlign = 'left'; }
-      ctx.letterSpacing = '0px';
-    } };
     const copyLabel = () => (performance.now() / 1000 - COST.copiedAt < 1.4 ? 'COPIED ✓' : 'COPY MCP URL');
+    const speedLabel = () => (RACE.speed === 3 ? '3× FAST' : '1× REAL TIME');
+    const bo = small ? { grow: 1, h: 40, mono: true, fs: 11 } : { w: 176, h: 44, mono: true, fs: 13 };
     return col({ id: 'cost', gap: 24 },
       heading('09', 'cost', C.cost.title, C.cost.body),
-      M.cost.tag(col({ id: 'cost-wall', gap: 16 },
-        legend,
-        row({ stackBelow: 820, gap: 16, align: 'start' }, costCard(ms[0]), costCard(ms[1])),
-        row({ stackBelow: 820, gap: 16, align: 'start' }, costCard(ms[2]), costCard(ms[3])),
-        col({ id: 'cost-mcp', gap: 12, pad: small ? 18 : 24, draw: (r) => { card(r, P().soft); rr(r.x, r.y, 4, r.h, 2); ctx.fillStyle = P().brand; ctx.fill(); } },
+      M.cost.tag(col({ id: 'cost-wall', gap: small ? 12 : 16 },
+        { id: 'cost-stage', h: small ? 480 : 560, live: true, onTap: () => raceReplay(), draw: drawRace },
+        costSummary(small),
+        col({ id: 'cost-mcp', gap: 12, pad: small ? 16 : 24, draw: (r) => { card(r, P().soft); rr(r.x, r.y, 4, r.h, 2); ctx.fillStyle = P().brand; ctx.fill(); } },
           text('cost-mcp-eyebrow', 'LIVE MCP APPS ENDPOINT', 11, 500, 'brand', { mono: true, track: '0.12em' }),
           text('cost-mcp-url', C.cost.mcp, small ? 15 : 22, 600, 'fg', { mono: true, lh: 1.3 }),
           text('cost-mcp-tool', C.cost.tool + ' → ' + C.cost.uri + ' · Streamable HTTP · JSON-RPC 2.0', 13, 500, 'mut', { mono: true, lh: 1.5 }),
-          row({ h: 44, gap: 12 },
-            button('cost-copy', copyLabel, { w: 168, primary: true, mono: true, fs: 13, onTap: copyMcp }),
-            { grow: 1, h: 44 })))));
+          row({ h: bo.h, gap: small ? 8 : 12 },
+            button('cost-replay', 'REPLAY RACE', { ...bo, primary: true, onTap: () => raceReplay() }),
+            button('cost-speed', speedLabel, { ...bo, onTap: () => raceSpeed() }),
+            button('cost-copy', copyLabel, { ...bo, onTap: copyMcp }),
+            small ? null : { grow: 1, h: bo.h })))));
   }
 
   // ---------- layout tree ----------
@@ -2201,6 +2438,7 @@ export function clientMain(C) {
     get e3d() { return e3Stats(); }, e3dMode: e3Mode, e3dOrbit: e3Orbit,
     get eval() { return evalReport(); },
     get cost() { return costReport(); }, copyMcpUrl: copyMcp,
+    get race() { return raceState(); }, raceReplay, raceSpeed,
     evalLang: setLang, copyText,
     get selection() { const sl = getSelection(); return { live: !!SEL.live, blocks: SEL.blocks, builds: SEL.builds, copies: SEL.copies, reflowHold: !!RF.hold, text: sl && SEL.layer && sl.rangeCount && SEL.layer.contains(sl.anchorNode) ? sl.toString() : '' }; },
     layout: () => (S.layout ? S.layout.rects.filter((r) => r.id).map((r) => { const q = r.node.props || r.node; return { id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, dir: r.dir, module: q.module || null }; }) : []),

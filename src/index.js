@@ -78,6 +78,8 @@ export const MODULE_SPECS = [
     e3d_stats: { read: true, label: '3D profiler', description: 'Read the live 3D profiler: draw calls, instances, tris, step ms, FPS, WebGL2 support and GPU.' },
   } },
   { id: 'cost', role: 'group', label: 'Agent cost benchmark', actions: {
+    cost_replay: { label: 'Replay race', description: 'Replay the live token-streaming race from 0 s: cosmic_render (1,128 tokens, 10.9 s) vs Raw HTML+CSS+JS (5,363 tokens, 41.0 s), painted on the canvas.', domId: 'm-cost-replay' },
+    cost_speed: { label: 'Race speed', description: 'Set the race speed: 3 = 3× FAST (the 41.0 s race in ≈13.7 s), 1 = 1× REAL TIME (feel the full 41-second wait). Omit to toggle.', params: { speed: { type: 'string', enum: ['3', '1'], default: '3' } } },
     copy_mcp_url: { label: 'Copy MCP URL', description: 'Copy the live cosmic MCP Apps endpoint (https://cosmic.customer0.dev/mcp) to the clipboard.', domId: 'm-cost-copy' },
     cost: { read: true, label: 'Cost benchmark', description: 'Read the measured claude-opus-5-5 cost receipts: cosmic_render vs raw HTML+CSS+JS output tokens, latency, output cost and payload.' },
   } },
@@ -375,6 +377,7 @@ ${DIAG_SCRIPT}
     <h2 id="h-cost">${esc(C.cost.title)}</h2>
     <p>${esc(C.cost.body)}</p>
     <ul id="m-cost-metrics" aria-label="Cost benchmark: ${esc(C.cost.a)} vs ${esc(C.cost.b)}">${C.cost.metrics.map((m) => `<li data-cost-metric="${m.key}">${esc(m.label.charAt(0) + m.label.slice(1).toLowerCase())}: ${esc(C.cost.a)} ${esc(m.fa)}${m.na ? ' ' + esc(m.na) : ''} vs ${esc(C.cost.b)} ${esc(m.fb)}${m.nb ? ' ' + esc(m.nb) : ''} (${esc(m.win)})</li>`).join('')}</ul>
+    <p id="m-cost-race">Live token-streaming race (3× FAST by default, 1× REAL TIME on demand): ${esc(C.cost.a)} finishes 1,128 tokens at 10.9 s ($0.023) and boots a live rate-limiter while ${esc(C.cost.b)} is 26% done; it crawls to 5,363 tokens at 41.0 s ($0.107), +30.1 s wasted.</p>
     <p>Live MCP Apps endpoint: <a href="${esc(C.cost.mcp)}">${esc(C.cost.mcp)}</a> (${esc(C.cost.tool)} → ${esc(C.cost.uri)})</p>
     ${aria('cost')}
   </section>
@@ -568,8 +571,8 @@ MCP App resource: ui://cosmic/app
 ## COST section (${ORIGIN}/#cost)
 - ${CONTENT.cost.title} ${CONTENT.cost.body}
 ${CONTENT.cost.metrics.map((m) => '- ' + m.label + ': ' + CONTENT.cost.a + ' ' + m.fa + (m.na ? ' ' + m.na : '') + ' vs ' + CONTENT.cost.b + ' ' + m.fb + (m.nb ? ' ' + m.nb : '') + ' (' + m.win + ')').join('\n')}
-- Live MCP Apps endpoint: ${MCP_URL} (${CONTENT.cost.tool} → ${CONTENT.cost.uri}). Comparison cards, #f38020 vs grey proportional bars and the COPY MCP URL button are painted on <canvas id="c"> with cosmic row()/col()/solveLayout()/card().
-- Agent API: window.__cosmic.cost → receipts; window.__cosmic.act('cosmic_copy_mcp_url'); tools cosmic_copy_mcp_url, cosmic_cost.
+- Live MCP Apps endpoint: ${MCP_URL} (${CONTENT.cost.tool} → ${CONTENT.cost.uri}). A live animated token-streaming race (Canvas2D, 60 FPS only while #cost is on screen): both lanes stream token sparks + code lines at the measured 10.9 s vs 41.0 s pace (3× FAST default, 1× REAL TIME toggle) with ticking TOKENS / ELAPSED (s) / COST odometers; at 10.9 s cosmic_render slams the finish line and boots a live rate-limiter waveform + particle swarm while Raw HTML+CSS+JS is 26% done (WAITING… +30.1s WASTED, 4.75× taller token stack). REPLAY RACE, 3× FAST / 1× REAL TIME and COPY MCP URL are canvas buttons.
+- Agent API: window.__cosmic.cost → receipts; window.__cosmic.race → live race state; window.__cosmic.act('cosmic_cost_replay'); tools cosmic_cost_replay, cosmic_cost_speed, cosmic_copy_mcp_url, cosmic_cost.
 
 ## Sections
 START · DEMO · DOCS · SINK · BOARD · EVAL · SLIDES · 3D · COST — every tab is a cosmic canvas tab that smooth-scrolls to its solveLayout() section on /.
@@ -593,7 +596,7 @@ export function status() {
     dogfood: { canvas: '#c', htmlShowcase: false, sections: SECTIONS, portals: ['#portal-clip (iframe)', '#gl3d-portal (WebGL2)', '.promo (focused native fields)'] },
     slides: { url: ORIGIN + '/#slides', movements: SLIDE_MOVEMENTS, period: CONTENT.slides.period, shards: { monolith: 4500, velvet: 2400, subway: 6000 }, api: 'window.__cosmic.slides' },
     engine3d: { url: ORIGIN + '/#3d', api: 'window.__cosmic.e3d', viewport: '#gl3d-portal', instances: E3D_CONFIG.instances, tris: E3D_CONFIG.instances * E3D_CONFIG.trisPerInstance, drawCalls: E3D_CONFIG.drawCalls, modes: E3D_CONFIG.modes, engine: Object.keys(E3D_LIB) },
-    cost: { url: ORIGIN + '/#cost', model: CONTENT.cost.model, a: CONTENT.cost.a, b: CONTENT.cost.b, metrics: CONTENT.cost.metrics, mcp: MCP_URL, api: 'window.__cosmic.cost' },
+    cost: { url: ORIGIN + '/#cost', model: CONTENT.cost.model, a: CONTENT.cost.a, b: CONTENT.cost.b, metrics: CONTENT.cost.metrics, mcp: MCP_URL, api: 'window.__cosmic.cost', race: { api: 'window.__cosmic.race', speeds: [3, 1], defaultSpeed: 3, durationS: { fast: 13.7, real: 41.0 }, finishS: { cosmic_render: 10.9, raw: 41.0 } } },
     pwa: { manifest: '/manifest.webmanifest', serviceWorker: '/sw.js' },
     indexing: { robots: '/robots.txt', sitemap: '/sitemap.xml', llms: '/llms.txt' },
     mcp: { endpoint: ORIGIN + MCP_PATH, transport: 'streamable-http', protocolVersion: MCP_PROTOCOL, tools: [COSMIC_RENDER_TOOL.name], resources: [MCP_UI_URI], uiMimeType: MCP_UI_MIME, nodeTypes: MCP_NODE_TYPES },

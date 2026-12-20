@@ -54,7 +54,7 @@ async function runProfile(browser, prof) {
           if (el && !(el.id === 'c' || el === gl || el.closest('#sel-layer,#portal-clip,.promo,#cosmic-diag'))) leaks.push((el.id || el.tagName) + '@' + fx + ',' + fy);
         }
         const c = window.__cosmic, e3 = c && c.e3d, sl = c && c.slides;
-        d.dogfood = { leaks, html: d.htmlChrome.length, gl: gl ? getComputedStyle(gl).visibility : 'missing', e3d: e3 ? { renderer: e3.renderer, drawCalls: e3.drawCalls, instances: e3.instances, visible: e3.viewport.visible } : null, slides: sl ? { movement: sl.movement, frames: sl.frames } : null };
+        d.dogfood = { leaks, html: d.htmlChrome.length, gl: gl ? getComputedStyle(gl).visibility : 'missing', e3d: e3 ? { renderer: e3.renderer, drawCalls: e3.drawCalls, instances: e3.instances, visible: e3.viewport.visible } : null, slides: sl ? { movement: sl.movement, frames: sl.frames } : null, race: c && c.race ? { frames: c.race.frames, t: c.race.t, speed: c.race.speed, tokens: c.race.lanes.map((l) => l.tokens) } : null };
         // the WebGL2 viewport may only be visible while it sits exactly on the stage rect
         if (gl && e3 && e3.viewport.visible) {
           const st = c.layout().find((r) => r.id === 'e3-stage'), b = gl.getBoundingClientRect();
@@ -72,6 +72,7 @@ async function runProfile(browser, prof) {
       if (d.htmlChrome.length) fails.push('htmlChrome=' + JSON.stringify(d.htmlChrome));
       if (d.dogfood.leaks.length) fails.push('dogfoodLeaks=' + JSON.stringify(d.dogfood.leaks));
       if (pct === 'slides' && !(d.dogfood.slides && d.dogfood.slides.frames > 0)) fails.push('slides not painting: ' + JSON.stringify(d.dogfood.slides));
+      if (pct === 'cost' && !(d.dogfood.race && d.dogfood.race.frames > 0 && d.dogfood.race.t > 0)) fails.push('cost race not animating: ' + JSON.stringify(d.dogfood.race));
       if (pct === '3d' && !(d.dogfood.e3d && d.dogfood.e3d.instances > 0 && (d.dogfood.e3d.renderer === 'canvas2d' || (d.dogfood.e3d.drawCalls === 1 && d.dogfood.e3d.visible)))) fails.push('3d not rendering: ' + JSON.stringify(d.dogfood.e3d));
       if (!d.badge || !/^DIAG OK/.test(d.badge)) fails.push('badge=' + d.badge);
       out.stops.push({ route, pct: typeof pct === 'string' ? '#' + pct : Math.round(pct * 100) + '%', y: d.scrollY, overflowX: d.viewport.overflowX, hiddenVisible: d.hiddenVisible.length, blocked: d.blockedControls.length, errors: d.errors.length, checked: d.checkedControls, html: d.htmlChrome.length, dogfood: d.dogfood, badge: d.badge, fails });
@@ -103,7 +104,7 @@ try {
     results.push(r);
     console.log('\n' + r.profile + ' ' + r.viewport);
     for (const s of r.stops) {
-      console.log('  ' + (s.fails.length ? 'FAIL' : 'ok  ') + ' ' + s.route.padEnd(13) + String(s.pct).padStart(7) + '  y=' + String(s.y).padStart(6) + '  overflowX=' + s.overflowX + ' hiddenVisible=' + s.hiddenVisible + ' blocked=' + s.blocked + '/' + s.checked + ' errors=' + s.errors + ' html=' + s.html + ' gl=' + s.dogfood.gl + (s.dogfood.e3d && s.dogfood.e3d.visible ? ' e3d=' + s.dogfood.e3d.renderer + '/' + s.dogfood.e3d.drawCalls + 'dc/' + s.dogfood.e3d.instances : '') + (s.fails.length ? '\n        ' + s.fails.join('\n        ') : ''));
+      console.log('  ' + (s.fails.length ? 'FAIL' : 'ok  ') + ' ' + s.route.padEnd(13) + String(s.pct).padStart(7) + '  y=' + String(s.y).padStart(6) + '  overflowX=' + s.overflowX + ' hiddenVisible=' + s.hiddenVisible + ' blocked=' + s.blocked + '/' + s.checked + ' errors=' + s.errors + ' html=' + s.html + ' gl=' + s.dogfood.gl + (s.pct === '#cost' && s.dogfood.race ? ' race=' + s.dogfood.race.frames + 'f/t' + s.dogfood.race.t + 's/' + s.dogfood.race.speed + 'x/' + s.dogfood.race.tokens.join('v') : '') + (s.dogfood.e3d && s.dogfood.e3d.visible ? ' e3d=' + s.dogfood.e3d.renderer + '/' + s.dogfood.e3d.drawCalls + 'dc/' + s.dogfood.e3d.instances : '') + (s.fails.length ? '\n        ' + s.fails.join('\n        ') : ''));
       if (s.fails.length) failed++;
     }
     const extra = [['console errors', r.console], ['page errors', r.pageErrors], ['4xx/5xx responses', r.badResponses], ['failed requests', r.failedRequests]];
