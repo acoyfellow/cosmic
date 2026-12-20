@@ -9,7 +9,8 @@ import { chromium } from 'playwright';
 
 const BASE = (process.env.E2E_URL || process.argv[2] || 'https://cosmic.customer0.dev').replace(/\/+$/, '');
 const ROUTES = (process.env.E2E_ROUTES || '/').split(',').map((s) => s.trim()).filter(Boolean);
-const STOPS = [0, 0.25, 0.5, 0.75, 1];
+// scroll fractions + the two pure-cosmic canvas sections (#slides, #3d) pinned to their solveLayout() rects
+const STOPS = [0, 0.25, 0.5, 0.75, 1, 'slides', '3d'];
 const PROFILES = [
   { name: 'Desktop', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
   { name: 'Mobile', viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
@@ -34,31 +35,30 @@ async function runProfile(browser, prof) {
     if (route === '/') await page.waitForFunction(() => { const s = document.getElementById('spacer'); return s && s.offsetHeight > 0; }, null, { timeout: 15000 });
     await sleep(800);
     for (const pct of STOPS) {
-      const y = await page.evaluate((p) => { const max = Math.max(0, document.documentElement.scrollHeight - innerHeight); const y = Math.round(max * p); scrollTo({ top: y, behavior: 'instant' }); return y; }, pct);
-      // settle: frames + lazy showcase boot + projected DOM updates; re-pin the stop if layout grew meanwhile
+      const pin = (p) => { const max = Math.max(0, document.documentElement.scrollHeight - innerHeight); let y = Math.round(max * p); if (typeof p === 'string') { const r = window.__cosmic.layout().find((q) => q.id === p); y = r ? Math.min(max, Math.max(0, Math.round(r.y - 16))) : 0; } scrollTo({ top: y, behavior: 'instant' }); return y; };
+      await page.evaluate(pin, pct);
+      // settle: frames + WebGL2 warm-up + projected DOM updates; re-pin the stop if layout grew meanwhile
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       await sleep(pct === 0 ? 400 : 1200);
-      await page.evaluate((p) => { const max = Math.max(0, document.documentElement.scrollHeight - innerHeight); scrollTo({ top: Math.round(max * p), behavior: 'instant' }); }, pct);
+      await page.evaluate(pin, pct);
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       await sleep(300);
       const d = await page.evaluate(() => {
         const d = window.__cosmicDiag();
-        const sc = document.getElementById('showcase');
-        if (sc) {
-          const top = sc.getBoundingClientRect().top;
-          d.home = { showcaseTop: Math.round(top), inShowcase: document.documentElement.classList.contains('in-showcase') };
-          // where the showcase covers the viewport, the canvas layers must not be the hit target anywhere
-          const leaks = [];
-          for (const fx of [0.1, 0.5, 0.9]) for (const fy of [0.1, 0.5, 0.9]) {
-            const x = innerWidth * fx, yy = innerHeight * fy;
-            if (yy < top + 2) continue;
-            const el = document.elementFromPoint(x, yy);
-            if (el && (el.id === 'c' || el.closest('#sel-layer,#portal-clip'))) leaks.push((el.id || el.tagName) + '@' + Math.round(x) + ',' + Math.round(yy));
-          }
-          d.home.leaks = leaks;
-          if (top <= 1 && !d.home.inShowcase) leaks.push('html.in-showcase missing');
-          if (top > 1 && d.home.inShowcase) leaks.push('html.in-showcase set while canvas section is on screen');
-          if (top <= 1) { const pc = document.getElementById('portal-clip'), sl = document.getElementById('sel-layer'); if (pc && getComputedStyle(pc).visibility !== 'hidden') leaks.push('#portal-clip visible'); if (sl && getComputedStyle(sl).visibility !== 'hidden') leaks.push('#sel-layer visible'); }
+        // 100% dogfood: no HTML showcase in the document at all, and nothing but canvas layers is the hit target on screen
+        const leaks = [];
+        if (document.querySelector('#showcase,.showcase,[data-showcase]')) leaks.push('HTML showcase present');
+        const gl = document.getElementById('gl3d-portal');
+        for (const fx of [0.1, 0.5, 0.9]) for (const fy of [0.15, 0.5, 0.85]) {
+          const el = document.elementFromPoint(innerWidth * fx, innerHeight * fy);
+          if (el && !(el.id === 'c' || el === gl || el.closest('#sel-layer,#portal-clip,.promo,#cosmic-diag'))) leaks.push((el.id || el.tagName) + '@' + fx + ',' + fy);
+        }
+        const c = window.__cosmic, e3 = c && c.e3d, sl = c && c.slides;
+        d.dogfood = { leaks, html: d.htmlChrome.length, gl: gl ? getComputedStyle(gl).visibility : 'missing', e3d: e3 ? { renderer: e3.renderer, drawCalls: e3.drawCalls, instances: e3.instances, visible: e3.viewport.visible } : null, slides: sl ? { movement: sl.movement, frames: sl.frames } : null };
+        // the WebGL2 viewport may only be visible while it sits exactly on the stage rect
+        if (gl && e3 && e3.viewport.visible) {
+          const st = c.layout().find((r) => r.id === 'e3-stage'), b = gl.getBoundingClientRect();
+          if (!st || Math.abs(b.left - st.x) > 1.5 || Math.abs(b.top - (st.y - scrollY)) > 1.5 || Math.abs(b.width - st.w) > 1.5) leaks.push('gl3d-portal off its solveLayout() rect');
         }
         const b = document.getElementById('cosmic-diag');
         d.badge = b ? b.textContent : null;
@@ -69,9 +69,12 @@ async function runProfile(browser, prof) {
       if (d.hiddenVisible.length) fails.push('hiddenVisible=' + JSON.stringify(d.hiddenVisible));
       if (d.blockedControls.length) fails.push('blocked=' + JSON.stringify(d.blockedControls.slice(0, 5)));
       if (d.errors.length) fails.push('errors=' + JSON.stringify(d.errors.slice(0, 5)));
-      if (d.home && d.home.leaks.length) fails.push('canvasLeaks=' + JSON.stringify(d.home.leaks));
+      if (d.htmlChrome.length) fails.push('htmlChrome=' + JSON.stringify(d.htmlChrome));
+      if (d.dogfood.leaks.length) fails.push('dogfoodLeaks=' + JSON.stringify(d.dogfood.leaks));
+      if (pct === 'slides' && !(d.dogfood.slides && d.dogfood.slides.frames > 0)) fails.push('slides not painting: ' + JSON.stringify(d.dogfood.slides));
+      if (pct === '3d' && !(d.dogfood.e3d && d.dogfood.e3d.instances > 0 && (d.dogfood.e3d.renderer === 'canvas2d' || (d.dogfood.e3d.drawCalls === 1 && d.dogfood.e3d.visible)))) fails.push('3d not rendering: ' + JSON.stringify(d.dogfood.e3d));
       if (!d.badge || !/^DIAG OK/.test(d.badge)) fails.push('badge=' + d.badge);
-      out.stops.push({ route, pct: Math.round(pct * 100), y: d.scrollY, overflowX: d.viewport.overflowX, hiddenVisible: d.hiddenVisible.length, blocked: d.blockedControls.length, errors: d.errors.length, checked: d.checkedControls, home: d.home, badge: d.badge, fails });
+      out.stops.push({ route, pct: typeof pct === 'string' ? '#' + pct : Math.round(pct * 100) + '%', y: d.scrollY, overflowX: d.viewport.overflowX, hiddenVisible: d.hiddenVisible.length, blocked: d.blockedControls.length, errors: d.errors.length, checked: d.checkedControls, html: d.htmlChrome.length, dogfood: d.dogfood, badge: d.badge, fails });
     }
     await page.close();
   }
@@ -86,7 +89,7 @@ const results = [];
 try {
   console.log('cosmic e2e geometry gate → ' + BASE + '  (' + channel + ' ' + browser.version() + ')');
   // one page: every old standalone route must be a clean 301 to its inline section on /
-  const REDIRECTS = { '/bench': '/#showcase-bench', '/kitchen-sink': '/#showcase-kit', '/3d': '/#showcase-3d', '/eval': '/#eval' };
+  const REDIRECTS = { '/bench': '/#slides', '/kitchen-sink': '/#sink', '/3d': '/#3d', '/eval': '/#eval' };
   console.log('\nRedirects');
   for (const [from, to] of Object.entries(REDIRECTS)) {
     const r = await fetch(BASE + from, { redirect: 'manual' });
@@ -100,13 +103,13 @@ try {
     results.push(r);
     console.log('\n' + r.profile + ' ' + r.viewport);
     for (const s of r.stops) {
-      console.log('  ' + (s.fails.length ? 'FAIL' : 'ok  ') + ' ' + s.route.padEnd(13) + String(s.pct).padStart(3) + '%  y=' + String(s.y).padStart(6) + '  overflowX=' + s.overflowX + ' hiddenVisible=' + s.hiddenVisible + ' blocked=' + s.blocked + '/' + s.checked + ' errors=' + s.errors + (s.home ? '  showcaseTop=' + s.home.showcaseTop + (s.home.inShowcase ? ' in-showcase' : '') : '') + (s.fails.length ? '\n        ' + s.fails.join('\n        ') : ''));
+      console.log('  ' + (s.fails.length ? 'FAIL' : 'ok  ') + ' ' + s.route.padEnd(13) + String(s.pct).padStart(7) + '  y=' + String(s.y).padStart(6) + '  overflowX=' + s.overflowX + ' hiddenVisible=' + s.hiddenVisible + ' blocked=' + s.blocked + '/' + s.checked + ' errors=' + s.errors + ' html=' + s.html + ' gl=' + s.dogfood.gl + (s.dogfood.e3d && s.dogfood.e3d.visible ? ' e3d=' + s.dogfood.e3d.renderer + '/' + s.dogfood.e3d.drawCalls + 'dc/' + s.dogfood.e3d.instances : '') + (s.fails.length ? '\n        ' + s.fails.join('\n        ') : ''));
       if (s.fails.length) failed++;
     }
     const extra = [['console errors', r.console], ['page errors', r.pageErrors], ['4xx/5xx responses', r.badResponses], ['failed requests', r.failedRequests]];
     for (const [k, v] of extra) { console.log('  ' + k + ': ' + v.length); if (v.length) { failed++; v.slice(0, 10).forEach((x) => console.log('    ' + x)); } }
-    const tot = r.stops.reduce((a, s) => ({ o: a.o + s.overflowX, h: a.h + s.hiddenVisible, b: a.b + s.blocked, e: a.e + s.errors, c: a.c + s.checked }), { o: 0, h: 0, b: 0, e: 0, c: 0 });
-    r.summary = r.profile + ' ' + r.viewport + ': ' + r.stops.length + ' stops, ' + tot.e + ' errors, ' + tot.o + ' overflow, ' + tot.b + ' blocked (of ' + tot.c + ' control checks), ' + tot.h + ' hidden-visible, ' + (r.console.length + r.pageErrors.length) + ' console/page errors, ' + r.badResponses.length + ' 4xx/5xx';
+    const tot = r.stops.reduce((a, s) => ({ o: a.o + s.overflowX, h: a.h + s.hiddenVisible, b: a.b + s.blocked, e: a.e + s.errors, c: a.c + s.checked, x: a.x + s.html + s.dogfood.leaks.length }), { o: 0, h: 0, b: 0, e: 0, c: 0, x: 0 });
+    r.summary = r.profile + ' ' + r.viewport + ': ' + r.stops.length + ' stops, ' + tot.e + ' errors, ' + tot.o + ' overflow, ' + tot.b + ' blocked (of ' + tot.c + ' control checks), ' + tot.h + ' hidden-visible, ' + tot.x + ' visible HTML showcase/chrome, ' + (r.console.length + r.pageErrors.length) + ' console/page errors, ' + r.badResponses.length + ' 4xx/5xx';
     console.log('  SUMMARY ' + r.summary);
   }
 } finally { await browser.close(); }

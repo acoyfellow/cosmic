@@ -325,7 +325,7 @@ describe('sink engine (Float32Array SoA, 2,400 nodes)', () => {
     expect(html).toMatch(/ FPS["']/);
     expect(html).toMatch(/nodes["']/);
     const s = await (await get('/status.json')).json();
-    expect(s.sections).toEqual(['start', 'demo', 'docs', 'sink', 'board', 'eval']);
+    expect(s.sections).toEqual(['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d']);
     expect(s.sections).not.toContain('brand');
     expect(s.sink.nodes).toBeGreaterThanOrEqual(2400);
   });
@@ -514,7 +514,7 @@ describe('EVAL view routes', () => {
     // /#eval deep links (and same-page #eval links) land on the EVAL section
     expect(CLIENT_SRC).toContain('S.pendingNav = hashSection();');
     expect(CLIENT_SRC).toContain("addEventListener('hashchange'");
-    expect(CLIENT_SRC).toContain("const h = id === 'eval' ? '#eval' : '';");
+    expect(CLIENT_SRC).toContain("const h = id === 'start' ? '' : '#' + id;");
   });
 
   test('GET /embed is a same-origin, frame-ancestors-locked interactive mini-page', async () => {
@@ -1076,7 +1076,7 @@ describe('flip 6: 1:1 native text selection over canvas text', () => {
   test('gestures gate hit-testing; copy uses Range text; the layer syncs every frame after the canvas paints', () => {
     expect(CLIENT_SRC).toMatch(/const busy = !SEL\.down && !!\(pan \|\| pinch \|\| cvDrag \|\| PT\.drag \|\| PT\.pinch \|\| S\.dragging \|\| TOUCH\.size > 1 \|\| PT\.touches\.size > 1 \|\| morphing\)/);
     expect(CLIENT_SRC).toContain("SEL.layer.classList.toggle('live', SEL.live)");
-    expect(CLIENT_SRC).toMatch(/portalSync\(\);\n\s+selSync\(\);/);
+    expect(CLIENT_SRC).toMatch(/portalSync\(\);\n\s+e3Sync\(\);\n\s+selSync\(\);/);
     expect(CLIENT_SRC).toContain("document.addEventListener('copy'");
     expect(CLIENT_SRC).toContain("e.clipboardData.setData('text/plain', parts.join('\\n'))");
     expect(CLIENT_SRC).toContain('if (SEL.layout !== S.layout && !SEL.down) selBuild();');
@@ -1086,253 +1086,186 @@ describe('flip 6: 1:1 native text selection over canvas text', () => {
 });
 
 // ---------- BENCH + KITCHEN SINK (inline on the one homepage) ----------
-import { benchMain, benchBody, kitchenMain, BENCH_CONFIG as BC, BENCH_ROUNDS as BR, KITCHEN_MODULES as KM } from '../src/pages.js';
-import { REDIRECTS, PAGE_ROUTES } from '../src/index.js';
-const inlineScripts = (html) => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-// the homepage HTML plus its lazily-loaded, content-hashed showcase script (bench + kitchen sink + 3D engine)
-const homeWithShowcase = async (fetcher = get) => {
-  const html = await (await fetcher('/')).text();
-  const m = html.match(/e\.src='(\/showcase\.[0-9a-f]{8}\.js)'/);
-  if (!m) throw new Error('no showcase loader on /');
-  const js = await (await fetcher(m[1])).text();
-  return { html, js, all: html + '\n<script>' + js + '</script>' };
-};
+// ---------------------------------------------------------------- one page, 100% cosmic dogfood ----------------------------------------------------------------
+import { REDIRECTS, PAGE_ROUTES, SECTIONS as HOME_SECTIONS, SLIDE_MOVEMENTS, clientScript } from '../src/index.js';
+import { createField, fieldStep, mat4Persp, mat4LookAt, mat4Mul, projectPoint, e3dView, gl3dCreate, E3D_CONFIG, E3D_CAMS, E3D_LIB, E3D_MODES } from '../src/engine3d.js';
 
-describe('one page: old standalone routes are clean 301s', () => {
-  test('/bench, /kitchen-sink, /3d, /eval (and trailing-slash forms) 301 to their inline section on /', async () => {
-    expect(REDIRECTS).toEqual({ '/bench': '/#showcase-bench', '/kitchen-sink': '/#showcase-kit', '/3d': '/#showcase-3d', '/eval': '/#eval' });
-    expect(PAGE_ROUTES).toEqual(['/bench', '/kitchen-sink', '/3d', '/eval']);
-    for (const [from, to] of Object.entries(REDIRECTS)) for (const p of [from, from + '/']) {
-      const r = await get(p);
+const bodyOf = (html) => html.slice(html.indexOf('<body'), html.indexOf('</body>'));
+// everything in <body> that is not the sr-only ARIA mirror, the SSR LCP twin or a script
+const visibleDom = (html) => bodyOf(html).replace(/<main id="mirror"[\s\S]*?<\/main>/, '').replace(/<section id="ssr-lcp"[\s\S]*?<\/section>/, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
+
+describe('one page: old standalone routes are clean 301s to canvas sections', () => {
+  test('/bench, /kitchen-sink, /3d, /eval 301 to /#slides, /#sink, /#3d, /#eval', async () => {
+    expect(REDIRECTS).toEqual({ '/bench': '/#slides', '/kitchen-sink': '/#sink', '/3d': '/#3d', '/eval': '/#eval' });
+    for (const [from, to] of Object.entries(REDIRECTS)) {
+      const r = await get(from, { redirect: 'manual' });
       expect(r.status).toBe(301);
       expect(r.headers.get('location')).toBe(to);
-      expect(r.headers.get('x-content-type-options')).toBe('nosniff');
-      expect(await r.text()).toBe('');
+      expect(r.headers.get('cache-control')).toMatch(/max-age=\d+/);
     }
-    // query strings survive the redirect (e.g. the old /bench?autorun=1 still autoruns)
-    expect((await get('/bench?autorun=1')).headers.get('location')).toBe('/?autorun=1#showcase-bench');
   });
-  test('the only HTML page is /: zero links to standalone pages, every tab scrolls within /', async () => {
-    const { html, js } = await homeWithShowcase();
-    for (const src of [html, js, CLIENT_SRC]) {
-      expect(src).not.toMatch(/href="\/(bench|kitchen-sink|3d|eval)\/?"/);
-      expect(src).not.toMatch(/href=\\?"\/(bench|kitchen-sink|3d|eval)/);
-      expect(src).not.toContain('OPEN STANDALONE');
-    }
-    for (const a of ['href="#showcase-bench"', 'href="#showcase-kit"', 'href="#showcase-3d"', 'href="#eval"']) expect(html).toContain(a);
-    expect(CLIENT_SRC).toContain("const LINKS = { bench: '#showcase-bench', kit: '#showcase-kit', '3d': '#showcase-3d' }");
-    expect(CLIENT_SRC).not.toContain('location.href = dst');
-    expect(CLIENT_SRC).toMatch(/el\.scrollIntoView\(\{ behavior: [^}]*'smooth', block: 'start' \}\)/);
-    // /#showcase-* deep links land on the section once the canvas has sized #spacer
-    expect(html).toContain("/^showcase-(bench|kit|3d)$/.test(h)");
+  test('redirects preserve the query string ahead of the fragment', async () => {
+    expect((await get('/bench?autorun=1')).headers.get('location')).toBe('/?autorun=1#slides');
+    expect((await get('/3d?mode=sdf')).headers.get('location')).toBe('/?mode=sdf#3d');
   });
-  test('sitemap, sw.js, llms.txt and status.json describe ONE page', async () => {
-    const sm = await (await get('/sitemap.xml')).text();
-    const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-    expect(locs).toEqual(['https://cosmic.customer0.dev/', 'https://cosmic.customer0.dev/llms.txt', 'https://cosmic.customer0.dev/cosmic.js']);
-    const sw = await (await get('/sw.js')).text();
-    expect(sw).toContain("const PRECACHE = ['/', '/embed', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png'];");
-    for (const p of ['/bench', '/kitchen-sink', '/3d', '/eval']) expect(sw).not.toContain("'" + p + "'");
-    const llms = await (await get('/llms.txt')).text();
-    for (const n of ['ONE page', '/#showcase-bench', '/#showcase-kit', '/#showcase-3d', '/#eval', 'window.__cosmicBench.run(', 'window.__cosmicSink', 'window.__cosmic3d', 'P50 / P95 / P99']) expect(llms).toContain(n);
-    expect(llms).not.toMatch(/customer0\.dev\/(bench|kitchen-sink|3d|eval)\b/);
+  test('every redirect target is a cosmic canvas section', () => {
+    for (const to of Object.values(REDIRECTS)) expect(HOME_SECTIONS).toContain(to.split('#')[1]);
+  });
+  test('the old showcase bundle is gone', async () => {
+    expect((await get('/showcase.js')).status).toBe(404);
+    const html = await (await get('/')).text();
+    expect(html).not.toMatch(/showcase\.[0-9a-f]{8}\.js/);
+    expect(html).not.toContain('__cosmicShowcase');
+  });
+});
+
+describe('100% dogfood: / has zero visible HTML showcase chrome', () => {
+  test('no #showcase sections, cards, headings, buttons or tables outside the sr-only mirror', async () => {
+    const html = await (await get('/')).text();
+    for (const n of ['id="showcase', 'data-showcase=', 'class="showcase', 'id="bench-run"', 'id="stage3d"', 'id="hud3d"', 'id="tbl-canvas"', 'class="modes3d"', 'class="grid2"']) expect(html).not.toContain(n);
+    const vis = visibleDom(html);
+    expect(vis).not.toMatch(/<(h[1-6]|button|table|section|article|form|ul|ol)[\s>]/);
+    expect(vis).not.toMatch(/class="[^"]*\bcard\b/);
+    // what is left is the canvas, its layers and the portals that track solveLayout() rects
+    const ids = [...vis.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toEqual(['c', 'sel-layer', 'spacer', 'f-name', 'f-message', 'safe', 'gl3d-portal', 'portal-clip', 'portal', 'portal-frame']);
+    expect(vis.indexOf('id="gl3d-portal"')).toBeGreaterThan(vis.indexOf('id="spacer"'));
+  });
+  test('the WebGL2 viewport is the only new DOM node: hidden until positioned, translate3d over its rect', async () => {
+    const html = await (await get('/')).text();
+    expect(html).toContain('<canvas id="gl3d-portal" aria-hidden="true"></canvas>');
+    expect(html).toMatch(/#gl3d-portal\{display:none\}/);
+    expect(html).toMatch(/\.js #gl3d-portal\{display:block;position:fixed;[^}]*visibility:hidden;transform:translate3d\(-9999px,0,0\)/);
+    expect(CLIENT_SRC).toContain("const tf = 'translate3d(' + b.x.toFixed(2) + 'px,' + by.toFixed(2) + 'px,0)';");
+    expect(CLIENT_SRC).toContain("if (!vis) { if (E3.vis) { glPortal.style.visibility = 'hidden'; E3.vis = false; } return; }");
+    // synced in the same frame as the iframe portal, right after the canvas paint
+    expect(CLIENT_SRC).toMatch(/portalSync\(\);\s*e3Sync\(\);\s*selSync\(\);/);
+  });
+  test('the ARIA mirror and noscript fallback cover SLIDES and 3D without visible chrome', async () => {
+    const html = await (await get('/')).text();
+    for (const n of ['id="s-slides"', 'id="s-3d"', 'data-module="slides"', 'data-module="e3d"', 'Brooklyn Subway Mosaic', 'Obsidian Monolith', 'Velvet Parallax', 'SDF RAYMARCH', 'href="#slides"', 'href="#3d"', 'href="#sink"']) expect(html).toContain(n);
+    expect(html.indexOf('id="s-slides"')).toBeGreaterThan(html.indexOf('<main id="mirror"'));
+    expect(html.indexOf('id="s-3d"')).toBeLessThan(html.indexOf('</main>'));
+  });
+  test('status + llms.txt describe the dogfood page', async () => {
     const st = await (await get('/status.json')).json();
-    expect(st.pages).toEqual(['/']);
-    expect(st.redirects).toEqual(REDIRECTS);
-    expect(st.bench.url).toBe('https://cosmic.customer0.dev/#showcase-bench');
-    expect(st.kitchenSink).toMatchObject({ url: 'https://cosmic.customer0.dev/#showcase-kit', modules: ['table', 'audio', 'forms', 'unicode', 'tiling'] });
-    expect(st.engine3d).toMatchObject({ url: 'https://cosmic.customer0.dev/#showcase-3d', instances: 50000, tris: 600000, drawCalls: 1 });
-    expect(st.showcase.embeds).toEqual(['bench', 'kitchen-sink', '3d']);
-    // kept intact
-    for (const p of ['/embed', '/cosmic.js', '/manifest.webmanifest', '/robots.txt', '/status.json', '/llms.txt', '/sitemap.xml', '/sw.js']) expect((await get(p)).status).toBe(200);
-  });
-});
-
-describe('bench (inline on /)', () => {
-  test('/ embeds the bench race: RUN BENCHMARK, stage, scorecard and both rounds', async () => {
-    const html = await (await get('/')).text();
-    expect(html).toContain(benchBody());
-    for (const n of ['id="showcase-bench"', 'data-showcase="bench"', 'id="bench-run"', 'RUN BENCHMARK', 'id="bench-stage"', 'id="bench-results"', 'id="bench-json"', 'id="bench-status"', 'Round 1', 'Round 2', 'translate3d', 'will-change: transform', 'contain: layout style paint', '&lt;polyline&gt;', '2,400', 'window.__cosmicBench.run()', 'cosmic vs GPU-composited DOM.']) expect(html).toContain(n);
-    expect(html).toContain('.bench-running #bench-stage{height:auto}');
-  });
-  test('config matches the spec: 2400 nodes x 120 frames, 500 waves x 90 frames, 16.67 ms budget', () => {
-    expect(BC.nodes).toBe(2400); expect(BC.morphFrames).toBe(120); expect(BC.waves).toBe(500); expect(BC.waveFrames).toBe(90); expect(BC.budgetMs).toBe(16.67);
-    expect(BR.map((r) => r.id)).toEqual(['morph', 'waves']);
-  });
-  test('the showcase script inlines the SoA engine and benchMain, and parses', async () => {
-    const { js } = await homeWithShowcase();
-    for (const n of ['var createSink = (', 'var sinkLayout = (', 'var sinkStep = (', 'var sinkDraw = (', 'var benchMain = (', 'window.__cosmicBench = api', 'requestAnimationFrame(tick)', 'P50', 'P95', 'P99']) expect(js).toContain(n);
-    expect(js).toMatch(/getElementById\(["']bench-["'] \+ id\)/);
-    expect(() => new Function(js)).not.toThrow();
-  });
-  test('benchMain is self-contained (no free references to module scope)', () => {
-    const src = benchMain.toString();
-    expect(src).not.toMatch(/\bBENCH_CONFIG\b|\bimport\b|\brequire\(/);
-    expect(src).toContain('dropped: d.filter((x) => x > CFG.budgetMs)');
-    expect(src).toMatch(/location\.origin \+ ["']\/#showcase-bench["']/);
-  });
-});
-
-// Minimal DOM + rAF stub so benchMain can run end-to-end under bun.
-function fakeDom() {
-  const byId = {}; let count = 0; const listeners = {};
-  const mkCtx = () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => 0), set: (o, k, v) => { o[k] = v; return true; } });
-  function el(tag) {
-    count++;
-    const e = { tagName: tag, children: [], style: {}, attrs: {}, classList: { add() {}, remove() {} }, clientWidth: 640, clientHeight: 360, firstChild: null, hidden: false, disabled: false, textContent: '', innerHTML: '',
-      appendChild(ch) { if (ch.isFrag) { ch.children.forEach((x) => this.appendChild(x)); ch.children = []; return ch; } this.children.push(ch); this.firstChild = this.children[0]; return ch; },
-      removeChild(ch) { this.children = this.children.filter((x) => x !== ch); this.firstChild = this.children[0] || null; return ch; },
-      setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; },
-      addEventListener(t, f) { (this.l = this.l || {})[t] = f; },
-      getContext: () => mkCtx(),
-      getElementsByTagName() { const all = []; const walk = (n) => n.children.forEach((x) => { all.push(x); walk(x); }); walk(this); return all; },
-    };
-    return e;
-  }
-  ['stage', 'run', 'status', 'results', 'json', 'share', 'copy'].forEach((id) => { byId['bench-' + id] = el('div'); });
-  const doc = { body: el('body'), documentElement: el('html'), getElementById: (id) => byId[id], createElement: el, createElementNS: (ns, t) => el(t), createDocumentFragment: () => ({ isFrag: true, children: [], appendChild(c) { this.children.push(c); return c; } }), getElementsByTagName: () => ({ length: count }) };
-  let now = 0;
-  const g = { document: doc, navigator: { userAgent: 'bun', hardwareConcurrency: 8, platform: 'test' }, location: { search: '', href: 'https://cosmic.customer0.dev/#showcase-bench', origin: 'https://cosmic.customer0.dev' }, innerWidth: 640, innerHeight: 800, devicePixelRatio: 1,
-    getComputedStyle: () => ({ getPropertyValue: () => '#f38020' }), addEventListener: (t, f) => { listeners[t] = f; },
-    requestAnimationFrame: (f) => setTimeout(() => { now += 16.6; f(now); }, 0), performance: { now: () => now } };
-  return { g, byId };
-}
-
-describe('bench engine (headless run under a DOM stub)', () => {
-  test('window.__cosmicBench.run() returns a complete scorecard for both rounds', async () => {
-    const { g, byId } = fakeDom();
-    const names = Object.keys(g);
-    const lib = { createSink, sinkLayout, sinkStep, sinkDraw };
-    const fn = new Function(...names, 'window', ...Object.keys(lib), 'CFG', '(' + benchMain.toString() + ')(CFG, { createSink, sinkLayout, sinkStep, sinkDraw }); return window.__cosmicBench;');
-    const win = Object.assign({}, g);
-    const api = fn(...names.map((n) => g[n]), win, ...Object.values(lib), { ...BC, version: VERSION });
-    expect(typeof api.run).toBe('function');
-    const card = await api.run({ nodes: 300, waves: 40, morphFrames: 12, waveFrames: 8 });
-    expect(card.name).toBe('cosmic-bench');
-    for (const r of ['round1', 'round2']) for (const e of ['cosmic', 'dom']) {
-      const s = card[r][e];
-      for (const k of ['p50', 'p95', 'p99', 'dropped', 'missed', 'frames', 'domNodes', 'jsP95']) expect(typeof s[k]).toBe('number');
-      expect(s.p50).toBeLessThanOrEqual(s.p95); expect(s.p95).toBeLessThanOrEqual(s.p99);
-    }
-    expect(card.round1.cosmic.frames).toBe(12); expect(card.round2.dom.frames).toBe(8);
-    expect(card.round1.dom.drawn).toBe(300);
-    expect(typeof card.round1.verdict).toBe('string');
-    expect(api.last).toBe(card);
-    expect(byId['bench-json'].textContent).toContain('"round2"');
-    expect(byId['bench-results'].innerHTML).toContain('P95 ms');
-  });
-});
-
-describe('kitchen sink (inline on /)', () => {
-  test('ships all five modules with native controls', async () => {
-    const html = await (await get('/')).text();
-    expect(KM).toEqual(['table', 'audio', 'forms', 'unicode', 'tiling']);
-    for (const n of ['id="m-table"', 'id="tbl-scroll"', 'id="tbl-filter"', 'id="m-audio"', 'id="au-toggle"', 'AUDIO', 'id="m-forms"', '<select id="f-region">', 'type="color"', 'type="date"', 'type="checkbox"', 'type="range"', 'type="file"', 'id="f-drop"', 'id="m-unicode"', 'dir="rtl" lang="ar"', 'dir="rtl" lang="he"', '宇宙', 'id="m-tiling"', 'id="bsp"']) expect(html).toContain(n);
-  });
-  test('kitchen client uses real Web Audio + AnalyserNode with synthetic fallback, sorting, virtualization and BSP ops', () => {
-    const src = kitchenMain.toString();
-    for (const n of ['createAnalyser', 'getByteFrequencyData', 'createOscillator', 'synthetic fallback', 'localeCompare', 'Math.floor(sy / rh)', 'setPointerCapture', 'removeLeaf', 'insertAt', 'center', 'window.__cosmicSink']) expect(src).toContain(n);
-  });
-  test('every inline homepage script parses (HTML + showcase bundle)', async () => {
-    const { all } = await homeWithShowcase();
-    for (const js of inlineScripts(all)) expect(() => new Function(js)).not.toThrow();
-  });
-});
-
-describe('bench survives bundling (bindings renamed by esbuild/wrangler)', () => {
-  test('benchMain never references the sink engine as a free variable', () => {
-    const src = benchMain.toString();
-    expect(src).toMatch(/sinkDraw \} = L\b/);
-    expect(src).not.toMatch(/(^|[^.\w])(createSink2|sinkLayout2|sinkStep2|sinkDraw2)\b/);
-  });
-  test('bundled worker (Bun.build, same renaming as wrangler) serves a / whose inline bench runs headless', async () => {
-    const out = await Bun.build({ entrypoints: [new URL('../src/index.js', import.meta.url).pathname], target: 'browser', format: 'esm' });
-    expect(out.success).toBe(true);
-    const code = await out.outputs[0].text();
-    const file = join(tmpdir(), 'cosmic-bundle-' + process.pid + '-' + Date.now() + '.mjs');
-    writeFileSync(file, code);
-    try {
-      const mod = await import(pathToFileURL(file).href);
-      const { js } = await homeWithShowcase((p) => mod.default.fetch(new Request(ORIGIN + p)));
-      expect(js).toContain('__cosmicBench');
-      expect((await mod.default.fetch(new Request(ORIGIN + '/bench'))).status).toBe(301);
-      const { g } = fakeDom(); g.IntersectionObserver = class { observe() {} unobserve() {} };
-      const names = Object.keys(g); const win = Object.assign({}, g);
-      const sc = new Function(...names, 'window', js + '; return window.__cosmicShowcase;')(...names.map((n) => g[n]), win);
-      expect(sc.booted.bench).toBe(false); // nothing boots until the section scrolls near
-      const api = sc.boot('bench');
-      expect(sc.errors).toEqual([]);
-      expect(api).toBe(win.__cosmicBench);
-      const card = await api.run({ nodes: 120, waves: 20, morphFrames: 6, waveFrames: 4 });
-      expect(card.round1.cosmic.frames).toBe(6); expect(card.round2.dom.frames).toBe(4);
-    } finally { rmSync(file, { force: true }); }
-  });
-});
-
-describe('bench scorecard honesty', () => {
-  test('never reads bare navigator.userAgent (wrangler defines it as "Cloudflare-Workers" at build time)', () => {
-    expect(benchMain.toString()).not.toMatch(/(^|[^.\w])navigator\.userAgent/);
-    expect(benchMain.toString()).toContain('window.navigator');
-  });
-  test('verdict picks the winner by mean frame time with a 5% tie band and reports both engines', async () => {
-    const { g } = fakeDom(); const names = Object.keys(g); const win = Object.assign({}, g);
-    const api = new Function(...names, 'window', 'CFG', 'L', '(' + benchMain.toString() + ')(CFG, L); return window.__cosmicBench;')(...names.map((n) => g[n]), win, { ...BC, version: VERSION }, { createSink, sinkLayout, sinkStep, sinkDraw });
-    const card = await api.run({ nodes: 60, waves: 12, morphFrames: 5, waveFrames: 5 });
-    expect(card.round1.verdict).toMatch(/^(tie on mean frame time|cosmic faster|DOM faster)/);
-    expect(card.round1.verdict).toContain('(cosmic vs DOM)');
-    expect(card.env.ua).toBe('bun');
-  });
-});
-
-// ---------- 3D WebGL2 engine (inline on /) ----------
-import { engine3dMain, createField, fieldStep, mat4Persp, mat4LookAt, mat4Mul, projectPoint, E3D_CONFIG, E3D_LIB, E3D_MODES } from '../src/engine3d.js';
-
-// Minimal DOM + rAF stub for engine3dMain. gl: null → no WebGL2; otherwise a recording WebGL2 mock.
-function fake3d(gl) {
-  const els = {};
-  const mk = (id) => ({
-    id, style: {}, textContent: '', value: id === 'card3d-in' ? 'cosmic in 3D' : '', hidden: id === 'fallback3d', width: 400, height: 72, tagName: 'DIV',
-    _l: {}, addEventListener(t, f) { (this._l[t] = this._l[t] || []).push(f); }, dispatchEvent(e) { for (const f of this._l[e.type] || []) f(e); },
-    setAttribute(k, v) { this['attr_' + k] = v; }, getAttribute(k) { return this['attr_' + k]; },
-    getBoundingClientRect: () => ({ width: 1000, height: 600, left: 0, top: 0 }), setPointerCapture() {},
-    getContext(kind) { if (kind === 'webgl2') return gl; return new Proxy({}, { get: () => () => {}, set: () => true }); },
-  });
-  const buttons = E3D_MODES.map((m) => { const b = mk('b-' + m); b.attr_data_mode3d = m; b.getAttribute = (k) => (k === 'data-mode3d' ? m : b['attr_' + k]); return b; });
-  const doc = { getElementById: (id) => (els[id] = els[id] || mk(id)), querySelectorAll: (q) => (q === '[data-mode3d]' ? buttons : []) };
-  const raf = [];
-  const win = {};
-  const g = { document: doc, window: win, location: { search: '' }, requestAnimationFrame: (f) => raf.push(f), addEventListener() {}, performance: { now: () => Date.now() }, devicePixelRatio: 1, Event: class { constructor(t) { this.type = t; } }, setTimeout, clearTimeout };
-  return { g, els, raf, win, buttons };
-}
-function run3d(gl) {
-  const f = fake3d(gl); const names = Object.keys(f.g);
-  const api = new Function(...names, 'CFG', 'L', '(' + engine3dMain.toString() + ')(CFG, L); return window.__cosmic3d;')(...names.map((n) => f.g[n]), { ...E3D_CONFIG, version: VERSION }, E3D_LIB);
-  const tick = (n, t0 = 1000) => { for (let k = 0; k < n; k++) { const q = f.raf.splice(0); for (const fn of q) fn(t0 + k * 16.7); } };
-  return { api, tick, ...f };
-}
-function mockGL() {
-  const calls = [];
-  const C = { VERTEX_SHADER: 1, FRAGMENT_SHADER: 2, COMPILE_STATUS: 3, LINK_STATUS: 4, ARRAY_BUFFER: 5, ELEMENT_ARRAY_BUFFER: 6, STATIC_DRAW: 7, DYNAMIC_DRAW: 8, FLOAT: 9, TRIANGLES: 10, UNSIGNED_SHORT: 11, DEPTH_TEST: 12, CULL_FACE: 13, COLOR_BUFFER_BIT: 14, DEPTH_BUFFER_BIT: 15, RENDERER: 16 };
-  return { calls, gl: new Proxy(C, { get(t, k) {
-    if (k in t) return t[k];
-    if (k === 'getShaderParameter' || k === 'getProgramParameter') return () => true;
-    if (k === 'getExtension') return () => null;
-    if (k === 'getParameter') return () => 'MockGPU';
-    if (k === 'canvas') return {};
-    return (...a) => { calls.push([k, a]); return { k }; };
-  } }) };
-}
-
-describe('3d (inline on /)', () => {
-  test('/ has the stage, profiler HUD, every mode, AGENT ORBIT, projected input card and fallback', async () => {
-    const { html, js } = await homeWithShowcase();
-    for (const n of ['id="gl3d"', 'id="hud3d"', 'DRAW CALLS', 'INSTANCES', 'TRIS', 'STEP ms', 'FPS', 'id="hud-spark"', '2D GRID', 'TERRAIN', 'GALAXY', 'BOIDS 3D', 'COCKPIT', 'SDF RAYMARCH', 'AGENT ORBIT', 'id="card3d-in"', 'id="fallback3d"', 'WEBGL2 UNAVAILABLE', 'window.__cosmic3d', '50,000', '600,000']) expect(html).toContain(n);
-    for (const s of ['drawElementsInstanced', 'vertexAttribDivisor', 'smin', 'shadow(', 'fres', 'translate3d']) expect(js).toContain(s);
-    expect(js).toMatch(/pointerEvents = ["']none["']/);
-  });
-  test('llms.txt documents the inline 3D engine', async () => {
+    expect(st.dogfood).toMatchObject({ canvas: '#c', htmlShowcase: false, sections: HOME_SECTIONS });
+    expect(st.slides).toMatchObject({ url: 'https://cosmic.customer0.dev/#slides', movements: ['monolith', 'velvet', 'subway'], period: 6.5, shards: { monolith: 4500, velvet: 2400, subway: 6000 } });
+    expect(st.engine3d).toMatchObject({ url: 'https://cosmic.customer0.dev/#3d', viewport: '#gl3d-portal', instances: 50000, tris: 600000, drawCalls: 1 });
+    expect(st.bench).toBeUndefined(); expect(st.kitchenSink).toBeUndefined(); expect(st.showcase).toBeUndefined();
     const llms = await (await get('/llms.txt')).text();
-    for (const n of ['/#showcase-3d', 'window.__cosmic3d', 'drawElementsInstanced', 'SDF RAYMARCH', '600,000']) expect(llms).toContain(n);
+    for (const n of ['100% cosmic dogfood', '/bench → /#slides', '/3d → /#3d', 'SLIDES section', '3D section', 'drawElementsInstanced', '600,000', 'gl3d-portal', 'START · DEMO · DOCS · SINK · BOARD · EVAL · SLIDES · 3D']) expect(llms).toContain(n);
+    expect(llms).not.toContain('showcase');
+  });
+});
+
+describe('nav: 8 pure cosmic canvas tabs', () => {
+  test('START → 3D in SECTIONS (client + worker), all smooth-scroll in-page', async () => {
+    expect(HOME_SECTIONS).toEqual(['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d']);
+    expect(CLIENT_SRC).toContain("const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d'];");
+    expect(CLIENT_SRC).toContain('const tabs = SECTIONS.map((s) => ({');
+    expect(CLIENT_SRC).toContain("onTap: () => navigate(s),");
+    expect(CLIENT_SRC).not.toMatch(/LINKS = \{|#showcase-/);
+    expect(CLIENT_SRC).toContain("const h = id === 'start' ? '' : '#' + id;");
+    // legacy #showcase-* links land on their canvas successors
+    expect(CLIENT_SRC).toContain("const ALIAS = { hero: 'start', 'showcase-bench': 'slides', 'showcase-kit': 'sink', 'showcase-3d': '3d' };");
+    expect(SCENE.byTool.cosmic_navigate.properties.section.enum).toEqual(HOME_SECTIONS);
+    const html = await (await get('/')).text();
+    for (const s of HOME_SECTIONS) expect(html).toContain(`data-arg="${s}"${s === 'start' ? ' aria-current="true"' : ''}>${s.toUpperCase()}</button>`);
+    expect(html).not.toMatch(/>\s*HERO\s*<\/(button|a)>/);
+  });
+  test('SLIDES and 3D are solveLayout() sections in buildLayout()', () => {
+    expect(CLIENT_SRC).toContain('nav, hero, demo, docs, sink, board, buildEval(W, small), buildSlides(W, small), build3D(W, small), footer);');
+    expect(CLIENT_SRC).toContain("return col({ id: 'slides', gap: 24 },");
+    expect(CLIENT_SRC).toContain("return col({ id: '3d', gap: 24 },");
+    expect(CLIENT_SRC).toContain("heading('07', 'slides', C.slides.title, C.slides.body)");
+    expect(CLIENT_SRC).toContain("heading('08', '3d', C.e3d.title, C.e3d.body)");
+  });
+});
+
+describe('SLIDES: zero-text 3-movement benchmark slideshow on <canvas id="c">', () => {
+  test('three movements, 6.5 s cycle, exact shard counts and Brooklyn palette', () => {
+    expect(SLIDE_MOVEMENTS).toEqual(['monolith', 'velvet', 'subway']);
+    expect(CONTENT.slides.period).toBe(6.5);
+    expect(CLIENT_SRC).toContain('const SL_N = { monolith: 4500, velvet: 2400, subway: 6000 };');
+    expect(CLIENT_SRC).toMatch(/for \(let i = 0; i < 4500; i\+\+\)/);
+    expect(CLIENT_SRC).toMatch(/for \(let i = 0; i < 2400; i\+\+\)/);
+    expect(CLIENT_SRC).toMatch(/for \(let i = 0; i < 6000; i\+\+\)/);
+    for (const c of ['#F6F2EB', '#784D2D', '#C25338', '#DDA126', '#4E6347', '#4C7285', '#1E3A5F']) expect(CLIENT_SRC).toContain("'" + c + "'");
+    expect(CLIENT_SRC).toContain('// three concentric segmented ember rings');
+    expect(CLIENT_SRC).toContain('// 8-point crown above the apex');
+    expect(CLIENT_SRC).toContain('// five iridescent silk ribbons');
+    expect(CLIENT_SRC).toContain('// four pure geometric level-up bars');
+    expect(CLIENT_SRC).toContain('// six pulsing blank MTA route circles');
+  });
+  test('zero text inside the stage: no fillText / drawTextWrap in any movement or the pips', () => {
+    const a = CLIENT_SRC.indexOf('function slMonolith('), b = CLIENT_SRC.indexOf('const inSlides =');
+    expect(a).toBeGreaterThan(0); expect(b).toBeGreaterThan(a);
+    const stage = CLIENT_SRC.slice(a, b);
+    expect(stage).not.toMatch(/fillText|strokeText|drawTextWrap|drawRich|text\(/);
+    expect(stage).toContain('function drawPips(r)');
+    expect(stage).toContain('if (SL.k >= SL.period) slideGo((SL.i + 1) % 3);');
+  });
+  test('the stage is a live leaf (animates only while its rect is on screen), tappable pips + hold-to-boost', () => {
+    expect(CLIENT_SRC).toContain("{ id: 'slides-stage', h: small ? 300 : 460, live: true, onTap: tapSlides, draw: drawSlides }");
+    expect(CLIENT_SRC).toContain('if (Math.hypot(px - q.x, py - q.y) < 16) { slideGo(i);');
+    expect(CLIENT_SRC).toContain('if (inSlides(x, y)) { SL.hold = true;');
+    expect(SCENE.byTool.cosmic_slide_go.properties.movement.enum).toEqual(['monolith', 'velvet', 'subway']);
+  });
+});
+
+describe('3D: 50,000-instance WebGL2 engine, chrome painted by cosmic', () => {
+  test('heading, 6 mode tabs, AGENT ORBIT and the profiler are cosmic button()/card()/row() leaves', () => {
+    expect(CLIENT_SRC).toContain("const tab = (m) => button('e3-mode-' + m, E3C.labels[m],");
+    expect(CLIENT_SRC).toContain("button('e3-orbit', 'AGENT ORBIT',");
+    for (const l of ['DRAW CALLS', 'INSTANCES', 'TRIS', 'STEP ms', 'FPS']) expect(CLIENT_SRC).toContain("['" + l + "',");
+    expect(CLIENT_SRC).toContain("M.e3d.tag(col({ id: 'e3-wall', gap: 12, pad: small ? 10 : 16, draw: (r) => card(r) },");
+    expect(CLIENT_SRC).toContain("{ id: 'e3-stage', h: small ? 340 : 520, live: true, draw: drawE3Stage }");
+    expect(E3D_CONFIG.labels).toEqual({ grid: '2D GRID', terrain: 'TERRAIN', galaxy: 'GALAXY', boids: 'BOIDS 3D', cockpit: 'COCKPIT', sdf: 'SDF RAYMARCH' });
+    expect(CONTENT.e3d.cams).toEqual(E3D_CAMS);
+    for (const t of ['cosmic_e3d_mode', 'cosmic_e3d_orbit', 'cosmic_e3d_stats']) expect(SCENE.byTool[t]).toBeTruthy();
+    expect(SCENE.byTool.cosmic_e3d_mode.properties.mode.enum).toEqual(E3D_MODES);
+  });
+  test('the client bundle inlines the engine (pure math + gl3dCreate) and parses', async () => {
+    const res = await get('/');
+    const js = await pageWithClient(res);
+    for (const n of Object.keys(E3D_LIB)) expect(js).toContain('var ' + n + ' = (');
+    expect(js).toContain('gl.drawElementsInstanced(gl.TRIANGLES, CFG.indicesPerInstance, gl.UNSIGNED_SHORT, 0, N)');
+    expect(js).not.toContain('engine3dMain');
+    expect(() => new Function(clientScript())).not.toThrow();
+  });
+  test('gl3dCreate is self-contained: helpers only via L', () => {
+    const body = (f) => { const t = f.toString(); return t.slice(t.indexOf('{')); };
+    const src = body(gl3dCreate) + body(e3dView);
+    expect(src).not.toMatch(/(^|[^.\w])(createField|fieldStep|mat4Persp|mat4LookAt|mat4Mul|e3dView)\(/);
+  });
+  test('no WebGL2 → ok: false with a reason (client falls back to Canvas2D)', () => {
+    const E = gl3dCreate({ getContext: () => null }, E3D_LIB, E3D_CONFIG);
+    expect(E.ok).toBe(false); expect(E.reason).toMatch(/WebGL2/); expect(E.frame({})).toBe(false);
+    expect(CLIENT_SRC).toContain('if (!ok) e3Fallback(r, dt);');
+    expect(CLIENT_SRC).toContain("/[?&]webgl=0/.test(location.search)");
+  });
+  test('with a WebGL2 mock: exactly one instanced draw of 50,000 cubes, or one SDF fullscreen triangle', () => {
+    const calls = [];
+    const gl = new Proxy({ getShaderParameter: () => true, getProgramParameter: () => true, getParameter: () => 'mock gpu', getExtension: () => null, isContextLost: () => false, getUniformLocation: (p, n) => n },
+      { get: (t, k) => (k in t ? t[k] : typeof k === 'string' && /^[A-Z_0-9]+$/.test(k) ? k : (...a) => { calls.push([k, ...a]); return {}; }) });
+    const cv = { width: 0, height: 0, getContext: (k) => (k === 'webgl2' ? gl : null), addEventListener() {} };
+    const E = gl3dCreate(cv, E3D_LIB, E3D_CONFIG);
+    expect(E.ok).toBe(true); expect(E.gpu).toBe('mock gpu');
+    calls.length = 0;
+    expect(E.frame({ mode: 'galaxy', yaw: 0.4, pitch: 0.75, dist: 200, t: 1, dt: 1 / 60, w: 800, h: 500, dpr: 2 })).toBe(true);
+    const draws = calls.filter((c) => /^draw/.test(c[0]));
+    expect(draws).toEqual([['drawElementsInstanced', 'TRIANGLES', 36, 'UNSIGNED_SHORT', 0, 50000]]);
+    expect(E).toMatchObject({ drawCalls: 1, instances: 50000, tris: 600000 });
+    expect(cv.width).toBe(1600); expect(cv.height).toBe(1000);
+    calls.length = 0;
+    E.frame({ mode: 'sdf', yaw: 0.8, pitch: 0.32, dist: 4.6, t: 1, dt: 1 / 60, w: 800, h: 500, dpr: 2 });
+    expect(calls.filter((c) => /^draw/.test(c[0]))).toEqual([['drawArrays', 'TRIANGLES', 0, 3]]);
+    expect(E.drawCalls).toBe(1);
+  });
+  test('engine warms one viewport early and only renders while the stage rect is visible', () => {
+    expect(CLIENT_SRC).toContain("const lr = S.layout.byId['e3-stage']; if (lr && lr.y - S.scrollY < st.h * 1.5");
+    expect(CLIENT_SRC).toContain('const vis = b.on && E3.drew === \'gl\' && by + b.h > 0 && by < S.viewH;');
   });
 });
 
@@ -1358,215 +1291,13 @@ describe('3d engine core (pure SoA + matrices)', () => {
     expect(p.visible).toBe(true); expect(Math.abs(p.x - 500)).toBeLessThan(1e-3); expect(Math.abs(p.y - 250)).toBeLessThan(1e-3);
     expect(projectPoint(m, [0, 100, 300], 1000, 500).visible).toBe(false);
   });
-  test('engine3dMain is self-contained (no free references to the module-scope helpers)', () => {
-    const src = engine3dMain.toString();
-    expect(src).toMatch(/projectPoint \} = L\b/);
-    expect(src).not.toMatch(/(createField2|fieldStep2|mat4Mul2)\b/);
-  });
-});
-
-describe('3d engine in a stub browser', () => {
-  test('no WebGL2 → graceful fallback, zero exceptions, API still answers', () => {
-    const { api, tick, els } = run3d(null);
-    expect(() => tick(5)).not.toThrow();
-    expect(api.supported).toBe(false);
-    expect(els.fallback3d.hidden).toBe(false);
-    expect(api.stats().reason).toContain('WebGL2');
-    expect(api.setMode('galaxy')).toEqual({ ok: false, mode: 'galaxy' });
-    expect(api.stats().errors).toBe(0);
-  });
-  test('WebGL2 path: exactly 1 drawElementsInstanced of 50,000 instances per frame; SDF is 1 fullscreen draw', () => {
-    const { gl, calls } = mockGL();
-    const { api, tick } = run3d(gl);
-    expect(api.supported).toBe(true);
-    calls.length = 0; tick(1);
-    const draws = calls.filter((c) => c[0].startsWith('draw'));
-    expect(draws.length).toBe(1);
-    expect(draws[0][0]).toBe('drawElementsInstanced');
-    expect(draws[0][1][1]).toBe(36); expect(draws[0][1][4]).toBe(50000);
-    const st = api.stats();
-    expect(st).toMatchObject({ drawCalls: 1, instances: 50000, tris: 600000, errors: 0 });
-    for (const m of ['terrain', 'galaxy', 'boids', 'cockpit']) { expect(api.setMode(m).ok).toBe(true); tick(2); expect(api.stats().drawCalls).toBe(1); }
-    api.setMode('sdf'); calls.length = 0; tick(1);
-    expect(calls.filter((c) => c[0].startsWith('draw')).map((c) => c[0])).toEqual(['drawArrays']);
-    expect(api.stats().errors).toBe(0);
-  });
-  test('AGENT ORBIT advances yaw; card goes pointer-events:none while dragging; card text is a real input', () => {
-    const { gl } = mockGL();
-    const { api, tick, els } = run3d(gl);
-    const y0 = api.camera().yaw; expect(api.orbit(true)).toBe(true); tick(10); expect(api.camera().yaw).toBeGreaterThan(y0);
-    els.gl3d.dispatchEvent({ type: 'pointerdown', pointerId: 1, clientX: 10, clientY: 10 });
-    expect(api.state.cardPointerEvents).toBe('none');
-    els.gl3d.dispatchEvent({ type: 'pointerup', pointerId: 1 });
-    expect(api.state.cardPointerEvents).toBe('auto');
-    expect(api.setCardText('hello')).toBe('hello');
-    expect(api.setMode('nope').ok).toBe(false);
-  });
-});
-
-
-// ---------------------------------------------------------------- homepage: one giant showcase ----------------------------------------------------------------
-import { showcaseMain, showcaseScript, SHOWCASE_CONFIG, SHOWCASE_SECTIONS } from '../src/showcase.js';
-import { kitchenBody } from '../src/pages.js';
-import { e3dBody } from '../src/engine3d.js';
-import { SECTIONS as HOME_SECTIONS } from '../src/index.js';
-
-describe('nav labels', () => {
-  test('no nav label says HERO — canvas tabs, ARIA mirror, DOM top nav, llms.txt', async () => {
-    // canvas tabs are SECTIONS + route tabs, uppercased (client.js build())
-    const canvasLabels = HOME_SECTIONS.concat(['bench', 'kit', '3d']).map((s) => s.toUpperCase());
-    expect(canvasLabels[0]).toBe('START');
-    expect(canvasLabels).not.toContain('HERO');
-    expect(CLIENT_SRC).toContain("const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval'];");
-    expect(CLIENT_SRC).not.toMatch(/SECTIONS = \[[^\]]*'hero'/);
-    expect(CLIENT_SRC).toContain("if (id === 'hero') id = 'start';"); // old deep links / agent calls still work
-    const nav = SCENE.byTool.cosmic_navigate;
-    expect(JSON.stringify(nav)).not.toContain('"hero"');
-    for (const p of ['/']) {
-      const html = await (await get(p)).text();
-      expect(html).not.toMatch(/>\s*HERO\s*<\/(button|a)>/);
-      expect(html).not.toContain('/ HERO');
+  test('e3dView: orbit cameras look at the origin for every mode', () => {
+    for (const m of E3D_MODES) {
+      const c = E3D_CAMS[m], V = e3dView(m, { yaw: c[0], pitch: c[1], dist: c[2] }, 0, 1.6, E3D_LIB);
+      expect(V.mvp.length).toBe(16);
+      for (const v of V.mvp) expect(Number.isFinite(v)).toBe(true);
+      if (m !== 'cockpit' && m !== 'sdf') { const p = projectPoint(V.mvp, [0, 0, 0], 1600, 1000); expect(Math.abs(p.x - 800)).toBeLessThan(1e-2); expect(Math.abs(p.y - 500)).toBeLessThan(1e-2); }
     }
-    const home = await (await get('/')).text();
-    expect(home).toContain('data-arg="start" aria-current="true">START</button>');
-    expect(home).toContain('01 / START');
-    const llms = await (await get('/llms.txt')).text();
-    expect(llms).toContain('START · DEMO · DOCS');
-    expect(llms).not.toMatch(/\bHERO\b/);
-  });
-});
-
-describe('homepage showcase', () => {
-  const idsOf = (html) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
-  test('/ embeds the live bench, the full kitchen sink, then the full 3D WebGL2 engine as the footer showcase', async () => {
-    const res = await get('/');
-    expect(res.status).toBe(200);
-    const html = await res.text();
-    // bench: the head-to-head race, reused verbatim
-    expect(html).toContain(benchBody());
-    for (const n of ['id="showcase-bench"', 'data-showcase="bench"', 'id="bench-run"', 'id="bench-stage"']) expect(html).toContain(n);
-    // kitchen sink: every module, reused verbatim
-    expect(html).toContain(kitchenBody());
-    for (const n of ['id="showcase-kit"', 'data-showcase="kit"', 'id="tbl-canvas"', 'id="tbl-filter"', 'id="tbl-sort"', 'id="au-toggle"', 'id="au-canvas"', 'id="f-region"', 'type="color"', 'type="date"', 'type="checkbox"', 'id="f-drop"', 'dir="rtl"', '🧑‍🚀', 'id="bsp"', 'CMUX-style BSP tiling', '1,000-row virtualized table']) expect(html).toContain(n);
-    // 3D engine: every mode, HUD, projected card, AGENT ORBIT, fallback, reused verbatim
-    expect(html).toContain(e3dBody());
-    for (const n of ['id="showcase-3d"', 'data-showcase="e3d"', 'id="stage3d"', 'id="gl3d"', 'id="hud3d"', 'ENGINE PROFILER', 'id="card3d-in"', 'id="fallback3d" hidden', 'AGENT ORBIT', '50,000 instances. One draw call.', '600,000']) expect(html).toContain(n);
-    for (const m of E3D_MODES) expect(html).toContain(`data-mode3d="${m}"`);
-    for (const l of ['2D GRID', 'TERRAIN', 'GALAXY', 'BOIDS 3D', 'COCKPIT', 'SDF RAYMARCH']) expect(html).toContain(l);
-    // order: canvas site (spacer) → ARIA mirror → bench → kitchen sink → 3D footer showcase
-    const at = (s) => html.indexOf(s);
-    expect(at('id="spacer"')).toBeGreaterThan(0);
-    expect(at('</main>')).toBeGreaterThan(at('id="spacer"'));
-    expect(at('id="showcase-bench"')).toBeGreaterThan(at('</main>'));
-    expect(at('id="showcase-kit"')).toBeGreaterThan(at('id="showcase-bench"'));
-    expect(at('id="showcase-3d"')).toBeGreaterThan(at('id="showcase-kit"'));
-    // the showcase paints above the fixed canvas, and the hidden WebGL2 fallback really is hidden
-    expect(html).toMatch(/\.showcase\{position:relative;z-index:5;isolation:isolate;background:var\(--bg\)/);
-    expect(html).toContain('#fallback3d[hidden]{display:none}');
-    expect(html.indexOf('#fallback3d[hidden]{display:none}')).toBeLessThan(html.indexOf('</style>'));
-    // the canvas site is still all there
-    for (const n of ['id="c"', 'id="f-name"', 'id="f-message"', 'id="sel-layer"', 'id="portal-frame"', 'id="s-eval"', 'id="s-sink"']) expect(html).toContain(n);
-  });
-  test('one document, zero duplicate ids (canvas site + bench + kitchen sink + 3D engine + eval)', async () => {
-    const ids = idsOf(await (await get('/')).text());
-    expect(ids.length).toBeGreaterThan(80);
-    for (const id of ['showcase-bench', 'showcase-kit', 'showcase-3d', 's-eval', 'bench-run', 'tbl-canvas', 'gl3d', 'portal-frame']) expect(ids).toContain(id);
-    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
-  });
-  test('initial load stays light: lazy IntersectionObserver loader, no eager showcase script, hashed immutable bundle', async () => {
-    const html = await (await get('/')).text();
-    expect(html).not.toContain('var kitchenMain');
-    expect(html).not.toContain('var benchMain');
-    expect(html).not.toContain('var engine3dMain');
-    expect(html).not.toMatch(/<script[^>]+src="\/showcase\./); // fetched on scroll, never by the parser
-    const m = html.match(/e\.src='(\/showcase\.[0-9a-f]{8}\.js)'/);
-    expect(m).not.toBeNull();
-    expect(html).toContain('IntersectionObserver');
-    expect(html).toContain("rootMargin:'" + SHOWCASE_CONFIG.loadMargin + "'");
-    expect(html).toContain("addEventListener('load',ready)");
-    const res = await get(m[1]);
-    expect(res.status).toBe(200);
-    expect(res.headers.get('content-type')).toContain('javascript');
-    expect(res.headers.get('cache-control')).toContain('immutable');
-    const js = await res.text();
-    expect(js).toBe(showcaseScript());
-    expect(() => new Function(js)).not.toThrow();
-    for (const n of ['var benchMain = (', 'var kitchenMain = (', 'var engine3dMain = (', 'var createField = (', 'var projectPoint = (', 'IntersectionObserver', '__cosmicShowcase', '"gate":"showcase-kit"', '"gate":"stage3d"', '"wheel":"modifier"']) expect(js).toContain(n);
-    expect((await get('/showcase.js')).status).toBe(200);
-    expect(html.length).toBeLessThan(80000);
-  });
-  test('/eval, /kitchen-sink, /3d, /bench no longer serve pages: 301 to the inline sections; status lists the showcase', async () => {
-    for (const p of ['/kitchen-sink', '/3d', '/bench', '/eval', '/kitchen-sink/', '/3d/', '/bench/', '/eval/']) {
-      const r = await get(p);
-      expect(r.status).toBe(301);
-      expect(r.headers.get('location')).toMatch(/^\/#(showcase-(bench|kit|3d)|eval)$/);
-      expect(r.headers.get('content-type')).toBeNull();
-    }
-    const st = await (await get('/status.json')).json();
-    expect(st.showcase.api).toBe('window.__cosmicShowcase');
-    expect(st.showcase.sections).toEqual(SHOWCASE_SECTIONS);
-    expect(SHOWCASE_SECTIONS).toEqual({ bench: 'showcase-bench', kit: 'showcase-kit', e3d: 'showcase-3d' });
-  });
-  test('showcaseMain boots each module only when it scrolls near (IntersectionObserver)', () => {
-    const els = {}; const mk = (id, key) => ({ id, attrs: { 'data-showcase': key }, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; } });
-    els['showcase-bench'] = mk('showcase-bench', 'bench'); els['showcase-kit'] = mk('showcase-kit', 'kit'); els['showcase-3d'] = mk('showcase-3d', 'e3d');
-    let obs = null; const opts = [];
-    class IO { constructor(cb, o) { this.cb = cb; obs = this; opts.push(o); this.seen = []; } observe(el) { this.seen.push(el); } unobserve() {} disconnect() {} }
-    const win = {}; const calls = { bench: 0, kit: 0, e3d: 0 };
-    const M = { benchMain: (c, L) => { calls.bench++; expect(c.nodes).toBe(2400); expect(typeof L.createSink).toBe('function'); win.__cosmicBench = { running: false }; }, benchLib: { createSink, sinkLayout, sinkStep, sinkDraw }, kitchenMain: (k) => { calls.kit++; expect(k.gate).toBe('showcase-kit'); win.__cosmicSink = { running: true }; }, engine3dMain: (c, L) => { calls.e3d++; expect(c.gate).toBe('stage3d'); expect(c.wheel).toBe('modifier'); expect(typeof L.createField).toBe('function'); return { running: true }; }, lib: E3D_LIB };
-    const g = { document: { getElementById: (id) => els[id] || null }, window: win, IntersectionObserver: IO, addEventListener() {} };
-    const names = Object.keys(g);
-    const api = new Function(...names, 'CFG', 'M', 'return (' + showcaseMain.toString() + ')(CFG, M);')(...names.map((n) => g[n]), SHOWCASE_CONFIG, M);
-    expect(opts[0].rootMargin).toBe(SHOWCASE_CONFIG.bootMargin);
-    expect(obs.seen.map((e) => e.id)).toEqual(['showcase-bench', 'showcase-kit', 'showcase-3d']);
-    expect(calls).toEqual({ bench: 0, kit: 0, e3d: 0 }); // nothing boots at load
-    obs.cb([{ isIntersecting: false, target: els['showcase-kit'] }]);
-    expect(calls).toEqual({ bench: 0, kit: 0, e3d: 0 });
-    obs.cb([{ isIntersecting: true, target: els['showcase-bench'] }]);
-    expect(calls).toEqual({ bench: 1, kit: 0, e3d: 0 });
-    expect(els['showcase-bench'].attrs['data-mounted']).toBe('true');
-    obs.cb([{ isIntersecting: true, target: els['showcase-kit'] }]);
-    expect(calls).toEqual({ bench: 1, kit: 1, e3d: 0 });
-    expect(els['showcase-kit'].attrs['data-mounted']).toBe('true');
-    obs.cb([{ isIntersecting: true, target: els['showcase-3d'] }, { isIntersecting: true, target: els['showcase-kit'] }]);
-    expect(calls).toEqual({ bench: 1, kit: 1, e3d: 1 }); // idempotent
-    expect(els['showcase-3d'].attrs['data-mounted']).toBe('true');
-    expect(api.state()).toEqual({ booted: { bench: true, kit: true, e3d: true }, running: { bench: false, kit: true, e3d: true }, errors: [] });
-    expect(api.bench).toBe(win.__cosmicBench);
-    expect(win.__cosmicShowcase).toBe(api);
-  });
-  test('3D engine rAF only spins while its gate is on screen; keys are ignored while parked', () => {
-    const f = fake3d(mockGL().gl);
-    let io = null; f.g.IntersectionObserver = class { constructor(cb, o) { this.cb = cb; this.o = o; io = this; } observe(el) { this.el = el; } };
-    const names = Object.keys(f.g);
-    const api = new Function(...names, 'CFG', 'L', '(' + engine3dMain.toString() + ')(CFG, L); return window.__cosmic3d;')(...names.map((n) => f.g[n]), { ...E3D_CONFIG, version: VERSION, gate: 'stage3d', wheel: 'modifier' }, E3D_LIB);
-    expect(io.el.id).toBe('stage3d');
-    expect(f.raf.length).toBe(1);
-    io.cb([{ isIntersecting: false }]);
-    expect(api.running).toBe(false);
-    const q = f.raf.splice(0); for (const fn of q) fn(1000);
-    expect(f.raf.length).toBe(0); // parked: no further frames requested
-    expect(api.stats().running).toBe(false);
-    io.cb([{ isIntersecting: true }]);
-    expect(api.running).toBe(true);
-    expect(f.raf.length).toBe(1);
-    const before = api.stats().frames; const q2 = f.raf.splice(0); for (const fn of q2) fn(1016);
-    expect(api.stats().frames).toBe(before + 1);
-    expect(f.raf.length).toBe(1);
-    expect(api.setActive(true)).toBe(true);
-    expect(f.raf.length).toBe(1); // never double-schedules
-  });
-  test('kitchen sink rAF is gated too (setActive + IntersectionObserver), and redraws on cosmic-theme', () => {
-    const all = readFileSync(new URL('../src/pages.js', import.meta.url), 'utf8');
-    const src = all.slice(all.indexOf('export function kitchenMain('), all.indexOf('/* ------------------------------------------------------------------ HTML'));
-    expect(src.length).toBeGreaterThan(1000);
-    expect(src).toContain('RUN.raf = requestAnimationFrame(frame)');
-    expect(src).toContain('if (!RUN.on) return;');
-    expect(src).toContain('new IntersectionObserver((es) => setActive(es[es.length - 1].isIntersecting)');
-    expect(src).toContain("addEventListener('cosmic-theme'");
-    expect(src).toContain('setActive, get running()');
-    expect(CLIENT_SRC).toContain("document.documentElement.dataset.theme = S.theme;");
-    expect(CLIENT_SRC).toContain("dispatchEvent(new Event('cosmic-theme'))");
   });
 });
 
@@ -1580,16 +1311,6 @@ describe('layout footguns + live diagnostics', () => {
       expect(css).toContain('html,body{overflow-x:clip}');
       expect(css).toMatch(/@media \(pointer:coarse\),\(max-width:820px\)\{input,select,textarea\{font-size:16px!important\}\}/);
     }
-  });
-  test('each source stylesheet carries its own [hidden] guard', async () => {
-    const { SHOWCASE_CSS } = await import('../src/showcase.js');
-    const { E3D_CSS } = await import('../src/engine3d.js');
-    const { KITCHEN_CSS } = await import('../src/pages.js');
-    for (const css of [SHOWCASE_CSS, E3D_CSS, KITCHEN_CSS]) expect(css).toContain('[hidden]{display:none!important}');
-    expect(E3D_CSS).toContain('#card3d input{width:100%;font:500 16px');
-    // grid items may not be widened past the viewport by wide content (the 1,210px virtual table spacer)
-    expect(KITCHEN_CSS).toContain('.mods>*{min-width:0}');
-    expect(KITCHEN_CSS).toContain('@media (max-width:820px){.mods{grid-template-columns:minmax(0,1fr)}}');
   });
   test('every page installs window.__cosmicDiag and the ?debug=1 badge in <head>', async () => {
     for (const r of ROUTES) {
@@ -1607,16 +1328,19 @@ describe('layout footguns + live diagnostics', () => {
     const win = { __cosmicDiag: () => 'existing' };
     globalThis.window = win; diagMain(); expect(win.__cosmicDiag()).toBe('existing'); delete globalThis.window;
   });
-  test('homepage: showcase stacks above canvas layers, which hide when scrolled into it', async () => {
+  test('homepage: canvas layers keep native vertical scroll; the focused ARIA mirror floats above everything', async () => {
     const html = await (await get('/')).text();
-    expect(html).toContain('.in-showcase #portal-clip,.in-showcase #sel-layer,.in-showcase .promo{visibility:hidden!important;pointer-events:none!important}');
-    expect(html).toContain('.in-showcase #c{pointer-events:none}');
-    expect(html).toContain("r.classList.toggle('in-showcase',on)");
-    expect(html).toContain('.showcase #bsp{touch-action:pan-y}');
-    expect(html).toContain('.showcase #stage3d{touch-action:pan-y}');
     expect(html).toMatch(/\.js #c\{[^}]*touch-action:pan-y/);
-    // the focused ARIA mirror must still float above the z-index:5 showcase
+    expect(html).toMatch(/\.js #gl3d-portal\{[^}]*touch-action:pan-y/);
     expect(html).toMatch(/\.js #mirror:focus-within\{[^}]*z-index:10\}/);
+    expect(html).not.toContain('in-showcase');
+  });
+  test('__cosmicDiag reports visible HTML chrome (dogfood gate) and still exempts the mirror + SSR LCP', async () => {
+    const DS = readFileSync(new URL('../src/diag.js', import.meta.url), 'utf8');
+    expect(DS).toContain('htmlChrome');
+    expect(DS).toContain("el.closest('#mirror,#ssr-lcp,#cosmic-diag')");
+    expect(DS).toContain('htmlChrome.length === 0');
+    expect(DS).not.toContain('__cosmicShowcase');
   });
   test('package.json wires the real-Chrome e2e geometry gate', () => {
     expect(pkg.scripts['test:e2e']).toContain('test/e2e.mjs');

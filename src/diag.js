@@ -80,11 +80,17 @@ export function diagMain() {
       return { el: label(c), w: Math.round(r.width), h: Math.round(r.height), bw: c.width, bh: c.height, top: Math.round(r.top), position: cs.position, zIndex: cs.zIndex, pointerEvents: cs.pointerEvents, touchAction: cs.touchAction, onScreen: r.bottom > 0 && r.top < h && r.right > 0 && r.left < w && cs.display !== 'none' && cs.visibility !== 'hidden' };
     });
     const all = errors.slice();
-    const sc = window.__cosmicShowcase;
-    // showcase keeps its own list (boot failures too); window errors it saw are already in ours
-    if (sc && sc.errors) sc.errors.forEach((e) => { const t = String(e); if (!all.some((a) => a.indexOf(t) === 0)) all.push('showcase: ' + t); });
-    const ok = overflowX === 0 && hiddenVisible.length === 0 && blockedControls.length === 0 && all.length === 0;
-    return { ok, path: location.pathname, scrollY: Math.round(scrollY), viewport: { w, h, scrollW, overflowX }, checkedControls: checked, hiddenVisible, blockedControls, canvases, errors: all };
+    // 100% dogfood: no visible HTML layout chrome (cards, headings, buttons, tables, sections) may paint on screen;
+    // the sr-only ARIA mirror, the SSR LCP twin behind #c and this badge are the only exemptions
+    const htmlChrome = [];
+    document.querySelectorAll('h1,h2,h3,h4,button,table,section,article,.card,.showcase,#showcase,[data-showcase]').forEach((el) => {
+      if (htmlChrome.length >= 20 || el.closest('#mirror,#ssr-lcp,#cosmic-diag')) return;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility !== 'visible' || Number(cs.opacity) === 0 || !visibleRect(el)) return;
+      htmlChrome.push(label(el));
+    });
+    const ok = overflowX === 0 && hiddenVisible.length === 0 && blockedControls.length === 0 && htmlChrome.length === 0 && all.length === 0;
+    return { ok, path: location.pathname, scrollY: Math.round(scrollY), viewport: { w, h, scrollW, overflowX }, checkedControls: checked, hiddenVisible, blockedControls, htmlChrome, canvases, errors: all };
   }
   window.__cosmicDiag = diag;
   if (!/[?&]debug=1(&|$)/.test(location.search)) return;
@@ -94,10 +100,10 @@ export function diagMain() {
     if (!document.body) return;
     if (!badge) { badge = document.createElement('div'); badge.id = 'cosmic-diag'; badge.setAttribute('aria-hidden', 'true'); document.body.appendChild(badge); }
     let d;
-    try { d = diag(); } catch (e) { push('diag: ' + e.message); d = { ok: false, viewport: { overflowX: 0 }, hiddenVisible: [], blockedControls: [], errors }; }
-    const n = (d.viewport.overflowX ? 1 : 0) + d.hiddenVisible.length + d.blockedControls.length + d.errors.length;
+    try { d = diag(); } catch (e) { push('diag: ' + e.message); d = { ok: false, viewport: { overflowX: 0 }, hiddenVisible: [], blockedControls: [], htmlChrome: [], errors }; }
+    const n = (d.viewport.overflowX ? 1 : 0) + d.hiddenVisible.length + d.blockedControls.length + d.htmlChrome.length + d.errors.length;
     badge.className = d.ok ? '' : 'bad';
-    badge.textContent = d.ok ? 'DIAG OK · ' + d.checkedControls + ' ctl' : 'DIAG ' + n + ' ERR' + (d.viewport.overflowX ? ' · ovx ' + d.viewport.overflowX : '') + (d.hiddenVisible.length ? ' · hid ' + d.hiddenVisible.length : '') + (d.blockedControls.length ? ' · blk ' + d.blockedControls.length : '') + (d.errors.length ? ' · js ' + d.errors.length : '');
+    badge.textContent = d.ok ? 'DIAG OK · ' + d.checkedControls + ' ctl' : 'DIAG ' + n + ' ERR' + (d.viewport.overflowX ? ' · ovx ' + d.viewport.overflowX : '') + (d.hiddenVisible.length ? ' · hid ' + d.hiddenVisible.length : '') + (d.blockedControls.length ? ' · blk ' + d.blockedControls.length : '') + (d.htmlChrome && d.htmlChrome.length ? ' · html ' + d.htmlChrome.length : '') + (d.errors.length ? ' · js ' + d.errors.length : '');
     badge.title = JSON.stringify(d);
   }
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };

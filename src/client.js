@@ -2,15 +2,19 @@
 // so it must only reference its argument, browser globals, and the cosmic library functions
 // (row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, defineModule, compileScene,
 // ariaHTML, ariaMount, ariaSync, createTileCache, projectRect, createPromoter), the syntax
-// highlighter (tokenize, drawCode, syntaxTheme) and the SoA sink engine
-// (createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides), all inlined ahead of it.
-/* global row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, defineModule, compileScene, ariaHTML, ariaMount, ariaSync, createTileCache, projectRect, createPromoter, tokenize, drawCode, syntaxTheme, createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides */
+// highlighter (tokenize, drawCode, syntaxTheme), the SoA sink engine (createSink, sinkLayout, sinkStep, sinkDraw,
+// sinkGuides) and the zero-dep WebGL2 engine from src/engine3d.js (createField, fieldStep, mat4Persp, mat4LookAt,
+// mat4Mul, projectPoint, e3dView, gl3dCreate), all inlined ahead of it.
+// 100% dogfood: every visible section of / (START → 3D) is a row()/col() tree solved by solveLayout() and painted by
+// createCosmic() on <canvas id="c">. The only DOM overlays are portals that track solveLayout() rects: the focused
+// native field (.promo), the <iframe> (#portal-clip) and the WebGL2 viewport (#gl3d-portal).
+/* global row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, defineModule, compileScene, ariaHTML, ariaMount, ariaSync, createTileCache, projectRect, createPromoter, tokenize, drawCode, syntaxTheme, createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides, createField, fieldStep, mat4Persp, mat4LookAt, mat4Mul, projectPoint, e3dView, gl3dCreate */
 export function clientMain(C) {
   const canvas = document.getElementById('c');
   const spacer = document.getElementById('spacer');
   const probe = document.getElementById('safe');
   const $ = (id) => document.getElementById(id);
-  const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval'];
+  const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d'];
   const PAL = {
     dark: { bg: '#141312', fg: '#faf9f7', mut: '#a29d97', line: '#2c2a27', card: '#1b1a18', brand: '#f38020', soft: 'rgba(243,128,32,0.14)' },
     light: { bg: '#faf9f7', fg: '#141312', mut: '#6b655f', line: '#e6e1db', card: '#ffffff', brand: '#f38020', soft: 'rgba(243,128,32,0.12)' },
@@ -81,9 +85,12 @@ export function clientMain(C) {
         rr(r.x, r.y, r.w, r.h, r.h / 2);
         if (o.primary) { ctx.fillStyle = hot ? '#ff8f33' : p.brand; ctx.fill(); }
         else { ctx.fillStyle = hot ? p.soft : 'transparent'; ctx.fill(); ctx.strokeStyle = p.line; ctx.lineWidth = 1; ctx.stroke(); }
-        ctx.font = font(15, 600); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const str = typeof label === 'function' ? label() : label;
+        let fs = o.fs || 15; ctx.font = font(fs, o.mono ? 500 : 600, o.mono);
+        while (fs > 8 && ctx.measureText(str).width > r.w - 14) { fs -= 0.5; ctx.font = font(fs, o.mono ? 500 : 600, o.mono); }
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillStyle = o.primary ? '#141312' : p.fg;
-        ctx.fillText(typeof label === 'function' ? label() : label, r.x + r.w / 2, r.y + r.h / 2 + 1);
+        ctx.fillText(str, r.x + r.w / 2, r.y + r.h / 2 + 1);
         ctx.textAlign = 'left';
       },
     };
@@ -289,7 +296,7 @@ export function clientMain(C) {
     const r = S.layout && S.layout.byId[id];
     window.scrollTo({ top: r ? Math.max(0, r.y - 16) : 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     S.section = id; syncMirror();
-    try { const h = id === 'eval' ? '#eval' : ''; if (location.pathname !== '/' || location.hash !== h) history.replaceState(null, '', '/' + location.search + h); } catch (e) { /* ignore */ }
+    try { const h = id === 'start' ? '' : '#' + id; if (location.pathname !== '/' || location.hash !== h) history.replaceState(null, '', '/' + location.search + h); } catch (e) { /* ignore */ }
     return true;
   }
   function setLimit(n) { S.limit = Math.max(0, Math.min(100, Math.round(Number(n) || 0))); syncMirror(); return S.limit; }
@@ -318,6 +325,388 @@ export function clientMain(C) {
     if (n) { S.form.message = ''; PROMO_EL.message.value = ''; syncMirror(); }
   }
 
+  // ---------- SLIDES: zero-text 3-movement weird benchmark slideshow, painted straight onto <canvas id="c"> ----------
+  // No text inside the stage: three movements of pure geometry + three clickable progress pips. Seeded Float32Array
+  // buffers are allocated once; each movement batches its shards into a handful of paths. The stage leaf is `live`,
+  // so it only animates (and only keeps the loop awake) while its solveLayout() rect is inside the viewport.
+  const SL_N = { monolith: 4500, velvet: 2400, subway: 6000 };
+  const SL = { i: 0, k: 0, t: 0, period: C.slides.period, boost: 0, hold: false, prev: -1, fade: 1, frames: 0, box: { x: 0, y: 0, w: 0, h: 0, on: false }, pips: [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }] };
+  let slSeed = 0x9e3779b9;
+  const srnd = () => { slSeed = (Math.imul(slSeed, 1664525) + 1013904223) >>> 0; return slSeed / 4294967296; };
+  // movement 1: orbital shard swarm (radius, phase, angular speed, lane, size) + per-frame scratch (x, y, size, depth)
+  const MO = { r: new Float32Array(4500), a: new Float32Array(4500), w: new Float32Array(4500), z: new Float32Array(4500), s: new Float32Array(4500), X: new Float32Array(4500), Y: new Float32Array(4500), S: new Float32Array(4500), F: new Uint8Array(4500) };
+  for (let i = 0; i < 4500; i++) { MO.r[i] = 0.3 + Math.pow(srnd(), 0.7) * 0.7; MO.a[i] = srnd() * Math.PI * 2; MO.w[i] = (0.18 + srnd() * 0.5) / MO.r[i]; MO.z[i] = srnd() * 2 - 1; MO.s[i] = 0.8 + srnd() * 1.8; }
+  // movement 2: golden-ember 3D dust motes
+  const VM = { x: new Float32Array(2400), y: new Float32Array(2400), z: new Float32Array(2400) };
+  for (let i = 0; i < 2400; i++) { VM.x[i] = srnd() * 2 - 1; VM.y[i] = srnd() * 2 - 1; VM.z[i] = srnd(); }
+  // movement 3: ceramic mosaic shards, sorted into 5 glaze buckets: perimeter param u, band depth v, scatter origin, delay
+  const SM = { u: new Float32Array(6000), v: new Float32Array(6000), sx: new Float32Array(6000), sy: new Float32Array(6000), d: new Float32Array(6000), cut: [0, 0, 0, 0, 0, 0] };
+  const SM_GLAZE = ['#1E3A5F', '#2B5283', '#F6F2EB', '#C25338', '#DDA126'];
+  {
+    const tmp = [];
+    for (let i = 0; i < 6000; i++) {
+      const u = (i + srnd() * 0.6) / 6000, v = srnd();
+      const band = Math.floor(v * 3), cell = Math.floor(u * 96);
+      const g = srnd() < 0.06 ? 3 + (i & 1) : band === 1 ? ((cell & 1) ? 0 : 2) : (cell % 6 === 0 ? 3 : band === 0 ? 1 : 0);
+      tmp.push([g, u, v, srnd() * 2 - 1, srnd() * 2 - 1, srnd() * 0.9]);
+    }
+    tmp.sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i < 6000; i++) { const q = tmp[i]; SM.u[i] = q[1]; SM.v[i] = q[2]; SM.sx[i] = q[3]; SM.sy[i] = q[4]; SM.d[i] = q[5]; SM.cut[q[0] + 1] = i + 1; }
+    for (let g = 1; g < 6; g++) SM.cut[g] = Math.max(SM.cut[g], SM.cut[g - 1]);
+  }
+  const SUB = { cream: '#F6F2EB', grout: '#E3DACB', walnut: '#784D2D', walnutDk: '#5A3820', cobalt: '#1E3A5F', lines: ['#C25338', '#DDA126', '#4E6347', '#4C7285'] };
+  function slMonolith(r, t, b) {
+    const A0 = ctx.globalAlpha, cx = r.x + r.w / 2, cy = r.y + r.h * 0.47, m = Math.min(r.w, r.h * 1.35);
+    let g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(r.w, r.h) * 0.75);
+    g.addColorStop(0, '#22191a'); g.addColorStop(1, '#09080a');
+    ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h);
+    const spin = 1 + 2.2 * b;
+    for (let i = 0; i < 4500; i++) {
+      const a = MO.a[i] + t * MO.w[i] * spin, R = MO.r[i] * m * 0.62, sa = Math.sin(a);
+      MO.X[i] = cx + Math.cos(a) * R * 1.12; MO.Y[i] = cy + sa * R * 0.3 + MO.z[i] * m * 0.035 - R * 0.06;
+      MO.S[i] = MO.s[i] * (1.05 + 0.55 * sa); MO.F[i] = sa > 0 ? 1 : 0;
+    }
+    const COL = ['#f38020', '#ffb36b', '#7a5a48'];
+    const shards = (front) => {
+      for (let c = 0; c < 3; c++) {
+        ctx.beginPath();
+        for (let i = c; i < 4500; i += 3) if (MO.F[i] === front) { const s = MO.S[i]; ctx.rect(MO.X[i] - s / 2, MO.Y[i] - s / 2, s, s); }
+        ctx.fillStyle = COL[c]; ctx.globalAlpha = A0 * (front ? 0.95 : 0.45); ctx.fill();
+      }
+      ctx.globalAlpha = A0;
+    };
+    shards(0);
+    // three concentric segmented ember rings, counter-rotating
+    for (let k = 0; k < 3; k++) {
+      const R = m * (0.2 + k * 0.075), n = 12 + k * 6, rot = t * (0.35 - k * 0.12) * (k % 2 ? -1 : 1) * spin, gap = 0.28;
+      ctx.beginPath();
+      for (let j = 0; j < n; j++) { const a0 = rot + (j / n) * Math.PI * 2, a1 = a0 + (Math.PI * 2 / n) * (1 - gap); ctx.moveTo(cx + Math.cos(a0) * R, cy + Math.sin(a0) * R * 0.32); ctx.ellipse(cx, cy, R, R * 0.32, 0, a0, a1); }
+      ctx.strokeStyle = k === 1 ? '#ffb36b' : '#f38020'; ctx.lineWidth = 3 - k * 0.7; ctx.globalAlpha = A0 * (0.85 - k * 0.2); ctx.stroke();
+    }
+    ctx.globalAlpha = A0;
+    // breathing diamond monolith
+    const br = 1 + 0.05 * Math.sin(t * 1.9), hw = m * 0.085 * br, hh = m * 0.27 * br;
+    g = ctx.createLinearGradient(cx - hw, cy - hh, cx + hw, cy + hh);
+    g.addColorStop(0, '#2c2326'); g.addColorStop(0.5, '#100d0f'); g.addColorStop(1, '#3a2a24');
+    ctx.beginPath(); ctx.moveTo(cx, cy - hh); ctx.lineTo(cx + hw, cy); ctx.lineTo(cx, cy + hh); ctx.lineTo(cx - hw, cy); ctx.closePath();
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#f38020'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy - hh); ctx.lineTo(cx, cy + hh); ctx.moveTo(cx - hw, cy); ctx.lineTo(cx + hw, cy);
+    ctx.strokeStyle = '#ffb36b'; ctx.globalAlpha = A0 * (0.25 + 0.2 * Math.sin(t * 1.9)); ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = A0;
+    // 8-point crown above the apex
+    const kx = cx, ky = cy - hh - m * 0.075, R1 = m * 0.06 * br, R2 = R1 * 0.42, cr = t * 0.6 * spin;
+    ctx.beginPath();
+    for (let j = 0; j < 16; j++) { const a = cr + (j / 16) * Math.PI * 2, rr2 = j % 2 ? R2 : R1; if (j) ctx.lineTo(kx + Math.cos(a) * rr2, ky + Math.sin(a) * rr2); else ctx.moveTo(kx + Math.cos(a) * rr2, ky + Math.sin(a) * rr2); }
+    ctx.closePath(); ctx.fillStyle = '#f38020'; ctx.globalAlpha = A0 * 0.9; ctx.fill(); ctx.globalAlpha = A0;
+    ctx.beginPath(); ctx.arc(kx, ky, R2 * 0.55, 0, Math.PI * 2); ctx.fillStyle = '#09080a'; ctx.fill();
+    shards(1);
+  }
+  function slVelvet(r, t, b) {
+    const A0 = ctx.globalAlpha, cx = r.x + r.w / 2, cy = r.y + r.h * 0.46, m = Math.min(r.w, r.h * 1.4);
+    let g = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+    g.addColorStop(0, '#2a0d24'); g.addColorStop(1, '#12060f');
+    ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h);
+    // 2,400 golden-ember dust motes flying through a drifting 3D parallax camera
+    const ox = Math.sin(t * 0.31) * 0.25, oy = Math.cos(t * 0.23) * 0.16, fly = t * 0.06 * (1 + 3 * b);
+    const COL = ['#7a4a1c', '#d99a3a', '#ffd88a'];
+    for (let c = 0; c < 3; c++) {
+      ctx.beginPath();
+      for (let i = 0; i < 2400; i++) {
+        const z = 0.06 + ((VM.z[i] - fly) % 1 + 1) % 1, band = z > 0.66 ? 0 : z > 0.3 ? 1 : 2;
+        if (band !== c) continue;
+        const px = cx + (VM.x[i] - ox) / z * m * 0.22, py = cy + (VM.y[i] - oy) / z * m * 0.16;
+        if (px < r.x || px > r.x + r.w || py < r.y || py > r.y + r.h) continue;
+        const s = Math.min(4.5, 0.9 / z);
+        ctx.rect(px - s / 2, py - s / 2, s, s);
+      }
+      ctx.fillStyle = COL[c]; ctx.globalAlpha = A0 * (0.45 + c * 0.25); ctx.fill();
+    }
+    ctx.globalAlpha = A0;
+    // five iridescent silk ribbons
+    const STEPS = 48;
+    for (let k = 0; k < 5; k++) {
+      const base = cy + (k - 2) * m * 0.06, amp = m * (0.05 + k * 0.012), f = 2.2 + k * 0.45, sp = (0.7 + k * 0.17) * (1 + b);
+      ctx.beginPath();
+      for (let j = 0; j <= STEPS; j++) { const u = j / STEPS, x = r.x + u * r.w, y = base + Math.sin(u * f * Math.PI + t * sp + k) * amp; if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+      for (let j = STEPS; j >= 0; j--) { const u = j / STEPS, x = r.x + u * r.w, th = 2 + (0.5 + 0.5 * Math.sin(u * 7 + t * 1.3 + k * 1.7)) * m * 0.028; ctx.lineTo(x, base + Math.sin(u * f * Math.PI + t * sp + k) * amp + th); }
+      ctx.closePath();
+      g = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0);
+      const h0 = (t * 30 + k * 47) % 360;
+      g.addColorStop(0, 'hsla(' + h0 + ',80%,68%,0.0)'); g.addColorStop(0.3, 'hsla(' + ((h0 + 60) % 360) + ',85%,70%,0.55)');
+      g.addColorStop(0.7, 'hsla(' + ((h0 + 140) % 360) + ',80%,72%,0.5)'); g.addColorStop(1, 'hsla(' + ((h0 + 200) % 360) + ',80%,68%,0.0)');
+      ctx.fillStyle = g; ctx.fill();
+    }
+    // four pure geometric level-up bars
+    const bw = Math.max(10, m * 0.03), bh = Math.max(56, r.h * 0.26), bx = r.x + 22, by = r.y + r.h - 46 - bh;
+    for (let k = 0; k < 4; k++) {
+      const x = bx + k * (bw + 10), p = ease(((t * 0.32 * (1 + b) + k * 0.23) % 1)), full = p > 0.94;
+      rr(x, by, bw, bh, 3); ctx.strokeStyle = 'rgba(255,216,138,0.45)'; ctx.lineWidth = 1; ctx.stroke();
+      rr(x + 2, by + 2 + (bh - 4) * (1 - p), bw - 4, (bh - 4) * p, 2); ctx.fillStyle = full ? '#fff1c9' : '#d99a3a'; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + bw / 2, by - 10); ctx.lineTo(x + bw / 2 + 5, by - 4); ctx.lineTo(x + bw / 2 - 5, by - 4); ctx.closePath();
+      ctx.fillStyle = full ? '#fff1c9' : 'rgba(255,216,138,0.35)'; ctx.fill();
+    }
+  }
+  function slSubway(r, t, b, k0) {
+    const A0 = ctx.globalAlpha, m = Math.min(r.w, r.h * 1.4);
+    // cream ceramic subway-tile wall in running bond
+    ctx.fillStyle = SUB.cream; ctx.fillRect(r.x, r.y, r.w, r.h);
+    const tw = Math.max(30, Math.round(m * 0.1)), th = tw / 2;
+    ctx.beginPath();
+    for (let y = r.y, row = 0; y < r.y + r.h; y += th, row++) {
+      ctx.moveTo(r.x, y + 0.5); ctx.lineTo(r.x + r.w, y + 0.5);
+      for (let x = r.x - (row % 2 ? tw / 2 : 0); x < r.x + r.w; x += tw) { ctx.moveTo(x + 0.5, y); ctx.lineTo(x + 0.5, y + th); }
+    }
+    ctx.strokeStyle = SUB.grout; ctx.lineWidth = 1; ctx.stroke();
+    // warm walnut top rail
+    const ry = r.y + th * 0.9;
+    ctx.fillStyle = SUB.walnut; ctx.fillRect(r.x, ry, r.w, th * 0.8);
+    ctx.fillStyle = SUB.walnutDk; ctx.fillRect(r.x, ry + th * 0.8, r.w, 3);
+    ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(r.x, ry + 2, r.w, 2);
+    // four multi-line transit ribbons with travelling light
+    const lh = Math.max(6, th * 0.36), ly0 = r.y + r.h * 0.74;
+    for (let k = 0; k < 4; k++) {
+      const y = ly0 + k * (lh + 4);
+      ctx.fillStyle = SUB.lines[k]; ctx.fillRect(r.x, y, r.w, lh);
+      const sp = (60 + k * 28) * (1 + 2 * b), dash = 46 + k * 10, off = ((t * sp) % (dash * 3));
+      ctx.beginPath();
+      for (let x = r.x - dash * 3 + off; x < r.x + r.w; x += dash * 3) ctx.rect(x, y, dash, lh);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fill();
+    }
+    // cobalt mosaic center plate + 6,000 ceramic shards assembling into its border
+    const pw = Math.min(r.w * 0.7, m * 1.05), ph = Math.min(r.h * 0.3, m * 0.28), px = r.x + (r.w - pw) / 2, py = r.y + r.h * 0.43 - ph / 2;
+    const band = Math.max(10, m * 0.03), W = pw + band * 2, H = ph + band * 2, per = 2 * (W + H), sh = Math.max(2, Math.sqrt((per * band) / 6000) * 0.92);
+    const asm = S.reduced ? 1 : clamp01(k0 / 2.4 + b * 0.2);
+    for (let gI = 0; gI < 5; gI++) {
+      ctx.beginPath();
+      for (let i = SM.cut[gI]; i < SM.cut[gI + 1]; i++) {
+        let d = SM.u[i] * per, hx, hy; const o = SM.v[i] * band;
+        if (d < W) { hx = px - band + d; hy = py - band + o; } else if ((d -= W) < H) { hx = px + pw + band - o; hy = py - band + d; } else if ((d -= H) < W) { hx = px + pw + band - d; hy = py + ph + band - o; } else { d -= W; hx = px - band + o; hy = py + ph + band - d; }
+        const e = ease(clamp01((asm - SM.d[i] * 0.5) / 0.5));
+        const x = e >= 1 ? hx : lerp(r.x + r.w * (0.5 + SM.sx[i] * 0.5), hx, e), y = e >= 1 ? hy : lerp(r.y + r.h * (0.5 + SM.sy[i] * 0.5), hy, e);
+        ctx.rect(x, y, sh, sh);
+      }
+      ctx.fillStyle = SM_GLAZE[gI]; ctx.fill();
+    }
+    rr(px, py, pw, ph, 6); ctx.fillStyle = SUB.cobalt; ctx.fill();
+    rr(px + 5, py + 5, pw - 10, ph - 10, 4); ctx.strokeStyle = 'rgba(246,242,235,0.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+    // six pulsing blank MTA route circles
+    const RC = [SUB.lines[0], SUB.lines[1], SUB.lines[2], SUB.lines[3], SUB.lines[0], SUB.lines[1]], cr = Math.min(ph * 0.3, (pw - 40) / 16);
+    for (let k = 0; k < 6; k++) {
+      const x = px + pw * ((k + 0.5) / 6), y = py + ph / 2, rad = cr * (1 + 0.1 * Math.sin(t * 3 * (1 + b) + k * 1.1));
+      ctx.beginPath(); ctx.arc(x, y, rad + 3, 0, Math.PI * 2); ctx.fillStyle = SUB.cream; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fillStyle = RC[k]; ctx.fill();
+    }
+    ctx.globalAlpha = A0;
+  }
+  const SL_MOV = [slMonolith, slVelvet, slSubway];
+  function slideGo(mv) {
+    const n = C.slides.movements.length;
+    let i = typeof mv === 'number' ? mv : C.slides.movements.indexOf(String(mv));
+    if (!(i >= 0 && i < n)) i = 0;
+    if (i !== SL.i) { SL.prev = SL.i; SL.fade = 0; }
+    SL.i = i; SL.k = 0; wake('slides');
+    if (SCENE) syncMirror();
+    return C.slides.movements[i];
+  }
+  function drawPips(r) {
+    const dark = SL.i !== 2, cx = r.x + r.w / 2, y = r.y + r.h - 22;
+    for (let i = 0; i < 3; i++) {
+      const x = cx + (i - 1) * 30, on = i === SL.i;
+      SL.pips[i].x = x; SL.pips[i].y = y;
+      ctx.beginPath(); ctx.arc(x, y, on ? 6 : 5, 0, Math.PI * 2);
+      if (on) { ctx.fillStyle = dark ? '#faf9f7' : SUB.cobalt; ctx.fill(); }
+      else { ctx.strokeStyle = dark ? 'rgba(250,249,247,0.6)' : 'rgba(30,58,95,0.6)'; ctx.lineWidth = 1.5; ctx.stroke(); }
+      if (on) { ctx.beginPath(); ctx.arc(x, y, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp01(SL.k / SL.period)); ctx.strokeStyle = '#f38020'; ctx.lineWidth = 2; ctx.stroke(); }
+    }
+  }
+  function drawSlides(r, st) {
+    const dt = S.reduced ? 0 : Math.min(0.05, st.dt);
+    SL.box.x = r.x; SL.box.y = r.y; SL.box.w = r.w; SL.box.h = r.h; SL.box.on = true;
+    SL.boost = Math.max(0, SL.boost - dt * 1.2);
+    const b = Math.max(SL.hold ? 1 : 0, SL.boost);
+    SL.t += dt * (1 + 2.5 * b);
+    if (!S.reduced) { SL.k += dt; if (SL.k >= SL.period) slideGo((SL.i + 1) % 3); }
+    if (SL.fade < 1) SL.fade = S.reduced ? 1 : Math.min(1, SL.fade + dt / 0.6);
+    const t = S.reduced ? 2.4 : SL.t;
+    ctx.save(); rr(r.x, r.y, r.w, r.h, 12); ctx.clip();
+    if (SL.fade < 1 && SL.prev >= 0) { SL_MOV[SL.prev](r, t, b, 9); ctx.globalAlpha = ease(SL.fade); }
+    SL_MOV[SL.i](r, t, b, SL.k);
+    ctx.globalAlpha = 1;
+    drawPips(r);
+    ctx.restore();
+    SL.frames++;
+  }
+  function tapSlides(pt) {
+    const px = pt.x, py = pt.y + S.scrollY;
+    for (let i = 0; i < 3; i++) { const q = SL.pips[i]; if (Math.hypot(px - q.x, py - q.y) < 16) { slideGo(i); logEvent('SLIDES → ' + C.slides.movements[i].toUpperCase()); return; } }
+    SL.boost = 1; wake('slides');
+  }
+  const inSlides = (x, y) => { const b = SL.box, py = y + S.scrollY; return b.on && x >= b.x && x <= b.x + b.w && py >= b.y && py <= b.y + b.h; };
+
+  // ---------- 3D: 50,000-instance zero-dep WebGL2 engine + SDF raymarcher ----------
+  // cosmic lays out and paints the heading, mode tabs, AGENT ORBIT and the profiler; the only DOM node is the hardware
+  // viewport <canvas id="gl3d-portal">, translate3d'd over the stage's exact solveLayout() rect after every canvas paint
+  // (like #portal-clip for the iframe) and hidden when the stage scrolls away. gl3dCreate() comes from src/engine3d.js.
+  const E3C = C.e3d, E3_MODES = E3C.modes, glPortal = $('gl3d-portal');
+  const E3L = { createField, fieldStep, mat4Persp, mat4LookAt, mat4Mul, projectPoint, e3dView };
+  const E3 = {
+    mode: 'grid', orbit: false, yaw: E3C.cams.grid[0], pitch: E3C.cams.grid[1], dist: E3C.cams.grid[2], t: 0, eng: null, fb: null,
+    box: { x: 0, y: 0, w: 0, h: 0, on: false }, drew: false, vis: false, tf: '', size: '', drag: null, ptrs: new Map(), pinch0: 0,
+    fps: 0, fpsAcc: 0, fpsN: 0, fpsT: 0, last: 0, ring: new Float32Array(E3C.sparkline), ringI: 0, frames: 0,
+  };
+  function e3Init() {
+    if (E3.eng) return E3.eng;
+    E3.eng = /[?&]webgl=0/.test(location.search) || !glPortal
+      ? { ok: false, reason: glPortal ? 'disabled by ?webgl=0' : 'no #gl3d-portal', gpu: '', drawCalls: 0, instances: 0, tris: 0, stepMs: 0, frames: 0, errors: 0, frame: () => false }
+      : gl3dCreate(glPortal, E3L, E3C);
+    logEvent(E3.eng.ok ? '3D → WEBGL2 · ' + fmtN(E3C.instances) + ' INSTANCES' : '3D → CANVAS2D FALLBACK');
+    return E3.eng;
+  }
+  function e3Mode(m) {
+    if (!E3_MODES.includes(m)) return E3.mode;
+    const c = E3C.cams[m]; E3.mode = m; E3.yaw = c[0]; E3.pitch = c[1]; E3.dist = c[2];
+    logEvent('3D → ' + E3C.labels[m]); wake('e3d');
+    if (SCENE) syncMirror();
+    return m;
+  }
+  function e3Orbit(on) { E3.orbit = on == null ? !E3.orbit : !!on; logEvent('AGENT ORBIT ' + (E3.orbit ? 'ON' : 'OFF')); wake('e3d'); return E3.orbit; }
+  function e3Stats() {
+    const e = E3.eng || { ok: false, reason: 'boots when scrolled near', gpu: '', drawCalls: 0, instances: 0, tris: 0, stepMs: 0, errors: 0 };
+    const gl = e.ok && E3.drew !== 'fallback';
+    return { supported: !!e.ok, renderer: e.ok ? 'webgl2' : 'canvas2d', reason: e.reason, mode: E3.mode, label: E3C.labels[E3.mode], orbit: E3.orbit,
+      drawCalls: gl ? e.drawCalls : 0, instances: gl ? e.instances : (E3.fb ? E3.fb.n : 0), tris: gl ? e.tris : 0, stepMs: +(gl ? e.stepMs : E3.fbStep || 0).toFixed(3),
+      fps: +E3.fps.toFixed(1), frames: E3.frames, gpu: e.gpu, errors: e.errors, viewport: { visible: E3.vis, transform: E3.tf, size: E3.size } };
+  }
+  // Canvas2D fallback: a 4,000-point SoA cloud through the identical e3dView() MVP
+  function e3Fallback(r, dt) {
+    if (!E3.fb) E3.fb = createField(4000);
+    const f = E3.fb, p = P(), V = e3dView(E3.mode, E3, E3.t, r.w / Math.max(1, r.h), E3L), m = V.mvp;
+    ctx.save(); rr(r.x, r.y, r.w, r.h, 10); ctx.clip();
+    if (E3.mode === 'sdf') {
+      const cx = r.x + r.w / 2, cy = r.y + r.h * 0.55, s = Math.min(r.w, r.h) * 0.16;
+      ctx.beginPath(); ctx.ellipse(cx, cy + s * 1.4, s * 3, s * 0.5, 0, 0, Math.PI * 2); ctx.fillStyle = '#1f1c1a'; ctx.fill();
+      rr(cx - s, cy - s, s * 2, s * 2, s * 0.25); ctx.fillStyle = '#dcd4ca'; ctx.fill();
+      for (let k = 0; k < 2; k++) { const a = E3.t * (0.9 - k * 0.2) + k * 2; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * s * 2.1, cy - s * 0.4 + Math.sin(a * 1.7) * s * 0.4, s * (0.6 - k * 0.12), 0, Math.PI * 2); ctx.fillStyle = p.brand; ctx.fill(); }
+      E3.fbStep = 0;
+    } else {
+      const t0 = performance.now();
+      fieldStep(f, E3.mode, E3.t, dt || 1 / 60);
+      E3.fbStep = performance.now() - t0;
+      const COL = ['#3d3834', '#f38020', '#ffe3c4'];
+      for (let c = 0; c < 3; c++) {
+        ctx.beginPath();
+        for (let i = 0; i < f.n; i++) {
+          const h = f.hue[i], band = h < 0.35 ? 0 : h < 0.85 ? 1 : 2; if (band !== c) continue;
+          const x = f.x[i], y = f.y[i], z = f.z[i];
+          const w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w <= 0.5) continue;
+          const sx = r.x + ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * 0.5 + 0.5) * r.w, sy = r.y + (0.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * 0.5) * r.h;
+          if (sx < r.x || sx > r.x + r.w || sy < r.y || sy > r.y + r.h) continue;
+          const s = Math.max(1, Math.min(6, (f.s[i] * r.h * 1.6) / w));
+          ctx.rect(sx - s / 2, sy - s / 2, s, s);
+        }
+        ctx.fillStyle = COL[c]; ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  function drawE3Stage(r, st) {
+    E3.box.x = r.x; E3.box.y = r.y; E3.box.w = r.w; E3.box.h = r.h; E3.box.on = true;
+    const e = e3Init(), dt = S.reduced ? 0 : Math.min(0.05, st.dt), now = performance.now();
+    const fm = E3.last ? now - E3.last : 16.67; E3.last = now;
+    E3.ring[E3.ringI] = fm; E3.ringI = (E3.ringI + 1) % E3.ring.length;
+    E3.fpsAcc += fm; E3.fpsN++; if (now - E3.fpsT > 500) { E3.fps = (E3.fpsN * 1000) / Math.max(1, E3.fpsAcc); E3.fpsAcc = 0; E3.fpsN = 0; E3.fpsT = now; }
+    E3.t += dt; E3.frames++;
+    if (E3.orbit && !E3.drag) E3.yaw += dt * 0.35;
+    rr(r.x, r.y, r.w, r.h, 10); ctx.fillStyle = '#141312'; ctx.fill();
+    const ok = e.ok && e.frame({ mode: E3.mode, yaw: E3.yaw, pitch: E3.pitch, dist: E3.dist, t: E3.t, dt: dt || 1 / 60, w: r.w, h: r.h, dpr: st.dpr });
+    E3.drew = ok ? 'gl' : 'fallback';
+    if (!ok) e3Fallback(r, dt);
+    rr(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 10); ctx.strokeStyle = P().line; ctx.lineWidth = 1; ctx.stroke();
+  }
+  // after every canvas paint: the WebGL2 viewport follows the stage rect (document → viewport via scrollY) in lockstep
+  function e3Sync() {
+    if (!glPortal) return;
+    const b = E3.box, by = b.y - S.scrollY;
+    const vis = b.on && E3.drew === 'gl' && by + b.h > 0 && by < S.viewH;
+    if (!vis) { if (E3.vis) { glPortal.style.visibility = 'hidden'; E3.vis = false; } return; }
+    if (!E3.vis) { glPortal.style.visibility = 'visible'; E3.vis = true; }
+    const tf = 'translate3d(' + b.x.toFixed(2) + 'px,' + by.toFixed(2) + 'px,0)';
+    if (tf !== E3.tf) { glPortal.style.transform = tf; E3.tf = tf; }
+    const size = Math.round(b.w) + 'x' + Math.round(b.h);
+    if (size !== E3.size) { glPortal.style.width = b.w + 'px'; glPortal.style.height = b.h + 'px'; E3.size = size; }
+  }
+  const E3_STATS = [
+    ['DRAW CALLS', () => { const s = e3Stats(); return s.renderer === 'webgl2' ? String(s.drawCalls) : '2D'; }],
+    ['INSTANCES', () => fmtN(e3Stats().instances)],
+    ['TRIS', () => fmtN(e3Stats().tris)],
+    ['STEP ms', () => e3Stats().stepMs.toFixed(2)],
+    ['FPS', () => (E3.fps ? E3.fps.toFixed(0) : '—')],
+  ];
+  function e3Stat(i) {
+    return { id: 'e3-stat-' + i, grow: 1, h: 54, draw(r) {
+      const p = P();
+      rr(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 10); ctx.fillStyle = p.bg; ctx.fill(); ctx.strokeStyle = p.line; ctx.lineWidth = 1; ctx.stroke();
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.font = font(10, 500, true); ctx.letterSpacing = '0.1em'; ctx.fillStyle = p.mut; ctx.fillText(E3_STATS[i][0], r.x + 12, r.y + 10); ctx.letterSpacing = '0px';
+      ctx.font = font(18, 500, true); ctx.fillStyle = i === 0 ? p.brand : p.fg; ctx.fillText(E3_STATS[i][1](), r.x + 12, r.y + 27);
+    } };
+  }
+  const e3Spark = { id: 'e3-spark', grow: 1, h: 54, draw(r) {
+    const p = P(), n = E3.ring.length;
+    rr(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 10); ctx.fillStyle = p.bg; ctx.fill(); ctx.strokeStyle = p.line; ctx.lineWidth = 1; ctx.stroke();
+    const x0 = r.x + 10, w = r.w - 20, y0 = r.y + 8, h = r.h - 16, y16 = y0 + h - (16.67 / 40) * h;
+    ctx.beginPath(); ctx.moveTo(x0, y16); ctx.lineTo(x0 + w, y16); ctx.strokeStyle = p.line; ctx.stroke();
+    ctx.beginPath();
+    for (let k = 0; k < n; k++) { const v = E3.ring[(E3.ringI + k) % n], px = x0 + (k / (n - 1)) * w, py = y0 + h - Math.min(1, v / 40) * h; if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+    ctx.strokeStyle = p.brand; ctx.lineWidth = 1.5; ctx.stroke();
+  } };
+  function buildSlides(W, small) {
+    return col({ id: 'slides', gap: 24 },
+      heading('07', 'slides', C.slides.title, C.slides.body),
+      M.slides.tag(col({ id: 'slides-card', pad: small ? 8 : 12, draw: (r) => card(r) },
+        { id: 'slides-stage', h: small ? 300 : 460, live: true, onTap: tapSlides, draw: drawSlides })));
+  }
+  function build3D(W, small) {
+    const tab = (m) => button('e3-mode-' + m, E3C.labels[m], { grow: 1, h: 38, fs: small ? 11 : 12, mono: true, get primary() { return E3.mode === m; }, onTap: () => e3Mode(m) });
+    const orbitBtn = button('e3-orbit', 'AGENT ORBIT', { w: small ? undefined : 150, grow: small ? 1 : undefined, h: 38, fs: small ? 11 : 12, mono: true, get primary() { return E3.orbit; }, onTap: () => e3Orbit() });
+    const tabs = small
+      ? col({ id: 'e3-tabs', gap: 8 }, row({ h: 38, gap: 8 }, ...E3_MODES.slice(0, 3).map(tab)), row({ h: 38, gap: 8 }, ...E3_MODES.slice(3).map(tab)), row({ h: 38 }, orbitBtn))
+      : row({ id: 'e3-tabs', h: 38, gap: 8 }, ...E3_MODES.map(tab), orbitBtn);
+    const prof = small
+      ? col({ id: 'e3-prof', gap: 8 }, row({ h: 54, gap: 8 }, e3Stat(0), e3Stat(1), e3Stat(2)), row({ h: 54, gap: 8 }, e3Stat(3), e3Stat(4), e3Spark))
+      : row({ id: 'e3-prof', h: 54, gap: 8 }, e3Stat(0), e3Stat(1), e3Stat(2), e3Stat(3), e3Stat(4), e3Spark);
+    return col({ id: '3d', gap: 24 },
+      heading('08', '3d', C.e3d.title, C.e3d.body),
+      M.e3d.tag(col({ id: 'e3-wall', gap: 12, pad: small ? 10 : 16, draw: (r) => card(r) },
+        tabs,
+        { id: 'e3-stage', h: small ? 340 : 520, live: true, draw: drawE3Stage },
+        prof)));
+  }
+  // WebGL2 viewport gestures (the only DOM-hit surface in the section): drag orbits, two fingers / ctrl+wheel zoom,
+  // double-click resets; touch keeps native vertical page scroll (touch-action: pan-y) and orbits on horizontal drags.
+  if (glPortal) {
+    const end = (e) => { E3.ptrs.delete(e.pointerId); if (E3.ptrs.size < 2) E3.pinch0 = 0; if (!E3.ptrs.size) E3.drag = null; };
+    glPortal.addEventListener('pointerdown', (e) => {
+      E3.ptrs.set(e.pointerId, [e.clientX, e.clientY]); E3.drag = { touch: e.pointerType === 'touch' }; demoteField('pan'); wake('e3d');
+      if (e.pointerType !== 'touch') { try { glPortal.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
+      if (E3.ptrs.size === 2) { const [a, b] = [...E3.ptrs.values()]; E3.pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); }
+    });
+    glPortal.addEventListener('pointermove', (e) => {
+      const prev = E3.ptrs.get(e.pointerId); if (!prev) return;
+      const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; E3.ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      const base = E3C.cams[E3.mode][2] || 1;
+      if (E3.ptrs.size === 2) { const [a, b] = [...E3.ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (E3.pinch0 > 0) E3.dist = Math.max(base * 0.25, Math.min(base * 3, (E3.dist * E3.pinch0) / Math.max(1, d))); E3.pinch0 = d; return; }
+      E3.yaw -= dx * 0.006;
+      if (e.pointerType !== 'touch') E3.pitch = Math.max(-1.45, Math.min(1.45, E3.pitch + dy * 0.006));
+    });
+    glPortal.addEventListener('pointerup', end); glPortal.addEventListener('pointercancel', end);
+    glPortal.addEventListener('wheel', (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return; // plain wheel scrolls the page straight through the viewport
+      e.preventDefault(); const base = E3C.cams[E3.mode][2] || 1;
+      E3.dist = Math.max(base * 0.25, Math.min(base * 3, E3.dist * Math.exp(e.deltaY * 0.001))); wake('e3d');
+    }, { passive: false });
+    glPortal.addEventListener('dblclick', () => e3Mode(E3.mode));
+  }
+
   // ---------- single-source modules: canvas leaf + hit regions, ARIA mirror and agent tools ----------
   // Specs (id, role, label, actions + params) come from the Worker; this table binds behaviour. bind()
   // throws if a spec action has no implementation or an implementation has no spec, so the canvas,
@@ -335,6 +724,8 @@ export function clientMain(C) {
       run: { eval_lang: (a) => ({ lang: setLang(a.lang) }), copy_sample: () => { copyText(C.eval.samples[EVS.lang]); S.status = 'copied ' + EVS.lang + ' sample'; syncMirror(); return { lang: EVS.lang, chars: C.eval.samples[EVS.lang].length }; }, eval: () => evalReport() },
       current: { eval_lang: () => EVS.lang },
     },
+    slides: { run: { slide_go: (a) => ({ movement: slideGo(a.movement) }) }, current: { slide_go: () => C.slides.movements[SL.i] } },
+    e3d: { run: { e3d_mode: (a) => ({ mode: e3Mode(a.mode) }), e3d_orbit: () => ({ orbit: e3Orbit() }), e3d_stats: () => e3Stats() }, current: { e3d_mode: () => E3.mode } },
     hud: { run: { perf: () => api.perf, set_sleep: (a) => ({ mode: setSleep(a.mode) }) }, current: { set_sleep: () => S.sleepMode } },
   };
   function bind(spec) {
@@ -1402,23 +1793,15 @@ export function clientMain(C) {
         ctx.font = font(20, 600); ctx.textBaseline = 'middle'; ctx.fillStyle = p.fg; ctx.fillText('cosmic', cx + 22, cy + 1);
       },
     };
-    // in-page canvas sections + three showcase tabs: EVERY tab smooth-scrolls within / (the site is one page)
-    const LINKS = { bench: '#showcase-bench', kit: '#showcase-kit', '3d': '#showcase-3d' };
-    const tabs = SECTIONS.concat(Object.keys(LINKS)).map((s) => ({
-      id: 'tab-' + s, grow: 1, h: 36, onTap: () => {
-        const dst = LINKS[s];
-        if (dst && dst[0] === '#') {
-          const el = document.getElementById(dst.slice(1));
-          if (el) { el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); return; }
-          return;
-        }
-        navigate(s);
-      },
+    // every tab is a pure cosmic canvas tab that smooth-scrolls to its solveLayout() section on / (the site is one page)
+    const tabs = SECTIONS.map((s) => ({
+      id: 'tab-' + s, grow: 1, h: 36, onTap: () => navigate(s),
       draw(r) {
-        const p = P(); const on = S.section === s;
-        ctx.font = font(small ? 11 : 12, 500, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.letterSpacing = small ? '0.06em' : '0.1em'; ctx.fillStyle = on ? p.fg : p.mut;
-        ctx.fillText(s.toUpperCase(), r.x + r.w / 2, r.y + r.h / 2); ctx.letterSpacing = '0px'; ctx.textAlign = 'left';
+        const p = P(); const on = S.section === s, label = s.toUpperCase();
+        let fs = small ? 11 : 12; ctx.font = font(fs, 500, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.letterSpacing = small ? '0.04em' : '0.1em'; ctx.fillStyle = on ? p.fg : p.mut;
+        while (fs > 8 && ctx.measureText(label).width > r.w - 4) { fs -= 0.5; ctx.font = font(fs, 500, true); }
+        ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2); ctx.letterSpacing = '0px'; ctx.textAlign = 'left';
         if (on) { ctx.fillStyle = p.brand; ctx.fillRect(r.x + r.w / 2 - 10, r.y + r.h - 4, 20, 2); }
       },
     }));
@@ -1483,13 +1866,13 @@ export function clientMain(C) {
         draw(r) { ctx.font = font(12, 500, true); ctx.fillStyle = P().brand; ctx.textBaseline = 'top'; ctx.textAlign = small ? 'left' : 'right'; ctx.fillText('github.com/acoyfellow/cosmic ↗', small ? r.x : r.x + r.w, r.y + 2); ctx.textAlign = 'left'; } });
 
     const pad = small ? 18 : 28;
-    return col({ gap: small ? 64 : 96, pad: [S.safe.t + 12, pad + S.safe.r, S.safe.b + 48, pad + S.safe.l] }, nav, hero, demo, docs, sink, board, buildEval(W, small), footer);
+    return col({ gap: small ? 64 : 96, pad: [S.safe.t + 12, pad + S.safe.r, S.safe.b + 48, pad + S.safe.l] }, nav, hero, demo, docs, sink, board, buildEval(W, small), buildSlides(W, small), build3D(W, small), footer);
   }
   function relayout(W) {
     const cs = getComputedStyle(probe);
     S.safe = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
     const maxW = 1200; const w = Math.min(W, maxW); const x = (W - w) / 2;
-    RF.cache.clear(); PT.box.on = false; for (const id in CV) CV[id].on = false;
+    RF.cache.clear(); PT.box.on = false; SL.box.on = false; E3.box.on = false; for (const id in CV) CV[id].on = false;
     S.layout = solveLayout(build(W), { x, y: 0, w });
     S.liveRects = [];
     for (const r of S.layout.rects) {
@@ -1523,7 +1906,7 @@ export function clientMain(C) {
   // damage tracking: the loop may sleep only when nothing visible can change on its own
   function idle(st) {
     if (S.sleepMode !== 'auto' || S.dirty || S.pendingNav || PERF.count < 30) return false;
-    if (S.dragging || pan || pinch || cvDrag || PT.drag || PT.pinch || TOUCH.size || PT.touches.size) return false;
+    if (S.dragging || pan || pinch || cvDrag || PT.drag || PT.pinch || TOUCH.size || PT.touches.size || SL.hold || E3.drag) return false;
     if (performance.now() - S.lastScrollAt < 250) return false;
     const now = performance.now() / 1000;
     for (const id in CV) if (now - CV[id].copiedAt < 1.6) return false;
@@ -1539,6 +1922,9 @@ export function clientMain(C) {
       ctx = c; S.pointer = st.pointer;
       S.scrollY = window.scrollY; S.viewW = st.w; S.viewH = st.h;
       if (S.dirty || S.layoutW !== st.w) relayout(st.w);
+      E3.drew = false;
+      // warm the WebGL2 engine (shaders + 50,000-instance buffers) one viewport before the 3D stage scrolls in
+      if (!E3.eng) { const lr = S.layout.byId['e3-stage']; if (lr && lr.y - S.scrollY < st.h * 1.5 && lr.y + lr.h - S.scrollY > -st.h) e3Init(); }
       TILES.frame();
       // SoA spring step for every node (timed for the HUD), then derived telemetry
       const s0 = performance.now();
@@ -1586,6 +1972,7 @@ export function clientMain(C) {
       // live perf HUD: ACTIVE/IDLE · FPS · frame ms · visible nodes · tiles
       drawHUD(st, api);
       portalSync();
+      e3Sync();
       selSync();
     },
   });
@@ -1597,7 +1984,8 @@ export function clientMain(C) {
   canvas.addEventListener('touchstart', (e) => { const [x, y] = local(e.touches[0]); if (inLimiter(x, y)) e.preventDefault(); }, { passive: false });
   canvas.addEventListener('pointerdown', (e) => { const [x, y] = local(e); if (inLimiter(x, y)) { S.dragging = true; canvas.setPointerCapture(e.pointerId); setLimitFromPointer(x, y); } });
   canvas.addEventListener('pointermove', (e) => { if (S.dragging) { const [x, y] = local(e); setLimitFromPointer(x, y); } });
-  const end = () => { S.dragging = false; };
+  canvas.addEventListener('pointerdown', (e) => { const [x, y] = local(e); if (inSlides(x, y)) { SL.hold = true; wake('slides'); } });
+  const end = () => { S.dragging = false; SL.hold = false; };
   canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
   // sink field: mouse drag pans, one finger pans horizontally (page keeps vertical scroll),
   // two fingers pinch-zoom + pan, ctrl/⌘ + wheel (trackpad pinch) zooms, double-click fits.
@@ -1705,7 +2093,7 @@ export function clientMain(C) {
   canvas.addEventListener('dblclick', (e) => { const [x, y] = local(e); if (inStage(x, y)) { PT.zoom = 1; PT.px = 0; PT.py = 0; PT.lastMove = performance.now(); } });
   // /#eval (where the old /eval route 301s) opens directly on the EVAL section; re-pinned across font-load relayouts
   // until the user takes over. Any /#<section> deep link works the same way; same-page #<section> links via hashchange.
-  const hashSection = () => { let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* malformed */ } const id = h === 'hero' ? 'start' : h; return SECTIONS.includes(id) ? id : null; };
+  const hashSection = () => { let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* malformed */ } const ALIAS = { hero: 'start', 'showcase-bench': 'slides', 'showcase-kit': 'sink', 'showcase-3d': '3d' }; const id = ALIAS[h] || h; return SECTIONS.includes(id) ? id : null; };
   S.pendingNav = hashSection();
   addEventListener('hashchange', () => { const id = hashSection(); if (id) { S.pendingNav = null; navigate(id); } });
   S.pendingUntil = performance.now() + 2500;
@@ -1720,6 +2108,9 @@ export function clientMain(C) {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { if (S.section === 'demo') { setLimit(S.limit - 5); e.preventDefault(); } }
     if (S.section === 'sink' && e.key >= '1' && e.key <= '4') setSinkMode(SINK_MODES[Number(e.key) - 1]);
     if (S.section === 'sink' && e.key === '0') resetCam();
+    if (S.section === 'slides' && e.key >= '1' && e.key <= '3') slideGo(Number(e.key) - 1);
+    if (S.section === '3d' && e.key >= '1' && e.key <= '6') e3Mode(E3_MODES[Number(e.key) - 1]);
+    if (S.section === '3d' && (e.key === 'o' || e.key === 'O')) e3Orbit();
   });
   if (document.fonts) {
     Promise.all([document.fonts.load(font(84, 600)), document.fonts.load(font(13, 400, true))]).catch(() => {}).then(() => document.fonts.ready).then(() => { TILES.invalidate(); S.dirty = true; wake('fonts'); });
@@ -1744,6 +2135,9 @@ export function clientMain(C) {
       };
     },
     sinkLayout: setSinkMode, resetCamera: resetCam, engine: eng,
+    get slides() { return { movement: C.slides.movements[SL.i], index: SL.i, movements: C.slides.movements.slice(), period: SL.period, boost: Math.max(SL.hold ? 1 : 0, SL.boost), frames: SL.frames, shards: { ...SL_N }, rect: SL.box.on ? { ...SL.box } : null }; },
+    slideGo,
+    get e3d() { return e3Stats(); }, e3dMode: e3Mode, e3dOrbit: e3Orbit,
     get eval() { return evalReport(); },
     evalLang: setLang, copyText,
     get selection() { const sl = getSelection(); return { live: !!SEL.live, blocks: SEL.blocks, builds: SEL.builds, copies: SEL.copies, reflowHold: !!RF.hold, text: sl && SEL.layer && sl.rangeCount && SEL.layer.contains(sl.anchorNode) ? sl.toString() : '' }; },

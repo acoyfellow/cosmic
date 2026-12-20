@@ -4,20 +4,19 @@ import { createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides } from './sink.j
 import { clientMain } from './client.js';
 import { ICONS } from './icons.js';
 import { SAMPLES, REFLOW_TEXT } from './samples.js';
-import { BENCH_CONFIG, BENCH_ROUNDS, KITCHEN_MODULES } from './pages.js';
-import { E3D_CONFIG } from './engine3d.js';
+import { E3D_CONFIG, E3D_CAMS, E3D_LIB, E3D_MODES } from './engine3d.js';
 import { DIAG_CSS, DIAG_SCRIPT } from './diag.js';
-import { showcaseScript, showcaseHTML, SHOWCASE_CSS, SHOWCASE_CONFIG, SHOWCASE_SECTIONS } from './showcase.js';
-export { SHOWCASE_CONFIG, SHOWCASE_SECTIONS };
-export { BENCH_CONFIG, BENCH_ROUNDS, KITCHEN_MODULES, E3D_CONFIG };
-// ONE page: everything lives on `/`. The old standalone routes 301 to their inline homepage sections so links never 404.
+export { E3D_CONFIG };
+// ONE page, 100% cosmic dogfood: every visible section on `/` is laid out by row()/col()/solveLayout() and painted by
+// createCosmic() on <canvas id="c">. The old standalone routes 301 to their canvas sections so links never 404.
 export const PAGES_LIST = ['/'];
-export const REDIRECTS = { '/bench': '/#showcase-bench', '/kitchen-sink': '/#showcase-kit', '/3d': '/#showcase-3d', '/eval': '/#eval' };
+export const REDIRECTS = { '/bench': '/#slides', '/kitchen-sink': '/#sink', '/3d': '/#3d', '/eval': '/#eval' };
 export const PAGE_ROUTES = Object.keys(REDIRECTS);
 
 export const ORIGIN = 'https://cosmic.customer0.dev';
 export const VERSION = '0.1.0';
-export const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval'];
+export const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d'];
+export const SLIDE_MOVEMENTS = ['monolith', 'velvet', 'subway'];
 export const EVAL_BADGES = ['SYNTAX', 'REFLOW', 'WEBGL', 'IFRAME', 'ARIA', '2400-SOA'];
 export const EVAL_LANGS = ['js', 'ts', 'json', 'rust'];
 export const SINK_MODES = ['snap', 'grid', 'ring', 'wave'];
@@ -33,6 +32,8 @@ const libDecls = (kw) => Object.entries(LIB).map(([n, f]) => kw + ' ' + n + ' = 
 // Float32Array SoA kitchen-sink engine, inlined into the page the same way.
 export const SINK_LIB = { createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides };
 const sinkDecls = () => Object.entries(SINK_LIB).map(([n, f]) => 'var ' + n + ' = (' + f.toString() + ');').join('\n\n');
+// zero-dep WebGL2 engine (pure SoA field + matrices + gl3dCreate renderer) for the canvas 3D section, inlined the same way.
+const e3dDecls = () => Object.entries(E3D_LIB).map(([n, f]) => 'var ' + n + ' = (' + f.toString() + ');').join('\n\n');
 
 export const MODULE_SPECS = [
   { id: 'nav', role: 'navigation', label: 'Sections', actions: {
@@ -65,6 +66,14 @@ export const MODULE_SPECS = [
     eval_lang: { label: 'Sample language', description: 'Switch the EVAL syntax-highlighter sample language.', params: { lang: { type: 'string', enum: EVAL_LANGS, default: 'js' } } },
     copy_sample: { label: 'Copy code sample', description: 'Copy the current EVAL code sample to the clipboard.', domId: 'm-eval-copy' },
     eval: { read: true, label: 'Eval report', description: 'Read the live EVAL gate: SYNTAX, REFLOW, WEBGL, IFRAME, ARIA and 2400-SOA badges with benchmark numbers.' },
+  } },
+  { id: 'slides', role: 'group', label: 'Zero-text benchmark slideshow', actions: {
+    slide_go: { label: 'Movement', description: 'Jump the zero-text 3-movement slideshow to a movement: monolith (Obsidian Monolith & 8-Point Crown), velvet (Velvet Parallax & Silk Ribbons) or subway (Brooklyn Subway Mosaic).', params: { movement: { type: 'string', enum: SLIDE_MOVEMENTS, default: 'monolith' } } },
+  } },
+  { id: 'e3d', role: 'group', label: '3D engine', actions: {
+    e3d_mode: { label: 'Engine mode', description: 'Switch the 50,000-instance WebGL2 engine mode (grid, terrain, galaxy, boids, cockpit, sdf).', params: { mode: { type: 'string', enum: E3D_MODES, default: 'grid' } } },
+    e3d_orbit: { label: 'Agent orbit', description: 'Toggle AGENT ORBIT: the camera auto-orbits the scene.', domId: 'm-e3d-orbit' },
+    e3d_stats: { read: true, label: '3D profiler', description: 'Read the live 3D profiler: draw calls, instances, tris, step ms, FPS, WebGL2 support and GPU.' },
   } },
   { id: 'hud', role: 'group', label: 'Render HUD', actions: {
     perf: { read: true, label: 'Render stats', description: 'Read the live render HUD: ACTIVE/IDLE, FPS, frame ms, SoA step ms, visible nodes, tile-cache hit rate and saved fillText calls.' },
@@ -120,6 +129,17 @@ export const CONTENT = {
     samples: SAMPLES,
     reflow: REFLOW_TEXT,
   },
+  slides: {
+    title: 'Three movements. Zero text.',
+    body: 'A weird benchmark slideshow painted straight onto the cosmic canvas: 4,500 orbital shards, 2,400 parallax motes and 6,000 ceramic mosaic shards. It only animates while its solveLayout() rect is on screen. Tap the pips to jump; hold the stage to boost.',
+    movements: SLIDE_MOVEMENTS,
+    period: 6.5,
+  },
+  e3d: Object.assign({
+    title: '50,000 instances. One draw call.',
+    body: '50,000 lit cubes (600,000 triangles) stream from Float32Array SoA into a single gl.drawElementsInstanced call, plus a real-time raymarched SDF. Tabs, buttons and the profiler are cosmic canvas; only the WebGL2 viewport is a DOM canvas tracking its solveLayout() rect. Drag to orbit.',
+    cams: E3D_CAMS,
+  }, E3D_CONFIG),
   footer: 'cosmic v' + VERSION + ' · customer0 · MIT',
   // Single source of truth for every interactive surface: defineModule() compiles each spec into the
   // canvas leaf + hit regions, the sr-only ARIA mirror controls and the WebMCP / window.__cosmic tools.
@@ -140,7 +160,7 @@ export function librarySource() {
 // The client (inlined LIB + SoA engine + clientMain(CONTENT)) ships as one content-hashed, immutable,
 // deferred script: the HTML stays small so the SSR hero paints first, and repeat visits hit the cache.
 export function clientScript() {
-  return CLIENT.js || (CLIENT.js = NAME_SHIM + '\n' + libDecls('var') + '\n' + sinkDecls() + '\n(' + clientMain.toString() + ')(' + jsonScript(CONTENT) + ');\n');
+  return CLIENT.js || (CLIENT.js = NAME_SHIM + '\n' + libDecls('var') + '\n' + sinkDecls() + '\n' + e3dDecls() + '\n(' + clientMain.toString() + ')(' + jsonScript(CONTENT) + ');\n');
 }
 const CLIENT = { js: null, hash: null };
 function fnv1a(str) {
@@ -148,17 +168,11 @@ function fnv1a(str) {
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
   return (h >>> 0).toString(16).padStart(8, '0');
 }
-// homepage showcase (full kitchen sink + full 3D engine): its own content-hashed script, fetched lazily by an
-// IntersectionObserver loader so the canvas page's first paint never pays for it.
-const SHOWCASE = { js: null, hash: null };
-export function showcaseJs() { return SHOWCASE.js || (SHOWCASE.js = showcaseScript()); }
-export function showcasePath() { return '/showcase.' + (SHOWCASE.hash || (SHOWCASE.hash = fnv1a(showcaseJs()))) + '.js'; }
 export function clientPath() { return '/client.' + (CLIENT.hash || (CLIENT.hash = fnv1a(clientScript()))) + '.js'; }
 
 export function renderPage() {
   const C = CONTENT;
   const canon = ORIGIN + '/';
-  const home = true; // `/` is the ONLY page: canvas site (START → EVAL), then the live BENCH, the full KITCHEN SINK and the full 3D engine
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareSourceCode',
@@ -257,7 +271,9 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
 #portal{position:absolute;left:0;top:0;width:380px;height:230px;transform-origin:0 0;will-change:transform;pointer-events:none;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--brand)}
 #portal iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
 @media (prefers-reduced-motion:reduce){#portal{will-change:auto}}
-${home ? SHOWCASE_CSS : ''}
+#gl3d-portal{display:none}
+.js #gl3d-portal{display:block;position:fixed;left:0;top:0;width:1px;height:1px;margin:0;z-index:1;visibility:hidden;transform:translate3d(-9999px,0,0);transform-origin:0 0;will-change:transform;border-radius:10px;background:#141312;touch-action:pan-y;cursor:grab;outline:none;-webkit-tap-highlight-color:transparent}
+.js #gl3d-portal:active{cursor:grabbing}
 ${DIAG_CSS}
 </style>
 ${DIAG_SCRIPT}
@@ -270,6 +286,7 @@ ${DIAG_SCRIPT}
 <input id="f-name" class="promo" type="text" maxlength="40" autocomplete="nickname" autocapitalize="words" enterkeyhint="next" aria-label="Name" tabindex="-1">
 <textarea id="f-message" class="promo" maxlength="280" autocapitalize="sentences" enterkeyhint="send" aria-label="Message" tabindex="-1"></textarea>
 <div id="safe" aria-hidden="true"></div>
+<canvas id="gl3d-portal" aria-hidden="true"></canvas>
 <div id="portal-clip"><div id="portal"><iframe id="portal-frame" title="cosmic embed: a same-origin interactive mini-page mounted in a canvas card" referrerpolicy="same-origin"></iframe></div></div>
 <main id="mirror" aria-label="cosmic">
   ${aria('nav')}
@@ -278,7 +295,7 @@ ${DIAG_SCRIPT}
     <p>${esc(C.hero.eyebrow)}</p>
     <h1 id="h-hero">${esc(C.hero.title)}</h1>
     <p>${esc(C.hero.tagline)}</p>
-    <p><a href="${REPO}">Source on GitHub</a> · <a href="/cosmic.js">cosmic.js</a> · <a href="/llms.txt">llms.txt</a> · <a href="#showcase-bench">Live benchmark: cosmic vs GPU-composited DOM</a> · <a href="#showcase-kit">Kitchen sink: all the web tech</a> · <a href="#showcase-3d">3D: 50,000 WebGL2 instances in 1 draw call</a></p>
+    <p><a href="${REPO}">Source on GitHub</a> · <a href="/cosmic.js">cosmic.js</a> · <a href="/llms.txt">llms.txt</a> · <a href="#sink">Kitchen sink: 2,400 live nodes</a> · <a href="#eval">Eval gate</a> · <a href="#slides">Zero-text benchmark slideshow</a> · <a href="#3d">3D: 50,000 WebGL2 instances in 1 draw call</a></p>
     <p>Animated illustration: a Sentinel-2 satellite on a dashed orbit casts dashed trajectory lines onto a ground footprint that morphs between circle, square, triangle and hexagon.</p>
     ${aria('hero')}
   </section>
@@ -322,10 +339,22 @@ ${DIAG_SCRIPT}
     <h3 data-eval-module="iframe">Live iframe portal</h3>
     <p>A same-origin page is mounted in an iframe that tracks the card's projected rect every frame. <a href="/embed">Open the embed page</a>.</p>
   </section>
+  <section id="s-slides" aria-labelledby="h-slides">
+    <h2 id="h-slides">${esc(C.slides.title)}</h2>
+    <p>${esc(C.slides.body)}</p>
+    <p>Animated illustration in three movements, auto-cycling every ${C.slides.period} seconds: 1. Obsidian Monolith and 8-Point Crown — a 4,500-shard orbital swarm, three concentric segmented ember rings and a breathing diamond monolith. 2. Velvet Parallax and Silk Ribbons — 2,400 golden-ember 3D dust motes, five iridescent silk ribbons and four geometric level-up bars. 3. Brooklyn Subway Mosaic — a cream ceramic subway-tile wall under a walnut rail, four transit ribbons, 6,000 ceramic mosaic shards, a cobalt mosaic plate and six pulsing route circles.</p>
+    ${aria('slides')}
+  </section>
+  <section id="s-3d" aria-labelledby="h-3d">
+    <h2 id="h-3d">${esc(C.e3d.title)}</h2>
+    <p>${esc(C.e3d.body)}</p>
+    <p>Modes: ${E3D_MODES.map((m) => esc(C.e3d.labels[m])).join(', ')}. Live profiler: DRAW CALLS, INSTANCES, TRIS, STEP ms, FPS.</p>
+    ${aria('e3d')}
+  </section>
   <section id="s-hud" aria-label="Render HUD">${aria('hud')}</section>
   <footer><p>${esc(C.footer)} · <a href="${REPO}">github.com/acoyfellow/cosmic</a></p></footer>
 </main>
-${home ? showcaseHTML(showcasePath()) + '\n' : ''}</body>
+</body>
 </html>`;
 }
 
@@ -476,8 +505,9 @@ Status: ${ORIGIN}/status.json
 - Every canvas section is mirrored by a real sr-only DOM tree (headings, range input, form) that syncs both ways.
 - 1:1 native text selection: prose, code and reflow text have a transparent-ink DOM twin (#sel-layer) with the exact canvas font, line-height, tracking and line breaks, so drag / double-click / triple-click / Cmd+C / iOS long-press select like plain HTML. window.__cosmic.selection → { live, blocks, copies, reflowHold, text }.
 
-## One page
-- The whole site is ONE page: ${ORIGIN}/ . Old routes 301 to inline sections: /bench → /#showcase-bench, /kitchen-sink → /#showcase-kit, /3d → /#showcase-3d, /eval → /#eval.
+## One page, 100% cosmic dogfood
+- The whole site is ONE page: ${ORIGIN}/ . Every visible section is laid out by row()/col()/solveLayout() and painted by createCosmic() on <canvas id="c"> — zero visible HTML cards, headings, buttons or tables.
+- Old routes 301 to canvas sections: /bench → /#slides, /kitchen-sink → /#sink, /3d → /#3d, /eval → /#eval.
 
 ## EVAL section (${ORIGIN}/#eval)
 - Syntax highlighter: JS/TS/JSON/Rust, gutter, inner scroll, COPY.
@@ -485,36 +515,22 @@ Status: ${ORIGIN}/status.json
 - Nested WebGL: SDF orbital reticle shader on a child canvas, composited via drawImage(), Canvas 2D fallback (?webgl=0).
 - iframe portal: same-origin ${ORIGIN}/embed synced to the card's projected rect with translate3d + scale; pointer-events none while panning, pinching, scrolling or morphing.
 
-## BENCH section (${ORIGIN}/#showcase-bench)
-- Live head-to-head on the visitor's own device: cosmic Canvas2D SoA vs GPU-composited DOM (transform: translate3d, will-change: transform, contain: layout style paint).
-- Round 1: ${BENCH_CONFIG.nodes}-node simultaneous spring morph, ${BENCH_CONFIG.morphFrames} measured frames per engine (+${BENCH_CONFIG.warmup} warm-up), identical Float32Array spring math.
-- Round 2: ${BENCH_CONFIG.waves} live 60 Hz waveforms (${BENCH_CONFIG.samples} samples each), ${BENCH_CONFIG.waveFrames} measured frames: one Canvas2D path vs ${BENCH_CONFIG.waves} <svg><polyline> elements.
-- Metrics: requestAnimationFrame delta P50 / P95 / P99 ms, dropped frames (> ${BENCH_CONFIG.budgetMs} ms), JS ms inside the rAF callback, DOM node count.
-- Headless: await window.__cosmicBench.run({ nodes?, waves?, morphFrames?, waveFrames? }) resolves to the JSON scorecard (also window.__cosmicBench.last); /?autorun=1 starts it as soon as the section boots.
+## SLIDES section (${ORIGIN}/#slides)
+- Zero-text 3-movement benchmark slideshow painted directly on <canvas id="c"> inside a cosmic card; auto-cycles every ${CONTENT.slides.period}s; 3 geometric progress pips (tap to jump), tap/hold the stage to boost.
+- 1. Obsidian Monolith & 8-Point Crown: 4,500-shard orbital swarm, 3 concentric segmented ember rings, breathing diamond monolith.
+- 2. Velvet Parallax & Silk Ribbons: 2,400 golden-ember 3D dust motes, 5 iridescent silk ribbons, 4 geometric level-up bars.
+- 3. Brooklyn Subway Mosaic: #F6F2EB ceramic subway tiles, #784D2D walnut rail, 4 transit ribbons (#C25338 #DDA126 #4E6347 #4C7285), 6,000 mosaic shards, #1E3A5F cobalt plate, 6 pulsing blank route circles.
+- Only animates while its solveLayout() rect is in the viewport, so damage-tracked idle sleep still reaches 0 FPS. window.__cosmic.slides → { movement, index, boost }; window.__cosmic.act('cosmic_slide_go', { movement: 'subway' }).
 
-## KITCHEN SINK section (${ORIGIN}/#showcase-kit)
-- 1,000-row canvas-virtualized table: inner scroll, header-click sort, live filter, only visible rows painted.
-- Web Audio synth (AudioContext + BiquadFilter + AnalyserNode) with live FFT bars; synthetic fallback when audio is blocked.
-- Native form controls (select, color, date, checkboxes, range, file dropzone) driving a canvas preview.
-- Unicode / emoji ZWJ / CJK / RTL Arabic + Hebrew / clickable links in DOM, mirrored on canvas with ctx.direction.
-- CMUX-style BSP tiling: drag pane headers to split (edge) or swap (centre), drag gutters or arrow keys to resize.
-- window.__cosmicSink: table.sort(i) / table.filter(q) / table.state, audio.toggle() / audio.state, form.state, bsp.move(id, target, zone) / swap / split / close / resize(path, ratio) / tree.
-
-## 3D section (${ORIGIN}/#showcase-3d)
+## 3D section (${ORIGIN}/#3d)
 - Zero-dependency WebGL2 engine: ${E3D_CONFIG.instances.toLocaleString('en-US')} lit cube instances (${(E3D_CONFIG.instances * E3D_CONFIG.trisPerInstance).toLocaleString('en-US')} triangles) in ${E3D_CONFIG.drawCalls} gl.drawElementsInstanced call, simulated in Float32Array SoA and uploaded with one bufferSubData per frame.
 - Modes: 2D GRID, TERRAIN, GALAXY, BOIDS 3D, COCKPIT, SDF RAYMARCH (fullscreen raymarch: smin CSG, soft penumbra shadows, #f38020 Fresnel rim).
-- 3D-projected live native DOM card: world anchor → MVP → translate3d/scale, real editable <input>, pointer-events: none while orbiting.
-- Engine profiler HUD: DRAW CALLS, INSTANCES, TRIS, STEP ms, FPS, rolling frame-time sparkline.
-- Agent API: window.__cosmic3d.setMode('grid'|'terrain'|'galaxy'|'boids'|'cockpit'|'sdf') / orbit(on) / camera({ yaw, pitch, dist }) / setCardText(s) / stats() / state. AGENT ORBIT button, keys 1–6 and O, ?mode=sdf&orbit=1.
-- Graceful fallback message when WebGL2 is unavailable; the API still answers with supported: false.
+- Heading, mode tabs, AGENT ORBIT and the profiler (DRAW CALLS, INSTANCES, TRIS, STEP ms, FPS + frame-time sparkline) are painted on <canvas id="c"> with cosmic row()/col()/button()/card(). Only the WebGL2 viewport <canvas id="gl3d-portal"> is DOM: translate3d'd over its exact solveLayout() rect every frame, hidden when scrolled away.
+- Graceful Canvas2D fallback (projected SoA point cloud) when WebGL2 is unavailable (or ?webgl=0).
+- Agent API: window.__cosmic.e3d → { mode, orbit, supported, stats }; window.__cosmic.e3dMode('galaxy'), window.__cosmic.e3dOrbit(true); tools cosmic_e3d_mode, cosmic_e3d_orbit, cosmic_e3d_stats. Keys 1–6 and O while the 3D section is current.
 
 ## Sections
-START · DEMO · DOCS · SINK · BOARD · EVAL (/#eval) · BENCH (/#showcase-bench) · KIT (/#showcase-kit) · 3D (/#showcase-3d) — every tab scrolls within /.
-
-## Homepage showcase (${ORIGIN}/)
-- / is the only page: the canvas site (START → EVAL), then the live BENCH race (#showcase-bench), the full KITCHEN SINK (#showcase-kit) and the full 3D WebGL2 engine (#showcase-3d) as the footer showcase.
-- Perf gating: the showcase script is fetched lazily by IntersectionObserver, each module boots only when scrolled near, and each requestAnimationFrame loop only runs while on screen.
-- window.__cosmicShowcase: state() / booted / mountAll() / boot('bench'|'kit'|'e3d') / bench (= window.__cosmicBench) / kit (= window.__cosmicSink) / e3d (= window.__cosmic3d).
+START · DEMO · DOCS · SINK · BOARD · EVAL · SLIDES · 3D — every tab is a cosmic canvas tab that smooth-scrolls to its solveLayout() section on /.
 `;
 
 export function status() {
@@ -532,10 +548,9 @@ export function status() {
     sections: SECTIONS,
     sink: { nodes: CONTENT.sink.nodes, layouts: SINK_MODES, engine: Object.keys(SINK_LIB), storage: 'Float32Array SoA' },
     eval: { url: ORIGIN + '/#eval', embed: '/embed', badges: EVAL_BADGES, languages: EVAL_LANGS },
-    bench: { url: ORIGIN + '/#showcase-bench', api: 'window.__cosmicBench.run()', rounds: BENCH_ROUNDS.map((r) => r.id), config: BENCH_CONFIG },
-    kitchenSink: { url: ORIGIN + '/#showcase-kit', api: 'window.__cosmicSink', modules: KITCHEN_MODULES },
-    showcase: { url: ORIGIN + '/', api: 'window.__cosmicShowcase', sections: SHOWCASE_SECTIONS, embeds: ['bench', 'kitchen-sink', '3d'] },
-    engine3d: { url: ORIGIN + '/#showcase-3d', api: 'window.__cosmic3d', instances: E3D_CONFIG.instances, tris: E3D_CONFIG.instances * E3D_CONFIG.trisPerInstance, drawCalls: E3D_CONFIG.drawCalls, modes: E3D_CONFIG.modes },
+    dogfood: { canvas: '#c', htmlShowcase: false, sections: SECTIONS, portals: ['#portal-clip (iframe)', '#gl3d-portal (WebGL2)', '.promo (focused native fields)'] },
+    slides: { url: ORIGIN + '/#slides', movements: SLIDE_MOVEMENTS, period: CONTENT.slides.period, shards: { monolith: 4500, velvet: 2400, subway: 6000 }, api: 'window.__cosmic.slides' },
+    engine3d: { url: ORIGIN + '/#3d', api: 'window.__cosmic.e3d', viewport: '#gl3d-portal', instances: E3D_CONFIG.instances, tris: E3D_CONFIG.instances * E3D_CONFIG.trisPerInstance, drawCalls: E3D_CONFIG.drawCalls, modes: E3D_CONFIG.modes, engine: Object.keys(E3D_LIB) },
     pwa: { manifest: '/manifest.webmanifest', serviceWorker: '/sw.js' },
     indexing: { robots: '/robots.txt', sitemap: '/sitemap.xml', llms: '/llms.txt' },
   };
@@ -596,8 +611,6 @@ export default {
         return send(librarySource(), 'text/javascript; charset=utf-8', { ...short, 'access-control-allow-origin': '*' });
     }
     if (p === clientPath()) return send(clientScript(), 'text/javascript; charset=utf-8', IMMUTABLE);
-    if (p === showcasePath()) return send(showcaseJs(), 'text/javascript; charset=utf-8', IMMUTABLE);
-    if (p === '/showcase.js') return send(showcaseJs(), 'text/javascript; charset=utf-8', short);
     const icon = p.slice(1);
     if (ICONS[icon]) return send(b64(ICONS[icon]), 'image/png', IMMUTABLE);
     return new Response('not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', ...SEC } });

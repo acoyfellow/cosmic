@@ -1,12 +1,15 @@
-// cosmic 3D — zero-dependency WebGL2 3D engine, embedded inline in the homepage showcase (#showcase-3d; /3d 301s there).
-// 50,000 lit instances (600,000 triangles) in ONE gl.drawElementsInstanced call over Float32Array SoA,
-// a real-time raymarched SDF mode, a 3D-projected live native DOM card and an engine profiler HUD.
-// createField / fieldStep / mat4Persp / mat4LookAt / mat4Mul / projectPoint are pure and are inlined into the showcase script
-// via Function.prototype.toString(); engine3dMain receives them explicitly (L) so bundler renames can't break it.
+// cosmic 3D — zero-dependency WebGL2 engine for the pure-cosmic 3D section on / (/3d 301s to /#3d).
+// 50,000 lit instances (600,000 triangles) in ONE gl.drawElementsInstanced call over Float32Array SoA, plus a
+// real-time raymarched SDF mode. Every label, tab, button and profiler readout is painted by cosmic on <canvas id="c">;
+// only the WebGL2 viewport (<canvas id="gl3d-portal">) is a DOM node, positioned with translate3d over its solveLayout() rect.
+// Everything in E3D_LIB is inlined into the cosmic client via Function.prototype.toString(); gl3dCreate / e3dView receive
+// their helpers explicitly (L) so bundler renames can't break them.
 
 export const E3D_MODES = ['grid', 'terrain', 'galaxy', 'boids', 'cockpit', 'sdf'];
 export const E3D_LABELS = { grid: '2D GRID', terrain: 'TERRAIN', galaxy: 'GALAXY', boids: 'BOIDS 3D', cockpit: 'COCKPIT', sdf: 'SDF RAYMARCH' };
 export const E3D_CONFIG = { instances: 50000, trisPerInstance: 12, indicesPerInstance: 36, drawCalls: 1, modes: E3D_MODES, labels: E3D_LABELS, sparkline: 120 };
+// camera presets per mode: [yaw, pitch, dist]
+export const E3D_CAMS = { grid: [0.7, 0.62, 175], terrain: [0.9, 0.5, 160], galaxy: [0.4, 0.75, 200], boids: [0.6, 0.35, 150], cockpit: [0, 0, 0], sdf: [0.8, 0.32, 4.6] };
 
 // ---------- pure SoA simulation (no DOM, no GL) ----------
 export function createField(n) {
@@ -125,48 +128,33 @@ export function projectPoint(m, p, W, H) {
   return { x: (nx * 0.5 + 0.5) * W, y: (0.5 - ny * 0.5) * H, w: cw, visible: nx > -1.4 && nx < 1.4 && ny > -1.4 && ny < 1.4 };
 }
 
-export const E3D_LIB = { createField, fieldStep, mat4Persp, mat4LookAt, mat4Mul, projectPoint };
 
-// ---------- browser engine (serialized) ----------
-export function engine3dMain(CFG, L) {
-  const { createField, fieldStep, mat4Persp, mat4LookAt, mat4Mul, projectPoint } = L;
-  const $ = (id) => document.getElementById(id);
-  const stage = $('stage3d'), canvas = $('gl3d'), card = $('card3d'), cardIn = $('card3d-in'), cardEcho = $('card3d-echo');
-  const hud = { dc: $('hud-dc'), inst: $('hud-inst'), tris: $('hud-tris'), step: $('hud-step'), fps: $('hud-fps'), mode: $('hud-mode'), gpu: $('hud-gpu') };
-  const spark = $('hud-spark'), sctx = spark && spark.getContext ? spark.getContext('2d') : null;
-  const statusEl = $('status3d'), orbitBtn = $('orbit3d');
-  const N = CFG.instances, MODES = CFG.modes, LABELS = CFG.labels;
-  const fmt = (v) => Math.round(v).toLocaleString('en-US');
-  const ST = { mode: 'grid', orbit: false, dragging: false, supported: false, reason: '', t: 0, fps: 0, frameMs: 0, stepMs: 0, drawCalls: 0, instances: 0, tris: 0, frames: 0, errors: 0, cardText: cardIn ? cardIn.value : '' };
-  const CAM = { yaw: 0.7, pitch: 0.55, dist: 170, tgt: [0, 0, 0] };
-  const DEF = { grid: [0.7, 0.62, 175], terrain: [0.9, 0.5, 160], galaxy: [0.4, 0.75, 200], boids: [0.6, 0.35, 150], cockpit: [0, 0, 0], sdf: [0.8, 0.32, 4.6] };
-  const ring = new Float32Array(CFG.sparkline); let ringI = 0;
-  let gl = null, field = null, progI = null, progS = null, vao = null, instBuf = null, hueBuf = null, U = {}, US = {}, gpuName = '';
-  let mvp = new Float32Array(16), eye = [0, 0, 0];
-
-  function setStatus(s) { if (statusEl) statusEl.textContent = s; }
-  function fallback(reason) {
-    ST.supported = false; ST.reason = reason;
-    if (canvas) canvas.style.display = 'none';
-    if (card) card.style.display = 'none';
-    const box = $('fallback3d');
-    if (box) { box.hidden = false; const r = $('fallback3d-reason'); if (r) r.textContent = reason; }
-    setStatus('WebGL2 unavailable · ' + reason);
+// view(mode, cam { yaw, pitch, dist }, t, aspect, L) → { mvp, proj, eye, tgt }. Pure; shared by the WebGL2 path and the
+// Canvas2D fallback so both project through the identical MVP.
+export function e3dView(mode, cam, t, aspect, L) {
+  const tgt = [0, 0, 0];
+  let view, proj, eye;
+  if (mode === 'cockpit') {
+    eye = [Math.sin(t * 0.4) * 3 + cam.yaw * -8, Math.cos(t * 0.3) * 2 + cam.pitch * 8, 8];
+    const roll = Math.sin(t * 0.25) * 0.15 - cam.yaw * 0.2;
+    view = L.mat4LookAt(eye, [eye[0] * 0.5, eye[1] * 0.5, -60], [Math.sin(roll), Math.cos(roll), 0]);
+    proj = L.mat4Persp(1.2, aspect, 0.5, 600);
+  } else {
+    const cp = Math.cos(cam.pitch);
+    eye = [Math.sin(cam.yaw) * cp * cam.dist, Math.sin(cam.pitch) * cam.dist, Math.cos(cam.yaw) * cp * cam.dist];
+    view = L.mat4LookAt(eye, tgt, [0, 1, 0]);
+    proj = mode === 'sdf' ? L.mat4Persp(2 * Math.atan(1 / 1.6), aspect, 0.05, 100) : L.mat4Persp(0.9, aspect, 0.5, 2000);
   }
+  return { mvp: L.mat4Mul(proj, view), proj, eye, tgt };
+}
 
-  function compile(type, src) {
-    const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(sh));
-    return sh;
-  }
-  function program(vs, fs) {
-    const p = gl.createProgram();
-    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
-    return p;
-  }
-
+// ---------- WebGL2 renderer (serialized into the cosmic client; receives its helpers explicitly via L) ----------
+// gl3dCreate(canvas, L, CFG) → engine { ok, reason, gpu, drawCalls, instances, tris, stepMs, frames, errors, frame(v) }.
+// frame({ mode, yaw, pitch, dist, t, dt, w, h, dpr }) steps the SoA field and issues exactly ONE draw call:
+// gl.drawElementsInstanced over CFG.instances cubes, or one fullscreen-triangle SDF raymarch. No WebGL2 → ok: false.
+export function gl3dCreate(canvas, L, CFG) {
+  const N = CFG.instances;
+  const E = { ok: false, reason: '', gpu: '', drawCalls: 0, instances: 0, tris: 0, stepMs: 0, frames: 0, errors: 0, frame: () => false };
   const VS_I = `#version 300 es
 layout(location=0) in vec3 a_pos; layout(location=1) in vec3 a_nrm; layout(location=2) in vec4 a_inst; layout(location=3) in float a_hue;
 uniform mat4 u_vp; out vec3 v_n; out vec3 v_w; out float v_h;
@@ -226,301 +214,93 @@ void main(){
   }
   o = vec4(col, 1.0);
 }`;
-
-  function cube() {
-    // 6 faces × 4 verts (pos + normal), 12 triangles, 36 indices
+  let gl = null;
+  try { gl = canvas && canvas.getContext ? canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' }) : null; } catch (e) { gl = null; }
+  if (!gl) { E.reason = 'this browser / headless software mode did not provide a WebGL2 context'; return E; }
+  const compile = (type, src) => {
+    const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(sh));
+    return sh;
+  };
+  const program = (vs, fs) => {
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
+    return p;
+  };
+  let progI, progS, vao, instBuf, hueBuf, field;
+  const U = {}, US = {};
+  try {
+    progI = program(VS_I, FS_I); progS = program(VS_S, FS_S);
+    for (const n of ['u_vp', 'u_eye', 'u_fog']) U[n] = gl.getUniformLocation(progI, n);
+    for (const n of ['u_res', 'u_t', 'u_eye', 'u_tgt']) US[n] = gl.getUniformLocation(progS, n);
+    // unit cube: 6 faces × 4 verts (pos + normal), 12 triangles, 36 indices
     const P = [], I = [];
-    const F = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-    for (const nrm of F) {
-      const a = nrm.findIndex((v) => v !== 0), b = (a + 1) % 3, c = (a + 2) % 3, base = P.length / 6;
-      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-        const p = [0, 0, 0]; p[a] = nrm[a]; p[b] = u; p[c] = v * nrm[a];
-        P.push(p[0], p[1], p[2], nrm[0], nrm[1], nrm[2]);
-      }
+    for (const nr of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+      const a = nr.findIndex((v) => v !== 0), b = (a + 1) % 3, c = (a + 2) % 3, base = P.length / 6;
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = [0, 0, 0]; p[a] = nr[a]; p[b] = u; p[c] = v * nr[a]; P.push(p[0], p[1], p[2], nr[0], nr[1], nr[2]); }
       I.push(base, base + 1, base + 2, base, base + 2, base + 3);
     }
-    return { v: new Float32Array(P), i: new Uint16Array(I) };
+    vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(P), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
+    field = L.createField(N);
+    instBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferData(gl.ARRAY_BUFFER, field.inst.byteLength, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(2, 1);
+    hueBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, hueBuf); gl.bufferData(gl.ARRAY_BUFFER, field.hue.byteLength, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(3, 1);
+    gl.bindVertexArray(null);
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+    try { const ext = gl.getExtension('WEBGL_debug_renderer_info'); E.gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch (e) { E.gpu = 'webgl2'; }
+  } catch (e) {
+    E.reason = String((e && e.message) || e).slice(0, 200); return E;
   }
-
-  function initGL() {
-    if (!canvas || !canvas.getContext) return fallback('no canvas element');
-    try { gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' }); } catch (e) { gl = null; }
-    if (!gl) return fallback('this browser / headless software mode did not provide a WebGL2 context');
+  if (canvas.addEventListener) canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); E.ok = false; E.reason = 'WebGL2 context lost'; });
+  E.ok = true;
+  E.frame = (v) => {
+    if (!E.ok || (gl.isContextLost && gl.isContextLost())) return false;
     try {
-      progI = program(VS_I, FS_I); progS = program(VS_S, FS_S);
-      for (const n of ['u_vp', 'u_eye', 'u_fog']) U[n] = gl.getUniformLocation(progI, n);
-      for (const n of ['u_res', 'u_t', 'u_eye', 'u_tgt']) US[n] = gl.getUniformLocation(progS, n);
-      const geo = cube();
-      vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-      const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, geo.v, gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
-      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
-      const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geo.i, gl.STATIC_DRAW);
-      field = createField(N);
-      instBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferData(gl.ARRAY_BUFFER, field.inst.byteLength, gl.DYNAMIC_DRAW);
-      gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(2, 1);
-      hueBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, hueBuf); gl.bufferData(gl.ARRAY_BUFFER, field.hue.byteLength, gl.DYNAMIC_DRAW);
-      gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(3, 1);
-      gl.bindVertexArray(null);
-      gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
-      try { const ext = gl.getExtension('WEBGL_debug_renderer_info'); gpuName = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER)); } catch (e) { gpuName = 'webgl2'; }
-      ST.supported = true;
-      canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ST.supported = false; fallback('WebGL2 context lost'); });
-    } catch (e) {
-      gl = null; fallback(String(e && e.message || e).slice(0, 200));
-    }
-  }
-
-  let W = 1, H = 1, dprUsed = 1;
-  function resize() {
-    if (!canvas || !stage) return;
-    const r = stage.getBoundingClientRect();
-    W = Math.max(1, r.width); H = Math.max(1, r.height);
-    const cap = ST.mode === 'sdf' ? 1 : 2;
-    dprUsed = Math.min(window.devicePixelRatio || 1, cap);
-    const bw = Math.round(W * dprUsed), bh = Math.round(H * dprUsed);
-    if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
-  }
-
-  function setMode(m) {
-    if (!MODES.includes(m)) return { ok: false, error: 'unknown mode', modes: MODES };
-    ST.mode = m; const d = DEF[m]; CAM.yaw = d[0]; CAM.pitch = d[1]; CAM.dist = d[2];
-    for (const b of document.querySelectorAll('[data-mode3d]')) b.setAttribute('aria-pressed', String(b.getAttribute('data-mode3d') === m));
-    if (hud.mode) hud.mode.textContent = LABELS[m];
-    resize();
-    setStatus(LABELS[m] + (ST.supported ? '' : ' · (no WebGL2)'));
-    return { ok: ST.supported, mode: m };
-  }
-  function orbit(on) {
-    ST.orbit = on == null ? !ST.orbit : !!on;
-    if (orbitBtn) orbitBtn.setAttribute('aria-pressed', String(ST.orbit));
-    return ST.orbit;
-  }
-
-  // ---- input: orbit drag / wheel zoom / pinch; native card goes pointer-events:none while orbiting ----
-  const ptrs = new Map(); let pinch0 = 0;
-  function dragStart(e) {
-    ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-    ST.dragging = true; if (card) card.style.pointerEvents = 'none';
-    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); }
-  }
-  function dragMove(e) {
-    if (!ptrs.has(e.pointerId)) return;
-    const prev = ptrs.get(e.pointerId); const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
-    ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-    if (ptrs.size === 2) {
-      const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      if (pinch0 > 0) CAM.dist = Math.max(DEF[ST.mode][2] * 0.25, Math.min(DEF[ST.mode][2] * 3, CAM.dist * pinch0 / d)); pinch0 = d;
-    } else { CAM.yaw -= dx * 0.006; CAM.pitch = Math.max(-1.45, Math.min(1.45, CAM.pitch + dy * 0.006)); }
-    e.preventDefault();
-  }
-  function dragEnd(e) {
-    ptrs.delete(e.pointerId);
-    if (ptrs.size === 0) { ST.dragging = false; if (card) card.style.pointerEvents = 'auto'; }
-  }
-  if (canvas) {
-    canvas.addEventListener('pointerdown', dragStart);
-    canvas.addEventListener('pointermove', dragMove);
-    canvas.addEventListener('pointerup', dragEnd);
-    canvas.addEventListener('pointercancel', dragEnd);
-    canvas.addEventListener('wheel', (e) => {
-      // embedded (CFG.wheel === 'modifier'): plain wheel scrolls the page; ctrl/⌘ + wheel or trackpad pinch zooms
-      if (CFG.wheel === 'modifier' && !(e.ctrlKey || e.metaKey)) return;
-      e.preventDefault(); const base = DEF[ST.mode][2] || 1;
-      CAM.dist = Math.max(base * 0.25, Math.min(base * 3, CAM.dist * Math.exp(e.deltaY * 0.001)));
-      ST.dragging = true; if (card) card.style.pointerEvents = 'none';
-      clearTimeout(dragEnd.t); dragEnd.t = setTimeout(() => { if (!ptrs.size) { ST.dragging = false; if (card) card.style.pointerEvents = 'auto'; } }, 160);
-    }, { passive: false });
-  }
-  for (const b of document.querySelectorAll('[data-mode3d]')) b.addEventListener('click', () => setMode(b.getAttribute('data-mode3d')));
-  if (orbitBtn) orbitBtn.addEventListener('click', () => orbit());
-  if (cardIn) cardIn.addEventListener('input', () => { ST.cardText = cardIn.value; if (cardEcho) cardEcho.textContent = cardIn.value.length + ' chars · native <input>'; });
-  addEventListener('keydown', (e) => {
-    if (!RUN.on || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || ''))) return;
-    const k = Number(e.key); if (k >= 1 && k <= MODES.length) setMode(MODES[k - 1]);
-    if (e.key === 'o' || e.key === 'O') orbit();
-  });
-  addEventListener('resize', resize);
-
-  // ---- camera + DOM card projection ----
-  function camera() {
-    const aspect = W / H;
-    let view, proj;
-    if (ST.mode === 'cockpit') {
-      eye = [Math.sin(ST.t * 0.4) * 3 + CAM.yaw * -8, Math.cos(ST.t * 0.3) * 2 + CAM.pitch * 8, 8];
-      const roll = Math.sin(ST.t * 0.25) * 0.15 - CAM.yaw * 0.2;
-      view = mat4LookAt(eye, [eye[0] * 0.5, eye[1] * 0.5, -60], [Math.sin(roll), Math.cos(roll), 0]);
-      proj = mat4Persp(1.2, aspect, 0.5, 600);
-    } else {
-      const cp = Math.cos(CAM.pitch);
-      eye = [CAM.tgt[0] + Math.sin(CAM.yaw) * cp * CAM.dist, CAM.tgt[1] + Math.sin(CAM.pitch) * CAM.dist, CAM.tgt[2] + Math.cos(CAM.yaw) * cp * CAM.dist];
-      view = mat4LookAt(eye, CAM.tgt, [0, 1, 0]);
-      proj = ST.mode === 'sdf' ? mat4Persp(2 * Math.atan(1 / 1.6), aspect, 0.05, 100) : mat4Persp(0.9, aspect, 0.5, 2000);
-    }
-    mvp = mat4Mul(proj, view);
-    return proj;
-  }
-  const CARD_ANCHOR = { grid: [0, 16, 0], terrain: [0, 26, 0], galaxy: [0, 22, 0], boids: [0, 30, 0], cockpit: [0, 0, -70], sdf: [0, 1.75, 0] };
-  const CARD_WORLD_H = { grid: 34, terrain: 34, galaxy: 38, boids: 34, cockpit: 30, sdf: 0.9 };
-  function placeCard(proj) {
-    if (!card) return;
-    const pr = projectPoint(mvp, CARD_ANCHOR[ST.mode], W, H);
-    if (!pr.visible) { card.style.visibility = 'hidden'; return; }
-    const pxPerUnit = (H / 2) * proj[5] / pr.w;
-    const sc = Math.max(0.35, Math.min(1.35, (CARD_WORLD_H[ST.mode] * pxPerUnit) / 150));
-    card.style.visibility = 'visible';
-    card.style.transform = 'translate3d(' + (pr.x - 130 * sc).toFixed(1) + 'px,' + (pr.y - 150 * sc).toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ')';
-    card.style.zIndex = String(2);
-  }
-
-  // ---- profiler HUD ----
-  let hudT = 0;
-  function drawHud(now) {
-    if (now - hudT < 200) return; hudT = now;
-    if (hud.dc) hud.dc.textContent = String(ST.drawCalls);
-    if (hud.inst) hud.inst.textContent = fmt(ST.instances);
-    if (hud.tris) hud.tris.textContent = fmt(ST.tris);
-    if (hud.step) hud.step.textContent = ST.stepMs.toFixed(2);
-    if (hud.fps) hud.fps.textContent = ST.fps.toFixed(0);
-    if (hud.gpu && gpuName) hud.gpu.textContent = gpuName.slice(0, 48);
-    if (!sctx) return;
-    const w = spark.width, h = spark.height, n = ring.length;
-    sctx.clearRect(0, 0, w, h);
-    sctx.strokeStyle = 'rgba(162,157,151,0.35)'; sctx.lineWidth = 1;
-    const y16 = h - (16.67 / 40) * h; sctx.beginPath(); sctx.moveTo(0, y16); sctx.lineTo(w, y16); sctx.stroke();
-    sctx.strokeStyle = '#f38020'; sctx.lineWidth = 1.5; sctx.beginPath();
-    for (let k = 0; k < n; k++) {
-      const v = ring[(ringI + k) % n]; const px = (k / (n - 1)) * w, py = h - Math.min(1, v / 40) * h;
-      if (k) sctx.lineTo(px, py); else sctx.moveTo(px, py);
-    }
-    sctx.stroke();
-  }
-
-  // ---- frame loop ----
-  let last = 0, fpsAcc = 0, fpsN = 0, fpsT = 0;
-  // rAF only spins while the stage is on screen (CFG.gate + IntersectionObserver); setActive(false) parks the loop.
-  const RUN = { on: true, raf: 0 };
-  function setActive(on) { RUN.on = !!on; if (RUN.on && !RUN.raf) RUN.raf = requestAnimationFrame(frame); return RUN.on; }
-  function frame(now) {
-    RUN.raf = 0;
-    if (!RUN.on) { last = 0; return; }
-    RUN.raf = requestAnimationFrame(frame);
-    try {
-      const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
-      const fm = last ? now - last : 16.67; last = now;
-      ring[ringI] = fm; ringI = (ringI + 1) % ring.length; ST.frameMs = fm;
-      fpsAcc += fm; fpsN++; if (now - fpsT > 500) { ST.fps = fpsN * 1000 / fpsAcc; fpsAcc = 0; fpsN = 0; fpsT = now; }
-      ST.t += dt; ST.frames++;
-      if (ST.orbit && !ST.dragging) CAM.yaw += dt * 0.35;
-      if (!gl || !ST.supported) return;
-      resize();
-      const proj = camera();
-      gl.viewport(0, 0, canvas.width, canvas.height);
+      const d = Math.min(v.dpr || 1, v.mode === 'sdf' ? 1 : 2);
+      const bw = Math.max(1, Math.round(v.w * d)), bh = Math.max(1, Math.round(v.h * d));
+      if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
+      const V = L.e3dView(v.mode, v, v.t, v.w / Math.max(1, v.h), L);
+      gl.viewport(0, 0, bw, bh);
       gl.clearColor(0.0784, 0.0745, 0.0706, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       let calls = 0;
-      if (ST.mode === 'sdf') {
-        ST.stepMs = 0;
+      if (v.mode === 'sdf') {
+        E.stepMs = 0;
         gl.disable(gl.DEPTH_TEST); gl.useProgram(progS); gl.bindVertexArray(null);
-        gl.uniform2f(US.u_res, canvas.width, canvas.height); gl.uniform1f(US.u_t, ST.t);
-        gl.uniform3f(US.u_eye, eye[0], eye[1], eye[2]); gl.uniform3f(US.u_tgt, CAM.tgt[0], CAM.tgt[1] + 0.2, CAM.tgt[2]);
+        gl.uniform2f(US.u_res, bw, bh); gl.uniform1f(US.u_t, v.t);
+        gl.uniform3f(US.u_eye, V.eye[0], V.eye[1], V.eye[2]); gl.uniform3f(US.u_tgt, V.tgt[0], V.tgt[1] + 0.2, V.tgt[2]);
         gl.drawArrays(gl.TRIANGLES, 0, 3); calls++;
         gl.enable(gl.DEPTH_TEST);
-        ST.instances = 1; ST.tris = 1;
+        E.instances = 1; E.tris = 1;
       } else {
         const t0 = performance.now();
-        fieldStep(field, ST.mode, ST.t, dt);
-        ST.stepMs = ST.stepMs * 0.85 + (performance.now() - t0) * 0.15;
+        L.fieldStep(field, v.mode, v.t, v.dt);
+        E.stepMs = E.stepMs * 0.85 + (performance.now() - t0) * 0.15;
         gl.useProgram(progI);
         gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, field.inst);
         gl.bindBuffer(gl.ARRAY_BUFFER, hueBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, field.hue);
-        gl.uniformMatrix4fv(U.u_vp, false, mvp); gl.uniform3f(U.u_eye, eye[0], eye[1], eye[2]);
-        gl.uniform1f(U.u_fog, ST.mode === 'cockpit' ? 0.006 : ST.mode === 'galaxy' ? 0.0022 : 0.003);
+        gl.uniformMatrix4fv(U.u_vp, false, V.mvp); gl.uniform3f(U.u_eye, V.eye[0], V.eye[1], V.eye[2]);
+        gl.uniform1f(U.u_fog, v.mode === 'cockpit' ? 0.006 : v.mode === 'galaxy' ? 0.0022 : 0.003);
         gl.bindVertexArray(vao);
         gl.drawElementsInstanced(gl.TRIANGLES, CFG.indicesPerInstance, gl.UNSIGNED_SHORT, 0, N); calls++;
         gl.bindVertexArray(null);
-        ST.instances = N; ST.tris = N * CFG.trisPerInstance;
+        E.instances = N; E.tris = N * CFG.trisPerInstance;
       }
-      ST.drawCalls = calls;
-      placeCard(proj);
-      drawHud(now);
+      E.drawCalls = calls; E.frames++;
+      return true;
     } catch (e) {
-      ST.errors++; if (ST.errors === 1) setStatus('render error · ' + String(e && e.message || e).slice(0, 120));
+      E.errors++; E.reason = String((e && e.message) || e).slice(0, 200);
+      return false;
     }
-  }
-
-  window.__cosmic3d = {
-    version: CFG.version,
-    modes: MODES.slice(), labels: Object.assign({}, LABELS),
-    get supported() { return ST.supported; },
-    get mode() { return ST.mode; },
-    setMode, orbit, setActive,
-    get running() { return RUN.on; },
-    camera(o) { if (o) { if (typeof o.yaw === 'number') CAM.yaw = o.yaw; if (typeof o.pitch === 'number') CAM.pitch = Math.max(-1.45, Math.min(1.45, o.pitch)); if (typeof o.dist === 'number') CAM.dist = o.dist; } return { yaw: CAM.yaw, pitch: CAM.pitch, dist: CAM.dist, eye: eye.slice() }; },
-    setCardText(s) { if (cardIn) { cardIn.value = String(s); cardIn.dispatchEvent(new Event('input')); } return ST.cardText; },
-    stats() { return { supported: ST.supported, reason: ST.reason, mode: ST.mode, label: LABELS[ST.mode], drawCalls: ST.drawCalls, instances: ST.instances, tris: ST.tris, stepMs: +ST.stepMs.toFixed(3), fps: +ST.fps.toFixed(1), frameMs: +ST.frameMs.toFixed(2), frames: ST.frames, orbit: ST.orbit, gpu: gpuName, errors: ST.errors, running: RUN.on }; },
-    get state() { return { mode: ST.mode, orbit: ST.orbit, dragging: ST.dragging, cardText: ST.cardText, cardPointerEvents: card ? card.style.pointerEvents || 'auto' : null, supported: ST.supported }; },
   };
-
-  initGL();
-  const qm = (location.search.match(/[?&]mode=([a-z]+)/) || [])[1];
-  setMode(MODES.includes(qm) ? qm : 'grid');
-  if (/[?&]orbit=1/.test(location.search)) orbit(true);
-  setActive(true);
-  if (CFG.gate && typeof IntersectionObserver === 'function' && $(CFG.gate)) new IntersectionObserver((es) => setActive(es[es.length - 1].isIntersecting), { rootMargin: '200px 0px' }).observe($(CFG.gate));
-  return window.__cosmic3d;
+  return E;
 }
 
-export const E3D_CSS = `[hidden]{display:none!important}
-#stage3d{position:relative;width:100%;height:min(72vh,720px);min-height:360px;background:#141312;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:18px 0;touch-action:none;contain:strict}
-#gl3d{display:block;width:100%;height:100%;cursor:grab}
-#gl3d:active{cursor:grabbing}
-#card3d{position:absolute;left:0;top:0;width:260px;transform-origin:0 0;will-change:transform;background:rgba(27,26,24,0.92);border:1px solid #3a3633;border-radius:12px;padding:12px 14px;color:#faf9f7;box-shadow:0 0 0 1px rgba(243,128,32,0.25),0 12px 40px rgba(0,0,0,0.45);visibility:hidden}
-#card3d .k{margin:0 0 6px;font-size:10px}
-#card3d label{display:block;font-size:12px;color:#a29d97;margin:0 0 6px}
-#card3d input{width:100%;font:500 16px/1.2 "Google Sans Flex",system-ui,sans-serif;background:#141312;color:#faf9f7;border:1px solid #3a3633;border-radius:8px;padding:9px 10px;outline:none}
-#card3d input:focus{border-color:#f38020;box-shadow:0 0 0 3px rgba(243,128,32,0.2)}
-#card3d-echo{font:400 11px/1.4 "Google Sans Code",ui-monospace,monospace;color:#a29d97;margin-top:6px}
-#hud3d{position:absolute;top:12px;left:12px;z-index:3;pointer-events:none;background:rgba(20,19,18,0.82);border:1px solid #2c2a27;border-radius:10px;padding:10px 12px;font:500 11px/1.5 "Google Sans Code",ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#a29d97;min-width:200px}
-#hud3d b{color:#faf9f7;font-weight:500;float:right;margin-left:14px}
-#hud3d .t{color:#f38020;letter-spacing:.12em;margin-bottom:4px}
-#hud3d canvas{display:block;margin-top:6px;width:200px;height:36px}
-#hud-gpu{display:block;font-size:9px;color:#6b655f;margin-top:4px;max-width:200px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#fallback3d[hidden]{display:none}
-#fallback3d{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#a29d97;font:500 13px/1.6 "Google Sans Code",ui-monospace,monospace}
-#fallback3d b{color:#f38020;display:block;font-size:14px;letter-spacing:.1em;margin-bottom:8px}
-.modes3d{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.modes3d button{font:500 12px/1 "Google Sans Code",ui-monospace,Menlo,monospace;letter-spacing:.1em;background:none;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:10px 14px;cursor:pointer;min-height:38px}
-.modes3d button[aria-pressed=true]{color:#141312;background:var(--brand);border-color:var(--brand)}
-.modes3d button.agent{margin-left:auto;color:var(--fg)}
-.modes3d button.agent[aria-pressed=true]{color:#141312}
-#status3d{font:500 12px/1.4 "Google Sans Code",ui-monospace,monospace;color:var(--mut);letter-spacing:.04em}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
-@media (max-width:720px){.grid2{grid-template-columns:1fr}#hud3d{min-width:0;font-size:10px}#hud3d canvas{width:140px}.modes3d button.agent{margin-left:0}}
-.grid2 h3{margin:0 0 6px;font-size:15px}.grid2 p{margin:0;color:var(--mut);font-size:14px}`;
-
-// modes toolbar + stage (canvas, HUD, projected DOM card, fallback) + explainer cards — shared by /3d and the homepage
-export function e3dBody() {
-  const C = E3D_CONFIG;
-  const n = C.instances.toLocaleString('en-US');
-  return `<div class="modes3d" role="toolbar" aria-label="Engine mode">
-${C.modes.map((m, i) => `<button type="button" data-mode3d="${m}" aria-pressed="${i === 0}" title="key ${i + 1}">${C.labels[m]}</button>`).join('\n')}
-<button type="button" class="agent" id="orbit3d" aria-pressed="false" title="key O">AGENT ORBIT</button>
-</div>
-<div id="stage3d">
-<canvas id="gl3d" aria-label="WebGL2 3D engine viewport" role="img"></canvas>
-<div id="hud3d" aria-live="off"><div class="t">ENGINE PROFILER · <span id="hud-mode">2D GRID</span></div>
-<div>DRAW CALLS <b id="hud-dc">0</b></div><div>INSTANCES <b id="hud-inst">0</b></div><div>TRIS <b id="hud-tris">0</b></div><div>STEP ms <b id="hud-step">0.00</b></div><div>FPS <b id="hud-fps">0</b></div>
-<canvas id="hud-spark" width="400" height="72" aria-label="frame-time sparkline (40 ms full scale, line at 16.67 ms)"></canvas><span id="hud-gpu"></span></div>
-<div id="card3d"><p class="k">LIVE DOM · MVP → translate3d</p><label for="card3d-in">This is a native, editable &lt;input&gt;:</label><input id="card3d-in" type="text" value="cosmic in 3D" autocomplete="off" spellcheck="false"><div id="card3d-echo">12 chars · native &lt;input&gt;</div></div>
-<div id="fallback3d" hidden><div><b>WEBGL2 UNAVAILABLE</b><span id="fallback3d-reason">no WebGL2 context</span><br>The engine needs WebGL2. Try a GPU-enabled browser; the API at <code>window.__cosmic3d</code> still answers.</div></div>
-</div>
-<p id="status3d" role="status" aria-live="polite">booting…</p>
-<div class="grid2">
-<div class="card"><h3>1 draw call, ${n} instances</h3><p>Each instance is 4 floats (xyz + scale) plus a hue, simulated on the CPU in flat <code>Float32Array</code> SoA (x / y / z / vx / vy / vz / s) and uploaded with one <code>bufferSubData</code> per frame. Modes: 2D GRID, TERRAIN, GALAXY, BOIDS 3D, COCKPIT — every transition is a spring morph.</p></div>
-<div class="card"><h3>SDF raymarch</h3><p>A fullscreen-triangle fragment shader marches a hollowed rounded box, two orbiting spheres and a spinning torus blended with polynomial <code>smin</code>, with soft penumbra shadows, cheap AO and <code>#f38020</code> Fresnel rim light.</p></div>
-<div class="card"><h3>Projected native DOM</h3><p>The card is a real <code>&lt;div&gt;</code> with an <code>&lt;input&gt;</code>. Its world anchor goes through MVP → NDC → CSS pixels, then <code>translate3d + scale</code> by depth. While you orbit it switches to <code>pointer-events: none</code> so drags never get stolen.</p></div>
-<div class="card"><h3>Agent API</h3><p><code>window.__cosmic3d.setMode('galaxy')</code>, <code>.orbit(true)</code>, <code>.camera({ yaw, pitch, dist })</code>, <code>.setCardText(s)</code>, <code>.stats()</code> → draw calls, instances, tris, step ms, FPS. Query: <code>?mode=sdf&amp;orbit=1</code>. Keys 1–6 and O.</p></div>
-</div>`;
-}
-
+// everything the cosmic client inlines for the 3D section (pure math + the renderer), emitted as `var <name> = (...)`
+export const E3D_LIB = { createField, fieldStep, mat4Persp, mat4LookAt, mat4Mul, projectPoint, e3dView, gl3dCreate };
