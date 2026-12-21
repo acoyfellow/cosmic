@@ -9,7 +9,7 @@ const AISLES = [
     slug: "hardware",
     name: "Pocket Hardware",
     tagline: "Tiny offline gadgets built for builders and field engineers.",
-    color: "#38bdf8",
+    color: "#f38020",
     pos: [-7, 0, -4],
     desc: "Explore tactile, zero-cloud pocket hardware: acoustic modems, e-ink field terminals, and solar mesh beacons."
   },
@@ -17,7 +17,7 @@ const AISLES = [
     slug: "audio",
     name: "Synth & Sound",
     tagline: "Pocket synthesizers and ultrasonic audio tools.",
-    color: "#f97316",
+    color: "#f38020",
     pos: [0, 0, -7],
     desc: "Compact FM synthesizers, bone-conduction monitors, and zero-latency analog mixers you can inspect in 3D."
   },
@@ -25,7 +25,7 @@ const AISLES = [
     slug: "gear",
     name: "Field Gear",
     tagline: "Durable everyday carry engineered for zero failure.",
-    color: "#34d399",
+    color: "#e8b959",
     pos: [7, 0, -4],
     desc: "Machined titanium flasks, luminous mechanical field watches, and Faraday carry sleeves."
   }
@@ -44,7 +44,7 @@ const PRODUCTS = [
     reviewCount: 142,
     category: "Electronics > Networking > Modems",
     shape: "cube",
-    color: "#38bdf8",
+    color: "#f38020",
     pos: [-9.2, 1.1, -4.5],
     short: "Transfers small files between laptops and phones using audible chirps — zero Wi-Fi, zero Bluetooth.",
     specs: ["Data rate: 1.2 kbps FSK", "Range: up to 6 meters", "Battery: USB-C, 18h continuous", "Weight: 42g anodized aluminum"],
@@ -62,7 +62,7 @@ const PRODUCTS = [
     reviewCount: 89,
     category: "Electronics > Computers > Handheld Devices",
     shape: "slab",
-    color: "#60a5fa",
+    color: "#f59e42",
     pos: [-7.0, 1.1, -2.5],
     short: "Sunlight-readable 4.2-inch e-ink terminal with a clicky ortho thumb keyboard and 3-week battery.",
     specs: ["Display: 400x300 matte e-ink", "CPU: Dual-core ARM Cortex-M33", "Battery: 21 days standby", "Storage: 64 MB local flash"],
@@ -80,7 +80,7 @@ const PRODUCTS = [
     reviewCount: 64,
     category: "Electronics > Communications > Radio Transceivers",
     shape: "octa",
-    color: "#22d3ee",
+    color: "#e8b959",
     pos: [-4.8, 1.1, -4.5],
     short: "Weatherproof 915 MHz LoRa relay that charges from a window sill and bridges off-grid text messages.",
     specs: ["Radio: 915 MHz LoRa, 12 km line-of-sight", "Enclosure: IP67 polycarbonate", "Solar: 1.5W monocrystalline", "Weight: 95g"],
@@ -98,7 +98,7 @@ const PRODUCTS = [
     reviewCount: 211,
     category: "Arts & Entertainment > Musical Instruments > Synthesizers",
     shape: "prism",
-    color: "#f97316",
+    color: "#f38020",
     pos: [-2.2, 1.1, -7.2],
     short: "Four-operator FM pocket synthesizer with 16 tactile encoder knobs, built-in speaker, and USB-C MIDI.",
     specs: ["Polyphony: 8 voices, 4 operators", "DAC: 24-bit / 48 kHz low-noise", "I/O: 3.5mm line out, sync, USB-C", "Weight: 165g"],
@@ -116,7 +116,7 @@ const PRODUCTS = [
     reviewCount: 77,
     category: "Electronics > Audio > Audio Mixers",
     shape: "cube",
-    color: "#fb923c",
+    color: "#f59e42",
     pos: [0.0, 1.1, -5.4],
     short: "Passive-or-active four-channel stereo mini mixer machined from a single block of bead-blasted aluminum.",
     specs: ["Channels: 4 stereo 3.5mm TRS", "Noise floor: -104 dBu", "Power: Passive or 5V USB-C boost", "Dimensions: 96 x 62 x 22 mm"],
@@ -134,7 +134,7 @@ const PRODUCTS = [
     reviewCount: 53,
     category: "Electronics > Audio > Headphones",
     shape: "torus",
-    color: "#f59e0b",
+    color: "#e8b959",
     pos: [2.2, 1.1, -7.2],
     short: "Open-ear bone-conduction monitors tuned for crisp voice agents and long coding sessions without ear fatigue.",
     specs: ["Drivers: Dual titanium transducers", "Latency: 18 ms low-latency mode", "Battery: 11 hours playback", "Waterproof: IP55"],
@@ -152,7 +152,7 @@ const PRODUCTS = [
     reviewCount: 184,
     category: "Home & Garden > Kitchen & Dining > Water Bottles",
     shape: "cylinder",
-    color: "#34d399",
+    color: "#e8b959",
     pos: [4.8, 1.1, -4.5],
     short: "Single-wall Grade 1 titanium 500 ml bottle with a knurled leakproof cap — 98 grams empty.",
     specs: ["Capacity: 500 ml", "Material: Grade 1 unlined titanium", "Weight: 98g", "Finish: Raw matte sandblast"],
@@ -170,7 +170,7 @@ const PRODUCTS = [
     reviewCount: 128,
     category: "Apparel & Accessories > Jewelry > Watches",
     shape: "torus",
-    color: "#10b981",
+    color: "#d9a441",
     pos: [7.0, 1.1, -2.5],
     short: "38mm bead-blasted steel mechanical field watch with Swiss Super-LumiNova dial and 100m water resistance.",
     specs: ["Case: 38mm 316L steel, 9.8mm thin", "Crystal: Flat sapphire + AR", "Water resistance: 100 meters", "Movement: Automatic 42h reserve"],
@@ -188,7 +188,7 @@ const PRODUCTS = [
     reviewCount: 96,
     category: "Luggage & Bags > Briefcases & Laptop Bags",
     shape: "slab",
-    color: "#2dd4bf",
+    color: "#c99335",
     pos: [9.2, 1.1, -4.5],
     short: "Ballistic nylon pocket sleeve lined with triple-layer nickel-copper mesh blocking cellular, Wi-Fi, and NFC.",
     specs: ["Attenuation: >85 dB (700 MHz–40 GHz)", "Fit: Any phone or passport + keys", "Closure: Magnetic roll-top", "Exterior: 1000D Cordura"],
@@ -358,14 +358,14 @@ function renderOgSvg(slug) {
     : a
     ? a.tagline
     : "Walk a 3D WebGL2 store where every item is 100/100 Google Schema.org SEO'd";
-  const accent = p ? p.color : a ? a.color : "#38bdf8";
+  const accent = p ? p.color : a ? a.color : "#f38020";
   const badge = p ? `SKU ${p.sku} · 3D ITEM` : a ? `3D AISLE · ${a.slug.toUpperCase()}` : "3D E-COMMERCE GAME · 100/100 SEO";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#07090f"/>
-      <stop offset="100%" stop-color="#111827"/>
+      <stop offset="0%" stop-color="#141312"/>
+      <stop offset="100%" stop-color="#1b1a18"/>
     </linearGradient>
     <radialGradient id="glow" cx="78%" cy="46%" r="36%">
       <stop offset="0%" stop-color="${accent}" stop-opacity="0.35"/>
@@ -374,7 +374,7 @@ function renderOgSvg(slug) {
   </defs>
   <rect width="1200" height="630" fill="url(#bg)"/>
   <rect width="1200" height="630" fill="url(#glow)"/>
-  <g stroke="#1e293b" stroke-width="1" opacity="0.6">
+  <g stroke="#2c2a27" stroke-width="1" opacity="0.6">
     <path d="M0 490 L1200 490 M0 540 L1200 540 M0 590 L1200 590"/>
     <path d="M200 490 L80 630 M400 490 L320 630 M600 490 L600 630 M800 490 L880 630 M1000 490 L1120 630"/>
   </g>
@@ -387,9 +387,9 @@ function renderOgSvg(slug) {
   </g>
   <rect x="64" y="64" width="380" height="36" rx="18" fill="${accent}" fill-opacity="0.16" stroke="${accent}" stroke-width="1.5"/>
   <text x="84" y="88" fill="${accent}" font-family="ui-monospace,Menlo,monospace" font-size="16" font-weight="700" letter-spacing="1.5">${esc(badge)}</text>
-  <text x="64" y="210" fill="#f8fafc" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-size="60" font-weight="800">${esc(title)}</text>
-  <text x="64" y="274" fill="#94a3b8" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-size="28" font-weight="500">${esc(sub)}</text>
-  <text x="64" y="575" fill="#64748b" font-family="ui-monospace,Menlo,monospace" font-size="20">cosmic.customer0.dev/realm</text>
+  <text x="64" y="210" fill="#faf9f7" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-size="60" font-weight="800">${esc(title)}</text>
+  <text x="64" y="274" fill="#a29d97" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-size="28" font-weight="500">${esc(sub)}</text>
+  <text x="64" y="575" fill="#7c7771" font-family="ui-monospace,Menlo,monospace" font-size="20">cosmic.customer0.dev/realm</text>
 </svg>`;
 }
 
@@ -498,7 +498,7 @@ function renderPage({ pageType, aisle, product, query }) {
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
 <link rel="canonical" href="${canonical}">
 <link rel="alternate" type="application/rss+xml" title="REALM Google Merchant Feed" href="${ORIGIN}/feed.xml">
-<meta name="theme-color" content="#07090f">
+<meta name="theme-color" content="#141312">
 <meta property="og:type" content="${pageType === "item" ? "product" : "website"}">
 <meta property="og:site_name" content="REALM 3D Store">
 <meta property="og:title" content="${esc(title)}">
@@ -514,29 +514,29 @@ ${pageType === "item" ? `<meta property="product:price:amount" content="${produc
 <meta name="twitter:image" content="${ORIGIN}/og/${ogSlug}.svg">
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
 <style>
-  :root{--bg:#07090f;--panel:#0f1420;--line:#1e293b;--fg:#f1f5f9;--mut:#94a3b8;--acc:#38bdf8;--good:#34d399;--warn:#f97316}
+  :root{--bg:#141312;--panel:#1b1a18;--line:#2c2a27;--fg:#faf9f7;--mut:#a29d97;--acc:#f38020;--good:#e8b959;--warn:#f38020}
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;line-height:1.5}
   a{color:var(--acc);text-decoration:none}
   a:hover{text-decoration:underline}
   :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-  header{position:sticky;top:0;z-index:30;background:rgba(7,9,15,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  header{position:sticky;top:0;z-index:30;background:rgba(20,19,18,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
   .brand{font-weight:800;letter-spacing:.08em;font-size:15px;color:#fff;display:flex;align-items:center;gap:8px}
-  .badge{font:700 11px/1 ui-monospace,Menlo,monospace;padding:4px 8px;border-radius:999px;background:rgba(52,211,153,.14);color:var(--good);border:1px solid rgba(52,211,153,.35)}
+  .badge{font:700 11px/1 ui-monospace,Menlo,monospace;padding:4px 8px;border-radius:999px;background:rgba(243,128,32,.14);color:var(--good);border:1px solid rgba(243,128,32,.35)}
   nav{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13.5px}
   nav a{color:var(--mut);font-weight:500}
   nav a.on,nav a:hover{color:#fff;text-decoration:none}
   .shell{max-width:1200px;margin:0 auto;padding:16px 18px 40px;display:grid;gap:18px}
-  .stage-wrap{position:relative;height:min(460px,56vh);min-height:320px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#111c33 0%,#07090f 75%)}
+  .stage-wrap{position:relative;height:min(460px,56vh);min-height:320px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#231c16 0%,#141312 75%)}
   canvas#world{width:100%;height:100%;display:block;cursor:grab}
   canvas#world:active{cursor:grabbing}
   .hud-top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:10px;flex-wrap:wrap}
-  .hud-pill{pointer-events:auto;background:rgba(7,9,15,.82);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:12px;color:var(--mut);backdrop-filter:blur(6px)}
+  .hud-pill{pointer-events:auto;background:rgba(20,19,18,.86);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:12px;color:var(--mut);backdrop-filter:blur(6px)}
   .hud-pill b{color:#fff}
   .hud-bot{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;pointer-events:none}
   .hud-btns{display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap}
-  button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:#121927;color:#fff;font:600 12.5px/1 inherit;cursor:pointer;text-decoration:none}
-  button:hover,.btn:hover{border-color:#475569;background:#1a2438;text-decoration:none}
+  button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:#1b1a18;color:#fff;font:600 12.5px/1 inherit;cursor:pointer;text-decoration:none}
+  button:hover,.btn:hover{border-color:#4a4641;background:#252320;text-decoration:none}
   button.primary,.btn.primary{background:var(--acc);color:#050912;border-color:var(--acc)}
   main{display:grid;gap:18px}
   .crumbs{font-size:12.5px;color:var(--mut);display:flex;gap:6px;flex-wrap:wrap}
@@ -544,13 +544,13 @@ ${pageType === "item" ? `<meta property="product:price:amount" content="${produc
   .lead{margin:4px 0 0;color:var(--mut);max-width:74ch;font-size:14.5px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
-  .card.active{border-color:var(--acc);box-shadow:0 0 0 1px rgba(56,189,248,.3)}
+  .card.active{border-color:var(--acc);box-shadow:0 0 0 1px rgba(243,128,32,.35)}
   .price{font:700 18px/1 ui-monospace,Menlo,monospace;color:var(--good)}
   .meta-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
   .detail{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;grid-template-columns:1.2fr .8fr;gap:18px}
   @media(max-width:760px){.detail{grid-template-columns:1fr}}
-  ul.specs{margin:8px 0 0;padding-left:18px;color:#cbd5e1;font-size:13.5px}
-  .review{background:#0b101b;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px}
+  ul.specs{margin:8px 0 0;padding-left:18px;color:#d6d1ca;font-size:13.5px}
+  .review{background:#141312;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px}
   .faq details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin-bottom:8px}
   .faq summary{cursor:pointer;font-weight:600}
   .audit-table{width:100%;border-collapse:collapse;font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -562,7 +562,7 @@ ${pageType === "item" ? `<meta property="product:price:amount" content="${produc
 </head>
 <body>
 <header>
-  <a class="brand" href="/realm">REALM <span class="badge">3D STORE · 100/100 SEO</span></a>
+  <a class="brand" href="/" style="letter-spacing:-0.01em;font-weight:600;font-size:18px">cosmic <span style="color:var(--mut);font-weight:400">/</span> <span style="color:var(--acc)">realm</span> <span class="badge">3D · SEO + A11Y</span></a>
   <nav aria-label="Store aisles">
     <a href="/realm" class="${pageType === "home" ? "on" : ""}">All Aisles</a>
     ${AISLES.map(a => `<a href="/realm/aisle/${a.slug}" class="${aisle && aisle.slug === a.slug ? "on" : ""}">${esc(a.name)}</a>`).join("")}
@@ -588,7 +588,7 @@ ${pageType === "item" ? `<meta property="product:price:amount" content="${produc
         <a class="btn" href="/realm/seo-audit">Inspect 100/100 Metadata</a>
       </div>
     </div>
-    <noscript><div style="padding:16px;color:#cbd5e1">3D WebGL view requires JavaScript — full semantic storefront catalog is directly below with zero JS needed.</div></noscript>
+    <noscript><div style="padding:16px;color:#d6d1ca">3D WebGL view requires JavaScript — full semantic storefront catalog is directly below with zero JS needed.</div></noscript>
   </section>` : ""}
 
   <main>
@@ -632,7 +632,7 @@ ${pageType === "item" ? `<meta property="product:price:amount" content="${produc
         <div style="display:flex;flex-direction:column;gap:10px">
           <div class="review">
             <div class="meta-row"><b>${esc(product.review.author)}</b><span>★★★★★ Verified Buyer</span></div>
-            <p style="margin:6px 0 0;color:#cbd5e1">"${esc(product.review.body)}"</p>
+            <p style="margin:6px 0 0;color:#d6d1ca">"${esc(product.review.body)}"</p>
           </div>
           <div class="review">
             <div class="meta-row"><b>Google Merchant Metadata</b><span class="pass">InStock</span></div>
@@ -829,7 +829,7 @@ ${pageType !== "audit" ? `
     ctx.clearRect(0, 0, W, H);
 
     // Perspective showroom floor grid
-    ctx.strokeStyle = 'rgba(56,189,248,0.12)';
+    ctx.strokeStyle = 'rgba(243,128,32,0.14)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let gx = -14; gx <= 14; gx += 2) {
@@ -885,9 +885,9 @@ ${pageType !== "audit" ? `
       // Crisp floating price tag
       ctx.font = (hover ? '700 ' : '600 ') + '11.5px -apple-system,BlinkMacSystemFont,sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = hover ? '#ffffff' : '#cbd5e1';
+      ctx.fillStyle = hover ? '#ffffff' : '#d6d1ca';
       ctx.fillText(p.name, top.sx, top.sy - sz - 14);
-      ctx.fillStyle = '#34d399';
+      ctx.fillStyle = '#e8b959';
       ctx.font = '700 11px ui-monospace,Menlo,monospace';
       ctx.fillText('$' + p.price.toFixed(0), top.sx, top.sy - sz - 2);
 
