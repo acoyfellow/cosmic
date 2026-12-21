@@ -1820,6 +1820,27 @@ export function appMain(host) {
     if (t === 'toggle') return kSwitch(n);
     if (t === 'checkbox') return kCheck(n);
     if (t === 'select') {
+      if (n.options.length > 0 && n.options.length <= 5) {
+        var seg = kel('div', 'inline-flex flex-wrap gap-1 p-1 rounded-lg bg-kumo-control ring ring-kumo-line w-full', { role: 'radiogroup', 'aria-label': n.label || n.id, 'data-kumo-component': 'SegmentedControl' });
+        var segBtns = [];
+        n.options.forEach(function (opt) {
+          var on = opt === st.choice[n.id];
+          var b = kel('button', kcx('flex-1 min-w-0 px-2.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer border-0 whitespace-nowrap', on ? 'bg-kumo-brand !text-black shadow-xs' : 'bg-transparent text-kumo-subtle hover:text-kumo-default'), { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', text: opt });
+          b.addEventListener('click', function () {
+            chooseCtl(n, opt);
+            segBtns.forEach(function (x) {
+              var act = x.opt === opt;
+              x.btn.setAttribute('aria-checked', act ? 'true' : 'false');
+              x.btn.className = kcx('flex-1 min-w-0 px-2.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer border-0 whitespace-nowrap', act ? 'bg-kumo-brand !text-black shadow-xs' : 'bg-transparent text-kumo-subtle hover:text-kumo-default');
+            });
+            if (n.sortTable) kSort(n.sortTable, opt);
+            kSyncRx();
+          });
+          segBtns.push({ opt: opt, btn: b });
+          seg.appendChild(b);
+        });
+        return kfield(n, n.label, seg);
+      }
       var sel = kel('select', kcx(K_BTN, K_BTN_BASE, 'w-full !text-kumo-default ring ring-kumo-line not-disabled:hover:bg-kumo-tint bg-kumo-control justify-between font-normal focus:ring-kumo-focus/50'), { id: kid(n), 'aria-label': n.label || n.id, 'data-kumo-component': 'Select' });
       for (i = 0; i < n.options.length; i++) { var o = kel('option', null, { value: n.options[i], text: n.options[i] }); if (n.options[i] === st.choice[n.id]) o.selected = true; sel.appendChild(o); }
       sel.value = st.choice[n.id];
@@ -1935,7 +1956,17 @@ export function appMain(host) {
     kclear(rec.tbody);
     for (var i = 0; i < lim; i++) {
       var r = n.rows[o[i]], tr = kel('tr', K_ROW);
-      for (var c = 0; c < n.columns.length; c++) tr.appendChild(kel('td', typeof r[c] === 'number' ? 'tabular-nums' : '', { text: fmtCell(r[c]) }));
+      for (var c = 0; c < n.columns.length; c++) {
+        var vs = fmtCell(r[c]);
+        var td = kel('td', typeof r[c] === 'number' ? 'tabular-nums' : '');
+        var sem = '';
+        if (/\b(winner|pass)\b/i.test(vs) || /^1\.00[×x]/.test(vs)) sem = 'font-semibold text-kumo-success bg-kumo-success/10 rounded px-2 py-0.5 inline-block';
+        else if (/\bfail\b/i.test(vs) || /^1\.[6-9]\d*[×x]|^[2-9]\.\d*[×x]/.test(vs)) sem = 'font-semibold text-kumo-danger bg-kumo-danger/10 rounded px-2 py-0.5 inline-block';
+        else if (/^1\.[2-5]\d*[×x]/.test(vs)) sem = 'font-semibold text-kumo-warning bg-kumo-warning/10 rounded px-2 py-0.5 inline-block';
+        if (sem) td.appendChild(kel('span', sem, { text: vs }));
+        else td.textContent = vs;
+        tr.appendChild(td);
+      }
       rec.tbody.appendChild(tr);
     }
     if (!o.length) rec.tbody.appendChild(kel('tr', null, null, [kel('td', 'text-kumo-subtle', { colspan: n.columns.length, text: 'no matching rows' })]));

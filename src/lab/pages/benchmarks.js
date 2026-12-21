@@ -4,7 +4,7 @@ import { normalizeRenderArgs, parsePartialJson, validateExpr } from '../../mcp.j
 import { solveLayout, row, col } from '../../cosmic.js';
 
 const TOKEN_ROWS = [
-  ['cosmic JSON',          203, 178, 129, 510, '1.00×'],
+  ['cosmic JSON',          203, 178, 129, 510, '1.00× · winner'],
   ['Vercel json-render',   258, 210, 178, 646, '1.27×'],
   ['ArrowJS TS+HTML',      325, 216, 177, 718, '1.41×'],
   ['Vanilla HTML/JS/CSS',  370, 251, 158, 779, '1.53×'],
