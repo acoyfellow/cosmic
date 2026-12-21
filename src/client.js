@@ -1224,7 +1224,7 @@ export function clientMain(C) {
   S.reduced = RM.matches;
   if (RM.addEventListener) RM.addEventListener('change', (e) => { S.reduced = e.matches; });
   S.lastScrollAt = 0;
-  addEventListener('scroll', () => { S.lastScrollAt = performance.now(); }, { passive: true });
+  addEventListener('scroll', () => { S.lastScrollAt = performance.now(); S.scrollY = window.scrollY; }, { passive: true });
   const EVAL_KEYS = ['SYNTAX', 'REFLOW', 'WEBGL', 'IFRAME', 'ARIA', '2400-SOA'];
   const EV = {};
   for (const k of EVAL_KEYS) EV[k] = { ok: null, note: 'pending' };

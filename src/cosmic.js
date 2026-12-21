@@ -696,3 +696,21 @@ export function createPromoter(opts) {
   }
   return { state: st, promote, demote, place, sync, get active() { return st.active; } };
 }
+
+/**
+ * Native OS scroll binding for full-viewport cosmic canvases.
+ * Keeps browser trackpad inertia, iOS rubber-band bounce, real scrollbars, and keyboard scroll.
+ */
+export function bindNativeScroll(spacerEl, onScroll) {
+  const sync = () => { if (typeof onScroll === 'function') onScroll(window.scrollY || 0); };
+  window.addEventListener('scroll', sync, { passive: true });
+  return {
+    setHeight(px) { if (spacerEl) spacerEl.style.height = Math.max(0, Math.ceil(px)) + 'px'; },
+    scrollTo(y, smooth) {
+      const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: Math.max(0, Number(y) || 0), behavior: smooth && !reduced ? 'smooth' : 'auto' });
+    },
+    get y() { return window.scrollY || 0; },
+    destroy() { window.removeEventListener('scroll', sync); },
+  };
+}
