@@ -2462,9 +2462,10 @@ export function clientMain(C) {
         text('hero-eyebrow', C.hero.eyebrow, 12, 500, 'brand', { mono: true, track: '0.12em' }),
         text('hero-title', C.hero.title, small ? 56 : 84, 600, 'fg', { lh: 1.0 }),
         text('hero-tagline', C.hero.tagline, small ? 19 : 22, 400, 'mut', { lh: 1.45 }),
-        row({ h: 44, gap: 12 },
-          button('cta-demo', 'try the demo', { w: 148, primary: true, onTap: () => navigate('demo') }),
-          button('cta-github', 'github', { w: 104, onTap: () => window.open(C.repo, '_blank', 'noopener') }),
+        row({ h: 44, gap: 10 },
+          button('cta-demo', 'try the demo', { w: small ? 128 : 148, primary: true, onTap: () => navigate('demo') }),
+          button('cta-benchmarks', 'benchmarks →', { w: small ? 132 : 148, onTap: () => { location.href = '/benchmarks'; } }),
+          button('cta-github', 'github', { w: small ? 84 : 104, onTap: () => window.open(C.repo, '_blank', 'noopener') }),
           { grow: 1, h: 44 })),
       M.hero.node({ id: 'orbit', grow: 1, h: small ? 300 : 380, live: true }));
 
