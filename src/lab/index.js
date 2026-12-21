@@ -2,6 +2,7 @@ import { renderHome } from './pages/home.js';
 import { renderIntent } from './pages/intent.js';
 import { renderKumo } from './pages/kumo.js';
 import { renderHybrid } from './pages/hybrid.js';
+import { renderDragFilter } from './pages/drag-filter.js';
 import { benchmarksHTML, collectBenchmarksData } from './pages/benchmarks.js';
 
 const ROUTES = {
@@ -12,6 +13,8 @@ const ROUTES = {
   '/lab/kumo': renderKumo,
   '/hybrid': renderHybrid,
   '/lab/hybrid': renderHybrid,
+  '/drag-filter': renderDragFilter,
+  '/lab/drag-filter': renderDragFilter,
   '/benchmarks': () => benchmarksHTML(),
   '/lab/benchmarks': () => benchmarksHTML(),
 };
