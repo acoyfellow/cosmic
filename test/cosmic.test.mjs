@@ -3071,3 +3071,21 @@ describe('parsePartialJson + custom components', () => {
     expect(js).toContain('data-cosmic-custom');
   });
 });
+
+test('GET /benchmarks and /benchmarks.json serve live ecosystem matrix + 20/20 eval scorecard', async () => {
+  const htmlRes = await worker.fetch(new Request('https://cosmic.customer0.dev/benchmarks'), {});
+  expect(htmlRes.status).toBe(200);
+  const html = await htmlRes.text();
+  expect(html).toContain('Ecosystem Competitor Matrix');
+  expect(html).toContain('<cosmic-app id="bench-demo"');
+  expect(html).toContain('Vercel json-render');
+  expect(html).toContain('Google A2UI');
+
+  const jsonRes = await worker.fetch(new Request('https://cosmic.customer0.dev/benchmarks.json'), {});
+  expect(jsonRes.status).toBe(200);
+  expect(jsonRes.headers.get('access-control-allow-origin')).toBe('*');
+  const data = await jsonRes.json();
+  expect(data.summary.evalPct).toBe(100);
+  expect(data.tokenBenchmark.rows.length).toBe(6);
+  expect(data.ecosystemMatrix.rows.length).toBe(6);
+});

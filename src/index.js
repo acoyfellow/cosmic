@@ -520,6 +520,7 @@ Source: ${REPO}
 Library (ESM): ${ORIGIN}/cosmic.js
 Embed Web Component (zero-iframe): ${ORIGIN}/embed.js (<cosmic-app renderer="canvas|kumo">)
 JSON Schema (Draft 2020-12): ${ORIGIN}/schema.json
+Public Benchmarks & Ecosystem Matrix: ${ORIGIN}/benchmarks (JSON: ${ORIGIN}/benchmarks.json)
 Status: ${ORIGIN}/status.json
 MCP server (Streamable HTTP, JSON-RPC 2.0): ${ORIGIN}/mcp
 MCP App resource: ui://cosmic/app

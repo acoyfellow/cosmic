@@ -2,6 +2,7 @@ import { renderHome } from './pages/home.js';
 import { renderIntent } from './pages/intent.js';
 import { renderKumo } from './pages/kumo.js';
 import { renderHybrid } from './pages/hybrid.js';
+import { benchmarksHTML, collectBenchmarksData } from './pages/benchmarks.js';
 
 const ROUTES = {
   '/lab': renderHome,
@@ -11,6 +12,8 @@ const ROUTES = {
   '/lab/kumo': renderKumo,
   '/hybrid': renderHybrid,
   '/lab/hybrid': renderHybrid,
+  '/benchmarks': () => benchmarksHTML(),
+  '/lab/benchmarks': () => benchmarksHTML(),
 };
 const cache = new Map();
 
@@ -45,6 +48,12 @@ export function handleLab(request, env) {
   if (path.length > 1 && path.endsWith('/')) path = path.slice(0, -1);
   if ((path === '/intent' || path === '/lab/intent') && url.searchParams.get('source') === 'edge') {
     return edgeSource(request);
+  }
+  if (path === '/benchmarks.json' || path === '/lab/benchmarks.json') {
+    return new Response(JSON.stringify(collectBenchmarksData(url.origin), null, 2), {
+      status: 200,
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*' },
+    });
   }
   const render = ROUTES[path];
   if (!render) return null;
