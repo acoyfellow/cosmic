@@ -307,13 +307,23 @@ export function createCosmic(canvas, options) {
     schedule();
     return true;
   }
-  function resize() {
+  let needsResize = false;
+  function applyResize() {
     const dpr = Math.min(3, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1);
     const r = canvas.getBoundingClientRect();
     state.w = r.width; state.h = r.height; state.dpr = dpr;
-    canvas.width = Math.round(r.width * dpr);
-    canvas.height = Math.round(r.height * dpr);
+    const bw = Math.round(r.width * dpr);
+    const bh = Math.round(r.height * dpr);
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
+    }
     if (o.onResize) o.onResize(state);
+  }
+  function resize() {
+    // Defer backing-store reallocation into the next rAF right before render()
+    // so the browser never composites a cleared blank buffer during window resize.
+    needsResize = true;
     wake('resize');
   }
   function hit(x, y) {
@@ -330,6 +340,7 @@ export function createCosmic(canvas, options) {
     last = ts; state.t = ts / 1000;
     if (state.autoSleep && !state.pointer.down && o.idle(state)) state.idleFrames++; else state.idleFrames = 0;
     if (state.idleFrames >= settle) { state.sleeping = true; state.sleeps++; }
+    if (needsResize) { needsResize = false; applyResize(); }
     state.regions.length = 0;
     ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
     o.render(ctx, state, api);
@@ -357,7 +368,7 @@ export function createCosmic(canvas, options) {
     stop() { state.running = false; },
   };
   addEventListener('resize', resize);
-  resize();
+  applyResize();
   schedule();
   return api;
 }

@@ -881,7 +881,7 @@ export function appMain(host) {
     lay = solveLayout(root, { x: 0, y: 0, w: w });
     var h = Math.max(Math.ceil(lay.height), st.height || 0, 60);
     dpr = Math.min(3, W.devicePixelRatio || 1);
-    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    pendingBw = Math.round(w * dpr); pendingBh = Math.round(h * dpr);
     cv.style.height = h + 'px';
     st.w = w; st.h = h;
     HTML.setAttribute('data-theme', st.theme);
@@ -1568,9 +1568,12 @@ export function appMain(host) {
     }
     say(text, { kind: kind, id: n.id, value: value });
   }
-  var lastT = 0;
+  var lastT = 0, pendingBw = 0, pendingBh = 0;
   function draw(now) {
     if (!lay || kumoOn) return;
+    if (pendingBw && pendingBh && (cv.width !== pendingBw || cv.height !== pendingBh)) {
+      cv.width = pendingBw; cv.height = pendingBh;
+    }
     var dt = lastT ? Math.min(64, now - lastT) : 16; lastT = now;
     var P = pal();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

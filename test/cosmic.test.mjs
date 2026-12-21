@@ -911,6 +911,29 @@ describe('flip 4: damage-tracked idle sleep', () => {
     } finally { h.restore(); }
   });
 
+  test('defers canvas backing-store resize until rAF render to prevent resize flicker', () => {
+    let rectW = 800, rectH = 600;
+    const h = harness({ settleFrames: 2 });
+    try {
+      h.canvas.getBoundingClientRect = () => ({ width: rectW, height: rectH, left: 0, top: 0 });
+      h.listeners.resize[0]({});
+      h.tick(1);
+      expect(h.canvas.width).toBe(1600);
+      expect(h.canvas.height).toBe(1200);
+      // Simulate window resize: backing store must NOT be cleared/reallocated before rAF
+      rectW = 1024; rectH = 720;
+      h.listeners.resize[0]({});
+      expect(h.canvas.width).toBe(1600);
+      expect(h.canvas.height).toBe(1200);
+      // On the next rAF tick, backing store resizes atomically right before render()
+      h.tick(1);
+      expect(h.canvas.width).toBe(2048);
+      expect(h.canvas.height).toBe(1440);
+      expect(h.app.state.w).toBe(1024);
+      expect(h.app.state.h).toBe(720);
+    } finally { h.restore(); }
+  });
+
   test('stays awake while anything is live, and setAutoSleep(false) keeps 60 FPS', () => {
     const h = harness({ settleFrames: 2 });
     try {
