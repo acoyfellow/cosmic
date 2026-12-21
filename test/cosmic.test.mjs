@@ -1,3 +1,4 @@
+import { parsePartialJson } from '../src/mcp.js';
 import { describe, test, expect } from 'bun:test';
 import { row, col, solveLayout, drawTextWrap, createCosmic, parseInline, layoutRich, drawRich, tokenize, drawCode, syntaxTheme } from '../src/cosmic.js';
 import { tokenize as tokenizeDirect } from '../src/syntax.js';
