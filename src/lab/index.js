@@ -4,6 +4,7 @@ import { renderKumo } from './pages/kumo.js';
 import { renderHybrid } from './pages/hybrid.js';
 import { renderDragFilter } from './pages/drag-filter.js';
 import { benchmarksHTML, collectBenchmarksData } from './pages/benchmarks.js';
+import { renderWarden } from './pages/warden.js';
 
 const ROUTES = {
   '/lab': renderHome,
@@ -17,6 +18,10 @@ const ROUTES = {
   '/lab/drag-filter': renderDragFilter,
   '/benchmarks': () => benchmarksHTML(),
   '/lab/benchmarks': () => benchmarksHTML(),
+  '/warden': renderWarden,
+  '/lab/warden': renderWarden,
+  '/shader-vm': renderWarden,
+  '/lab/shader-vm': renderWarden,
 };
 const cache = new Map();
 
