@@ -3,6 +3,7 @@ import { renderIntent } from './pages/intent.js';
 import { renderKumo } from './pages/kumo.js';
 import { renderHybrid } from './pages/hybrid.js';
 import { renderDragFilter } from './pages/drag-filter.js';
+import { handleRealm } from './pages/realm.js';
 import { benchmarksHTML, collectBenchmarksData } from './pages/benchmarks.js';
 import { renderWarden } from './pages/warden.js';
 
@@ -63,6 +64,8 @@ export function handleLab(request, env) {
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*' },
     });
   }
+  const realmRes = handleRealm(request);
+  if (realmRes) return realmRes;
   const render = ROUTES[path];
   if (!render) return null;
   const version = (env && env.VERSION && env.VERSION.id) || '';
