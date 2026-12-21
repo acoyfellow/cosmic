@@ -229,8 +229,8 @@ export function benchmarksHTML(origin = 'https://cosmic.customer0.dev') {
   `;
 
   const body = `<main class="lab-wrap">
-    <div class="kicker">BENCHMARKS</div>
-    <h1>How cosmic compares</h1>
+    <p class="lab-eyebrow">BENCHMARKS</p>
+    <h1 class="lab-h1">How cosmic compares</h1>
     <p class="lab-sub">Same 3 real UIs built 6 ways — measuring tokens, safety, and where every tool wins. Nothing hidden.</p>
 
     <section class="showcase">
