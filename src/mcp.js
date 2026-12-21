@@ -1821,13 +1821,13 @@ export function appMain(host) {
     if (t === 'checkbox') return kCheck(n);
     if (t === 'select') {
       if (n.options.length > 0 && n.options.length <= 5) {
-        var seg = kel('div', 'inline-flex flex-wrap gap-1 p-1 rounded-lg bg-kumo-control ring ring-kumo-line w-full', { role: 'radiogroup', 'aria-label': n.label || n.id, 'data-kumo-component': 'SegmentedControl' });
+        var seg = kel('div', 'inline-flex flex-wrap gap-1 p-1 rounded-lg bg-kumo-control ring ring-kumo-line w-full', { role: 'radiogroup', 'aria-label': n.label || n.id, 'data-kumo-component': 'Select' }); seg.value = st.choice[n.id]; seg.addEventListener('change', function () { var opt = seg.value; chooseCtl(n, opt); segBtns.forEach(function (x) { var act = x.opt === opt; x.btn.setAttribute('aria-checked', act ? 'true' : 'false'); x.btn.className = kcx('flex-1 min-w-0 px-2.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer border-0 whitespace-nowrap', act ? 'bg-kumo-brand !text-black shadow-xs' : 'bg-transparent text-kumo-subtle hover:text-kumo-default'); }); if (n.sortTable) kSort(n.sortTable, opt); kSyncRx(); });
         var segBtns = [];
         n.options.forEach(function (opt) {
           var on = opt === st.choice[n.id];
           var b = kel('button', kcx('flex-1 min-w-0 px-2.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer border-0 whitespace-nowrap', on ? 'bg-kumo-brand !text-black shadow-xs' : 'bg-transparent text-kumo-subtle hover:text-kumo-default'), { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', text: opt });
           b.addEventListener('click', function () {
-            chooseCtl(n, opt);
+            seg.value = opt; chooseCtl(n, opt);
             segBtns.forEach(function (x) {
               var act = x.opt === opt;
               x.btn.setAttribute('aria-checked', act ? 'true' : 'false');
