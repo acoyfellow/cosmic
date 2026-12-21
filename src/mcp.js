@@ -253,11 +253,48 @@ function normalizeEvent(ev, path) {
 }
 
 /** Validate + normalize a declarative cosmic node tree. Throws SpecError with a JSON-pointer-ish path. */
+
+const EXPR_FUNCS = new Set(['min', 'max', 'round', 'floor', 'ceil', 'abs', 'clamp', 'fixed', 'str', 'Math.min', 'Math.max', 'Math.round', 'Math.floor', 'Math.ceil', 'Math.abs']);
+export function validateExpr(src, idTypes, path) {
+  if (typeof src !== 'string' || !src.trim()) throw new SpecError(`${path}.expr must be a non-empty string`);
+  if (/\.(toFixed|toString|valueOf|constructor|__proto__|prototype)\b/.test(src)) {
+    throw new SpecError(`${path}.expr does not allow JS methods (use fixed($id, 2) or str($id) instead of .toFixed()/.toString())`);
+  }
+  if (/=>|\bfunction\b|\bnew\b|\breturn\b|\bwindow\b|\bdocument\b|\beval\b/.test(src)) {
+    throw new SpecError(`${path}.expr must be a pure expression (no JS keywords/arrows)`);
+  }
+  // Check $id references exist as value controls
+  for (const m of src.matchAll(/\$([A-Za-z0-9_.-]+)/g)) {
+    const id = m[1];
+    if (idTypes && !VALUE_TYPES.includes(idTypes[id])) {
+      throw new SpecError(`${path}.expr references unknown control $${id} (must name a ${VALUE_TYPES.join('|')} id in this spec)`);
+    }
+  }
+  // Check function calls are allowlisted
+  for (const m of src.matchAll(/(?:Math\.)?([A-Za-z_][A-Za-z0-9_]*)\s*\(/g)) {
+    const fn = m[0].replace(/\s*\($/, '');
+    if (!EXPR_FUNCS.has(fn)) {
+      throw new SpecError(`${path}.expr uses unsupported function ${fn}() (allowed: min, max, round, floor, ceil, abs, clamp, fixed, str)`);
+    }
+  }
+  // Balanced parentheses check
+  let depth = 0, inStr = '';
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (inStr) { if (ch === '\\') i++; else if (ch === inStr) inStr = ''; continue; }
+    if (ch === "'" || ch === '"') { inStr = ch; continue; }
+    if (ch === '(') depth++;
+    else if (ch === ')') { depth--; if (depth < 0) throw new SpecError(`${path}.expr has unmatched ')'`); }
+  }
+  if (inStr) throw new SpecError(`${path}.expr has unterminated string`);
+  if (depth !== 0) throw new SpecError(`${path}.expr has unmatched '('`);
+}
 function checkBindings(ctx) {
   const types = ctx.idTypes || {};
   for (const { path, n } of ctx.binds || []) {
     if (n.filterTable && types[n.filterTable] !== 'table') throw new SpecError(`${path}.filterTable ${JSON.stringify(n.filterTable)} must name a table id in this spec`);
     if (n.sortTable && types[n.sortTable] !== 'table') throw new SpecError(`${path}.sortTable ${JSON.stringify(n.sortTable)} must name a table id in this spec`);
+    if (n.expr) validateExpr(n.expr, types, path);
     for (const id of n.submit || []) if (!VALUE_TYPES.includes(types[id])) throw new SpecError(`${path}.submit ${JSON.stringify(id)} must name a ${VALUE_TYPES.join('|')} id in this spec`);
   }
 }
@@ -452,7 +489,7 @@ export function normalizeSpec(node, ctx, depth, path) {
     });
   }
   if (out.id != null) { ctx.idTypes = ctx.idTypes || {}; if (!(out.id in ctx.idTypes)) ctx.idTypes[out.id] = t; }
-  if (out.filterTable || out.sortTable || out.submit) (ctx.binds = ctx.binds || []).push({ path, n: out });
+  if (out.filterTable || out.sortTable || out.submit || out.expr) (ctx.binds = ctx.binds || []).push({ path, n: out });
   const res = clean(out);
   if (top) checkBindings(ctx);
   return res;
@@ -703,7 +740,8 @@ export function appMain(host) {
         return Number(ns);
       }
       var nm = '';
-      while (i < len && /[A-Za-z0-9_]/.test(src[i])) nm += src[i++];
+      while (i < len && /[A-Za-z0-9_.]/.test(src[i])) nm += src[i++];
+      if (nm.indexOf('Math.') === 0) nm = nm.slice(5);
       if (nm === 'true') return true;
       if (nm === 'false') return false;
       if (nm && eat('(')) {

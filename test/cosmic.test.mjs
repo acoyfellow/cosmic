@@ -3008,3 +3008,45 @@ test('GET /schema.json serves Draft 2020-12 JSON Schema with CORS', async () => 
   expect(sch.properties.renderer.enum).toEqual(['canvas', 'kumo']);
   expect(sch.properties.spec.properties.expr.type).toBe('string');
 });
+
+describe('hardened expr validation + lazy /kumo.css', () => {
+  test('expr accepts Math.round/Math.min and rejects .toFixed(), unknown $id, and JS injection loudly', async () => {
+    const rpc = async (args) => {
+      const r = await worker.fetch(new Request('https://cosmic.customer0.dev/mcp', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'cosmic_render', arguments: args } }),
+      }), {});
+      return r.json();
+    };
+    const ok = await rpc({
+      spec: { type: 'col', children: [
+        { type: 'slider', id: 'req', min: 1, max: 100, value: 42 },
+        { type: 'metric', label: 'Rounded', value: '0', expr: 'Math.round($req * 1.5)' },
+      ]},
+    });
+    expect(ok.result.isError).toBeUndefined();
+
+    for (const badExpr of ['$req.toFixed(2)', 'window.alert(1)', 'unknownFn($req)', '$missing * 2', '($req + 1']) {
+      const bad = await rpc({
+        spec: { type: 'col', children: [
+          { type: 'slider', id: 'req', min: 1, max: 100, value: 42 },
+          { type: 'metric', label: 'Bad', value: '0', expr: badExpr },
+        ]},
+      });
+      expect(bad.result.isError).toBe(true);
+    }
+  });
+
+  test('/embed.js lazy-loads /kumo.css instead of inlining 150KB of Kumo CSS', async () => {
+    const jsRes = await worker.fetch(new Request('https://cosmic.customer0.dev/embed.js'), {});
+    const cssRes = await worker.fetch(new Request('https://cosmic.customer0.dev/kumo.css'), {});
+    expect(jsRes.status).toBe(200);
+    expect(cssRes.status).toBe(200);
+    expect(cssRes.headers.get('content-type')).toContain('text/css');
+    const js = await jsRes.text();
+    const css = await cssRes.text();
+    expect(js.length).toBeLessThan(100000);
+    expect(css.length).toBeGreaterThan(100000);
+    expect(js).toContain('kumo.css');
+  });
+});

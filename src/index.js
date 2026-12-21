@@ -1,5 +1,5 @@
 import { handleLab } from './lab/index.js';
-import { embedWcJS } from './embed-wc.js';
+import { embedWcJS, embedKumoCSS } from './embed-wc.js';
 // cosmic — Cloudflare Worker serving the self-rendered cosmic site, PWA shell and indexing files.
 import { row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, tokenize, drawCode, syntaxTheme, defineModule, compileScene, ariaHTML, ariaMount, ariaSync, createTileCache, projectRect, createPromoter } from './cosmic.js';
 import { createSink, sinkLayout, sinkStep, sinkDraw, sinkGuides } from './sink.js';
@@ -686,6 +686,8 @@ export default {
         return send(librarySource(), 'text/javascript; charset=utf-8', { ...short, 'access-control-allow-origin': '*' });
       case '/embed.js':
         return send(embedWcJS(), 'text/javascript; charset=utf-8', { ...short, 'access-control-allow-origin': '*' });
+      case '/kumo.css':
+        return send(embedKumoCSS(), 'text/css; charset=utf-8', { 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*' });
       case '/schema.json':
         return send(JSON.stringify(cosmicSpecSchema(ORIGIN), null, 2), 'application/schema+json; charset=utf-8', { ...short, 'access-control-allow-origin': '*' });
     }

@@ -1,5 +1,5 @@
 // Zero-iframe <cosmic-app> Web Component + mountCosmic() ESM bundle (GET /embed.js).
-// Reuses the exact same Canvas2D + WebGL2 + @cloudflare/kumo 2.19.0 runtime as ui://cosmic/app.
+// Lazy-loads /kumo.css only when renderer="kumo" is active — zero Kumo CSS overhead in canvas mode.
 import { row, col, solveLayout, drawTextWrap } from './cosmic.js';
 import { appMain, DEFAULT_SPEC, DEFAULT_TITLE, KUMO_THEME_CSS } from './mcp.js';
 import KUMO_CSS from './lab/kumo.css.js';
@@ -13,13 +13,17 @@ canvas.g3{position:absolute;width:auto;height:auto;border-radius:12px;touch-acti
 .cf.cta{padding:10px 12px;line-height:22px;resize:none;white-space:pre-wrap;overflow:auto}
 .sr{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden}`;
 
-// Rewrite :root[data-renderer=kumo] selectors to match .chost inside Shadow DOM
 const SCOPED_KUMO_THEME = KUMO_THEME_CSS
   .replaceAll('html[data-renderer=kumo]', '.chost[data-renderer=kumo]')
   .replaceAll(':root[data-renderer=kumo]', '.chost[data-renderer=kumo]');
 
-// Ensure Kumo's :root custom properties also apply inside Shadow DOM (:host)
 const SCOPED_KUMO_CSS = KUMO_CSS.replace(/:root\b/g, ':root,:host');
+
+let cachedCss = null;
+export function embedKumoCSS() {
+  if (!cachedCss) cachedCss = SCOPED_KUMO_CSS + '\n' + SCOPED_KUMO_THEME;
+  return cachedCss;
+}
 
 let cachedJS = null;
 export function embedWcJS() {
@@ -30,7 +34,7 @@ export function embedWcJS() {
 ${lib}
 var COSMIC_DEFAULT = ${defaultPayload};
 var BASE_CSS = ${JSON.stringify(BASE_CSS)};
-var KUMO_CSS_TEXT = ${JSON.stringify(SCOPED_KUMO_CSS + '\n' + SCOPED_KUMO_THEME)};
+var KUMO_CSS_URL = (typeof import.meta !== 'undefined' && import.meta.url) ? new URL('./kumo.css', import.meta.url).href : 'https://cosmic.customer0.dev/kumo.css';
 ${appMain.toString()}
 
 export function mountCosmic(el, opts) {
@@ -41,9 +45,12 @@ export function mountCosmic(el, opts) {
 
   var stBase = document.createElement('style');
   stBase.textContent = BASE_CSS;
-  var stKumo = document.createElement('style');
-  stKumo.id = 'kumo-css';
-  stKumo.textContent = KUMO_CSS_TEXT;
+
+  var kLink = document.createElement('link');
+  kLink.id = 'kumo-css';
+  kLink.rel = 'stylesheet';
+  kLink.media = opts.renderer === 'kumo' ? 'all' : 'not all';
+  if (opts.renderer === 'kumo') kLink.href = opts.kumoCssUrl || KUMO_CSS_URL;
 
   var wrap = document.createElement('div');
   wrap.className = 'chost';
@@ -66,7 +73,7 @@ export function mountCosmic(el, opts) {
   wrap.appendChild(kr);
   wrap.appendChild(sr);
   root.appendChild(stBase);
-  root.appendChild(stKumo);
+  root.appendChild(kLink);
   root.appendChild(wrap);
 
   var api = appMain({
@@ -94,7 +101,10 @@ export function mountCosmic(el, opts) {
 
   return {
     api: api,
-    update: function (patch) { api.apply(patch, 'embed'); },
+    update: function (patch) {
+      if (patch && patch.renderer === 'kumo' && !kLink.href) kLink.href = opts.kumoCssUrl || KUMO_CSS_URL;
+      api.apply(patch, 'embed');
+    },
     destroy: function () { if (ro) ro.disconnect(); api.destroy(); },
   };
 }
