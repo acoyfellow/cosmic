@@ -1759,7 +1759,17 @@ export function appMain(host) {
   function kid(n) { return 'k-' + String(n.id).replace(/[^\w-]/g, '_'); }
 
   function kNode(n, path, w) {
+    if (!n || typeof n !== 'object') return kel('div');
     var t = n.type, el, i;
+    var customFn = host && host.components && typeof host.components[t] === 'function' ? host.components[t] : null;
+    if (customFn) {
+      var wrap = kel('div', 'min-w-0', { 'data-cosmic-custom': t });
+      try {
+        var rendered = customFn(n, { state: collect(), theme: st.theme, emit: function (val) { fire(n.id || t, t, val, n.event); } });
+        if (rendered && rendered.nodeType) wrap.appendChild(rendered);
+      } catch (_) {}
+      return wrap;
+    }
     if (t === 'row' || t === 'col') {
       var stack = t === 'col' || w < (n.stackBelow == null ? 480 : n.stackBelow), kids = n.children || [];
       var cw = stack ? w - 2 * (n.pad || 0) : (w - 2 * (n.pad || 0) - (n.gap == null ? 12 : n.gap) * Math.max(0, kids.length - 1)) / Math.max(1, kids.length);
@@ -2074,6 +2084,49 @@ export function appMain(host) {
     }
     return null;
   }
+  function parsePartial(raw) {
+    if (raw && typeof raw === 'object') return raw;
+    if (typeof raw !== 'string') return null;
+    var str = raw.trim();
+    if (!str || (str[0] !== '{' && str[0] !== '[')) return null;
+    try { return JSON.parse(str); } catch (_) {}
+    var out = '', stack = [], inStr = false, esc = false;
+    for (var i = 0; i < str.length; i++) {
+      var ch = str[i];
+      if (inStr) {
+        out += ch;
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') { inStr = true; out += ch; continue; }
+      if (ch === '{' || ch === '[') { stack.push(ch === '{' ? '}' : ']'); out += ch; continue; }
+      if (ch === '}' || ch === ']') { if (stack.length) stack.pop(); out += ch; continue; }
+      out += ch;
+    }
+    if (inStr) { if (esc) out = out.slice(0, -1); out += '"'; }
+    var trimmed = out.replace(/[,\s]+$/, '');
+    for (var k = 0; k < 4; k++) {
+      try { return JSON.parse(trimmed + stack.slice().reverse().join('')); } catch (_) {}
+      var next = trimmed
+        .replace(/,\s*"[^"]*"\s*:\s*$/, '')
+        .replace(/,\s*"[^"]*"\s*$/, '')
+        .replace(/\{\s*"[^"]*"\s*:\s*$/, '{')
+        .replace(/\{\s*"[^"]*"\s*$/, '{')
+        .replace(/[:,\s]+$/, '');
+      if (next === trimmed) break;
+      trimmed = next;
+    }
+    try { return JSON.parse(trimmed + stack.slice().reverse().join('')); } catch (_) { return null; }
+  }
+  function stream(raw) {
+    var parsed = parsePartial(raw);
+    if (!parsed || typeof parsed !== 'object') return false;
+    if (parsed.spec && typeof parsed.spec === 'object') { apply(parsed, 'stream'); return true; }
+    if (parsed.type) { apply({ spec: parsed, renderer: st.renderer, theme: st.theme }, 'stream'); return true; }
+    return false;
+  }
   function apply(a, source) {
     if (!a || typeof a !== 'object') return;
     if (a.spec && typeof a.spec === 'object') {
@@ -2097,14 +2150,14 @@ export function appMain(host) {
     if (!m || typeof m !== 'object' || m.jsonrpc !== '2.0') return;
     if (m.id != null && !m.method) { var cb = pending[m.id]; if (cb) { delete pending[m.id]; cb(m.error ? null : (m.result || {})); } return; }
     var p = m.params || {};
-    if (m.method === 'ui/notifications/tool-input' || m.method === 'ui/notifications/tool-input-partial') apply(p.arguments || p, 'tool-input');
+    if (m.method === 'ui/notifications/tool-input' || m.method === 'ui/notifications/tool-input-partial') { var arg = p.arguments != null ? p.arguments : p; if (typeof arg === 'string') stream(arg); else apply(arg, 'tool-input'); }
     else if (m.method === 'ui/notifications/tool-result') apply(extract(p), 'tool-result');
     else if (m.method === 'ui/notifications/host-context-changed') { if (p.theme === 'dark' || p.theme === 'light') { st.theme = p.theme; relayout(); } }
     else if (m.id != null && (m.method === 'ui/resource-teardown' || m.method === 'ping')) post({ jsonrpc: '2.0', id: m.id, result: {} });
   });
   W.addEventListener('resize', function () { relayout(); });
   D.addEventListener('visibilitychange', function () { if (!D.hidden) wake(); });
-  var api = { state: st, apply: apply, relayout: relayout, layout: function () { return lay; }, fire: fire, input: function () { return promo && promo.el; },
+  var api = { state: st, apply: apply, stream: stream, parsePartial: parsePartial, relayout: relayout, layout: function () { return lay; }, fire: fire, input: function () { return promo && promo.el; },
     sortTable: function (path, c) { sortTable(path, c); if (kumoOn) for (var k in kRefs.tables) kRefs.tables[k].forEach(function (r) { if (r.path === path) kTableBody(r); }); },
     kumo: function () { return kumoOn; }, kumoRoot: function () { return kr; }, kumoTable: function (tid) { var r = (kRefs.tables[tid] || [])[0]; return r ? r.count : null; },
     switchTab: function (tabsId, id) { var n = findTabs(tabsId); return n ? (kumoOn ? kSwitchTab(n, id) : switchTab(n, id)) : false; },
@@ -2266,6 +2319,45 @@ export async function handleMcp(request, origin, opts) {
   const res = await handleRpc(body, opts);
   if (!res) return new Response(null, { status: 202, headers: base });
   return json(res);
+}
+
+
+export function parsePartialJson(raw) {
+  if (raw && typeof raw === 'object') return raw;
+  if (typeof raw !== 'string') return null;
+  var s = raw.trim();
+  if (!s || (s[0] !== '{' && s[0] !== '[')) return null;
+  try { return JSON.parse(s); } catch (_) {}
+  var out = '', stack = [], inStr = false, esc = false;
+  for (var i = 0; i < s.length; i++) {
+    var ch = s[i];
+    if (inStr) {
+      out += ch;
+      if (esc) esc = false;
+      else if (ch === '\\') esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') { inStr = true; out += ch; continue; }
+    if (ch === '{' || ch === '[') { stack.push(ch === '{' ? '}' : ']'); out += ch; continue; }
+    if (ch === '}' || ch === ']') { if (stack.length) stack.pop(); out += ch; continue; }
+    out += ch;
+  }
+  if (inStr) { if (esc) out = out.slice(0, -1); out += '"'; }
+  var trimmed = out.replace(/[,\s]+$/, '');
+  for (var k = 0; k < 4; k++) {
+    var closed = trimmed + stack.slice().reverse().join('');
+    try { return JSON.parse(closed); } catch (_) {}
+    var next = trimmed
+      .replace(/,\s*"[^"]*"\s*:\s*$/, '')
+      .replace(/,\s*"[^"]*"\s*$/, '')
+      .replace(/\{\s*"[^"]*"\s*:\s*$/, '{')
+      .replace(/\{\s*"[^"]*"\s*$/, '{')
+      .replace(/[:,\s]+$/, '');
+    if (next === trimmed) break;
+    trimmed = next;
+  }
+  try { return JSON.parse(trimmed + stack.slice().reverse().join('')); } catch (_) { return null; }
 }
 
 export function cosmicSpecSchema(origin = 'https://cosmic.customer0.dev') {

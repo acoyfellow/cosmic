@@ -3051,3 +3051,22 @@ describe('hardened expr validation + lazy /kumo.css', () => {
     expect(js).toContain('kumo.css');
   });
 });
+
+describe('parsePartialJson + custom components', () => {
+  test('parsePartialJson recovers valid prefix trees mid-stream', () => {
+    const partial = '{"type":"col","children":[{"type":"heading","text":"Live"},{"type":"metric","label":"Cost","value":"15';
+    const out = parsePartialJson(partial);
+    expect(out).not.toBeNull();
+    expect(out.type).toBe('col');
+    expect(out.children[0].text).toBe('Live');
+    expect(out.children[1].value).toBe('15');
+  });
+
+  test('/embed.js exposes stream() and host-registered components hook', async () => {
+    const r = await worker.fetch(new Request('https://cosmic.customer0.dev/embed.js'), {});
+    const js = await r.text();
+    expect(js).toContain('stream(partialJson)');
+    expect(js).toContain('components:');
+    expect(js).toContain('data-cosmic-custom');
+  });
+});

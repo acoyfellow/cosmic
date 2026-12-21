@@ -25,6 +25,13 @@ export function embedKumoCSS() {
   return cachedCss;
 }
 
+function compactJS(code) {
+  return code
+    .split('\n')
+    .map((line) => line.replace(/^\s+/, ''))
+    .filter((line) => line && !line.startsWith('//'))
+    .join('\n');
+}
 let cachedJS = null;
 export function embedWcJS() {
   if (cachedJS) return cachedJS;
@@ -79,6 +86,7 @@ export function mountCosmic(el, opts) {
   var api = appMain({
     root: root,
     rootEl: wrap,
+    components: opts.components || null,
     getWidth: function () { return el.clientWidth || wrap.clientWidth || 600; },
     onPost: function (msg) {
       if (!msg || typeof msg !== 'object') return;
@@ -105,13 +113,17 @@ export function mountCosmic(el, opts) {
       if (patch && patch.renderer === 'kumo' && !kLink.href) kLink.href = opts.kumoCssUrl || KUMO_CSS_URL;
       api.apply(patch, 'embed');
     },
+    stream: function (partialJson) { return api.stream(partialJson); },
     destroy: function () { if (ro) ro.disconnect(); api.destroy(); },
   };
 }
 
 export class CosmicAppElement extends HTMLElement {
   static get observedAttributes() { return ['renderer', 'theme', 'title', 'spec', 'height']; }
-  constructor() { super(); this._m = null; this._spec = null; }
+  constructor() { super(); this._m = null; this._spec = null; this._components = null; }
+  get components() { return this._components; }
+  set components(v) { this._components = v; if (this._m) this.connectedCallback(); }
+  stream(partialJson) { return this._m ? this._m.stream(partialJson) : false; }
   get spec() { return this._spec; }
   set spec(v) { this._spec = v; this._sync(true); }
   get renderer() { return this.getAttribute('renderer') || 'canvas'; }
@@ -124,6 +136,7 @@ export class CosmicAppElement extends HTMLElement {
     var shadow = this.getAttribute('shadow') !== 'false';
     this._m = mountCosmic(this, {
       shadow: shadow,
+      components: this._components,
       title: this.getAttribute('title') || '',
       theme: this.theme,
       renderer: this.renderer,
@@ -158,5 +171,6 @@ if (typeof customElements !== 'undefined' && !customElements.get('cosmic-app')) 
   customElements.define('cosmic-app', CosmicAppElement);
 }
 `;
+  cachedJS = compactJS(cachedJS);
   return cachedJS;
 }
