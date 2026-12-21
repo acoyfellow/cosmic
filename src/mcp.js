@@ -2229,3 +2229,15 @@ export async function handleMcp(request, origin, opts) {
   if (!res) return new Response(null, { status: 202, headers: base });
   return json(res);
 }
+
+export function cosmicSpecSchema(origin = 'https://cosmic.customer0.dev') {
+  return {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    $id: origin + '/schema.json',
+    title: 'cosmic UI spec v0.1.0',
+    description: 'Declarative, zero-code UI specification rendered to 60 FPS Canvas2D/WebGL2 or @cloudflare/kumo 2.19.0 DOM via MCP Apps (/mcp) or <cosmic-app> (/embed.js).',
+    type: 'object',
+    properties: COSMIC_RENDER_TOOL.inputSchema.properties,
+    additionalProperties: false,
+  };
+}

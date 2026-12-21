@@ -7,17 +7,33 @@
   "exports": {
     ".": "./src/cosmic.js"
   },
-  "files": ["src/cosmic.js", "README.md", "LICENSE"],
+  "files": [
+    "src/cosmic.js",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "test": "bun test",
     "icons": "node scripts/build-icons.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test:e2e": "node test/e2e.mjs"
+    "test:e2e": "node test/e2e.mjs",
+    "bench": "bun bench/token-bench.mjs"
   },
   "homepage": "https://cosmic.customer0.dev",
-  "repository": { "type": "git", "url": "git+https://github.com/acoyfellow/cosmic.git" },
-  "keywords": ["canvas", "layout", "flexbox", "pwa", "cloudflare-workers", "accessibility", "webmcp"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/acoyfellow/cosmic.git"
+  },
+  "keywords": [
+    "canvas",
+    "layout",
+    "flexbox",
+    "pwa",
+    "cloudflare-workers",
+    "accessibility",
+    "webmcp"
+  ],
   "author": "Jordan Coeyman",
   "license": "MIT"
 }

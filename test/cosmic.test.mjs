@@ -2998,3 +2998,13 @@ describe('reactive expr + sortTable + <cosmic-app> /embed.js', () => {
     expect(bad.result.isError).toBe(true);
   });
 });
+
+test('GET /schema.json serves Draft 2020-12 JSON Schema with CORS', async () => {
+  const r = await worker.fetch(new Request('https://cosmic.customer0.dev/schema.json'), {});
+  expect(r.status).toBe(200);
+  expect(r.headers.get('access-control-allow-origin')).toBe('*');
+  const sch = await r.json();
+  expect(sch.$schema).toBe('https://json-schema.org/draft/2020-12/schema');
+  expect(sch.properties.renderer.enum).toEqual(['canvas', 'kumo']);
+  expect(sch.properties.spec.properties.expr.type).toBe('string');
+});

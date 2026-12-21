@@ -9,7 +9,7 @@ import { SAMPLES, REFLOW_TEXT } from './samples.js';
 import { E3D_CONFIG, E3D_CAMS, E3D_LIB, E3D_MODES } from './engine3d.js';
 import { ALIEN_LANDMARKS, ALIEN_LIB } from './alien.js';
 import { DIAG_CSS, DIAG_SCRIPT } from './diag.js';
-import { handleMcp, MCP_PATH, MCP_UI_URI, MCP_UI_MIME, MCP_PROTOCOL, MCP_NODE_TYPES, COSMIC_RENDER_TOOL, COSMIC_EMIT_EVENT_TOOL, MCP_TOOLS, SCENE_MODES, FIELD_INPUTS, DEFAULT_EVENT_HOSTS, parseEventHosts, RENDERERS } from './mcp.js';
+import { handleMcp, cosmicSpecSchema, MCP_PATH, MCP_UI_URI, MCP_UI_MIME, MCP_PROTOCOL, MCP_NODE_TYPES, COSMIC_RENDER_TOOL, COSMIC_EMIT_EVENT_TOOL, MCP_TOOLS, SCENE_MODES, FIELD_INPUTS, DEFAULT_EVENT_HOSTS, parseEventHosts, RENDERERS } from './mcp.js';
 export { E3D_CONFIG };
 // ONE page, 100% cosmic dogfood: every visible section on `/` is laid out by row()/col()/solveLayout() and painted by
 // createCosmic() on <canvas id="c">. The old standalone routes 301 to their canvas sections so links never 404.
@@ -519,6 +519,7 @@ Live: ${ORIGIN}/
 Source: ${REPO}
 Library (ESM): ${ORIGIN}/cosmic.js
 Embed Web Component (zero-iframe): ${ORIGIN}/embed.js (<cosmic-app renderer="canvas|kumo">)
+JSON Schema (Draft 2020-12): ${ORIGIN}/schema.json
 Status: ${ORIGIN}/status.json
 MCP server (Streamable HTTP, JSON-RPC 2.0): ${ORIGIN}/mcp
 MCP App resource: ui://cosmic/app
@@ -622,7 +623,7 @@ export function status() {
     engine3d: { url: ORIGIN + '/#3d', api: 'window.__cosmic.e3d', viewport: '#gl3d-portal', instances: E3D_CONFIG.instances, tris: E3D_CONFIG.instances * E3D_CONFIG.trisPerInstance, drawCalls: E3D_CONFIG.drawCalls, modes: E3D_CONFIG.modes, engine: Object.keys(E3D_LIB) },
     cost: { url: ORIGIN + '/#cost', model: CONTENT.cost.model, a: CONTENT.cost.a, b: CONTENT.cost.b, metrics: CONTENT.cost.metrics, mcp: MCP_URL, api: 'window.__cosmic.cost', race: { api: 'window.__cosmic.race', speeds: [3, 1], defaultSpeed: 3, durationS: { fast: 13.7, real: 41.0 }, finishS: { cosmic_render: 10.9, raw: 41.0 } } },
     pwa: { manifest: '/manifest.webmanifest', serviceWorker: '/sw.js' },
-    embed: { script: ORIGIN + '/embed.js', tag: '<cosmic-app renderer="canvas|kumo">', zeroIframe: true },
+    embed: { script: ORIGIN + '/embed.js', tag: '<cosmic-app renderer="canvas|kumo">', zeroIframe: true, schema: ORIGIN + '/schema.json' },
     indexing: { robots: '/robots.txt', sitemap: '/sitemap.xml', llms: '/llms.txt' },
     mcp: { endpoint: ORIGIN + MCP_PATH, transport: 'streamable-http', protocolVersion: MCP_PROTOCOL, tools: MCP_TOOLS.map((t) => t.name), resources: [MCP_UI_URI], uiMimeType: MCP_UI_MIME, nodeTypes: MCP_NODE_TYPES, sceneModes: SCENE_MODES, renderers: RENDERERS, defaultRenderer: 'canvas', events: { tool: COSMIC_EMIT_EVENT_TOOL.name, spec: 'SEP-3415', allowedHosts: DEFAULT_EVENT_HOSTS, ssrfGuard: true } },
   };
@@ -685,6 +686,8 @@ export default {
         return send(librarySource(), 'text/javascript; charset=utf-8', { ...short, 'access-control-allow-origin': '*' });
       case '/embed.js':
         return send(embedWcJS(), 'text/javascript; charset=utf-8', { ...short, 'access-control-allow-origin': '*' });
+      case '/schema.json':
+        return send(JSON.stringify(cosmicSpecSchema(ORIGIN), null, 2), 'application/schema+json; charset=utf-8', { ...short, 'access-control-allow-origin': '*' });
     }
     if (p === clientPath()) return send(clientScript(), 'text/javascript; charset=utf-8', IMMUTABLE);
     const icon = p.slice(1);
