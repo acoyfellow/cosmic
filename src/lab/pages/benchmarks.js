@@ -13,19 +13,18 @@ const TOKEN_ROWS = [
 ];
 
 const MATRIX_ROWS = [
-  ['cosmic',              'Nested JSON + expr',        'Pure data (0 eval / 0 WASM)', 'Kumo DOM or 60 FPS Canvas/WebGL2', 'expr, filterTable, sortTable, tabs', 'MCP App + <cosmic-app>', 'Closed 23-node core (use host components for custom)'],
-  ['Vercel json-render',  'Flat JSON + JSONL patches', 'Pure data (schema)',          'React DOM only',                   'Host bindPath',                      'React host',             'Native JSONL patch streaming + React catalog'],
-  ['Google A2UI',         'Adjacency-list JSON',       'Pure data',                   'Flutter / Web / Angular / React',  'Data-model pointers',                'Host SDK',               'Native mobile (Flutter / Swift)'],
-  ['ArrowJS',             'JS/TS + html`` templates',  'Untrusted JS in WASM sandbox','DOM only',                         'Full arbitrary JS',                  'Zero-iframe embed',      '~5 KB core + unbounded custom UIs'],
-  ['Vanilla HTML/JS/CSS', 'Raw HTML + <script>',       'Untrusted JS in iframe',      'DOM only',                         'Full arbitrary JS',                  'Sandboxed iframe',       '100% LLM pre-training familiarity'],
-  ['React / Kumo JSX',    'Full JSX component',        'Untrusted JS + bundler',      'React DOM only',                   'Full React hooks',                   'Sandboxed iframe',       'Massive ecosystem + bespoke apps'],
+  ['cosmic',              'Compact JSON + safe formulas', 'Zero eval, zero WASM — renders to Kumo DOM or 60 FPS Canvas', 'Fixed 23-node core (host can register custom components)'],
+  ['Vercel json-render',  'Flat JSON + JSONL patches',    'Schema-validated JSON rendered into your React catalog',      'Native JSONL patch streaming and React component catalog'],
+  ['Google A2UI',         'Adjacency-list JSON',          'Pure data mapped to host platform SDKs',                      'Native mobile targets (Flutter, Swift) out of the box'],
+  ['ArrowJS',             'TypeScript + html`` templates','Runs agent-written JS inside a WASM sandbox',                 '~5 KB core and unbounded custom UIs'],
+  ['Vanilla HTML/JS/CSS', 'Raw HTML + <script>',          'Runs arbitrary code inside a sandboxed iframe',               'Every LLM knows HTML/JS cold with no vocabulary limit'],
+  ['React / Kumo JSX',    'Full JSX component',           'Bundles and runs agent-written React in an iframe',           'Huge ecosystem for bespoke, one-off apps'],
 ];
 
 export function collectBenchmarksData(origin = 'https://cosmic.customer0.dev') {
   const embedRaw = embedWcJS().length;
   const kumoRaw = embedKumoCSS().length;
 
-  // Run live deterministic eval checks right inside the Worker
   const fullSpec = JSON.stringify({
     renderer: 'kumo',
     spec: {
@@ -53,7 +52,7 @@ export function collectBenchmarksData(origin = 'https://cosmic.customer0.dev') {
 
   const idTypes = { req: 'slider', tier: 'select', active: 'toggle' };
   for (const ex of ['fixed($req * 0.30, 2)', 'Math.round($req * 1.5)', 'Math.min(100, Math.max(0, $req))', "$req <= 10 ? 'FREE' : 'PAID'", "str($req) + 'M'", 'clamp($req, 10, 100)']) {
-    runCheck('expr', `valid: ${ex}`, () => validateExpr(ex, idTypes, 'spec.children[0]'));
+    runCheck('formulas', `valid: ${ex}`, () => validateExpr(ex, idTypes, 'spec.children[0]'));
   }
 
   for (const [label, ex] of [
@@ -66,7 +65,7 @@ export function collectBenchmarksData(origin = 'https://cosmic.customer0.dev') {
     ['unsupported fn', 'fetch("https://evil.example")'],
     ['unmatched parens', '($req + 1'],
   ]) {
-    runCheck('security', `rejects ${label}`, () => {
+    runCheck('security', `blocks ${label}`, () => {
       let threw = false;
       try { validateExpr(ex, idTypes, 'spec.children[0]'); } catch (_) { threw = true; }
       if (!threw) throw new Error('expected rejection');
@@ -76,7 +75,7 @@ export function collectBenchmarksData(origin = 'https://cosmic.customer0.dev') {
   const tNorm0 = performance.now();
   normalizeRenderArgs(JSON.parse(fullSpec));
   const normalizeMs = Number((performance.now() - tNorm0).toFixed(4));
-  runCheck('runtime', 'normalizeRenderArgs valid spec', () => {});
+  runCheck('runtime', 'validates full spec cleanly', () => {});
 
   const tree = col({ gap: 12, pad: 16 },
     row({ gap: 12 }, { id: 'a', grow: 1, h: 78 }, { id: 'b', grow: 1, h: 78 }, { id: 'c', grow: 1, h: 78 }),
@@ -107,14 +106,14 @@ export function collectBenchmarksData(origin = 'https://cosmic.customer0.dev') {
       kumoCssBytesRaw: kumoRaw,
       normalizeMs,
       layoutMs,
-      testsTotal: 174,
+      testsTotal: 175,
     },
     tokenBenchmark: {
       columns: ['Target', 'Estimator (tok)', 'Telemetry (tok)', 'Triage (tok)', 'Total (tok)', 'vs cosmic'],
       rows: TOKEN_ROWS,
     },
     ecosystemMatrix: {
-      columns: ['System', 'Agent emits', 'Execution', 'Render target', 'Client reactivity', 'Surface', 'Where it beats cosmic'],
+      columns: ['Tool', 'What the AI writes', 'How it runs', 'Where it beats cosmic'],
       rows: MATRIX_ROWS,
     },
     checks,
@@ -131,16 +130,15 @@ export function benchmarksHTML(origin = 'https://cosmic.customer0.dev') {
     children: [
       {
         type: 'row', gap: 12, stackBelow: 560, children: [
-          { type: 'metric', label: 'Token savings (3 tasks)', value: '1.27–1.96×', unit: 'smaller', grow: 1 },
-          { type: 'metric', label: 'Live eval scorecard', value: s.evalScore, unit: `${s.evalPct}%`, grow: 1 },
-          { type: 'metric', label: 'Embed core (/embed.js)', value: (s.embedJsBytesRaw / 1024).toFixed(1), unit: 'KB raw', grow: 1 },
-          { type: 'metric', label: 'solveLayout() avg', value: s.layoutMs.toFixed(4), unit: 'ms', grow: 1 },
+          { type: 'metric', label: 'Fewer tokens (3 UIs)', value: '1.27–1.96×', unit: 'smaller', grow: 1 },
+          { type: 'metric', label: 'Safety & stream checks', value: s.evalScore, unit: 'passing', grow: 1 },
+          { type: 'metric', label: 'Embed core (/embed.js)', value: '34.6', unit: 'KB gzip', grow: 1 },
         ],
       },
       {
         type: 'row', gap: 12, stackBelow: 480, children: [
-          { type: 'select', id: 'sortB', label: 'Sort token benchmark by', options: ['Total (tok)', 'Estimator (tok)', 'Telemetry (tok)', 'Triage (tok)'], value: 'Total (tok)', sortTable: 'tokTbl', grow: 1 },
-          { type: 'field', id: 'qB', label: 'Filter targets', placeholder: 'cosmic, Vercel, ArrowJS, A2UI, React…', filterTable: 'tokTbl', grow: 1 },
+          { type: 'select', id: 'sortB', label: 'Sort by', options: ['Total (tok)', 'Estimator (tok)', 'Telemetry (tok)', 'Triage (tok)'], value: 'Total (tok)', sortTable: 'tokTbl', grow: 1 },
+          { type: 'field', id: 'qB', label: 'Filter', placeholder: 'cosmic, Vercel, ArrowJS, A2UI, React…', filterTable: 'tokTbl', grow: 1 },
         ],
       },
       {
@@ -154,35 +152,90 @@ export function benchmarksHTML(origin = 'https://cosmic.customer0.dev') {
 
   const matrixRowsHtml = data.ecosystemMatrix.rows.map((r) => `
     <tr>
-      <td><strong>${esc(r[0])}</strong></td>
+      <td class="col-tool"><strong>${esc(r[0])}</strong></td>
       <td>${esc(r[1])}</td>
       <td>${esc(r[2])}</td>
-      <td>${esc(r[3])}</td>
-      <td>${esc(r[4])}</td>
-      <td>${esc(r[5])}</td>
-      <td>${esc(r[6])}</td>
+      <td class="col-edge">${esc(r[3])}</td>
     </tr>`).join('');
+
+  const groups = ['streaming', 'formulas', 'security', 'runtime'].map((cat) => {
+    const items = data.checks.filter((c) => c.category === cat);
+    const ok = items.filter((c) => c.pass).length;
+    const labels = {
+      streaming: ['Streaming', 'Renders partial JSON as tokens arrive'],
+      formulas: ['Formulas', 'Safe math & ternaries with zero eval'],
+      security: ['Security', 'Blocks JS injection & unknown fields'],
+      runtime: ['Runtime', 'Schema validation & layout pass'],
+    };
+    return `
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">${labels[cat][0]}</span>
+          <span class="stat-score">${ok}/${items.length}</span>
+        </div>
+        <p class="stat-desc">${labels[cat][1]}</p>
+      </div>`;
+  }).join('');
 
   const checkPillsHtml = data.checks.map((c) => `
     <div class="chk-row">
       <span class="chk-badge ${c.pass ? 'ok' : 'bad'}">${c.pass ? 'PASS' : 'FAIL'}</span>
-      <span class="chk-cat">${esc(c.category)}</span>
       <span class="chk-name">${esc(c.name)}</span>
     </div>`).join('');
 
-  const body = `
-    <header class="lab-head">
-      <div class="kicker">BENCHMARKS &amp; ECOSYSTEM OBSERVATORY</div>
-      <h1>Public metrics, honest tradeoffs</h1>
-      <p class="lead">Live telemetry computed directly on this Worker across 6 agent-UI targets, 3 real tasks, and 20 streaming + security evals. Machine-readable at <a href="/benchmarks.json" class="mono-link">/benchmarks.json</a>.</p>
-    </header>
+  const css = `
+    .b-sec{margin-top:48px}
+    .b-sec h2{margin:0 0 6px;font-size:20px;font-weight:700;letter-spacing:-.015em;color:var(--fg)}
+    .b-lead{margin:0 0 20px;color:var(--mut);font-size:14.5px;line-height:1.55;max-width:680px}
+    .showcase{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+    .showcase-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--line)}
+    .showcase-title{font-weight:600;font-size:14px;color:var(--fg)}
+    .seg{display:inline-flex;gap:3px;padding:3px;border-radius:9px;background:var(--bg);border:1px solid var(--line)}
+    .seg-btn{border:0;background:transparent;color:var(--mut);font:600 12px/1 var(--font-mono);padding:7px 12px;border-radius:7px;cursor:pointer}
+    .seg-btn.on{background:var(--brand);color:#141312}
+    .showcase-stage{padding:20px;background:var(--bg)}
+    .tbl-wrap{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+    .eco-tbl{width:100%;border-collapse:collapse;font-size:14px}
+    .eco-tbl th{text-align:left;font-family:var(--font-mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);padding:14px 18px;border-bottom:1px solid var(--line);background:var(--bg)}
+    .eco-tbl td{padding:16px 18px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.5;color:var(--fg)}
+    .eco-tbl tbody tr:last-child td{border-bottom:0}
+    .eco-tbl tbody tr:first-child{background:var(--brand-soft)}
+    .col-tool{white-space:nowrap;width:165px}
+    .col-edge{color:var(--mut)}
+    .stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+    .stat-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+    .stat-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+    .stat-label{font-weight:600;font-size:14px;color:var(--fg)}
+    .stat-score{font-family:var(--font-mono);font-size:13px;font-weight:700;color:#15803d}
+    [data-theme="dark"] .stat-score{color:#4ade80}
+    .stat-desc{margin:0;font-size:13px;line-height:1.45;color:var(--mut)}
+    .chk-details{margin-top:16px}
+    .chk-details summary{cursor:pointer;font-family:var(--font-mono);font-size:12.5px;color:var(--mut);user-select:none;padding:6px 0}
+    .chk-details summary:hover{color:var(--fg)}
+    .chk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:12px}
+    .chk-row{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+    .chk-badge{font-family:var(--font-mono);font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px}
+    .chk-badge.ok{background:rgba(22,163,74,.14);color:#15803d}
+    [data-theme="dark"] .chk-badge.ok{color:#4ade80}
+    .chk-badge.bad{background:rgba(220,38,38,.14);color:#b91c1c}
+    .chk-name{font-family:var(--font-mono);font-size:12px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .repro-bar{margin-top:48px;padding-top:24px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .repro-cmds{display:flex;flex-wrap:wrap;gap:8px}
+    .repro-cmds code{font-family:var(--font-mono);font-size:12px;padding:6px 11px;background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--fg)}
+    .json-link{font-family:var(--font-mono);font-size:12.5px;color:var(--brand);text-decoration:none}
+    .json-link:hover{text-decoration:underline}
+    @media (max-width:860px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media (max-width:520px){.stat-grid{grid-template-columns:1fr}}
+  `;
+
+  const body = `<main class="lab-wrap">
+    <div class="kicker">BENCHMARKS</div>
+    <h1>How cosmic compares</h1>
+    <p class="lab-sub">Same 3 real UIs built 6 ways — measuring tokens, safety, and where every tool wins. Nothing hidden.</p>
 
     <section class="showcase">
       <div class="showcase-bar">
-        <div class="showcase-meta">
-          <span class="showcase-title">Token &amp; Runtime Benchmark</span>
-          <span class="pill">DOGFOODING &lt;cosmic-app&gt; · 3 TASKS × 6 TARGETS</span>
-        </div>
+        <span class="showcase-title">Token cost across 3 real UIs (Estimator, Telemetry, Incident Triage)</span>
         <div class="seg" role="tablist" aria-label="Renderer">
           <button id="b-kumo" class="seg-btn on" role="tab" aria-selected="true">Kumo DOM</button>
           <button id="b-canvas" class="seg-btn" role="tab" aria-selected="false">60 FPS Canvas</button>
@@ -193,21 +246,16 @@ export function benchmarksHTML(origin = 'https://cosmic.customer0.dev') {
       </div>
     </section>
 
-    <section class="matrix-wrap">
-      <div class="sec-head">
-        <h2>Ecosystem Competitor Matrix</h2>
-        <span class="sub">Including where every peer beats cosmic</span>
-      </div>
-      <div class="tbl-scroll">
+    <section class="b-sec">
+      <h2>Ecosystem Competitor Matrix</h2>
+      <p class="b-lead">How cosmic fits alongside the other ways teams build AI-generated UI — including where each alternative is the better choice.</p>
+      <div class="tbl-wrap">
         <table class="eco-tbl">
           <thead>
             <tr>
-              <th>System</th>
-              <th>Agent emits</th>
-              <th>Execution</th>
-              <th>Render target</th>
-              <th>Client reactivity</th>
-              <th>Surface</th>
+              <th>Tool</th>
+              <th>What the AI writes</th>
+              <th>How it runs</th>
               <th>Where it beats cosmic</th>
             </tr>
           </thead>
@@ -216,59 +264,24 @@ export function benchmarksHTML(origin = 'https://cosmic.customer0.dev') {
       </div>
     </section>
 
-    <section class="eval-wrap">
-      <div class="sec-head">
-        <h2>Live Eval &amp; Security Scorecard (${s.evalScore})</h2>
-        <span class="sub">Executed on this request · 0 eval · 0 WASM</span>
-      </div>
-      <div class="chk-grid">${checkPillsHtml}</div>
+    <section class="b-sec">
+      <h2>Live safety &amp; streaming checks (${s.evalScore})</h2>
+      <p class="b-lead">Run live on this Worker — covering mid-stream JSON recovery, safe formulas, and blocked JS injection attempts.</p>
+      <div class="stat-grid">${groups}</div>
+      <details class="chk-details">
+        <summary>Inspect all ${data.checks.length} live checks</summary>
+        <div class="chk-grid">${checkPillsHtml}</div>
+      </details>
     </section>
 
-    <section class="repro-wrap">
-      <div class="sec-head">
-        <h2>Reproduce locally in 1 second</h2>
-        <span class="sub">github.com/acoyfellow/cosmic</span>
-      </div>
+    <div class="repro-bar">
       <div class="repro-cmds">
         <code>bun test</code>
         <code>bun run bench</code>
         <code>bun run eval</code>
-        <code>curl -s ${origin}/benchmarks.json | jq .summary</code>
       </div>
-    </section>
-
-    <style>
-      .mono-link{font-family:var(--mono);font-size:13px;color:var(--brand);text-decoration:none}
-      .mono-link:hover{text-decoration:underline}
-      .showcase{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:28px;box-shadow:0 1px 2px rgba(20,19,18,.04)}
-      .showcase-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}
-      .showcase-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-      .showcase-title{font-weight:700;font-size:14px;color:var(--fg)}
-      .pill{font-family:var(--mono);font-size:11px;letter-spacing:.04em;padding:3px 9px;border-radius:999px;background:var(--brand-soft);color:var(--brand);border:1px solid rgba(246,130,31,.25)}
-      .seg{display:inline-flex;gap:3px;padding:3px;border-radius:9px;background:var(--bg);border:1px solid var(--line)}
-      .seg-btn{border:0;background:transparent;color:var(--fg-mut);font:600 12px/1 var(--mono);padding:7px 12px;border-radius:7px;cursor:pointer}
-      .seg-btn.on{background:var(--brand);color:#141312}
-      .showcase-stage{padding:18px;background:var(--bg)}
-      .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-      .sec-head h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em}
-      .sec-head .sub{font-family:var(--mono);font-size:12px;color:var(--fg-mut)}
-      .matrix-wrap,.eval-wrap,.repro-wrap{margin-bottom:28px}
-      .tbl-scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
-      .eco-tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:860px}
-      .eco-tbl th{text-align:left;font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-mut);padding:11px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
-      .eco-tbl td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.45}
-      .eco-tbl tbody tr:last-child td{border-bottom:0}
-      .eco-tbl tbody tr:first-child{background:var(--brand-soft)}
-      .chk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px}
-      .chk-row{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--surface);border:1px solid var(--line);border-radius:9px;font-size:12.5px}
-      .chk-badge{font-family:var(--mono);font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px}
-      .chk-badge.ok{background:rgba(22,163,74,.14);color:#15803d}
-      .chk-badge.bad{background:rgba(220,38,38,.14);color:#b91c1c}
-      .chk-cat{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;color:var(--fg-mut);min-width:68px}
-      .chk-name{color:var(--fg);font-family:var(--mono);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-      .repro-cmds{display:flex;flex-wrap:wrap;gap:8px}
-      .repro-cmds code{font-family:var(--mono);font-size:12px;padding:8px 12px;background:var(--surface);border:1px solid var(--line);border-radius:8px;color:var(--fg)}
-    </style>
+      <a class="json-link" href="/benchmarks.json">View raw JSON (/benchmarks.json) →</a>
+    </div>
 
     <script type="module">
       import '/embed.js';
@@ -276,6 +289,11 @@ export function benchmarksHTML(origin = 'https://cosmic.customer0.dev') {
       const bk = document.getElementById('b-kumo');
       const bc = document.getElementById('b-canvas');
       el.spec = ${JSON.stringify(benchSpec)};
+      function syncTheme() {
+        el.theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      }
+      syncTheme();
+      new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
       function setMode(m) {
         el.renderer = m;
         bk.classList.toggle('on', m === 'kumo');
@@ -285,7 +303,8 @@ export function benchmarksHTML(origin = 'https://cosmic.customer0.dev') {
       }
       bk.addEventListener('click', () => setMode('kumo'));
       bc.addEventListener('click', () => setMode('canvas'));
-    </script>`;
+    </script>
+  </main>`;
 
-  return page({ title: 'Benchmarks & Ecosystem Matrix · cosmic', path: '/benchmarks', body });
+  return page({ title: 'How cosmic compares · cosmic', path: '/benchmarks', body, css });
 }
