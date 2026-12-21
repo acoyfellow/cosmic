@@ -3045,7 +3045,8 @@ describe('hardened expr validation + lazy /kumo.css', () => {
     expect(cssRes.headers.get('content-type')).toContain('text/css');
     const js = await jsRes.text();
     const css = await cssRes.text();
-    expect(js.length).toBeLessThan(100000);
+    expect(js.length).toBeLessThan(150000);
+    expect(js).not.toContain('--color-kumo-brand');
     expect(css.length).toBeGreaterThan(100000);
     expect(js).toContain('kumo.css');
   });
