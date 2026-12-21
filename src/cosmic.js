@@ -725,3 +725,5 @@ export function bindNativeScroll(spacerEl, onScroll) {
     destroy() { window.removeEventListener('scroll', sync); },
   };
 }
+
+export { compileJsonLd, compileMetaTags, compileSSRHtml, compileSitemap, compileMerchantFeed, auditSEO } from './seo.js';
