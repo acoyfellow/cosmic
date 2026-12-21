@@ -1,4 +1,4 @@
-import { labPage } from '../shell.js';
+import { page } from '../shell.js';
 import { embedWcJS, embedKumoCSS } from '../../embed-wc.js';
 import { normalizeRenderArgs, parsePartialJson, validateExpr } from '../../mcp.js';
 import { solveLayout, row, col } from '../../cosmic.js';
@@ -287,5 +287,5 @@ export function benchmarksHTML(origin = 'https://cosmic.customer0.dev') {
       bc.addEventListener('click', () => setMode('canvas'));
     </script>`;
 
-  return labPage({ title: 'Benchmarks & Ecosystem Matrix · cosmic', active: 'benchmarks', body });
+  return page({ title: 'Benchmarks & Ecosystem Matrix · cosmic', path: '/benchmarks', body });
 }

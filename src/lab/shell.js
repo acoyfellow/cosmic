@@ -11,6 +11,7 @@ const LAB_TABS = [
   ['/hybrid', 'Hybrid Portal'],
   ['/kumo', 'Kumo DOM'],
   ['/intent', 'Intent UI'],
+  ['/benchmarks', 'Benchmarks'],
 ];
 
 const THEME_INIT = "(function(){var m;try{m=localStorage.getItem('cosmic-theme')||localStorage.getItem('cosmic-lab-mode')}catch(e){}if(m!=='light'&&m!=='dark')m=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-mode',m);document.documentElement.setAttribute('data-theme',m)})()";
