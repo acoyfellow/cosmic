@@ -75,7 +75,8 @@ a{color:var(--brand)}
 .c-subbar-back{margin-left:auto;font-family:var(--font-mono);font-size:11.5px;color:var(--mut);text-decoration:none;white-space:nowrap}
 .c-subbar-back:hover{color:var(--brand)}
 
-.lab-wrap{max-width:1200px;margin:0 auto;padding:32px 28px 64px}
+.lab-wrap{max-width:1200px;margin:0 auto;padding:32px 28px 64px;overflow-x:clip}
+.lab-wrap > *{min-width:0;max-width:100%}
 .lab-eyebrow{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--brand);font-weight:500;margin:0 0 8px}
 .lab-h1{font-size:32px;line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:0 0 10px;color:var(--fg)}
 .lab-h2{font-size:15px;font-weight:600;margin:0;color:var(--fg)}

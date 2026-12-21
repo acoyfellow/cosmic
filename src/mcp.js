@@ -1771,7 +1771,7 @@ export function appMain(host) {
       return wrap;
     }
     if (t === 'row' || t === 'col') {
-      var stack = t === 'col' || w < (n.stackBelow == null ? 480 : n.stackBelow), kids = n.children || [];
+      var kids = n.children || [], minRowW = Math.max(n.stackBelow == null ? 480 : n.stackBelow, kids.length * 160), stack = t === 'col' || w < minRowW;
       var cw = stack ? w - 2 * (n.pad || 0) : (w - 2 * (n.pad || 0) - (n.gap == null ? 12 : n.gap) * Math.max(0, kids.length - 1)) / Math.max(1, kids.length);
       el = kel('div', kcx('flex min-w-0', stack ? 'flex-col' : 'items-stretch', n.card ? K_SURFACE : ''), { 'data-cosmic-type': t, 'data-kumo-component': n.card ? 'Surface' : null, style: { gap: (n.gap == null ? 12 : n.gap) + 'px', padding: (n.pad != null ? n.pad : (n.card ? 14 : 0)) + 'px' } });
       for (i = 0; i < kids.length; i++) {

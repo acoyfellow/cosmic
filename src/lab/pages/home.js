@@ -74,6 +74,8 @@ const CSS = `
 .wc-seg button[aria-pressed="true"]{background:var(--brand);color:#141312}
 .wc-stage{padding:16px}
 .drop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.drop-grid > *,.home-grid > *{min-width:0;max-width:100%}
+.drop-card pre,.drop-card code{max-width:100%;overflow-x:auto;word-break:break-all}
 .drop-box{padding:14px 16px;display:flex;flex-direction:column;gap:8px}
 .drop-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .drop-lbl{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;color:var(--brand);text-transform:uppercase}

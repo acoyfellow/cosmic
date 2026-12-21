@@ -7,7 +7,7 @@ const CSS = `
 .in-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .in-stats .lab-card{padding:12px 14px}
 .in-grid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
-.in-grid > *{min-width:0}
+.in-grid > *{min-width:0;max-width:100%;overflow-x:clip}
 .in-stats > *{min-width:0}
 .in-view-h{display:flex;align-items:center;gap:8px;min-height:50px;padding:8px 10px;border-bottom:1px solid var(--color-kumo-hairline);flex-wrap:wrap}
 #in-canvas-host{padding:16px}
@@ -21,7 +21,8 @@ const CSS = `
 .in-src{padding:8px 0;border-bottom:1px solid var(--color-kumo-hairline)}
 .sr-mirror{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #in-flash{font-size:12px;color:var(--text-color-kumo-subtle)}
-@media (max-width:1000px){.in-grid{grid-template-columns:1fr}.in-side{position:static}.in-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1100px){.in-grid{grid-template-columns:minmax(0,1fr)}.in-side{position:static}.in-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:600px){.in-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
 
 const stat = (id, label) => `<div class="lab-card lab-stat"><b id="${id}">0</b><span>${label}</span></div>`;
