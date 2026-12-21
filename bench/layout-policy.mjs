@@ -4,7 +4,7 @@
 // Run: bun run policy:layout
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const { chromium } = require('/Users/jcoeyman/cloudflare/scout/node_modules/playwright');
+const { chromium } = require('playwright');
 
 const ORIGIN = process.env.COSMIC_ORIGIN || 'https://cosmic.customer0.dev';
 const ROUTES = ['/', '/lab', '/hybrid', '/kumo', '/intent', '/benchmarks'];
