@@ -1947,7 +1947,7 @@ export function appMain(host) {
     var rec = { n: n, path: path, t: t, tbody: tbody, ths: ths, cap: cap };
     (kRefs.tables[n.id] = kRefs.tables[n.id] || []).push(rec);
     var tbl = kel('table', K_TABLE, { 'data-kumo-component': 'Table', 'data-cosmic-id': n.id }, [kel('thead', null, null, [tr]), tbody]);
-    var wrap = kel('div', kcx(K_SURFACE, 'overflow-auto min-w-0'), { style: { maxHeight: (n.h || 260) + 'px' } }, [tbl]);
+    var wrap = kel('div', kcx(K_SURFACE, 'overflow-x-auto min-w-0'), n.rows.length > 20 ? { style: { maxHeight: (n.h || 360) + 'px', overflowY: 'auto' } } : null, [tbl]);
     kTableBody(rec);
     return kel('div', 'grid gap-2 min-w-0', { 'data-cosmic-type': 'table', 'data-cosmic-id': n.id }, [(n.label || st.filters[n.id] != null) ? kel('div', 'flex items-center justify-between gap-2', null, [n.label ? kel('span', K_LABEL, { text: n.label }) : kel('span'), cap]) : null, wrap]);
   }
