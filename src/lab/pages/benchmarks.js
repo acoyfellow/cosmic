@@ -1,4 +1,4 @@
-import { page } from '../shell.js';
+import { page, esc } from '../shell.js';
 import { embedWcJS, embedKumoCSS } from '../../embed-wc.js';
 import { normalizeRenderArgs, parsePartialJson, validateExpr } from '../../mcp.js';
 import { solveLayout, row, col } from '../../cosmic.js';
@@ -154,20 +154,20 @@ export function benchmarksHTML(origin = 'https://cosmic.customer0.dev') {
 
   const matrixRowsHtml = data.ecosystemMatrix.rows.map((r) => `
     <tr>
-      <td><strong>${r[0]}</strong></td>
-      <td>${r[1]}</td>
-      <td>${r[2]}</td>
-      <td>${r[3]}</td>
-      <td>${r[4]}</td>
-      <td>${r[5]}</td>
-      <td>${r[6]}</td>
+      <td><strong>${esc(r[0])}</strong></td>
+      <td>${esc(r[1])}</td>
+      <td>${esc(r[2])}</td>
+      <td>${esc(r[3])}</td>
+      <td>${esc(r[4])}</td>
+      <td>${esc(r[5])}</td>
+      <td>${esc(r[6])}</td>
     </tr>`).join('');
 
   const checkPillsHtml = data.checks.map((c) => `
     <div class="chk-row">
       <span class="chk-badge ${c.pass ? 'ok' : 'bad'}">${c.pass ? 'PASS' : 'FAIL'}</span>
-      <span class="chk-cat">${c.category}</span>
-      <span class="chk-name">${c.name}</span>
+      <span class="chk-cat">${esc(c.category)}</span>
+      <span class="chk-name">${esc(c.name)}</span>
     </div>`).join('');
 
   const body = `
