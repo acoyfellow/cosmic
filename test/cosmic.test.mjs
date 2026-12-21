@@ -864,7 +864,7 @@ describe('flip 4: damage-tracked idle sleep', () => {
     let t = 0;
     const tick = (n) => { for (let i = 0; i < n && q.length; i++) { const f = q.shift(); t += 16.7; f(t); } };
     const restore = () => { globalThis.requestAnimationFrame = saved.raf; globalThis.addEventListener = saved.ael; globalThis.devicePixelRatio = saved.dpr; };
-    return { app, q, tick, frames, listeners, canvasL, setBusy: (b) => { busy = b; }, restore };
+    return { app, canvas, q, tick, frames, listeners, canvasL, setBusy: (b) => { busy = b; }, restore };
   }
 
   test('settles to 0 FPS: the last frame paints with sleeping=true and no further rAF is scheduled', () => {
