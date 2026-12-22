@@ -21,10 +21,13 @@ export function renderCosm() {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 ${meta}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&family=Google+Sans+Flex:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#141312;--card:#1b1a18;--panel:#0e0d0c;--fg:#faf9f7;--mut:#b5b0a9;--line:#2c2a27;--brand:#f38020;--gold:#e8b959;--vio:#a78bfa;--red:#ff5c66;--good:#34d399}
   *{box-sizing:border-box}
-  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);font-family:"Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
   a{color:var(--mut);text-decoration:none}
   a:hover{color:var(--fg)}
   :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
@@ -68,7 +71,7 @@ ${meta}
   .paint-mark{position:absolute;top:0;bottom:0;width:2px;background:var(--good)}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   @media(max-width:760px){.grid2{grid-template-columns:1fr}}
-  textarea,pre{width:100%;min-height:250px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:12px;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;overflow:auto;resize:vertical}
+  textarea,pre{width:100%;min-height:250px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:12px;font:12.5px/1.5 "Google Sans Code",ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;overflow:auto;resize:vertical}
   .ratio-bar{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--mut);flex-wrap:wrap;gap:8px}
   .ratio-bar strong{color:var(--brand)}
   table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
@@ -81,7 +84,10 @@ ${meta}
 <body>
 <main class="shell" id="c-main">
   <div class="topbar">
-    <div><a href="/"><strong>cosmic</strong></a> / cosm</div>
+    <a href="/" style="display:inline-flex;align-items:center;gap:9px;color:var(--fg);font-weight:600;font-size:18px;letter-spacing:-.02em">
+      <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="#8a857e" stroke-width="3"/><circle cx="32" cy="32" r="9" fill="#f38020"/><circle cx="47.5" cy="16.5" r="5" fill="#faf9f7"/></svg>
+      <span>cosmic</span><span style="color:var(--mut);font-weight:400;font-size:14px">/ cosm</span>
+    </a>
     <div class="nav-links">
       <a href="/drag-filter">Drag Filter</a>
       <a href="/realm">3D Store</a>
@@ -174,6 +180,10 @@ ${meta}
       <pre id="jsonOut" role="region" tabindex="0" aria-label="Compiled Cosmic JSON output"></pre>
     </div>
   </section>
+  <footer style="margin-top:8px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--mut);font-family:'Google Sans Code',monospace">
+    <span>cosmic v0.1.0 · customer0 · MIT</span>
+    <span><a href="/">home</a> · <a href="/drag-filter">drag-filter</a> · <a href="/realm">realm</a> · <a href="/llms.txt">llms.txt</a></span>
+  </footer>
 </main>
 
 <script type="module">
