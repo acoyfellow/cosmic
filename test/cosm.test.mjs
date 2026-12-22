@@ -103,3 +103,14 @@ add t #alert "High queue in EWR" tone=bad`);
   assert.equal(patched.children.find((c) => c.id === 'warn'), undefined);
   assert.equal(patched.children.find((c) => c.id === 'alert').text, 'High queue in EWR');
 });
+
+import { cosmToHtml } from '../src/cosm.js';
+import { COSM_PAGE_SOURCE } from '../src/lab/pages/cosm.js';
+
+test('cosmToHtml compiles the live /cosm page source into semantic SSR HTML', () => {
+  const html = cosmToHtml(COSM_PAGE_SOURCE);
+  assert.ok(html.includes('<h1'), 'renders semantic h1');
+  assert.ok(html.includes('<table class="c-tbl">'), 'renders benchmark tables');
+  assert.ok(html.includes('<video controls playsinline'), 'renders video primitive');
+  assert.ok(html.includes('<dl'), 'renders kv strip');
+});

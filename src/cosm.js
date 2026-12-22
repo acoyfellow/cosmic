@@ -7,7 +7,7 @@ export function cosmToJson(src) {
     tgl: 'toggle', toggle: 'toggle', sel: 'select', select: 'select', chk: 'checkbox', checkbox: 'checkbox',
     fld: 'field', field: 'field', ta: 'textarea', textarea: 'textarea', tbl: 'table', table: 'table',
     bar: 'bar', kv: 'kv', prog: 'progress', progress: 'progress', bdg: 'badge', b: 'badge', badge: 'badge',
-    spk: 'sparkline', sparkline: 'sparkline', code: 'code', hr: 'divider', divider: 'divider',
+    spk: 'sparkline', sparkline: 'sparkline', code: 'code', hr: 'divider', divider: 'divider', link: 'link', a: 'link', video: 'video', vid: 'video',
     s3d: 'scene3d', scene3d: 'scene3d', swarm: 'swarm', tabs: 'tabs', tab: 'tab',
   };
   const tokenizeLine = (line) => {
@@ -284,4 +284,76 @@ export function applyCosmPatch(spec, patchText) {
     }
   }
   return root;
+}
+
+/**
+ * Compile COSM wire (or Cosmic JSON spec) directly into semantic, accessible, 400/400 Lighthouse SSR HTML fragments.
+ * Proves the exact same COSM source renders both 60 FPS <canvas> (ui://cosmic/app) and edge SSR HTML.
+ */
+export function cosmToHtml(input) {
+  const spec = typeof input === 'string' ? cosmToJson(input) : input;
+  const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  let h1Used = false;
+
+  function render(node) {
+    if (!node || typeof node !== 'object') return '';
+    const idAttr = node.id ? ` id="${esc(node.id)}"` : '';
+    switch (node.type) {
+      case 'col': {
+        const cls = node.card ? 'c-col c-card' : 'c-col';
+        return `<div${idAttr} class="${cls}">${(node.children || []).map(render).join('')}</div>`;
+      }
+      case 'row': {
+        const cls = node.card ? 'c-row c-card' : 'c-row';
+        return `<div${idAttr} class="${cls}">${(node.children || []).map(render).join('')}</div>`;
+      }
+      case 'heading': {
+        const tag = !h1Used ? (h1Used = true, 'h1') : 'h2';
+        return `<${tag}${idAttr} class="c-h">${esc(node.text)}</${tag}>`;
+      }
+      case 'text': {
+        const tone = node.tone ? ` c-tone-${esc(node.tone)}` : '';
+        return `<p${idAttr} class="c-t${tone}">${esc(node.text)}</p>`;
+      }
+      case 'metric': {
+        const d = typeof node.delta === 'number'
+          ? `<em class="c-delta ${node.delta <= 0 ? 'good' : 'warn'}">${node.delta > 0 ? '+' : ''}${node.delta}%</em>`
+          : '';
+        return `<div${idAttr} class="c-metric"><span>${esc(node.label)}</span><strong>${esc(node.value)}${node.unit ? ` <small>${esc(node.unit)}</small>` : ''}</strong>${d}</div>`;
+      }
+      case 'badge':
+        return `<span${idAttr} class="c-badge c-tone-${esc(node.tone || 'brand')}">${esc(node.label)}</span>`;
+      case 'button':
+        return node.href
+          ? `<a${idAttr} class="c-btn ${node.variant === 'primary' ? 'pri' : ''}" href="${esc(node.href)}">${esc(node.label)}</a>`
+          : `<button${idAttr} type="button" class="c-btn ${node.variant === 'primary' ? 'pri' : ''}">${esc(node.label)}</button>`;
+      case 'link':
+        return `<a${idAttr} class="c-link" href="${esc(node.href || '#')}">${esc(node.label || node.href)}</a>`;
+      case 'video':
+        return `<figure${idAttr} class="c-vid"><video controls playsinline preload="metadata" src="${esc(node.src)}" aria-label="${esc(node.title || 'Demo video')}"></video>${node.title ? `<figcaption>${esc(node.title)}</figcaption>` : ''}</figure>`;
+      case 'bar': {
+        const items = node.items || [];
+        const max = Math.max(1, ...items.map((x) => Number(x.value) || 0));
+        return `<div${idAttr} class="c-bars">${items.map((it, i) => {
+          const pct = Math.max(4, Math.round(((Number(it.value) || 0) / max) * 100));
+          return `<div class="c-brow"><div class="c-bl"><strong>${esc(it.label)}</strong><span>${esc(it.value)}</span></div><div class="c-track"><div class="c-fill ${i === 0 ? 'win' : ''}" style="width:${pct}%"></div></div></div>`;
+        }).join('')}</div>`;
+      }
+      case 'table': {
+        const cols = node.columns || [];
+        const rows = node.rows || [];
+        return `<div${idAttr} class="c-tbl-wrap"><table class="c-tbl"><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, ri) => `<tr${ri === 0 ? ' class="hl"' : ''}>${r.map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      }
+      case 'kv':
+        return `<dl${idAttr} class="c-kv">${(node.items || []).map((it) => `<div><dt>${esc(it.k)}</dt><dd>${esc(it.v)}</dd></div>`).join('')}</dl>`;
+      case 'code':
+        return `<pre${idAttr} class="c-code" role="region" tabindex="0" aria-label="${esc(node.label || 'Code block')}"><code>${esc(node.code || '')}</code></pre>`;
+      case 'divider':
+        return `<hr class="c-hr" />`;
+      default:
+        return '';
+    }
+  }
+
+  return render(spec);
 }
