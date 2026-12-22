@@ -145,6 +145,7 @@ export function cosmToJson(src) {
         case 'kv': case 'bar': node.items = []; break;
         case 'tabs': node.tabs = []; break;
         case 'tab': node.label = pos[0]?.v || 'Tab'; node.children = []; break;
+        case 'link': if (pos[0]) node.label = pos[0].v; if (pos[1] && !node.href) node.href = pos[1].v; break;
       }
     }
 
