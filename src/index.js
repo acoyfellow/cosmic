@@ -801,7 +801,16 @@ export default {
       case '/client.js':
         return send(clientScript(), 'text/javascript; charset=utf-8', short);
       case '/lock-aura.js':
-        return send('// cosmic lock-aura v' + VERSION + '\nexport const LOCK_AURA_MOODS = ' + JSON.stringify(LOCK_AURA_MOODS) + ';\nexport const LOCK_AURA_PALETTE = ' + JSON.stringify(LOCK_AURA_PALETTE) + ';\n' + [clamp01, hexToRgb, rgba, roundedRectPath, perimPoint, strokePerimArc].map(f => f.toString()).join('\n') + '\nexport ' + normalizeLockAuraState.toString() + '\nexport ' + mountLockAura.toString() + '\n', 'application/javascript; charset=utf-8', { 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
+        return send(
+          '// cosmic lock-aura v' + VERSION + '\n'
+          + 'export const LOCK_AURA_MOODS = ' + JSON.stringify(LOCK_AURA_MOODS) + ';\n'
+          + 'export const LOCK_AURA_PALETTE = ' + JSON.stringify(LOCK_AURA_PALETTE) + ';\n'
+          + [clamp01, hexToRgb, rgba, roundedRectPath, perimPoint, strokePerimArc].map((f) => f.toString()).join('\n') + '\n'
+          + 'export ' + normalizeLockAuraState.toString() + '\n'
+          + 'export ' + mountLockAura.toString() + '\n',
+          'application/javascript; charset=utf-8',
+          { 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' }
+        );
       case '/cosmic.js':
         return send(librarySource(), 'text/javascript; charset=utf-8', { ...short, 'access-control-allow-origin': '*' });
       case '/embed.js':
