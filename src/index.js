@@ -768,6 +768,7 @@ export default {
     const p = url.pathname;
     // MCP Streamable HTTP + MCP Apps (ui://cosmic/app): POST JSON-RPC, GET discovery, OPTIONS CORS preflight
     if (p === MCP_PATH || p === MCP_PATH + '/') return handleMcp(request, ORIGIN, { allowHosts: parseEventHosts(env && env.COSMIC_EVENT_HOSTS) });
+    if (request.method === 'POST' && (p === '/attack/probe' || p === '/lab/attack/probe')) return handleLab(request, env);
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('method not allowed', { status: 405, headers: { 'content-type': 'text/plain; charset=utf-8', allow: 'GET, HEAD', ...SEC } });
     const short = { 'cache-control': 'public, max-age=300' };
     // one page: the old standalone routes are clean 301s to their inline section on /
