@@ -1,3 +1,5 @@
+import { expandCosmComponents } from '../src/cosm.js';
+import { COSM_COMPONENTS } from '../src/components.cosm.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cosmToJson, jsonToCosm } from '../src/cosmic.js';
@@ -108,7 +110,7 @@ import { cosmToHtml } from '../src/cosm.js';
 import { COSM_PAGE_SOURCE } from '../src/lab/pages/cosm.js';
 
 test('cosmToHtml compiles the live /cosm page source into semantic SSR HTML', () => {
-  const html = cosmToHtml(COSM_PAGE_SOURCE);
+  const html = cosmToHtml(COSM_PAGE_SOURCE, { components: COSM_COMPONENTS });
   assert.ok(html.includes('<h1'), 'renders semantic h1');
   assert.ok(html.includes('<table class="c-tbl">'), 'renders benchmark tables');
   assert.ok(html.includes('<video controls playsinline'), 'renders video primitive');
@@ -194,4 +196,31 @@ test('Composer Pill COSM spec normalizes radius, shape=circle, icon, ariaLabel, 
   assert.equal(sp.children[3].variant, 'danger');
   assert.equal(sp.children[3].disabled, true);
   assert.equal(sp.children[3].icon, 'stop');
+});
+
+test('shared & nested COSM components (@def, @use, {{children}} slots, cycle & depth guards)', () => {
+  // 1. Nested external registry: @use site-chrome -> site-nav + lab-subbar + site-footer
+  const chrome = cosmToJson('@use site-chrome', { components: COSM_COMPONENTS });
+  assert.equal(chrome.id, 'chrome');
+  assert.equal(chrome.children.length, 3);
+  assert.equal(chrome.children[0].children[0].label, 'START');
+  assert.equal(chrome.children[1].children[1].label, 'COSM');
+
+  // 2. Inline @def + {{children}} slot projection + defaults
+  const wire = `@def badge-box
+  col card=true
+    h "{{title|Untitled}}"
+    {{children}}
+@use badge-box title="Nested Proof"
+  @use kpi-card id=k1 label="Speed" value=14 unit=ms delta=""`;
+  const html = cosmToHtml(wire, { components: COSM_COMPONENTS });
+  assert.match(html, /Nested Proof/);
+  assert.match(html, /Speed/);
+  assert.match(html, /14/);
+
+  // 3. Cycle detection
+  assert.throws(
+    () => expandCosmComponents('@use a', { a: '@use b', b: '@use a' }),
+    (err) => err.code === 'COMPONENT_CYCLE'
+  );
 });

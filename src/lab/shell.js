@@ -1,37 +1,15 @@
 import KUMO_CSS from './kumo.css.js';
 import { cosmToJson } from '../cosm.js';
+import { COSM_COMPONENTS } from '../components.cosm.js';
 import COMMON_JS from './client/common.str.js';
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const safeScript = (s) => String(s).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 
 const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&family=Google+Sans+Code:wght@400;500&display=swap';
-// cosmic IN cosmic: the shared top-nav, lab sub-bar, and footer are authored in pure COSM wire
-export const SHELL_CHROME_COSM = `col #chrome
-  row #main-nav
-    link "START" href=/
-    link "DEMO" href=/#demo
-    link "DOCS" href=/#docs
-    link "SINK" href=/#sink
-    link "BOARD" href=/#board
-    link "EVAL" href=/#eval
-    link "SLIDES" href=/#slides
-    link "3D" href=/#3d
-    link "COST" href=/#cost
-    link "LAB" href=/#lab
-  row #lab-nav
-    link "Overview" href=/lab
-    link "COSM" href=/cosm
-    link "Attack" href=/attack
-    link "Hybrid Portal" href=/hybrid
-    link "Kumo DOM" href=/kumo
-    link "Intent UI" href=/intent
-    link "Benchmarks" href=/benchmarks
-  row #footer
-    t "cosmic v0.1.0 · customer0 · MIT · chrome compiled from COSM"
-    link "github.com/acoyfellow/cosmic ↗" href=https://github.com/acoyfellow/cosmic`;
-
-const CHROME_SPEC = cosmToJson(SHELL_CHROME_COSM);
+// cosmic IN cosmic: compiled from nested COSM components (@use site-chrome -> site-nav + lab-subbar + site-footer)
+export const SHELL_CHROME_COSM = '@use site-chrome';
+const CHROME_SPEC = cosmToJson(SHELL_CHROME_COSM, { components: COSM_COMPONENTS });
 const CHROME_MAIN = (CHROME_SPEC.children?.[0]?.children || []);
 const CHROME_LAB = (CHROME_SPEC.children?.[1]?.children || []);
 const CHROME_FOOT = (CHROME_SPEC.children?.[2]?.children || []);

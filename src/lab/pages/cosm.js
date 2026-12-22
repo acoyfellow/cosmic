@@ -1,19 +1,18 @@
 import { compileMetaTags } from '../../seo.js';
 import { page } from '../shell.js';
-import { cosmToHtml } from '../../cosm.js';
+import { cosmToHtml, expandCosmComponents } from '../../cosm.js';
+import { COSM_COMPONENTS } from '../../components.cosm.js';
 
 // THIS ENTIRE PAGE IS AUTHORED IN PURE COSM WIRE — COMPILED TO SEMANTIC SSR HTML BY cosmToHtml().
 export const COSM_PAGE_SOURCE = `col gap=16
   h "COSM — Agent-Native Wire for Cosmic"
-  t "This page is compiled directly from 52 lines of pure COSM wire via cosmToHtml(). Same wire paints 60 FPS Canvas2D + WebGL2 in ui://cosmic/app, streams line-by-line (0.30s first paint), and live-patches in 23–41 tokens." tone=mut
+  t "This page is compiled directly from shared & nested COSM components (@use kpi-card, @use section-card with {{children}} slots) via cosmToHtml(). Same wire paints 60 FPS Canvas2D + WebGL2 in ui://cosmic/app, streams line-by-line (0.30s first paint), and live-patches in 23–41 tokens." tone=mut
   row
-    m #k-opus "Opus 5.6 Winner" 271 tok -88%
-    m #k-sonnet "Sonnet 5.6 Winner" 272 tok -82%
-    m #k-patch "Multi-Turn Patch" 23 tok -90%
-    m #k-ttfp "First Live Paint" 0.30 s
-  col card=true
-    h "The BPE Floor Proof (Opus 5.6 · 0-Shot, Thinking Off)"
-    t "Compressing bytes 31% further into 1-letter opcodes (COSM-ASM) actually cost +47% MORE tokens. COSM sits at the exact BPE Pareto floor." tone=mut
+    @use kpi-card id=k-opus label="Opus 5.6 Winner" value=271 unit=tok delta=-88%
+    @use kpi-card id=k-sonnet label="Sonnet 5.6 Winner" value=272 unit=tok delta=-82%
+    @use kpi-card id=k-patch label="Multi-Turn Patch" value=23 unit=tok delta=-90%
+    @use kpi-card id=k-ttfp label="First Live Paint" value=0.30 unit=s delta=""
+  @use section-card title="The BPE Floor Proof (Opus 5.6 · 0-Shot, Thinking Off)" subtitle="Compressing bytes 31% further into 1-letter opcodes (COSM-ASM) actually cost +47% MORE tokens. COSM sits at the exact BPE Pareto floor."
     bar
       "COSM (431 B · Winner)" 271
       "COSM-ASM (298 B · Trap!)" 399
@@ -26,24 +25,20 @@ export const COSM_PAGE_SOURCE = `col gap=16
       TOON | 884 B | 407 tok | 4.89 s | $0.0102 | Slower than JSON
       Cosmic JSON | 822 B | 410 tok | 4.12 s | $0.0103 | Waits for closing braces
       Raw HTML+CSS+JS | 4,976 B | 2,204 tok | 15.59 s | $0.0551 | 8.2x more tokens
-  col card=true
-    h "Multi-Turn Delta Patches (set / add / del)"
-    t "Measured on claude-opus-5-6 via cosmic-bpe-probe & cosmic-meter: English CLI verbs (56 tok) beat @/+/- sigils (59 tok) and beat RFC 6902 JSON Patch (376 tok) by 6.7x." tone=mut
+  @use section-card title="Multi-Turn Delta Patches (set / add / del)" subtitle="Measured on claude-opus-5-6 via cosmic-bpe-probe & cosmic-meter: English CLI verbs (56 tok) beat @/+/- sigils (59 tok) and beat RFC 6902 JSON Patch (376 tok) by 6.7x."
     tbl | Turn | Task | Full COSM | COSM + Patch | Savings
       Turn 1 | Create 3-KPI Edge Dashboard | 166 tok | 166 tok | 1.00x
       Turn 2 | Update #rps & #p99 | 164 tok | 37 tok | 4.43x
       Turn 4 | Mark #status DEGRADED + alert | 248 tok | 41 tok | 6.05x
       Turn 5 | Remove #warn + restore HEALTHY | 225 tok | 23 tok | 9.78x
-  col card=true
-    h "Benchmark Video (1280x720 · 60 FPS)"
+  @use section-card title="Benchmark Video (1280x720 · 60 FPS)" subtitle="Live streaming race: COSM vs Cosmic JSON vs TOON vs Raw HTML on Claude Sonnet 5.6 & Opus 5.6."
     video /cosm-bench.mp4 "Live streaming race: COSM vs Cosmic JSON vs TOON vs Raw HTML on Claude Sonnet 5.6 & Opus 5.6"
-  col card=true
-    h "Measured Facts"
+  @use section-card title="Measured Facts" subtitle="This page + its top-nav, lab sub-bar, and footer are all compiled from nested COSM components."
     kv
-      Page Source: 100% pure COSM wire compiled at the edge by cosmToHtml()
+      Page Source: Nested COSM components (@use section-card, @use kpi-card) compiled by cosmToHtml()
+      Chrome Source: Nested @use site-chrome -> @use site-nav + @use lab-subbar + @use site-footer
       MCP Endpoint: POST https://cosmic.customer0.dev/mcp (cosm + patch params)
-      Streaming Paint: Every newline compiles via cosmToJson() into ui://cosmic/app
-      Lighthouse Target: 400 / 400 Mobile (Performance · Accessibility · Best Practices · SEO)`;
+      Streaming Paint: Every newline compiles via cosmToJson() into ui://cosmic/app`;
 
 export function renderCosmPage({ version = '' } = {}) {
   const meta = compileMetaTags({
@@ -53,7 +48,7 @@ export function renderCosmPage({ version = '' } = {}) {
     type: 'article',
     keywords: ['COSM', 'cosmic', 'MCP Apps', 'generative UI', 'LLM wire format', 'Cloudflare Workers'],
   });
-  const ssrBody = cosmToHtml(COSM_PAGE_SOURCE);
+  const ssrBody = cosmToHtml(COSM_PAGE_SOURCE, { components: COSM_COMPONENTS });
   const escSrc = COSM_PAGE_SOURCE.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const css = `
 

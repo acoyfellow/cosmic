@@ -1,6 +1,117 @@
 // cosmic/cosm — Agent-native line-oriented wire protocol -> lossless Cosmic JSON.
 
-export function cosmToJson(src) {
+
+// ── Shared & Nested COSM Components (@def / @use / {{children}}) ──
+export function expandCosmComponents(src, registry = {}, opts = {}) {
+  const maxDepth = opts.maxDepth ?? 12;
+  const raw = String(src || '');
+  if (!raw.includes('@use') && !raw.includes('@def')) return raw;
+
+  // 1. Extract inline @def <name> blocks into local registry
+  const defs = { ...registry };
+  const lines = raw.replace(/\r\n?/g, '\n').split('\n');
+  const bodyLines = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^(\s*)@def\s+([A-Za-z0-9_-]+)\s*$/);
+    if (m) {
+      const defIndent = m[1].length;
+      const name = m[2];
+      const tpl = [];
+      let baseIndent = null;
+      while (i + 1 < lines.length) {
+        const next = lines[i + 1];
+        if (!next.trim()) { tpl.push(''); i++; continue; }
+        const ind = next.match(/^\s*/)[0].length;
+        if (ind <= defIndent) break;
+        if (baseIndent === null) baseIndent = ind;
+        tpl.push(next.slice(Math.min(ind, baseIndent)));
+        i++;
+      }
+      defs[name] = tpl.join('\n').replace(/\n+$/, '');
+      continue;
+    }
+    bodyLines.push(lines[i]);
+  }
+
+  const parseArgs = (argStr) => {
+    const props = {};
+    const re = /([A-Za-z0-9_-]+)=(?:"([^"]*)"|'([^']*)'|(\S+))/g;
+    let m;
+    while ((m = re.exec(argStr)) !== null) {
+      props[m[1]] = m[2] ?? m[3] ?? m[4] ?? '';
+    }
+    return props;
+  };
+
+  const expand = (text, stack) => {
+    if (stack.length > maxDepth) {
+      const err = new Error(`Component expansion exceeded max depth (${maxDepth}): ${stack.join(' -> ')}`);
+      err.code = 'COMPONENT_DEPTH_EXCEEDED';
+      throw err;
+    }
+    const inLines = text.split('\n');
+    const out = [];
+    for (let i = 0; i < inLines.length; i++) {
+      const line = inLines[i];
+      const m = line.match(/^(\s*)@use\s+([A-Za-z0-9_-]+)(?:\s+(.*))?$/);
+      if (!m) { out.push(line); continue; }
+      const indent = m[1];
+      const name = m[2];
+      const props = parseArgs(m[3] || '');
+      if (stack.includes(name)) {
+        const err = new Error(`Component cycle detected: ${[...stack, name].join(' -> ')}`);
+        err.code = 'COMPONENT_CYCLE';
+        throw err;
+      }
+      const tpl = defs[name];
+      if (typeof tpl !== 'string') {
+        const err = new Error(`Unknown COSM component: ${name}`);
+        err.code = 'COMPONENT_NOT_FOUND';
+        throw err;
+      }
+      // Collect indented slot children under @use
+      const slotLines = [];
+      let slotBase = null;
+      while (i + 1 < inLines.length) {
+        const next = inLines[i + 1];
+        if (!next.trim()) { slotLines.push(''); i++; continue; }
+        const nInd = next.match(/^\s*/)[0].length;
+        if (nInd <= indent.length) break;
+        if (slotBase === null) slotBase = nInd;
+        slotLines.push(next.slice(Math.min(nInd, slotBase)));
+        i++;
+      }
+      const slotRaw = slotLines.join('\n').replace(/\n+$/, '');
+      const slotExpanded = slotRaw ? expand(slotRaw, stack) : '';
+
+      // Substitute {{prop}} / {{prop|default}} and {{children}} preserving slot indent
+      const renderedLines = [];
+      for (const tLine of tpl.split('\n')) {
+        const slotMatch = tLine.match(/^(\s*)\{\{\s*children\s*\}\}\s*$/);
+        if (slotMatch) {
+          if (slotExpanded) {
+            for (const sl of slotExpanded.split('\n')) {
+              renderedLines.push(sl ? indent + slotMatch[1] + sl : '');
+            }
+          }
+          continue;
+        }
+        const replaced = tLine.replace(/\{\{\s*([A-Za-z0-9_-]+)(?:\|([^}]*))?\s*\}\}/g, (_, k, defVal) => {
+          return Object.prototype.hasOwnProperty.call(props, k) ? props[k] : (defVal ?? '');
+        });
+        renderedLines.push(replaced ? indent + replaced : '');
+      }
+      const expandedBlock = expand(renderedLines.join('\n'), [...stack, name]);
+      out.push(expandedBlock);
+    }
+    return out.join('\n');
+  };
+
+  return expand(bodyLines.join('\n'), []);
+}
+
+export function cosmToJson(src, opts = {}) {
+  src = expandCosmComponents(src, opts?.components, opts);
   const TAG_MAP = {
     col: 'col', row: 'row', h: 'heading', heading: 'heading', t: 'text', text: 'text',
     m: 'metric', metric: 'metric', btn: 'button', button: 'button', sld: 'slider', slider: 'slider',
@@ -312,8 +423,8 @@ export function applyCosmPatch(spec, patchText) {
  * Compile COSM wire (or Cosmic JSON spec) directly into semantic, accessible, 400/400 Lighthouse SSR HTML fragments.
  * Proves the exact same COSM source renders both 60 FPS <canvas> (ui://cosmic/app) and edge SSR HTML.
  */
-export function cosmToHtml(input) {
-  const spec = typeof input === 'string' ? cosmToJson(input) : input;
+export function cosmToHtml(input, opts = {}) {
+  const spec = typeof input === 'string' ? cosmToJson(input, opts) : input;
   const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   let h1Used = false;
 
