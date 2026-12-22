@@ -34,6 +34,9 @@ function htmlResponse(body, status = 200) {
     status,
     headers: {
       'content-type': 'text/html; charset=utf-8',
+      'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
+      'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'",
+      'x-content-type-options': 'nosniff',
       'cache-control': 'public, max-age=60',
       'x-content-type-options': 'nosniff',
       'referrer-policy': 'strict-origin-when-cross-origin',

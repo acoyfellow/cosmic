@@ -742,13 +742,16 @@ export function status() {
   };
 }
 
+const DOC_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'";
 const SEC = {
+  'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
   'permissions-policy': 'camera=(), microphone=(), geolocation=()',
 };
 function send(body, type, extra) {
-  return new Response(body, { headers: { 'content-type': type, ...SEC, ...(extra || {}) } });
+  const isHtml = typeof type === 'string' && type.startsWith('text/html');
+  return new Response(body, { headers: { 'content-type': type, ...SEC, ...(isHtml ? { 'content-security-policy': DOC_CSP } : {}), ...(extra || {}) } });
 }
 function b64(s) {
   const bin = atob(s); const out = new Uint8Array(bin.length);

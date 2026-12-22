@@ -330,7 +330,7 @@ export function cosmToHtml(input) {
       case 'link':
         return `<a${idAttr} class="c-link" href="${esc(node.href || '#')}">${esc(node.label || node.href)}</a>`;
       case 'video':
-        return `<figure${idAttr} class="c-vid"><video controls playsinline preload="metadata" src="${esc(node.src)}" aria-label="${esc(node.title || 'Demo video')}"></video>${node.title ? `<figcaption>${esc(node.title)}</figcaption>` : ''}</figure>`;
+        return `<figure${idAttr} class="c-vid"><video controls playsinline preload="none" src="${esc(node.src)}" aria-label="${esc(node.title || 'Demo video')}"></video>${node.title ? `<figcaption>${esc(node.title)}</figcaption>` : ''}</figure>`;
       case 'bar': {
         const items = node.items || [];
         const max = Math.max(1, ...items.map((x) => Number(x.value) || 0));
