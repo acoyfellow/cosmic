@@ -315,6 +315,7 @@ export function normalizeSpec(node, ctx, depth, path) {
   if (depth > MAX_DEPTH) throw new SpecError(`${path} nests deeper than ${MAX_DEPTH}`);
   const t = node.type;
   const out = { type: t, grow: isNum(node.grow) ? clamp(node.grow, 0, 12) : undefined, w: isNum(node.w) ? clamp(node.w, 1, 4000) : undefined };
+  if (typeof node.id === 'string' && ID_RE.test(node.id)) out.id = node.id;
   const autoId = () => t + '_' + (++ctx.ids);
   if (t === 'col' || t === 'row') {
     if (node.children != null && !Array.isArray(node.children)) throw new SpecError(`${path}.children must be an array`);
@@ -504,15 +505,27 @@ export function normalizeRenderArgs(args) {
   if (a.renderer != null && !RENDERERS.includes(a.renderer)) throw new SpecError(`renderer must be one of ${RENDERERS.join('|')} (got ${JSON.stringify(a.renderer)})`);
   if (a.height != null && !isNum(a.height)) throw new SpecError('height must be a number');
   const hasCosm = typeof a.cosm === 'string' && a.cosm.trim().length > 0;
+  const hasPatch = typeof a.patch === 'string' && a.patch.trim().length > 0;
   const hasSpec = a.spec != null || hasCosm;
+  if (hasPatch && !hasSpec) {
+    return {
+      title: strOr(a.title, 200, ''),
+      theme: a.theme || 'dark',
+      height: Math.round(numOr(a.height, 0, 4000, 0)),
+      renderer: a.renderer || 'canvas',
+      patch: a.patch,
+    };
+  }
   const rawSpec = a.spec != null ? a.spec : (hasCosm ? cosmToJson(a.cosm) : DEFAULT_SPEC);
-  return {
+  const res = {
     title: strOr(a.title, 200, hasSpec ? '' : DEFAULT_TITLE),
     theme: a.theme || 'dark',
     height: Math.round(numOr(a.height, 0, 4000, 0)),
     renderer: a.renderer || 'canvas',
     spec: normalizeSpec(rawSpec),
   };
+  if (hasPatch) res.patch = a.patch;
+  return res;
 }
 export const normalizeCosmicRender = normalizeRenderArgs;
 
@@ -521,6 +534,13 @@ function countNodes(n) { return 1 + (n.children || []).reduce((s, k) => s + coun
 export function callCosmicRender(args) {
   try {
     const sc = normalizeRenderArgs(args);
+    if (!sc.spec && sc.patch) {
+      return {
+        content: [{ type: 'text', text: `cosmic_render: patch queued for live canvas (${sc.patch.trim().split('\n').length} op(s)).\n${JSON.stringify(sc)}` }],
+        structuredContent: sc,
+        _meta: UI_META,
+      };
+    }
     const n = countNodes(sc.spec);
     return {
       content: [{ type: 'text', text: `cosmic_render: "${sc.title || sc.spec.type}" — ${n} node${n === 1 ? '' : 's'}, ${sc.theme} theme, rendered live ${sc.renderer === 'kumo' ? 'as @cloudflare/kumo DOM' : 'on canvas'} by ${MCP_UI_URI}.\n${JSON.stringify(sc)}` }],

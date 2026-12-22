@@ -143,3 +143,30 @@ test('cosmicApp() turns pure COSM into a full-stack Worker with SSR HTML, /cosm,
   const r3 = await app.fetch(new Request('https://example.com/cosm'));
   assert.ok((await r3.text()).includes('btn #inc'));
 });
+
+test('COSM dogfood regressions: array submit, trailing text tone, container ids, patch-only MCP', () => {
+  const res = callCosmicRender({
+    title: 'Regressions',
+    theme: 'light',
+    cosm: `col #panel gap=12
+  row #queued card=true stackBelow=0
+    t #note "Waiting" mut
+  row #composer card=true stackBelow=0
+    field #msg placeholder="Message My AX"
+    btn #send "Send" primary submit=["msg"]`,
+  });
+  assert.equal(res.isError, undefined);
+  const spec = res.structuredContent.spec;
+  assert.equal(spec.id, 'panel');
+  assert.equal(spec.children[0].id, 'queued');
+  assert.equal(spec.children[0].children[0].id, 'note');
+  assert.equal(spec.children[0].children[0].text, 'Waiting');
+  assert.equal(spec.children[0].children[0].tone, 'mut');
+  assert.deepEqual(spec.children[1].children[1].submit, ['msg']);
+
+  // Patch-only call must NOT silently replace with DEFAULT_SPEC telemetry dashboard
+  const p = callCosmicRender({ title: 'Regressions', patch: 'del #queued' });
+  assert.equal(p.isError, undefined);
+  assert.equal(p.structuredContent.spec, undefined);
+  assert.equal(p.structuredContent.patch, 'del #queued');
+});

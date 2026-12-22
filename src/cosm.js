@@ -33,7 +33,21 @@ export function cosmToJson(src) {
     }
     return out;
   };
-  const parseVal = (v) => v === 'true' ? true : v === 'false' ? false : (/^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v);
+  const parseVal = (v) => {
+    if (v === 'true') return true;
+    if (v === 'false') return false;
+    if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
+    if (typeof v === 'string' && v.startsWith('[') && v.endsWith(']')) {
+      try {
+        const parsed = JSON.parse(v);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {}
+      const inner = v.slice(1, -1).trim();
+      if (!inner) return [];
+      return inner.split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+    }
+    return v;
+  };
   const splitProps = (tokens) => {
     const pos = [], props = {};
     for (const tok of tokens) {
@@ -87,7 +101,14 @@ export function cosmToJson(src) {
       node = { type, ...props };
       switch (type) {
         case 'col': case 'row': node.children = []; break;
-        case 'heading': case 'text': node.text = pos.map(t => t.v).join(' '); break;
+        case 'heading': case 'text': {
+          const rest = [...pos];
+          if (type === 'text' && rest.length >= 2 && !rest[rest.length - 1].q && ['fg', 'mut', 'acc'].includes(rest[rest.length - 1].v)) {
+            node.tone = rest.pop().v;
+          }
+          node.text = rest.map(t => t.v).join(' ');
+          break;
+        }
         case 'metric':
           if (pos[0]) node.label = pos[0].v;
           if (pos[1]) node.value = parseVal(pos[1].v);
