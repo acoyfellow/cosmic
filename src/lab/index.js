@@ -90,11 +90,16 @@ Always include a heading, 3-4 metrics (at least 1 live bind=edge.colo or bind=lo
       });
       const enc = new TextEncoder();
       const dec = new TextDecoder();
+      if (!aiStream || typeof aiStream.getReader !== 'function') {
+        const text = typeof aiStream?.response === 'string' ? aiStream.response : '';
+        const payload = (text ? `data: ${JSON.stringify({ delta: text })}\n\n` : '') + `data: ${JSON.stringify({ done: true, model })}\n\n`;
+        return new Response(payload, { headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-cosmic-model': model } });
+      }
       const outStream = new ReadableStream({
         async start(controller) {
-          const reader = aiStream.getReader();
           let buf = '';
           try {
+            const reader = aiStream.getReader();
             while (true) {
               const { value, done } = await reader.read();
               if (done) break;
