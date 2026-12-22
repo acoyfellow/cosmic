@@ -83,7 +83,7 @@ ${meta}
         </div>
         <button id="pourBtn">Pour sand</button>
         <button id="demoBtn">Play demo</button>
-        <button id="resetBtn" class="putback">Put back</button>
+        <button id="resetBtn" class="putback" disabled>Put back</button>
       </div>
     </div>
 
@@ -213,7 +213,7 @@ ${meta}
     if (demoRaf) { cancelAnimationFrame(demoRaf); demoRaf = 0; }
     buildData(count); layoutPile(false);
     curMode = 'falling'; curThresh = null; selBox.active = false;
-    pill.classList.remove('show'); resetBtn.classList.remove('show');
+    pill.classList.remove('show'); resetBtn.classList.remove('show'); resetBtn.disabled = true;
     kDays.textContent = N.toLocaleString('en-US'); kOften.textContent = 'Every day'; kAvg.textContent = '+0.03%';
     kFourthLbl.textContent = 'Years'; kFourth.textContent = '2000–2026';
     oSub.textContent = 'Drag over the pile: you take every day that bad, or worse.';
@@ -266,7 +266,7 @@ ${meta}
     if (curThresh === null) { putBack(); return; }
     const count = updateSelection(curThresh, curSide);
     if (count === 0) { putBack(); return; }
-    selBox.active = false; pill.classList.remove('show'); resetBtn.classList.add('show');
+    selBox.active = false; pill.classList.remove('show'); resetBtn.classList.add('show'); resetBtn.disabled = false;
     layoutPile(true); layoutTimeline();
     curMode = 'timeline'; animStart = performance.now();
     for (let i = 0; i < N; i++) delay[i] = sel[i] ? ((px[i] - padL) / Math.max(1, W - padL - padR)) * 180 : 0;
@@ -278,7 +278,7 @@ ${meta}
   function putBack() {
     if (demoRaf) { cancelAnimationFrame(demoRaf); demoRaf = 0; }
     layoutPile(false); curMode = 'pile'; curThresh = null;
-    selBox.active = false; pill.classList.remove('show'); resetBtn.classList.remove('show');
+    selBox.active = false; pill.classList.remove('show'); resetBtn.classList.remove('show'); resetBtn.disabled = true;
     animStart = performance.now();
     for (let i = 0; i < N; i++) { sel[i] = 0; settled[i] = 1; delay[i] = (i / N) * 100; }
     kDays.textContent = N.toLocaleString('en-US'); kOften.textContent = 'Every day'; kAvg.textContent = '+0.03%';
