@@ -151,17 +151,17 @@ export const CONTENT = {
     body: '50,000 lit cubes (600,000 triangles) rendered from a Float32Array via gl.drawElementsInstanced, alongside a raymarched SDF. Controls and profiler paint on the 2D canvas; only the WebGL2 viewport uses a DOM canvas. Drag to orbit.',
     cams: E3D_CAMS,
   }, E3D_CONFIG),
-  // 100% real measured receipts: same prompt, same model, cosmic_render JSON spec vs hand-written HTML+CSS+JS
+  // 100% real measured receipts: claude-opus-5-6 (thinking=off, 0-shot, avg across 3 UI tasks)
   cost: {
-    title: 'MCP App token cost',
-    body: 'Measured on claude-opus-5-5 with the same prompt (an edge rate-limiter with 3 metrics, live waveform, slider, and 2,400-node swarm): cosmic_render JSON spec vs raw HTML, CSS, and JS.',
-    model: 'claude-opus-5-5',
-    a: 'cosmic_render', b: 'Raw HTML+CSS+JS',
+    title: 'COSM wire token cost',
+    body: 'Measured on claude-opus-5-6 (thinking=off, 0-shot, avg across 3 UI tasks): COSM agent wire (compiles losslessly to Cosmic JSON) vs raw HTML, CSS, and JS. Full 4-format benchmark at /cosm.',
+    model: 'claude-opus-5-6',
+    a: 'COSM wire', b: 'Raw HTML+CSS+JS',
     metrics: [
-      { key: 'tokens', label: 'OUTPUT TOKENS', a: 1128, b: 5363, fa: '1,128', fb: '5,363', win: '4.75× fewer' },
-      { key: 'latency', label: 'LATENCY', a: 10.9, b: 41.0, fa: '10.9 s', fb: '41.0 s', win: '3.76× faster' },
-      { key: 'cost', label: 'OUTPUT COST', a: 0.023, b: 0.107, fa: '$0.023', fb: '$0.107', win: '79% cheaper' },
-      { key: 'payload', label: 'PAYLOAD', a: 2.38, b: 7.42, fa: '2.38 KB', fb: '7.42 KB', win: '3.1× smaller', na: 'JSON', nb: 'raw HTML/CSS/JS' },
+      { key: 'tokens', label: 'OUTPUT TOKENS', a: 269, b: 2204, fa: '269', fb: '2,204', win: '8.2× fewer' },
+      { key: 'latency', label: 'LATENCY', a: 4.12, b: 15.59, fa: '4.12 s', fb: '15.59 s', win: '3.78× faster' },
+      { key: 'cost', label: 'OUTPUT COST', a: 0.0067, b: 0.0551, fa: '$0.0067', fb: '$0.0551', win: '88% cheaper' },
+      { key: 'payload', label: 'PAYLOAD', a: 0.47, b: 4.98, fa: '474 B', fb: '4.98 KB', win: '10.5× smaller', na: 'COSM', nb: 'raw HTML/CSS/JS' },
     ],
     mcp: MCP_URL, tool: 'cosmic_render', uri: 'ui://cosmic/app',
   },

@@ -3,6 +3,7 @@ import { renderIntent } from './pages/intent.js';
 import { renderKumo } from './pages/kumo.js';
 import { renderHybrid } from './pages/hybrid.js';
 import { renderDragFilter } from './pages/drag-filter.js';
+import { renderCosm } from './pages/cosm.js';
 import { handleRealm } from './pages/realm.js';
 import { benchmarksHTML, collectBenchmarksData } from './pages/benchmarks.js';
 import { renderWarden } from './pages/warden.js';
@@ -16,6 +17,8 @@ const ROUTES = {
   '/hybrid': renderHybrid,
   '/lab/hybrid': renderHybrid,
   '/drag-filter': renderDragFilter,
+  '/cosm': renderCosm,
+  '/lab/cosm': renderCosm,
   '/lab/drag-filter': renderDragFilter,
   '/benchmarks': () => benchmarksHTML(),
   '/lab/benchmarks': () => benchmarksHTML(),
