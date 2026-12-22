@@ -1,0 +1,6 @@
+Package {
+    name: "cosm_blood"
+    version: "0.1.0"
+    entry: "cosm_blood.main"
+    ffi: Ffi { symbols: ["cosm_parse_count"] }
+}

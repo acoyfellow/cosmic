@@ -1,0 +1,239 @@
+namespace cosm_blood
+
+pub struct CosmStats {
+    nodes: u64
+    containers: u64
+    leaves: u64
+    defs: u64
+    uses: u64
+    errors: u64
+}
+
+pub fn count_indent(line: str) -> u64 {
+    let i: u64 = 0u64
+    let n = line.len()
+    while i < n && line.byte(i) == 32u8 {
+        i = i + 1u64
+    }
+    i
+}
+
+// Tokenize one COSM line respecting double-quoted strings and \" escapes
+pub fn tokenize_line(trimmed: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let n = trimmed.len()
+    let i: u64 = 0u64
+    while i < n {
+        while i < n && (trimmed.byte(i) == 32u8 || trimmed.byte(i) == 9u8) {
+            i = i + 1u64
+        }
+        if i >= n { break }
+        if trimmed.byte(i) == 34u8 {
+            // Quoted token
+            i = i + 1u64
+            let buf = std.bytes.Bytes.new()
+            while i < n && trimmed.byte(i) != 34u8 {
+                if trimmed.byte(i) == 92u8 && i + 1u64 < n {
+                    i = i + 1u64
+                }
+                buf.push_byte(trimmed.byte(i))
+                i = i + 1u64
+            }
+            if i < n && trimmed.byte(i) == 34u8 {
+                i = i + 1u64
+            }
+            let s = try { buf.to_str()? } catch { std.Malformed { .. } => "" }
+            out.push(move s)
+        } else {
+            let start = i
+            while i < n && trimmed.byte(i) != 32u8 && trimmed.byte(i) != 9u8 {
+                if trimmed.byte(i) == 34u8 {
+                    i = i + 1u64
+                    while i < n && trimmed.byte(i) != 34u8 {
+                        if trimmed.byte(i) == 92u8 && i + 1u64 < n {
+                            i = i + 1u64
+                        }
+                        i = i + 1u64
+                    }
+                    if i < n { i = i + 1u64 }
+                } else {
+                    i = i + 1u64
+                }
+            }
+            let tok: view str = trimmed[start..i]
+            out.push(tok.to_owned())
+        }
+    }
+    out
+}
+
+pub fn expand_and_count(src: str) -> CosmStats {
+    let defs: Map<str, Vec<str>> = Map.new()
+    let body_lines: Vec<str> = []
+    let lines = src.lines()
+    let total = lines.len()
+    let idx: u64 = 0u64
+    let def_count: u64 = 0u64
+
+    // Pass 1: collect @def blocks and non-def lines
+    while idx < total {
+        let raw = lines[idx].clone()
+        let trimmed = raw.trim()
+        if trimmed.is_empty() || trimmed.starts_with("//") {
+            idx = idx + 1u64
+            continue
+        }
+        if trimmed.starts_with("@def ") {
+            let def_indent = count_indent(raw.clone())
+            let toks = tokenize_line(trimmed)
+            let name = if toks.len() > 1u64 { toks[1u64].clone() } else { "" }
+            let block: Vec<str> = []
+            idx = idx + 1u64
+            while idx < total {
+                let sub = lines[idx].clone()
+                let sub_t = sub.trim()
+                if sub_t.is_empty() {
+                    idx = idx + 1u64
+                    continue
+                }
+                if count_indent(sub.clone()) <= def_indent {
+                    break
+                }
+                block.push(move sub)
+                idx = idx + 1u64
+            }
+            if !name.is_empty() {
+                defs.insert(move name, move block)
+                def_count = def_count + 1u64
+            }
+        } else {
+            body_lines.push(move raw)
+            idx = idx + 1u64
+        }
+    }
+
+    // Pass 2: walk lines, expand @use with cycle/depth guard (max 12), classify nodes
+    let nodes: u64 = 0u64
+    let containers: u64 = 0u64
+    let leaves: u64 = 0u64
+    let uses: u64 = 0u64
+    let errors: u64 = 0u64
+    let stack: Vec<str> = []
+    let depths: Vec<u64> = []
+    let b_len = body_lines.len()
+    let k: u64 = b_len
+    while k > 0u64 {
+        k = k - 1u64
+        stack.push(body_lines[k].clone())
+        depths.push(0u64)
+    }
+
+    while !stack.is_empty() {
+        let line = try { stack.pop()? } catch { std.NotFound { .. } => "" }
+        let depth = try { depths.pop()? } catch { std.NotFound { .. } => 0u64 }
+        let trimmed = line.trim()
+        if trimmed.is_empty() || trimmed.starts_with("//") || trimmed.starts_with("|") {
+            continue
+        }
+        let toks = tokenize_line(trimmed)
+        if toks.is_empty() { continue }
+        let head = toks[0u64].clone()
+        if head == "@use" {
+            uses = uses + 1u64
+            if depth >= 12u64 {
+                errors = errors + 1u64
+                continue
+            }
+            if toks.len() > 1u64 {
+                let cname = toks[1u64].clone()
+                if defs.contains(cname.clone()) {
+                    let blk = try { defs.get(cname)? } catch { std.NotFound { .. } => [] }
+                    let j = blk.len()
+                    while j > 0u64 {
+                        j = j - 1u64
+                        stack.push(blk[j].clone())
+                        depths.push(depth + 1u64)
+                    }
+                } else {
+                    errors = errors + 1u64
+                }
+            }
+            continue
+        }
+
+        nodes = nodes + 1u64
+        if head == "col" || head == "row" || head == "tabs" || head == "tab" {
+            containers = containers + 1u64
+        } else {
+            leaves = leaves + 1u64
+        }
+    }
+
+    CosmStats { nodes, containers, leaves, defs: def_count, uses, errors }
+}
+
+// Exported C/WASM ABI entrypoint: returns node count (>=0) or -1 on invalid UTF-8 / cycle error
+@export("cosm_parse_count")
+pub fn cosm_parse_count(src: [u8]) -> i32 {
+    let text = try { std.text.from_utf8_slice(src)? } catch { std.Malformed { .. } => { return -1i32 } }
+    let st = expand_and_count(text)
+    if st.errors > 0u64 { return -2i32 }
+    st.nodes.to_i32()
+}
+
+pub fn sample_dashboard() -> str {
+    "col gap=16 pad=20\n  row gap=12\n    h \"Edge Telemetry\" size=22\n    bdg \"LIVE\" tone=good\n  row gap=12\n    m \"Requests\" 42810 unit=\"/s\" delta=14.2\n    m \"P99 Latency\" 11.4 unit=\"ms\" delta=-6.1\n    m \"Error Rate\" 0.02 unit=\"%\" delta=-0.8\n  spk \"Throughput\" data=12,18,24,29,33,41,44,42 live=true h=96\n  row gap=12\n    sl #rate \"Sample Rate\" min=1 max=100 value=25\n    btn #apply \"Apply\" variant=primary\n"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let spec = sample_dashboard()
+    let iters: u64 = 10000u64
+    let acc: u64 = 0u64
+    let i: u64 = 0u64
+    while i < iters {
+        let st = expand_and_count(spec.clone())
+        acc = acc + st.nodes
+        i = i + 1u64
+    }
+    let out = "cosm-blood: parsed ${iters}x -> total_nodes=${acc}\n"
+    std.sys.Stdio.write_out(std.bytes.of_str(out))?
+}
+
+test "parses COSM telemetry dashboard" {
+    let st = expand_and_count(sample_dashboard())
+    assert st.nodes == 12u64
+    assert st.containers == 4u64
+    assert st.leaves == 8u64
+    assert st.errors == 0u64
+}
+
+test "expands @def and @use components" {
+    let src = "@def kpi\n  col card=true\n    m \"Req\" 100\ncol\n  @use kpi\n  @use kpi\n"
+    let st = expand_and_count(src)
+    assert st.defs == 1u64
+    assert st.uses == 2u64
+    assert st.nodes == 5u64
+    assert st.errors == 0u64
+}
+
+test "guards @use recursion cycles at depth 12" {
+    let src = "@def loop\n  @use loop\n@use loop\n"
+    let st = expand_and_count(src)
+    assert st.errors >= 1u64
+}
+
+test "parser never panics on random COSM-like fuzz input" (seed: u64, mut random: std.Tape) {
+    let parts = ["col", "row", "m", "h", "btn", "@def a", "@use a", "\"quoted val\"", "  ", "gap=12", "\n"]
+    let buf = std.bytes.Bytes.new()
+    let n = random.pick(40u64)
+    let i: u64 = 0u64
+    while i < n {
+        let p = random.pick(parts.len())
+        buf.push_str(parts[p].clone())
+        buf.push_byte(32u8)
+        i = i + 1u64
+    }
+    let s = try { buf.to_str()? } catch { std.Malformed { .. } => "" }
+    let st = expand_and_count(s)
+    assert st.nodes == st.containers + st.leaves
+}
