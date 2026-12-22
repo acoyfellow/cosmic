@@ -109,6 +109,48 @@ ${meta}
   </section>
 
 
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Live Line-by-Line COSM Streaming on Canvas (ui://cosmic/app)</h2>
+      <div class="controls">
+        <button id="streamPlay" class="btn pri">Stream line-by-line</button>
+      </div>
+    </div>
+    <p style="margin:0;color:var(--mut);font-size:13.5px;line-height:1.45">Every newline compiles through <code>cosmToJson()</code> and paints directly to <code>&lt;canvas&gt;</code> + the live ARIA mirror — no waiting for closing braces. Verified live on <code>POST /mcp</code> (<code>ui/notifications/tool-input-partial</code>).</p>
+    <div class="grid2">
+      <pre id="streamCode" role="region" tabindex="0" aria-label="Streaming COSM wire lines" style="min-height:210px"></pre>
+      <div style="background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);font-family:'Google Sans Code',monospace">
+          <span id="streamStatus">Line 0 / 7</span>
+          <span id="streamAria" style="color:var(--good)">ARIA synced</span>
+        </div>
+        <canvas id="streamCv" width="440" height="190" style="width:100%;height:190px;display:block;border-radius:8px;background:#141312" role="img" aria-label="Live COSM streaming canvas preview"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>The BPE Floor Proof (Opus 5.6 · Why Shorter Bytes Can Cost More Tokens)</h2>
+    </div>
+    <p style="margin:0;color:var(--mut);font-size:13.5px;line-height:1.45">We compressed COSM 31% further into 1-letter machine opcodes (<code>COSM-ASM</code>, 298 B). On <code>claude-opus-5-6</code> (0-shot, thinking=off), unfamiliar syntax triggered +47% more tokens and +47% slower wall time. <strong>COSM is the real BPE optimum.</strong></p>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>Format</th><th class="num">Raw Bytes</th><th class="num">Opus 5.6 Tokens</th><th class="num">Wall Time</th><th class="num">Output Cost</th><th>Verdict</th></tr>
+        </thead>
+        <tbody>
+          <tr class="hl"><td><strong>COSM</strong></td><td class="num">431 B</td><td class="num"><strong>271 tok</strong></td><td class="num"><strong>3.83 s</strong></td><td class="num"><strong>$0.0068</strong></td><td>Pareto optimum · 11% first paint</td></tr>
+          <tr><td>COSM-ASM (1-letter ops)</td><td class="num">298 B</td><td class="num">399 tok</td><td class="num">5.63 s</td><td class="num">$0.0100</td><td>Smaller bytes, +47% token tax</td></tr>
+          <tr><td>TOON</td><td class="num">884 B</td><td class="num">407 tok</td><td class="num">4.89 s</td><td class="num">$0.0102</td><td>Slower than JSON</td></tr>
+          <tr><td>Cosmic JSON</td><td class="num">822 B</td><td class="num">410 tok</td><td class="num">4.12 s</td><td class="num">$0.0103</td><td>Waits for closing braces</td></tr>
+          <tr><td>Raw HTML+CSS+JS</td><td class="num">4,976 B</td><td class="num">2,204 tok</td><td class="num">15.59 s</td><td class="num">$0.0551</td><td>8.2× more tokens</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   <section class="card">
     <div class="card-head">
       <h2>Benchmark Video (1280×720 · 16 s)</h2>
@@ -293,6 +335,83 @@ function compileLive() {
 }
 cosmIn.addEventListener('input', compileLive);
 compileLive();
+
+const STREAM_LINES = [
+  'col gap=12',
+  '  h "Live Streaming COSM"',
+  '  t "Painted widget-by-widget as each newline arrives"',
+  '  row',
+  '    m "RPS" 1420 req/s +8.4%',
+  '    m "p99" 11.2 ms -4.1%',
+  '  btn #go "Apply Limit" primary',
+];
+const streamCode = document.getElementById('streamCode');
+const streamCv = document.getElementById('streamCv');
+const streamStatus = document.getElementById('streamStatus');
+const streamAria = document.getElementById('streamAria');
+let streamTimer = 0;
+
+function drawStreamSpec(spec, lineNo) {
+  const ctx = streamCv.getContext('2d');
+  const w = streamCv.clientWidth || 440, h = 190, dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (streamCv.width !== Math.round(w * dpr) || streamCv.height !== Math.round(h * dpr)) {
+    streamCv.width = Math.round(w * dpr); streamCv.height = Math.round(h * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#141312'; ctx.fillRect(0, 0, w, h);
+  let y = 14;
+  const kids = (spec && spec.children) || [];
+  const ariaParts = [];
+  for (const k of kids) {
+    if (k.type === 'heading') {
+      ctx.fillStyle = '#faf9f7'; ctx.font = '700 16px "Google Sans Flex",system-ui,sans-serif';
+      ctx.fillText(k.text || '', 14, y + 14); y += 26; ariaParts.push(k.text);
+    } else if (k.type === 'text') {
+      ctx.fillStyle = '#a29d97'; ctx.font = '400 12px "Google Sans Flex",system-ui,sans-serif';
+      ctx.fillText(k.text || '', 14, y + 11); y += 22;
+    } else if (k.type === 'row') {
+      const rk = k.children || [];
+      const cw = Math.max(80, (w - 28 - Math.max(0, rk.length - 1) * 10) / Math.max(1, rk.length));
+      rk.forEach((m, i) => {
+        const x = 14 + i * (cw + 10);
+        ctx.fillStyle = '#1b1a18'; ctx.strokeStyle = '#2c2a27'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(x, y, cw, 54, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#a29d97'; ctx.font = '500 10.5px "Google Sans Flex",system-ui,sans-serif';
+        ctx.fillText(m.label || '', x + 10, y + 18);
+        ctx.fillStyle = '#faf9f7'; ctx.font = '700 17px "Google Sans Code",monospace';
+        ctx.fillText(String(m.value ?? '') + (m.unit ? ' ' + m.unit : ''), x + 10, y + 40);
+        ariaParts.push((m.label || '') + ': ' + m.value);
+      });
+      y += 64;
+    } else if (k.type === 'button') {
+      ctx.fillStyle = '#f38020';
+      ctx.beginPath(); ctx.roundRect(14, y, 130, 32, 8); ctx.fill();
+      ctx.fillStyle = '#141312'; ctx.font = '700 12px "Google Sans Flex",system-ui,sans-serif';
+      ctx.fillText(k.label || 'Button', 28, y + 20);
+      ariaParts.push(k.label);
+      y += 40;
+    }
+  }
+  streamStatus.textContent = 'Line ' + lineNo + ' / ' + STREAM_LINES.length + (lineNo === STREAM_LINES.length ? ' · DONE' : ' · streaming…');
+  streamAria.textContent = 'ARIA: ' + (ariaParts.join(' · ') || 'ready');
+}
+
+function playStream() {
+  clearInterval(streamTimer);
+  let i = 0;
+  function step() {
+    i++;
+    const partial = STREAM_LINES.slice(0, i).join('\n');
+    streamCode.textContent = partial;
+    drawStreamSpec(cosmToJson(partial), i);
+    if (i >= STREAM_LINES.length) clearInterval(streamTimer);
+  }
+  step();
+  streamTimer = setInterval(step, 340);
+}
+document.getElementById('streamPlay').addEventListener('click', playStream);
+playStream();
+
 </script>
 </body>
 </html>`;
