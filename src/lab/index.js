@@ -66,16 +66,26 @@ export async function handleLab(request, env) {
     if (!intent) return new Response(JSON.stringify({ error: 'missing intent' }), { status: 400, headers: { 'content-type': 'application/json' } });
     if (!env?.AI) return new Response(JSON.stringify({ fallback: true, error: 'AI binding unavailable' }), { status: 503, headers: { 'content-type': 'application/json' } });
 
-    const sys = `You output ONLY raw COSM UI wire (2-space indented, NO markdown fences, NO prose).
-Allowed lines:
-- col gap=14 / row gap=12 stackBelow=480 / col card=true pad=12 gap=8
-- h "Title" size=20
-- t "Short description" tone=mut
-- m "Label" 42 ms +4.2%  (or live bound: m "Serving colo" bind=edge.colo | m "Requests / s" bind=load.rps)
-- spk "requests / s (source: load)" source=load h=76
-- tbl rowIntent="Open item {0}" | Col1 | Col2 | Col3  (rows indented 2 spaces with |)
-- btn "Back to overview" ghost nav=home  (or btn "Label" intent="Next action" primary)
-Always include a heading, 3-4 metrics (at least 1 live bind=edge.colo or bind=load.rps), 1 sparkline or table, and a row with btn "Back to overview" ghost nav=home.`;
+    const sys = `Output ONLY raw COSM UI wire (2-space indentation, NO markdown fences, NO explanations).
+Example valid COSM output:
+col gap=14
+  h "Service: api-gateway" size=20
+  t "Live edge telemetry for api-gateway." tone=mut
+  row gap=12 stackBelow=520
+    m "Requests / s" bind=load.rps
+    m "p95 latency" 42 ms -3.2%
+    m "Error rate" 0.03 % -1.1%
+    m "Serving colo" bind=edge.colo
+  spk "api-gateway requests / s (source: load)" source=load h=76
+  tbl rowIntent="Open endpoint {0} on api-gateway" | Endpoint | Method | p95 ms | Calls / min
+    /v1/api | GET | 28 | 4200
+    /v1/api/:id | GET | 34 | 1800
+    /healthz | GET | 2 | 120
+  row gap=10 stackBelow=420
+    btn "Back to overview" ghost nav=home
+    btn "Compare with previous deploy" intent="Compare api-gateway with previous deploy"
+
+Follow that exact COSM syntax and indentation for the user's intent. Always end with a row containing btn "Back to overview" ghost nav=home.`;
 
     const model = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
     try {
