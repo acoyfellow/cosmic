@@ -606,6 +606,9 @@ const ROBOTS = `# cosmic welcomes search engines and AI agents. Agent guide: ${O
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${ORIGIN}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>${ORIGIN}/cosm</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>${ORIGIN}/drag-filter</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>${ORIGIN}/realm</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${ORIGIN}/llms.txt</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
   <url><loc>${ORIGIN}/cosmic.js</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
 </urlset>
@@ -614,6 +617,15 @@ const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 const LLMS = `# cosmic
 
 > ${DESCRIPTION}
+
+## Live Pages & Endpoints
+- [cosmic Home](${ORIGIN}/): 60 FPS canvas engine, ARIA mirror, WebGL2, and live Surface Inspector
+- [COSM Wire Benchmark](${ORIGIN}/cosm): Live 4-lane Sonnet 5.6 and Opus 5.6 token-streaming race and interactive COSM compiler
+- [Drag to Filter](${ORIGIN}/drag-filter): 20,000-grain fine-sand histogram to timeline morph
+- [3D Store](/realm): Walkable 3D e-commerce showcase with 100/100 SEO and A11y (${ORIGIN}/realm)
+- [MCP Apps Endpoint](${ORIGIN}/mcp): Streamable HTTP JSON-RPC 2.0 server (cosmic_render + cosmic_emit_event)
+- [ESM Library](${ORIGIN}/cosmic.js): Plain ESM module exporting row, col, solveLayout, cosmToJson, and SEO primitives
+- [Source Repository](${REPO}): MIT-licensed source code and benchmarks
 
 Live: ${ORIGIN}/
 Source: ${REPO}
