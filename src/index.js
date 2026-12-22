@@ -1,4 +1,4 @@
-import { cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, cosmicApp } from './cosm.js';
+import { expandCosmComponents, cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, cosmicApp } from './cosm.js';
 import { handleLab } from './lab/index.js';
 import { embedWcJS, embedKumoCSS } from './embed-wc.js';
 // cosmic — Cloudflare Worker serving the self-rendered cosmic site, PWA shell and indexing files.
@@ -185,7 +185,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const jsonScript = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
 export function librarySource() {
-  return '// cosmic v' + VERSION + ' — ' + REPO + '\n' + NAME_SHIM + '\n' + libDecls('export const') + '\nexport ' + cosmToJson.toString() + '\nexport ' + jsonToCosm.toString() + '\nexport ' + applyCosmPatch.toString() + '\nexport ' + cosmToHtml.toString() + '\nexport ' + cosmicApp.toString() + '\n';
+  return '// cosmic v' + VERSION + ' — ' + REPO + '\n' + NAME_SHIM + '\n' + libDecls('export const') + '\nexport ' + expandCosmComponents.toString() + '\nexport ' + cosmToJson.toString() + '\nexport ' + jsonToCosm.toString() + '\nexport ' + applyCosmPatch.toString() + '\nexport ' + cosmToHtml.toString() + '\nexport ' + cosmicApp.toString() + '\n';
 }
 
 // The client (inlined LIB + SoA engine + clientMain(CONTENT)) ships as one content-hashed, immutable,
