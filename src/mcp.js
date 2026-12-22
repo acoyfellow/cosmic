@@ -1305,28 +1305,62 @@ export function appMain(host) {
     st.toast = 'sorted by ' + t.n.columns[c] + (t.dir > 0 ? ' \u25b2' : ' \u25bc'); st.toastT = performance.now();
     wake();
   }
+  function fitCell(s, maxW) {
+    if (ctx.measureText(s).width <= maxW) return s;
+    var lo = 0, hi = s.length;
+    while (lo < hi) {
+      var mid = (lo + hi + 1) >> 1;
+      if (ctx.measureText(s.slice(0, mid) + '\u2026').width <= maxW) lo = mid; else hi = mid - 1;
+    }
+    return lo > 0 ? s.slice(0, lo) + '\u2026' : '\u2026';
+  }
+  function tableColWidths(n, totalW) {
+    var cols = n.columns, nc = cols.length, weights = [], sum = 0, i, r;
+    for (i = 0; i < nc; i++) {
+      var mx = String(cols[i]).length;
+      for (r = 0; r < Math.min(n.rows.length, 40); r++) {
+        var len = fmtCell(n.rows[r][i]).length;
+        if (len > mx) mx = len;
+      }
+      var w = Math.max(6, Math.min(48, mx));
+      weights.push(w); sum += w;
+    }
+    var needW = Math.max(totalW, sum * 7.6 + nc * 20);
+    var out = [], used = 0;
+    for (i = 0; i < nc; i++) {
+      var cw = i === nc - 1 ? Math.max(72, needW - used) : Math.max(72, Math.round((weights[i] / sum) * needW));
+      out.push(cw); used += cw;
+    }
+    return { widths: out, total: used };
+  }
   function drawTable(r, n, path, P) {
-    var t = tableState(path, n), b = tableBox(r, n), cols = n.columns, nc = cols.length, cw = b.w / nc, ord = tableOrder(t), c, ri;
+    var t = tableState(path, n), b = tableBox(r, n), cols = n.columns, nc = cols.length, ord = tableOrder(t), c, ri;
+    var cwInfo = tableColWidths(n, b.w), widths = cwInfo.widths, maxX = Math.max(0, cwInfo.total - b.w);
+    t.scrollX = clampN(t.scrollX || 0, 0, maxX);
     if (n.label) { ctx.textBaseline = 'top'; ctx.fillStyle = P.mut; ctx.font = font(12, 600); ctx.fillText(n.label + (t.fq ? ' \u00b7 ' + ord.length + ' / ' + n.rows.length : ''), r.x, r.y); }
     rr(b.x, b.y, b.w, b.h, 12); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.stroke();
     ctx.save(); rr(b.x, b.y, b.w, b.h, 12); ctx.clip();
     ctx.fillStyle = P.track; ctx.globalAlpha = 0.45; ctx.fillRect(b.x, b.y, b.w, HEAD_H); ctx.globalAlpha = 1;
-    var bodyY = b.y + HEAD_H, bodyH = b.h - HEAD_H, max = tableMax(t, b);
+    var bodyY = b.y + HEAD_H, bodyH = b.h - HEAD_H - (maxX > 0 ? 8 : 0), max = tableMax(t, b);
     t.scroll = clampN(t.scroll, 0, max);
     var first = Math.floor(t.scroll / ROW_H), last = Math.min(ord.length, Math.ceil((t.scroll + bodyH) / ROW_H));
     t.first = first; t.last = last;
     for (ri = first; ri < last; ri++) if (ri % 2) { ctx.fillStyle = P.track; ctx.globalAlpha = 0.22; ctx.fillRect(b.x, bodyY + ri * ROW_H - t.scroll, b.w, ROW_H); ctx.globalAlpha = 1; }
     ctx.textBaseline = 'middle';
+    var curX = b.x - t.scrollX;
     for (c = 0; c < nc; c++) {
-      var cx = b.x + c * cw;
-      ctx.save(); ctx.beginPath(); ctx.rect(cx + 6, b.y, Math.max(0, cw - 12), b.h); ctx.clip();
+      var cw = widths[c], cx = curX; curX += cw;
+      if (cx + cw < b.x || cx > b.x + b.w) continue;
+      ctx.save(); ctx.beginPath(); ctx.rect(Math.max(b.x, cx + 6), b.y, Math.max(0, cw - 12), b.h); ctx.clip();
       ctx.font = font(11, 700); ctx.fillStyle = t.col === c ? P.acc : P.mut;
-      ctx.fillText(String(cols[c]).toUpperCase() + (t.col === c ? (t.dir > 0 ? ' \u25b2' : ' \u25bc') : ''), cx + 8, b.y + HEAD_H / 2);
-      ctx.beginPath(); ctx.rect(cx, bodyY, cw, bodyH); ctx.clip();
+      var hTxt = String(cols[c]).toUpperCase() + (t.col === c ? (t.dir > 0 ? ' \u25b2' : ' \u25bc') : '');
+      ctx.fillText(fitCell(hTxt, Math.max(24, cw - 16)), cx + 8, b.y + HEAD_H / 2);
+      ctx.beginPath(); ctx.rect(Math.max(b.x, cx + 6), bodyY, Math.max(0, cw - 12), bodyH); ctx.clip();
       for (ri = first; ri < last; ri++) {
         var v = n.rows[ord[ri]][c], num = typeof v === 'number', sv = fmtCell(v), ry = bodyY + ri * ROW_H - t.scroll + ROW_H / 2;
         ctx.font = num ? font(12.5, 500, true) : font(13, 400); ctx.fillStyle = P.fg;
-        ctx.fillText(sv, num ? cx + cw - 10 - ctx.measureText(sv).width : cx + 8, ry);
+        var fitted = fitCell(sv, Math.max(24, cw - 16));
+        ctx.fillText(fitted, num ? cx + cw - 10 - ctx.measureText(fitted).width : cx + 8, ry);
       }
       ctx.restore();
     }
@@ -1335,6 +1369,10 @@ export function appMain(host) {
     if (max > 0) {
       var th = Math.max(24, bodyH * bodyH / (ord.length * ROW_H)), ty = bodyY + (bodyH - th) * (t.scroll / max);
       rr(b.x + b.w - 7, ty + 3, 4, th - 6, 2); ctx.fillStyle = P.mut; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1;
+    }
+    if (maxX > 0) {
+      var tw = Math.max(28, b.w * (b.w / cwInfo.total)), tx = b.x + (b.w - tw) * (t.scrollX / maxX);
+      rr(tx + 3, b.y + b.h - 6, tw - 6, 4, 2); ctx.fillStyle = P.mut; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1;
     }
     ctx.restore();
   }
