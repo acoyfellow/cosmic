@@ -171,7 +171,7 @@ ${meta}
   row
     btn #apply "Apply Limit" primary
     btn #reset "Reset" ghost</textarea>
-      <pre id="jsonOut" aria-label="Compiled Cosmic JSON output"></pre>
+      <pre id="jsonOut" role="region" tabindex="0" aria-label="Compiled Cosmic JSON output"></pre>
     </div>
   </section>
 </main>

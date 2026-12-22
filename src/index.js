@@ -184,7 +184,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const jsonScript = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
 export function librarySource() {
-  return '// cosmic v' + VERSION + ' — ' + REPO + '\n' + NAME_SHIM + '\n' + libDecls('export const') + '\n';
+  return '// cosmic v' + VERSION + ' — ' + REPO + '\n' + NAME_SHIM + '\n' + libDecls('export const') + '\nexport ' + cosmToJson.toString() + '\nexport ' + jsonToCosm.toString() + '\n';
 }
 
 // The client (inlined LIB + SoA engine + clientMain(CONTENT)) ships as one content-hashed, immutable,
