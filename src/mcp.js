@@ -1553,7 +1553,7 @@ export function appMain(host) {
   function sceneBox(r, n) { var top = r.y + (n.label ? 20 : 0); return { x: r.x, y: top, w: r.w, h: r.h - (top - r.y) }; }
   function sceneState(path, n) {
     var s = st.scenes[path];
-    if (s && s.n === n) return s;
+    if (s && (s.n === n || (s.n.mode === n.mode && s.n.count === n.count))) { s.n = n; return s; }
     if (s) dropScene(s);
     s = st.scenes[path] = { n: n, path: path, yaw: 0.7, pitch: n.mode === 'terrain' ? 0.62 : n.mode === 'sdf' ? 0.32 : 0.42, dist: n.mode === 'terrain' ? 2.3 : n.mode === 'sdf' ? 3.4 : 2.4, t: 0, el: null, gl: null, gpu: null, gpuOk: false, err: null, drag: null, frames: 0 };
     s.pts = n.mode === 'sdf' ? null : scenePoints(n);
