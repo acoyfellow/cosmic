@@ -471,7 +471,7 @@ ${DIAG_SCRIPT}
   function renderAgent() {
     titleEl.textContent = 'AI Agent · WebMCP + COSM Wire';
     const tools = window.__cosmic ? Object.keys(window.__cosmic).slice(0, 14) : ['cosmic_render', 'cosmic_emit_event'];
-    const cosmSample = 'col gap=12\n  h "Edge Telemetry"\n  row\n    m "RPS" 1420 req/s +8.4%\n    m "p99" 11.2 ms -4.1%\n  btn #apply "Apply" primary';
+    const cosmSample = ['col gap=12', '  h "Edge Telemetry"', '  row', '    m "RPS" 1420 req/s +8.4%', '    m "p99" 11.2 ms -4.1%', '  btn #apply "Apply" primary'].join(String.fromCharCode(10));
     bodyEl.innerHTML = '<div><span class="cx-pill">POST /mcp</span><span class="cx-pill">8.2× fewer tok (COSM)</span><span class="cx-pill">11% first paint</span></div>' +
       '<div class="cx-row"><code>llms.txt</code><span><a href="/llms.txt" style="color:#faf9f7">/llms.txt</a> · <a href="/cosm" style="color:#f38020">/cosm bench</a></span></div>' +
       '<div class="cx-row"><code>window.__cosmic</code><span>' + esc(tools.join(', ')) + '</span></div>' +
