@@ -58,6 +58,84 @@ function edgeSource(request) {
 
 export async function handleLab(request, env) {
   const reqUrl = new URL(request.url);
+
+  if (request.method === 'POST' && (reqUrl.pathname === '/intent/generate' || reqUrl.pathname === '/lab/intent/generate')) {
+    let body = {};
+    try { body = await request.json(); } catch {}
+    const intent = String(body.intent || '').trim().slice(0, 240);
+    if (!intent) return new Response(JSON.stringify({ error: 'missing intent' }), { status: 400, headers: { 'content-type': 'application/json' } });
+    if (!env?.AI) return new Response(JSON.stringify({ fallback: true, error: 'AI binding unavailable' }), { status: 503, headers: { 'content-type': 'application/json' } });
+
+    const sys = `You output ONLY raw COSM UI wire (2-space indented, NO markdown fences, NO prose).
+Allowed lines:
+- col gap=14 / row gap=12 stackBelow=480 / col card=true pad=12 gap=8
+- h "Title" size=20
+- t "Short description" tone=mut
+- m "Label" 42 ms +4.2%  (or live bound: m "Serving colo" bind=edge.colo | m "Requests / s" bind=load.rps)
+- spk "requests / s (source: load)" source=load h=76
+- tbl rowIntent="Open item {0}" | Col1 | Col2 | Col3  (rows indented 2 spaces with |)
+- btn "Back to overview" ghost nav=home  (or btn "Label" intent="Next action" primary)
+Always include a heading, 3-4 metrics (at least 1 live bind=edge.colo or bind=load.rps), 1 sparkline or table, and a row with btn "Back to overview" ghost nav=home.`;
+
+    const model = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+    try {
+      const aiStream = await env.AI.run(model, {
+        stream: true,
+        max_tokens: 420,
+        temperature: 0.2,
+        messages: [
+          { role: 'system', content: sys },
+          { role: 'user', content: `Generate a concise COSM view for user intent: "${intent}"` },
+        ],
+      });
+      const enc = new TextEncoder();
+      const dec = new TextDecoder();
+      const outStream = new ReadableStream({
+        async start(controller) {
+          const reader = aiStream.getReader();
+          let buf = '';
+          try {
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              buf += dec.decode(value, { stream: true });
+              const parts = buf.split('\n');
+              buf = parts.pop() || '';
+              for (const line of parts) {
+                const l = line.trim();
+                if (!l.startsWith('data:')) continue;
+                const payload = l.slice(5).trim();
+                if (payload === '[DONE]') continue;
+                try {
+                  const j = JSON.parse(payload);
+                  const delta = j.response ?? j.choices?.[0]?.delta?.content ?? '';
+                  if (delta) controller.enqueue(enc.encode(`data: ${JSON.stringify({ delta })}\n\n`));
+                } catch {}
+              }
+            }
+            controller.enqueue(enc.encode(`data: ${JSON.stringify({ done: true, model })}\n\n`));
+          } catch (err) {
+            controller.enqueue(enc.encode(`data: ${JSON.stringify({ error: String(err?.message || err) })}\n\n`));
+          } finally {
+            controller.close();
+          }
+        },
+      });
+      return new Response(outStream, {
+        headers: {
+          'content-type': 'text/event-stream; charset=utf-8',
+          'cache-control': 'no-store',
+          'x-cosmic-model': model,
+        },
+      });
+    } catch (err) {
+      return new Response(JSON.stringify({ fallback: true, error: String(err?.message || err) }), {
+        status: 503,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+  }
+
   if (request.method === 'POST' && (reqUrl.pathname === '/attack/probe' || reqUrl.pathname === '/lab/attack/probe')) {
     return request.json().catch(() => ({})).then((body) => runAttackProbe(body.kind, body.payload)).then((res) => new Response(JSON.stringify(res), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } }));
   }
