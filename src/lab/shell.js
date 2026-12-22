@@ -1,18 +1,40 @@
 import KUMO_CSS from './kumo.css.js';
+import { cosmToJson } from '../cosm.js';
 import COMMON_JS from './client/common.str.js';
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const safeScript = (s) => String(s).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 
 const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&family=Google+Sans+Code:wght@400;500&display=swap';
-const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost', 'lab'];
-const LAB_TABS = [
-  ['/lab', 'Overview'],
-  ['/hybrid', 'Hybrid Portal'],
-  ['/kumo', 'Kumo DOM'],
-  ['/intent', 'Intent UI'],
-  ['/benchmarks', 'Benchmarks'],
-];
+// cosmic IN cosmic: the shared top-nav, lab sub-bar, and footer are authored in pure COSM wire
+export const SHELL_CHROME_COSM = `col #chrome
+  row #main-nav
+    link "START" href=/
+    link "DEMO" href=/#demo
+    link "DOCS" href=/#docs
+    link "SINK" href=/#sink
+    link "BOARD" href=/#board
+    link "EVAL" href=/#eval
+    link "SLIDES" href=/#slides
+    link "3D" href=/#3d
+    link "COST" href=/#cost
+    link "LAB" href=/#lab
+  row #lab-nav
+    link "Overview" href=/lab
+    link "COSM" href=/cosm
+    link "Attack" href=/attack
+    link "Hybrid Portal" href=/hybrid
+    link "Kumo DOM" href=/kumo
+    link "Intent UI" href=/intent
+    link "Benchmarks" href=/benchmarks
+  row #footer
+    t "cosmic v0.1.0 · customer0 · MIT · chrome compiled from COSM"
+    link "github.com/acoyfellow/cosmic ↗" href=https://github.com/acoyfellow/cosmic`;
+
+const CHROME_SPEC = cosmToJson(SHELL_CHROME_COSM);
+const CHROME_MAIN = (CHROME_SPEC.children?.[0]?.children || []);
+const CHROME_LAB = (CHROME_SPEC.children?.[1]?.children || []);
+const CHROME_FOOT = (CHROME_SPEC.children?.[2]?.children || []);
 
 const THEME_INIT = "(function(){var m;try{m=localStorage.getItem('cosmic-theme')||localStorage.getItem('cosmic-lab-mode')}catch(e){}if(m!=='light'&&m!=='dark')m=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-mode',m);document.documentElement.setAttribute('data-theme',m)})()";
 
@@ -118,16 +140,21 @@ a{color:var(--brand)}
 }
 `;
 
-export function page({ title, path, body, css = '', scripts = [], version = '' }) {
-  const mainNav = SECTIONS.map((s) => {
-    const href = s === 'start' ? '/' : '/#' + s;
-    const cur = s === 'lab' ? ' aria-current="true"' : '';
-    return `<a href="${href}"${cur}>${s.toUpperCase()}</a>`;
+export function page({ title, path, body, css = '', scripts = [], head = '', version = '' }) {
+  const mainNav = CHROME_MAIN.map((n) => {
+    const label = n.label || n.text || '';
+    const href = n.href || '/';
+    const cur = label === 'LAB' ? ' aria-current="true"' : '';
+    return `<a href="${esc(href)}"${cur}>${esc(label)}</a>`;
   }).join('');
-  const labNav = LAB_TABS.map(([href, label]) => {
+  const labNav = CHROME_LAB.map((n) => {
+    const label = n.label || n.text || '';
+    const href = n.href || '/lab';
     const cur = (path === href || (path === '/' && href === '/lab')) ? ' aria-current="page"' : '';
-    return `<a href="${href}"${cur}>${esc(label)}</a>`;
+    return `<a href="${esc(href)}"${cur}>${esc(label)}</a>`;
   }).join('');
+  const footText = CHROME_FOOT[0]?.text || 'cosmic v0.1.0 · customer0 · MIT';
+  const footLink = CHROME_FOOT[1] || { label: 'github.com/acoyfellow/cosmic ↗', href: 'https://github.com/acoyfellow/cosmic' };
   return `<!doctype html>
 <html lang="en" data-mode="dark" data-theme="dark">
 <head>
@@ -144,7 +171,7 @@ export function page({ title, path, body, css = '', scripts = [], version = '' }
 <style>${BASE_CSS}${css}</style>
 </head>
 <body>
-<header class="c-header">
+<header class="c-header" data-cosm-chrome="true">
   <div class="c-nav-in">
     <a class="c-logo" href="/" aria-label="cosmic home">
       <svg viewBox="0 0 28 28" aria-hidden="true">
@@ -172,8 +199,8 @@ export function page({ title, path, body, css = '', scripts = [], version = '' }
 </nav>
 ${body}
 <footer class="c-footer">
-  <span>cosmic v0.1.0 · customer0 · MIT</span>
-  <a href="https://github.com/acoyfellow/cosmic" target="_blank" rel="noopener">github.com/acoyfellow/cosmic ↗</a>
+  <span>${esc(footText)}</span>
+  <a href="${esc(footLink.href)}" target="_blank" rel="noopener">${esc(footLink.label)}</a>
 </footer>
 <script>${safeScript(COMMON_JS)}</script>
 ${scripts.map((s) => `<script>${safeScript(s)}</script>`).join('\n')}

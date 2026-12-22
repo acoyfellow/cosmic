@@ -16,9 +16,10 @@ describe('/attack live security proof page', () => {
     const html = renderAttackPage();
     assert.ok(html.includes('Attack cosmic'));
     assert.ok(html.includes('POST /attack/probe'));
+    assert.ok(html.includes('data-cosm-chrome="true"'), 'must use unified COSM-compiled shell chrome');
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-    assert.equal(scripts.length, 1, 'must have exactly 1 script tag (no unescaped <script> in copy)');
-    new Function(scripts[0][1]);
+    assert.ok(scripts.length >= 2, 'must include theme + common + page scripts');
+    for (const m of scripts) new Function(m[1]);
 
     const res = await handleLab(new Request('https://cosmic.customer0.dev/attack'), {});
     assert.equal(res.status, 200);

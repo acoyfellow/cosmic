@@ -1,4 +1,5 @@
 import { compileMetaTags } from '../../seo.js';
+import { page } from '../shell.js';
 import { cosmToHtml } from '../../cosm.js';
 
 // THIS ENTIRE PAGE IS AUTHORED IN PURE COSM WIRE — COMPILED TO SEMANTIC SSR HTML BY cosmToHtml().
@@ -44,7 +45,7 @@ export const COSM_PAGE_SOURCE = `col gap=16
       Streaming Paint: Every newline compiles via cosmToJson() into ui://cosmic/app
       Lighthouse Target: 400 / 400 Mobile (Performance · Accessibility · Best Practices · SEO)`;
 
-export function renderCosmPage() {
+export function renderCosmPage({ version = '' } = {}) {
   const meta = compileMetaTags({
     title: 'COSM — Agent-Native Wire for Cosmic (100% COSM-Authored Page)',
     description: 'This page is compiled directly from pure COSM wire via cosmToHtml(). Measured on Claude Opus 5.6 & Sonnet 5.6: 8.2x fewer tokens than HTML, 23–41 tok multi-turn patches, 0.30s first paint.',
@@ -52,29 +53,17 @@ export function renderCosmPage() {
     type: 'article',
     keywords: ['COSM', 'cosmic', 'MCP Apps', 'generative UI', 'LLM wire format', 'Cloudflare Workers'],
   });
-
   const ssrBody = cosmToHtml(COSM_PAGE_SOURCE);
   const escSrc = COSM_PAGE_SOURCE.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const css = `
 
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-${meta}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;600;700&family=Google+Sans+Flex:opsz,wght@6..144,400..800&display=swap" rel="stylesheet">
-<style>
-  :root{--bg:#141312;--card:#1b1a18;--panel:#121110;--fg:#faf9f7;--mut:#a29d97;--line:#2c2a27;--brand:#f38020;--gold:#e8b959;--good:#34d399;--bad:#ff5c66}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.55 "Google Sans Flex",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-  header{position:sticky;top:0;z-index:20;background:rgba(20,19,18,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-  .nav{max-width:1040px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-  .brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--fg);font-weight:700;font-size:15px;letter-spacing:-.01em}
-  .links{display:flex;gap:16px;align-items:center;font-size:13px}
-  .links a{color:var(--mut);text-decoration:none;font-weight:500}
-  .links a:hover,.links a.on{color:var(--fg)}
+
+
+
+
+
+
+
   main{max-width:1040px;margin:0 auto;padding:28px 20px 64px;display:flex;flex-direction:column;gap:22px}
   .c-col{display:flex;flex-direction:column;gap:14px}
   .c-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
@@ -88,11 +77,11 @@ ${meta}
   .c-metric strong{font:700 24px/1.15 "Google Sans Code",monospace;font-variant-numeric:tabular-nums}
   .c-metric small{font-size:13px;color:var(--mut);font-weight:500}
   .c-delta{font-style:normal;font:600 12px/1 "Google Sans Code",monospace}
-  .c-delta.good{color:var(--good)} .c-delta.warn{color:var(--gold)}
+  .c-delta.good{color:#34d399} .c-delta.warn{color:#e8b959}
   .c-bars{display:flex;flex-direction:column;gap:10px}
   .c-bl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;gap:8px}
   .c-bl span{font-family:"Google Sans Code",monospace;color:var(--mut)}
-  .c-track{height:10px;background:var(--panel);border-radius:99px;overflow:hidden}
+  .c-track{height:10px;background:var(--color-kumo-recessed);border-radius:99px;overflow:hidden}
   .c-fill{height:100%;background:#6b655f;border-radius:99px}
   .c-fill.win{background:var(--brand)}
   .c-tbl-wrap{overflow-x:auto}
@@ -104,40 +93,19 @@ ${meta}
   .c-vid video{width:100%;border-radius:10px;border:1px solid var(--line);background:#000}
   .c-vid figcaption{font-size:12.5px;color:var(--mut)}
   .c-kv{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
-  .c-kv>div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .c-kv>div{background:var(--color-kumo-recessed);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
   .c-kv dt{font-size:11.5px;color:var(--brand);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
   .c-kv dd{margin:0;font-size:13px;color:var(--fg)}
   .lab{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   @media(max-width:760px){.lab{grid-template-columns:1fr}}
-  textarea,pre{margin:0;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:12px;font:400 12.5px/1.5 "Google Sans Code",monospace;width:100%;overflow:auto}
+  textarea,pre{margin:0;background:var(--color-kumo-recessed);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:12px;font:400 12.5px/1.5 "Google Sans Code",monospace;width:100%;overflow:auto}
   textarea{min-height:175px;resize:vertical}
   .btn{background:#262320;color:var(--fg);border:1px solid #3a3632;border-radius:8px;padding:8px 13px;font:600 12.5px/1 inherit;cursor:pointer}
   .btn.pri{background:var(--brand);color:#141312;border-color:var(--brand)}
   .bar-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
   details summary{cursor:pointer;font-weight:600;color:var(--brand);font-size:13.5px}
-</style>
-</head>
-<body>
-<header>
-  <nav class="nav" aria-label="Primary">
-    <a class="brand" href="/">
-      <svg width="22" height="22" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-        <circle cx="14" cy="14" r="11" stroke="#f38020" stroke-width="1.6" stroke-dasharray="3 3"/>
-        <circle cx="14" cy="14" r="4.5" fill="#f38020"/>
-        <circle cx="23.5" cy="9.5" r="2.2" fill="#faf9f7"/>
-      </svg>
-      <span>cosmic <small style="color:var(--mut);font-weight:500">v0.1.0</small></span>
-    </a>
-    <div class="links">
-      <a href="/">Overview</a>
-      <a href="/cosm" class="on" aria-current="page">COSM</a>
-      <a href="/drag-filter">20k Sand</a>
-      <a href="/realm">Realm</a>
-      <a href="https://github.com/acoyfellow/cosmic">GitHub</a>
-    </div>
-  </nav>
-</header>
-<main>
+`;
+  const body = `<main>
   ${ssrBody}
 
   <section class="c-card c-col">
@@ -239,8 +207,7 @@ document.getElementById('btnPatch').addEventListener('click', () => {
 });
 
 paint(currentSpec, 'Compiled from pure COSM wire');
-</script>
-</body>
-</html>`;
+</script>`;
+  return page({ title: 'COSM Wire', path: '/cosm', head: meta, body, css, version });
 }
 export const renderCosm = renderCosmPage;

@@ -1,4 +1,5 @@
 import { compileMetaTags } from '../../seo.js';
+import { page } from '../shell.js';
 import { cosmToJson, cosmToHtml, applyCosmPatch } from '../../cosm.js';
 import { generateKeyPair, signPatch, verifyPatch } from '../../experimental/signed-patch.mjs';
 import { expandMacros } from '../../experimental/cosm-macros.mjs';
@@ -178,13 +179,12 @@ const ATTACKS = [
   },
 ];
 
-export function renderAttackPage() {
+export function renderAttackPage({ version = '' } = {}) {
   const seoHead = compileMetaTags({
     title: 'Attack cosmic — Live Security Proof Workbench',
     description: 'Try to break cosmic live on the edge: XSS injection, Ed25519 patch tampering, eval injection, prototype pollution, SSRF, and macro bombs.',
     url: 'https://cosmic.customer0.dev/attack',
   });
-
   const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const cardsHtml = ATTACKS.map((a) => `
     <article class="atk-card" data-kind="${a.id}">
@@ -197,7 +197,7 @@ export function renderAttackPage() {
       </div>
       <p class="atk-desc">${escHtml(a.desc)}</p>
       <label class="sr-only" for="pay-${a.id}">Payload for ${escHtml(a.title)}</label>
-      <textarea id="pay-${a.id}" class="atk-input" rows="3" spellcheck="false">${a.payload.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
+      <textarea id="pay-${a.id}" class="atk-input" rows="3" spellcheck="false">${escHtml(a.payload)}</textarea>
       <div class="atk-actions">
         <button class="btn primary" type="button" data-run="${a.id}">Launch Attack</button>
         <span class="atk-ms" id="ms-${a.id}"></span>
@@ -205,141 +205,95 @@ export function renderAttackPage() {
       <pre class="atk-out" id="out-${a.id}">Click "Launch Attack" to send this payload to POST /attack/probe on Cloudflare Workers.</pre>
     </article>`).join('\n');
 
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-${seoHead}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&family=Google+Sans+Code:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  :root{--bg:#141312;--card:#1b1a18;--fg:#faf9f7;--mut:#a29d97;--line:#2c2a27;--brand:#f38020;--good:#34d399;--bad:#ff5c66;--gold:#e8b959}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.6 'Google Sans Flex',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  const css = `
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
-  header{position:sticky;top:0;z-index:20;background:rgba(20,19,18,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-  .nav{max-width:1100px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-  .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--fg);font-weight:700;font-size:18px;letter-spacing:-.02em}
-  .brand svg{width:26px;height:26px}
-  .links{display:flex;gap:18px;font-size:14px;flex-wrap:wrap}
-  .links a{color:var(--mut);text-decoration:none;font-weight:500}
-  .links a:hover,.links a.active{color:var(--brand)}
-  main{max-width:1100px;margin:0 auto;padding:36px 24px 72px}
-  .hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--line)}
-  .hero h1{margin:0 0 8px;font-size:34px;line-height:1.15;letter-spacing:-.03em}
-  .hero p{margin:0;color:var(--mut);max-width:660px}
-  .summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-  .pill{font:600 12px/1 'Google Sans Code',monospace;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mut)}
-  .pill.good{border-color:rgba(52,211,153,.35);color:var(--good);background:rgba(52,211,153,.08)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+  .atk-wrap{max-width:1100px;margin:0 auto;padding:32px 24px 56px}
+  .atk-hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .atk-hero h1{margin:0 0 8px;font-size:32px;line-height:1.15;letter-spacing:-.03em}
+  .atk-hero p{margin:0;color:var(--mut);max-width:660px}
+  .atk-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .atk-pill{font:600 12px/1 var(--font-mono);padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mut)}
+  .atk-pill.good{border-color:rgba(52,211,153,.35);color:#34d399;background:rgba(52,211,153,.08)}
+  .atk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
   .atk-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
   .atk-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
   .atk-head h2{margin:0;font-size:16px;letter-spacing:-.01em}
-  .atk-surface{font:500 11.5px/1.4 'Google Sans Code',monospace;color:var(--gold);margin-top:2px}
-  .atk-badge{font:600 11px/1 'Google Sans Code',monospace;padding:5px 8px;border-radius:6px;background:#242220;color:var(--mut);border:1px solid var(--line);white-space:nowrap}
-  .atk-badge.blocked{background:rgba(52,211,153,.12);color:var(--good);border-color:rgba(52,211,153,.4)}
-  .atk-badge.bypass{background:rgba(255,92,102,.14);color:var(--bad);border-color:rgba(255,92,102,.45)}
+  .atk-surface{font:500 11.5px/1.4 var(--font-mono);color:#e8b959;margin-top:2px}
+  .atk-badge{font:600 11px/1 var(--font-mono);padding:5px 8px;border-radius:6px;background:var(--color-kumo-tint);color:var(--mut);border:1px solid var(--line);white-space:nowrap}
+  .atk-badge.blocked{background:rgba(52,211,153,.12);color:#34d399;border-color:rgba(52,211,153,.4)}
+  .atk-badge.bypass{background:rgba(255,92,102,.14);color:#ff5c66;border-color:rgba(255,92,102,.45)}
   .atk-desc{margin:0;font-size:13.5px;color:var(--mut)}
-  .atk-input{width:100%;background:#100f0e;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;font:400 12.5px/1.45 'Google Sans Code',monospace;resize:vertical}
+  .atk-input{width:100%;background:var(--color-kumo-recessed);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;font:400 12.5px/1.45 var(--font-mono);resize:vertical}
   .atk-input:focus{outline:none;border-color:var(--brand)}
   .atk-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .btn{border:1px solid var(--line);background:#242220;color:var(--fg);border-radius:8px;padding:8px 14px;font:600 13px/1 'Google Sans Flex',sans-serif;cursor:pointer}
+  .btn{border:1px solid var(--line);background:var(--color-kumo-tint);color:var(--fg);border-radius:8px;padding:8px 14px;font:600 13px/1 var(--font-sans);cursor:pointer}
   .btn.primary{background:var(--brand);border-color:var(--brand);color:#141312}
   .btn:hover{filter:brightness(1.08)}
-  .atk-ms{font:500 12px/1 'Google Sans Code',monospace;color:var(--mut)}
-  .atk-out{margin:0;background:#100f0e;border:1px solid var(--line);border-radius:8px;padding:10px;font:400 11.5px/1.45 'Google Sans Code',monospace;color:var(--mut);white-space:pre-wrap;word-break:break-word;min-height:66px}
-  .atk-out.ok{color:#d8f5e8;border-color:rgba(52,211,153,.3)}
-  footer{max-width:1100px;margin:0 auto;padding:0 24px 40px;color:var(--mut);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
-  footer a{color:var(--brand);text-decoration:none}
-</style>
-</head>
-<body>
-<header>
-  <nav class="nav" aria-label="Primary">
-    <a class="brand" href="/">
-      <svg viewBox="0 0 28 28" fill="none" aria-hidden="true">
-        <circle cx="14" cy="14" r="11" stroke="#2c2a27" stroke-width="1.5"/>
-        <circle cx="14" cy="14" r="4.2" fill="#f38020"/>
-        <circle cx="24" cy="11" r="2.2" fill="#e8b959"/>
-      </svg>
-      <span>cosmic</span>
-    </a>
-    <div class="links">
-      <a href="/">Home</a>
-      <a href="/cosm">COSM</a>
-      <a href="/attack" class="active" aria-current="page">Attack</a>
-      <a href="/benchmarks">Benchmarks</a>
-      <a href="https://github.com/acoyfellow/cosmic">GitHub</a>
-    </div>
-  </nav>
-</header>
-<main>
-  <section class="hero">
+  .atk-ms{font:500 12px/1 var(--font-mono);color:var(--mut)}
+  .atk-out{margin:0;background:var(--color-kumo-recessed);border:1px solid var(--line);border-radius:8px;padding:10px;font:400 11.5px/1.45 var(--font-mono);color:var(--mut);white-space:pre-wrap;word-break:break-word;min-height:66px}
+  .atk-out.ok{color:var(--fg);border-color:rgba(52,211,153,.35)}
+`;
+
+  const body = `<main class="atk-wrap">
+  <section class="atk-hero">
     <div>
       <h1>Attack cosmic</h1>
       <p>Try to break the COSM compiler, patcher, and edge Worker live. Every button sends your payload to <code>POST /attack/probe</code> on Cloudflare Workers and prints the real defense receipt.</p>
     </div>
-    <div class="summary">
-      <span class="pill" id="scorePill">0 / 6 tested</span>
+    <div class="atk-summary">
+      <span class="atk-pill" id="scorePill">0 / 6 tested</span>
       <button class="btn primary" id="runAllBtn" type="button">Run All 6 Attacks</button>
     </div>
   </section>
-  <section class="grid" aria-label="Live attack probes">
+  <section class="atk-grid" aria-label="Live attack probes">
     ${cardsHtml}
   </section>
-</main>
-<footer>
-  <span>cosmic v0.1.0 · zero eval · strict CSP + HSTS · WebCrypto Ed25519</span>
-  <a href="/cosm">Read the COSM wire spec →</a>
-</footer>
-<script>
-const KINDS = ['xss', 'ed25519', 'eval', 'proto', 'ssrf', 'macro'];
-const results = {};
+</main>`;
 
-function updateScore() {
-  const keys = Object.keys(results);
-  const blocked = keys.filter((k) => results[k]).length;
-  const pill = document.getElementById('scorePill');
-  pill.textContent = blocked + ' / ' + KINDS.length + ' blocked' + (keys.length === KINDS.length && blocked === KINDS.length ? ' · 0 bypasses' : '');
-  pill.className = blocked === KINDS.length ? 'pill good' : 'pill';
-}
-
-async function runProbe(kind) {
-  const badge = document.getElementById('badge-' + kind);
-  const out = document.getElementById('out-' + kind);
-  const msEl = document.getElementById('ms-' + kind);
-  const payload = document.getElementById('pay-' + kind).value;
-  badge.textContent = 'RUNNING';
-  badge.className = 'atk-badge';
-  try {
-    const res = await fetch('/attack/probe', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ kind, payload }),
-    });
-    const data = await res.json();
-    results[kind] = Boolean(data.blocked);
-    badge.textContent = data.blocked ? 'BLOCKED · ' + data.code : 'BYPASS!';
-    badge.className = 'atk-badge ' + (data.blocked ? 'blocked' : 'bypass');
-    msEl.textContent = data.ms + ' ms (edge)';
-    out.className = 'atk-out' + (data.blocked ? ' ok' : '');
-    out.textContent = data.detail + '\\n\\n' + data.evidence;
-    updateScore();
-  } catch (err) {
-    badge.textContent = 'ERROR';
-    out.textContent = String(err);
+  const clientJs = `
+(function(){
+  const KINDS = ['xss', 'ed25519', 'eval', 'proto', 'ssrf', 'macro'];
+  const results = {};
+  function updateScore() {
+    const keys = Object.keys(results);
+    const blocked = keys.filter((k) => results[k]).length;
+    const pill = document.getElementById('scorePill');
+    pill.textContent = blocked + ' / ' + KINDS.length + ' blocked' + (keys.length === KINDS.length && blocked === KINDS.length ? ' · 0 bypasses' : '');
+    pill.className = blocked === KINDS.length ? 'atk-pill good' : 'atk-pill';
   }
-}
+  async function runProbe(kind) {
+    const badge = document.getElementById('badge-' + kind);
+    const out = document.getElementById('out-' + kind);
+    const msEl = document.getElementById('ms-' + kind);
+    const payload = document.getElementById('pay-' + kind).value;
+    badge.textContent = 'RUNNING';
+    badge.className = 'atk-badge';
+    try {
+      const res = await fetch('/attack/probe', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ kind, payload }),
+      });
+      const data = await res.json();
+      results[kind] = Boolean(data.blocked);
+      badge.textContent = data.blocked ? 'BLOCKED · ' + data.code : 'BYPASS!';
+      badge.className = 'atk-badge ' + (data.blocked ? 'blocked' : 'bypass');
+      msEl.textContent = data.ms + ' ms (edge)';
+      out.className = 'atk-out' + (data.blocked ? ' ok' : '');
+      out.textContent = data.detail + String.fromCharCode(10, 10) + data.evidence;
+      updateScore();
+    } catch (err) {
+      badge.textContent = 'ERROR';
+      out.textContent = String(err);
+    }
+  }
+  document.querySelectorAll('[data-run]').forEach((btn) => {
+    btn.addEventListener('click', () => runProbe(btn.getAttribute('data-run')));
+  });
+  document.getElementById('runAllBtn').addEventListener('click', async () => {
+    for (const k of KINDS) await runProbe(k);
+  });
+})();`;
 
-document.querySelectorAll('[data-run]').forEach((btn) => {
-  btn.addEventListener('click', () => runProbe(btn.getAttribute('data-run')));
-});
-document.getElementById('runAllBtn').addEventListener('click', async () => {
-  for (const k of KINDS) await runProbe(k);
-});
-</script>
-</body>
-</html>`;
+  return page({ title: 'Attack cosmic', path: '/attack', head: seoHead, body, css, scripts: [clientJs], version });
 }
