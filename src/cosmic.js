@@ -727,4 +727,4 @@ export function bindNativeScroll(spacerEl, onScroll) {
 }
 
 export { compileJsonLd, compileMetaTags, compileSSRHtml, compileSitemap, compileMerchantFeed, auditSEO } from './seo.js';
-export { cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml } from './cosm.js';
+export { cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, cosmicApp } from './cosm.js';

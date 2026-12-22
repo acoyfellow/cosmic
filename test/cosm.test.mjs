@@ -114,3 +114,32 @@ test('cosmToHtml compiles the live /cosm page source into semantic SSR HTML', ()
   assert.ok(html.includes('<video controls playsinline'), 'renders video primitive');
   assert.ok(html.includes('<dl'), 'renders kv strip');
 });
+
+import { cosmicApp } from '../src/cosm.js';
+
+test('cosmicApp() turns pure COSM into a full-stack Worker with SSR HTML, /cosm, /spec.json, and live /action patches', async () => {
+  let count = 0;
+  const app = cosmicApp(`col gap=12
+  h "Counter"
+  m #cnt "Clicks" 0
+  btn #inc "Increment" primary`, {
+    title: 'Counter App',
+    onAction: ({ id }) => id === 'inc' ? `set #cnt value=${++count}` : null,
+  });
+
+  const r1 = await app.fetch(new Request('https://example.com/'));
+  assert.equal(r1.status, 200);
+  assert.ok((await r1.text()).includes('Clicks'));
+
+  const r2 = await app.fetch(new Request('https://example.com/action', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ id: 'inc' }),
+  }));
+  const j = await r2.json();
+  assert.equal(j.ok, true);
+  assert.ok(j.html.includes('<strong>1</strong>'));
+
+  const r3 = await app.fetch(new Request('https://example.com/cosm'));
+  assert.ok((await r3.text()).includes('btn #inc'));
+});

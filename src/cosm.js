@@ -357,3 +357,116 @@ export function cosmToHtml(input) {
 
   return render(spec);
 }
+
+/**
+ * One-liner Cloudflare Worker / Spore app factory:
+ *   export default cosmicApp(COSM_SOURCE, { title, description, onAction })
+ * Serves:
+ *   GET  /          -> Semantic SSR HTML (cosmToHtml) + live applyCosmPatch() hydration + CSP/HSTS
+ *   GET  /cosm      -> Raw COSM wire source (text/plain)
+ *   GET  /spec.json -> Lossless Cosmic JSON spec (application/json)
+ *   POST /action    -> Calls opts.onAction({ id, value, spec }) -> returns COSM patch string or updated spec
+ */
+export function cosmicApp(cosmSource, opts = {}) {
+  const title = opts.title || 'cosmic app';
+  const description = opts.description || 'Live edge app compiled from pure COSM wire.';
+  let liveSpec = typeof cosmSource === 'string' ? cosmToJson(cosmSource) : cosmSource;
+  const rawCosm = typeof cosmSource === 'string' ? cosmSource : jsonToCosm(cosmSource);
+
+  const HEADERS = {
+    'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'strict-origin-when-cross-origin',
+    'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; frame-ancestors 'self'",
+  };
+
+  function pageHtml(spec) {
+    const body = cosmToHtml(spec);
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;600;700&family=Google+Sans+Flex:opsz,wght@6..144,400..800&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#141312;--card:#1b1a18;--panel:#121110;--fg:#faf9f7;--mut:#a29d97;--line:#2c2a27;--brand:#f38020;--gold:#e8b959;--good:#34d399;--bad:#ff5c66}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.55 "Google Sans Flex",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  main{max-width:980px;margin:0 auto;padding:24px 18px 48px}
+  .c-col{display:flex;flex-direction:column;gap:14px}
+  .c-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}
+  .c-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  h1.c-h{margin:0;font-size:clamp(24px,3.6vw,34px);line-height:1.15;letter-spacing:-.02em}
+  h2.c-h{margin:0;font-size:18px;line-height:1.25}
+  .c-t{margin:0;font-size:14px;line-height:1.5}.c-tone-mut{color:var(--mut)}
+  .c-metric{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+  .c-metric span{font-size:11.5px;color:var(--mut)}
+  .c-metric strong{font:700 22px/1.15 "Google Sans Code",monospace}
+  .c-metric small{font-size:12px;color:var(--mut)}
+  .c-delta{font-style:normal;font:600 11.5px/1 "Google Sans Code",monospace}.c-delta.good{color:var(--good)}.c-delta.warn{color:var(--gold)}
+  .c-badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:99px;font:700 11.5px/1 "Google Sans Code",monospace;background:rgba(243,128,32,.14);color:var(--brand);border:1px solid rgba(243,128,32,.35)}
+  .c-badge.c-tone-good{background:rgba(52,211,153,.14);color:var(--good);border-color:rgba(52,211,153,.35)}
+  .c-badge.c-tone-bad{background:rgba(255,92,102,.14);color:var(--bad);border-color:rgba(255,92,102,.35)}
+  .c-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#262320;color:var(--fg);border:1px solid #3a3632;border-radius:8px;padding:8px 13px;font:600 13px/1 inherit;text-decoration:none;cursor:pointer}
+  .c-btn.pri{background:var(--brand);color:#141312;border-color:var(--brand)}
+  .c-bars{display:flex;flex-direction:column;gap:9px}
+  .c-bl{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px}.c-bl span{font-family:"Google Sans Code",monospace;color:var(--mut)}
+  .c-track{height:9px;background:var(--panel);border-radius:99px;overflow:hidden}.c-fill{height:100%;background:#6b655f;border-radius:99px}.c-fill.win{background:var(--brand)}
+  .c-tbl-wrap{overflow-x:auto}.c-tbl{width:100%;border-collapse:collapse;font-size:13px}
+  .c-tbl th,.c-tbl td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line)}.c-tbl th{color:var(--mut);font-size:11.5px}
+  .c-tbl tr.hl td{background:rgba(243,128,32,.09);font-weight:600}
+  .c-kv{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}
+  .c-kv>div{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+  .c-kv dt{font-size:11px;color:var(--brand);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+  .c-kv dd{margin:0;font-size:12.5px}
+  .c-code{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:11px;font:400 12px/1.5 "Google Sans Code",monospace;overflow:auto}
+  .c-hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+</style>
+</head>
+<body>
+<main id="app">${body}</main>
+<script>
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[id]');
+  if (!btn) return;
+  try {
+    const res = await fetch('./action', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: btn.id }) });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.html) document.getElementById('app').innerHTML = data.html;
+    }
+  } catch {}
+});
+</script>
+</body>
+</html>`;
+  }
+
+  return {
+    async fetch(request, env, ctx) {
+      const url = new URL(request.url);
+      const p = url.pathname;
+      if (p.endsWith('/cosm')) return new Response(rawCosm, { headers: { 'content-type': 'text/plain; charset=utf-8', ...HEADERS } });
+      if (p.endsWith('/spec.json')) return new Response(JSON.stringify(liveSpec, null, 2), { headers: { 'content-type': 'application/json; charset=utf-8', ...HEADERS } });
+      if (request.method === 'POST' && (p.endsWith('/action') || p.endsWith('/patch'))) {
+        const body = await request.json().catch(() => ({}));
+        if (typeof body.patch === 'string') {
+          liveSpec = applyCosmPatch(liveSpec, body.patch);
+        } else if (typeof opts.onAction === 'function') {
+          const out = await opts.onAction({ id: body.id, body, spec: liveSpec, env, ctx });
+          if (typeof out === 'string') liveSpec = applyCosmPatch(liveSpec, out);
+          else if (out && typeof out === 'object' && out.type) liveSpec = out;
+        }
+        return new Response(JSON.stringify({ ok: true, spec: liveSpec, html: cosmToHtml(liveSpec) }), {
+          headers: { 'content-type': 'application/json; charset=utf-8', ...HEADERS },
+        });
+      }
+      return new Response(pageHtml(liveSpec), { headers: { 'content-type': 'text/html; charset=utf-8', ...HEADERS } });
+    },
+  };
+}
