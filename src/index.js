@@ -386,7 +386,7 @@ ${DIAG_SCRIPT}
     <p>${esc(C.cost.body)}</p>
     <ul id="m-cost-metrics" aria-label="Cost benchmark: ${esc(C.cost.a)} vs ${esc(C.cost.b)}">${C.cost.metrics.map((m) => `<li data-cost-metric="${m.key}">${esc(m.label.charAt(0) + m.label.slice(1).toLowerCase())}: ${esc(C.cost.a)} ${esc(m.fa)}${m.na ? ' ' + esc(m.na) : ''} vs ${esc(C.cost.b)} ${esc(m.fb)}${m.nb ? ' ' + esc(m.nb) : ''} (${esc(m.win)})</li>`).join('')}</ul>
     <p id="m-cost-race">Live token-streaming race (3× FAST by default, 1× REAL TIME on demand): ${esc(C.cost.a)} finishes 1,128 tokens at 10.9 s ($0.023) and boots a live rate-limiter while ${esc(C.cost.b)} is 26% done; it crawls to 5,363 tokens at 41.0 s ($0.107), +30.1 s wasted.</p>
-    <p>Live MCP Apps endpoint: <a href="${esc(C.cost.mcp)}">${esc(C.cost.mcp)}</a> (${esc(C.cost.tool)} → ${esc(C.cost.uri)})</p>
+    <p>Live MCP Apps endpoint: <a href="${esc(C.cost.mcp)}">cosmic MCP Apps endpoint</a> (${esc(C.cost.tool)} → ${esc(C.cost.uri)})</p>
     ${aria('cost')}
   </section>
   <section id="s-hud" aria-label="Render HUD">${aria('hud')}</section>
