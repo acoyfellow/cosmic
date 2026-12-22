@@ -1,4 +1,5 @@
 import { page } from '../shell.js';
+import { expandCosmComponents, cosmToJson, jsonToCosm } from '../../cosm.js';
 import KUMO_UI from '../client/kumo-ui.str.js';
 import LAYOUT from '../client/cosmic-layout.str.js';
 import INTENT from '../client/intent.str.js';
@@ -31,7 +32,7 @@ export function renderIntent({ version }) {
   const body = `<main class="lab-wrap">
 <p class="lab-eyebrow">INTENT</p>
 <h1 class="lab-h1">Intent UI</h1>
-<p class="lab-sub">Data refreshes on a timer with plain fetches. First click generates and caches the view; repeat clicks replay in 0ms.</p>
+<p class="lab-sub">COSM wire + Intent UI: first click generates and caches a compact COSM view (~2x smaller than JSON); repeat clicks replay from COSM in 0ms / 0 tokens; live sources refresh on a timer with plain fetches.</p>
 <section class="in-stats">
   ${stat('st-model', 'Generator runs')}
   ${stat('st-hits', 'Cache hits')}
@@ -54,7 +55,7 @@ export function renderIntent({ version }) {
     <div id="in-flash" aria-live="polite"></div>
     <div id="in-tabs-slot"></div>
     <section id="in-p-doc" class="lab-card">
-      <div class="lab-card-h"><h2 class="lab-h2">Document JSON</h2><span id="in-doc-size" class="lab-mono lab-muted"></span></div>
+      <div class="lab-card-h"><h2 class="lab-h2" id="in-doc-title">Cached COSM</h2><span id="in-doc-size" class="lab-mono lab-muted"></span></div>
       <div class="lab-card-b"><pre id="in-doc" class="lab-pre"></pre></div>
     </section>
     <section id="in-p-log" class="lab-card" hidden>
@@ -68,5 +69,5 @@ export function renderIntent({ version }) {
   </aside>
 </div>
 </main>`;
-  return page({ title: 'cosmic · Intent UI', path: '/intent', body, css: CSS, scripts: [LAYOUT, KUMO_UI, INTENT], version });
+  return page({ title: 'cosmic · Intent UI', path: '/intent', body, css: CSS, scripts: [[expandCosmComponents.toString(), cosmToJson.toString(), jsonToCosm.toString()].join("\n"), LAYOUT, KUMO_UI, INTENT], version });
 }
