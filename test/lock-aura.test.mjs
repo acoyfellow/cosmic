@@ -24,7 +24,7 @@ function fakeCanvas(w = 320, h = 64) {
 }
 
 test('Lock Aura exports all 13 Chrono/TVA moods and palette', () => {
-  assert.equal(LOCK_AURA_MOODS.length, 13);
+  assert.equal(LOCK_AURA_MOODS.length, 14);
   assert.equal(LOCK_AURA_PALETTE.darkBg, '#151413');
   assert.equal(LOCK_AURA_PALETTE.lightBg, '#f3f1ed');
   assert.equal(LOCK_AURA_PALETTE.crimson, '#B3261E');
