@@ -5,7 +5,8 @@
   "type": "module",
   "main": "./src/cosmic.js",
   "exports": {
-    ".": "./src/cosmic.js"
+    ".": "./src/cosmic.js",
+    "./lock-aura": "./src/lock-aura.js"
   },
   "files": [
     "src/cosmic.js",
