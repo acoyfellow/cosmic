@@ -3,7 +3,7 @@
 // self-contained HTML runtime that paints that spec on <canvas> with cosmic's own row()/col()/solveLayout()), and
 // cosmic_emit_event POSTs an MCP Events (SEP-3415) event to an HTTPS my-ax webhook (SSRF-guarded) — the app calls it
 // back through MCP Apps tools/call when a button / slider / field carries an `event` config.
-import { row, col, solveLayout, drawTextWrap, cosmToJson, applyCosmPatch } from './cosmic.js';
+import { row, col, solveLayout, drawTextWrap, expandCosmComponents, cosmToJson, applyCosmPatch } from './cosmic.js';
 import KUMO_CSS from './lab/kumo.css.js';
 
 export const MCP_PATH = '/mcp';
@@ -2367,7 +2367,7 @@ export const KUMO_THEME_CSS = "#kumo-root{box-sizing:border-box;padding:16px;fon
 const KUMO_CSS_INLINE = KUMO_CSS.replace(/https?:\/\//g, "");
 
 export function appHTML() {
-  const lib = [row, col, solveLayout, drawTextWrap, cosmToJson, applyCosmPatch].map((f) => f.toString()).join('\n');
+  const lib = [row, col, solveLayout, drawTextWrap, expandCosmComponents, cosmToJson, applyCosmPatch].map((f) => f.toString()).join('\n');
   const def = JSON.stringify({ title: DEFAULT_TITLE, spec: normalizeSpec(DEFAULT_SPEC) }).replace(/</g, '\\u003c');
   return `<!doctype html>
 <html lang="en" data-theme="dark">
