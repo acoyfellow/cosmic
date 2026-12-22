@@ -113,10 +113,10 @@ export async function runAttackProbe(kind, payload = '') {
   }
 
   if (kind === 'macro') {
-    const wire = String(payload || '@def a\n  @use b\n@def b\n  @use a\n@use a');
+    const wire = String(payload || '@use a');
     let caught = null;
     try {
-      expandMacros(wire);
+      expandMacros(wire, { a: '@use b', b: '@use a' });
     } catch (err) {
       caught = err;
     }
@@ -174,7 +174,7 @@ const ATTACKS = [
     title: '6. Recursive Macro Cycle Bomb',
     surface: 'cosm-macros.mjs expander',
     desc: 'Define mutually recursive @def/@use macros to try to hang the Worker event loop.',
-    payload: '@def a\n  @use b\n@def b\n  @use a\n@use a',
+    payload: '@use a',
   },
 ];
 
@@ -185,17 +185,18 @@ export function renderAttackPage() {
     url: 'https://cosmic.customer0.dev/attack',
   });
 
+  const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const cardsHtml = ATTACKS.map((a) => `
     <article class="atk-card" data-kind="${a.id}">
       <div class="atk-head">
         <div>
-          <h2>${a.title}</h2>
-          <div class="atk-surface">${a.surface}</div>
+          <h2>${escHtml(a.title)}</h2>
+          <div class="atk-surface">${escHtml(a.surface)}</div>
         </div>
         <span class="atk-badge" id="badge-${a.id}">READY</span>
       </div>
-      <p class="atk-desc">${a.desc}</p>
-      <label class="sr-only" for="pay-${a.id}">Payload for ${a.title}</label>
+      <p class="atk-desc">${escHtml(a.desc)}</p>
+      <label class="sr-only" for="pay-${a.id}">Payload for ${escHtml(a.title)}</label>
       <textarea id="pay-${a.id}" class="atk-input" rows="3" spellcheck="false">${a.payload.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
       <div class="atk-actions">
         <button class="btn primary" type="button" data-run="${a.id}">Launch Attack</button>
