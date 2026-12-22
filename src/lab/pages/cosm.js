@@ -401,7 +401,7 @@ function playStream() {
   let i = 0;
   function step() {
     i++;
-    const partial = STREAM_LINES.slice(0, i).join('\n');
+    const partial = STREAM_LINES.slice(0, i).join(String.fromCharCode(10));
     streamCode.textContent = partial;
     drawStreamSpec(cosmToJson(partial), i);
     if (i >= STREAM_LINES.length) clearInterval(streamTimer);
