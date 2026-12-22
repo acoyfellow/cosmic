@@ -61,3 +61,19 @@ test('cosmic_render MCP accepts cosm wire format and normalizes into valid struc
   assert.equal(res.structuredContent.spec.type, 'col');
   assert.ok(res.structuredContent.spec.children.length >= 6);
 });
+
+import { handleMcp } from "../src/mcp.js";
+
+test("ui://cosmic/app embeds cosmToJson and streamCosm for incremental line-by-line COSM streaming", async () => {
+  const req = new Request("https://cosmic.customer0.dev/mcp", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "resources/read", params: { uri: "ui://cosmic/app" } }),
+  });
+  const res = await handleMcp(req);
+  const body = await res.json();
+  const html = body.result.contents[0].text;
+  assert.ok(html.includes("function cosmToJson("), "cosmToJson embedded");
+  assert.ok(html.includes("function streamCosm("), "streamCosm embedded");
+  assert.ok(html.includes("tool-input-partial") && html.includes("srcTag"), "tool-input-partial streaming wired");
+});

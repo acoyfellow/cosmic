@@ -2195,20 +2195,37 @@ export function appMain(host) {
     }
     try { return JSON.parse(trimmed + stack.slice().reverse().join('')); } catch (_) { return null; }
   }
+  function streamCosm(src, meta) {
+    if (typeof src !== 'string' || !src.trim()) return false;
+    var spec = cosmToJson(src);
+    if (!spec || !spec.type) return false;
+    var next = Object.assign({ renderer: st.renderer, theme: st.theme }, meta || {}, { spec: spec });
+    apply(next, 'stream');
+    return true;
+  }
   function stream(raw) {
+    if (typeof raw !== 'string' || !raw.trim()) return false;
     var parsed = parsePartial(raw);
-    if (!parsed || typeof parsed !== 'object') return false;
-    if (parsed.spec && typeof parsed.spec === 'object') { apply(parsed, 'stream'); return true; }
-    if (parsed.type) { apply({ spec: parsed, renderer: st.renderer, theme: st.theme }, 'stream'); return true; }
+    if (parsed && typeof parsed === 'object') {
+      if (typeof parsed.cosm === 'string' && parsed.cosm.trim()) return streamCosm(parsed.cosm, parsed);
+      if (parsed.spec && typeof parsed.spec === 'object') { apply(parsed, 'stream'); return true; }
+      if (parsed.type) { apply({ spec: parsed, renderer: st.renderer, theme: st.theme }, 'stream'); return true; }
+    }
+    if (!/^\s*[{\[]/.test(raw)) return streamCosm(raw);
     return false;
   }
   function apply(a, source) {
     if (!a || typeof a !== 'object') return;
+    if (!a.spec && typeof a.cosm === 'string' && a.cosm.trim()) a = Object.assign({}, a, { spec: cosmToJson(a.cosm) });
     if (a.spec && typeof a.spec === 'object') {
       if (promo && promo.path) commitField(false);
-      for (var sk in st.scenes) dropScene(st.scenes[sk]);
-      st.spec = a.spec; st.live = {}; st.swarms = {}; st.values = {}; st.fields = {}; st.tables = {}; st.scenes = {}; st.tdrag = null; st.orbit = null;
-      st.bools = {}; st.choice = {}; st.tabs = {}; st.filters = {}; st.ease = {}; st.codeTok = {}; st.copyT = {}; lastCtx = null;
+      if (source === 'stream' && st.spec) {
+        st.spec = a.spec;
+      } else {
+        for (var sk in st.scenes) dropScene(st.scenes[sk]);
+        st.spec = a.spec; st.live = {}; st.swarms = {}; st.values = {}; st.fields = {}; st.tables = {}; st.scenes = {}; st.tdrag = null; st.orbit = null;
+        st.bools = {}; st.choice = {}; st.tabs = {}; st.filters = {}; st.ease = {}; st.codeTok = {}; st.copyT = {}; lastCtx = null;
+      }
       st.renderer = a.renderer === 'kumo' ? 'kumo' : 'canvas'; kBuilt = null;
     }
     else if (!st.spec) { st.spec = COSMIC_DEFAULT.spec; lastCtx = null; }
@@ -2225,14 +2242,14 @@ export function appMain(host) {
     if (!m || typeof m !== 'object' || m.jsonrpc !== '2.0') return;
     if (m.id != null && !m.method) { var cb = pending[m.id]; if (cb) { delete pending[m.id]; cb(m.error ? null : (m.result || {})); } return; }
     var p = m.params || {};
-    if (m.method === 'ui/notifications/tool-input' || m.method === 'ui/notifications/tool-input-partial') { var arg = p.arguments != null ? p.arguments : p; if (typeof arg === 'string') stream(arg); else apply(arg, 'tool-input'); }
+    if (m.method === 'ui/notifications/tool-input' || m.method === 'ui/notifications/tool-input-partial') { var arg = p.arguments != null ? p.arguments : p; var srcTag = m.method === 'ui/notifications/tool-input-partial' ? 'stream' : 'tool-input'; if (typeof arg === 'string') stream(arg); else apply(arg, srcTag); }
     else if (m.method === 'ui/notifications/tool-result') apply(extract(p), 'tool-result');
     else if (m.method === 'ui/notifications/host-context-changed') { if (p.theme === 'dark' || p.theme === 'light') { st.theme = p.theme; relayout(); } }
     else if (m.id != null && (m.method === 'ui/resource-teardown' || m.method === 'ping')) post({ jsonrpc: '2.0', id: m.id, result: {} });
   });
   W.addEventListener('resize', function () { relayout(); });
   D.addEventListener('visibilitychange', function () { if (!D.hidden) wake(); });
-  var api = { state: st, apply: apply, stream: stream, parsePartial: parsePartial, relayout: relayout, layout: function () { return lay; }, fire: fire, input: function () { return promo && promo.el; },
+  var api = { state: st, apply: apply, stream: stream, streamCosm: streamCosm, parsePartial: parsePartial, relayout: relayout, layout: function () { return lay; }, fire: fire, input: function () { return promo && promo.el; },
     sortTable: function (path, c) { sortTable(path, c); if (kumoOn) for (var k in kRefs.tables) kRefs.tables[k].forEach(function (r) { if (r.path === path) kTableBody(r); }); },
     kumo: function () { return kumoOn; }, kumoRoot: function () { return kr; }, kumoTable: function (tid) { var r = (kRefs.tables[tid] || [])[0]; return r ? r.count : null; },
     switchTab: function (tabsId, id) { var n = findTabs(tabsId); return n ? (kumoOn ? kSwitchTab(n, id) : switchTab(n, id)) : false; },
@@ -2262,7 +2279,7 @@ export const KUMO_THEME_CSS = "#kumo-root{box-sizing:border-box;padding:16px;fon
 const KUMO_CSS_INLINE = KUMO_CSS.replace(/https?:\/\//g, "");
 
 export function appHTML() {
-  const lib = [row, col, solveLayout, drawTextWrap].map((f) => f.toString()).join('\n');
+  const lib = [row, col, solveLayout, drawTextWrap, cosmToJson].map((f) => f.toString()).join('\n');
   const def = JSON.stringify({ title: DEFAULT_TITLE, spec: normalizeSpec(DEFAULT_SPEC) }).replace(/</g, '\\u003c');
   return `<!doctype html>
 <html lang="en" data-theme="dark">
