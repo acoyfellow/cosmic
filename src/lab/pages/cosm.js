@@ -102,6 +102,17 @@ ${meta}
     <div class="stat"><div class="l">0-Shot Accuracy</div><div class="v">100%</div><div class="s">6/6 valid across both 5.6 models</div></div>
   </section>
 
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Benchmark Video (1280×720 · 16 s)</h2>
+      <a class="btn" href="/cosm-bench.mp4" download="cosm-bench-cinematic.mp4" style="display:inline-flex;align-items:center;padding:7px 12px;border-radius:8px;background:#262320;border:1px solid var(--line);color:var(--fg);font:600 12px/1 inherit">Download MP4</a>
+    </div>
+    <video controls playsinline preload="metadata" style="width:100%;border-radius:12px;border:1px solid var(--line);background:#0c0d10;display:block">
+      <source src="/cosm-bench.mp4" type="video/mp4">
+    </video>
+  </section>
+
   <section class="card">
     <div class="card-head">
       <h2>Live 4-Lane Token Streaming Race</h2>
