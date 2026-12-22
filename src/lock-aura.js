@@ -21,12 +21,12 @@ export const LOCK_AURA_PALETTE = Object.freeze({
   parchment: '#E2D7C3',
 });
 
-function clamp01(v) {
+export function clamp01(v) {
   const n = Number(v);
   return Number.isFinite(n) ? (n < 0 ? 0 : n > 1 ? 1 : n) : 0;
 }
 
-function hexToRgb(hex) {
+export function hexToRgb(hex) {
   const h = String(hex || '').replace('#', '');
   if (h.length !== 6) return [200, 90, 23];
   const n = parseInt(h, 16);
@@ -34,12 +34,12 @@ function hexToRgb(hex) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function rgba(hex, a) {
+export function rgba(hex, a) {
   const [r, g, b] = hexToRgb(hex);
   return `rgba(${r},${g},${b},${clamp01(a).toFixed(3)})`;
 }
 
-function roundedRectPath(ctx, x, y, w, h, r) {
+export function roundedRectPath(ctx, x, y, w, h, r) {
   const rr = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
   ctx.moveTo(x + rr, y);
@@ -55,7 +55,7 @@ function roundedRectPath(ctx, x, y, w, h, r) {
 }
 
 // Map normalized perimeter t in [0,1) onto a rounded rectangle point
-function perimPoint(x, y, w, h, t) {
+export function perimPoint(x, y, w, h, t) {
   const u = ((t % 1) + 1) % 1;
   const P = 2 * (w + h);
   let d = u * P;
@@ -68,7 +68,7 @@ function perimPoint(x, y, w, h, t) {
   return [x, y + h - d];
 }
 
-function strokePerimArc(ctx, x, y, w, h, startT, lenT, color, lw) {
+export function strokePerimArc(ctx, x, y, w, h, startT, lenT, color, lw) {
   const steps = Math.max(12, Math.round(lenT * 96));
   ctx.beginPath();
   for (let i = 0; i <= steps; i++) {
