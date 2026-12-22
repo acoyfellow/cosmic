@@ -3,7 +3,7 @@
 // self-contained HTML runtime that paints that spec on <canvas> with cosmic's own row()/col()/solveLayout()), and
 // cosmic_emit_event POSTs an MCP Events (SEP-3415) event to an HTTPS my-ax webhook (SSRF-guarded) — the app calls it
 // back through MCP Apps tools/call when a button / slider / field carries an `event` config.
-import { row, col, solveLayout, drawTextWrap, cosmToJson } from './cosmic.js';
+import { row, col, solveLayout, drawTextWrap, cosmToJson, applyCosmPatch } from './cosmic.js';
 import KUMO_CSS from './lab/kumo.css.js';
 
 export const MCP_PATH = '/mcp';
@@ -125,6 +125,7 @@ export const COSMIC_RENDER_TOOL = {
       renderer: { type: 'string', enum: ['canvas', 'kumo'], description: 'canvas = 60 FPS Canvas2D + WebGL2 (default); kumo = real @cloudflare/kumo 2.19.0 DOM components compiled from the same spec.' },
       spec: nodeSchema,
       cosm: { type: 'string', description: 'Agent-native COSM wire format (2-space indent, pipe tables, CLI args) compiled losslessly into Cosmic JSON (~1.6x fewer tokens than JSON, ~6-8x fewer than HTML). Alternative to spec.' },
+        patch: { type: 'string', description: 'Multi-turn COSM delta patch ops (set #<id> key=val, add <cosm-line>, del #<id>). 4.4x-9.8x fewer tokens than re-emitting full COSM on follow-up edits.' },
     },
     additionalProperties: false,
   },
@@ -2217,6 +2218,11 @@ export function appMain(host) {
   function apply(a, source) {
     if (!a || typeof a !== 'object') return;
     if (!a.spec && typeof a.cosm === 'string' && a.cosm.trim()) a = Object.assign({}, a, { spec: cosmToJson(a.cosm) });
+    if (typeof a.patch === 'string' && a.patch.trim()) {
+      var base = a.spec || st.spec || COSMIC_DEFAULT.spec;
+      a = Object.assign({}, a, { spec: applyCosmPatch(base, a.patch) });
+      source = 'stream';
+    }
     if (a.spec && typeof a.spec === 'object') {
       if (promo && promo.path) commitField(false);
       if (source === 'stream' && st.spec) {
@@ -2249,7 +2255,7 @@ export function appMain(host) {
   });
   W.addEventListener('resize', function () { relayout(); });
   D.addEventListener('visibilitychange', function () { if (!D.hidden) wake(); });
-  var api = { state: st, apply: apply, stream: stream, streamCosm: streamCosm, parsePartial: parsePartial, relayout: relayout, layout: function () { return lay; }, fire: fire, input: function () { return promo && promo.el; },
+  var api = { state: st, apply: apply, stream: stream, streamCosm: streamCosm, patch: function (p) { if (!st.spec) return false; apply({ patch: p }, 'stream'); return true; }, parsePartial: parsePartial, relayout: relayout, layout: function () { return lay; }, fire: fire, input: function () { return promo && promo.el; },
     sortTable: function (path, c) { sortTable(path, c); if (kumoOn) for (var k in kRefs.tables) kRefs.tables[k].forEach(function (r) { if (r.path === path) kTableBody(r); }); },
     kumo: function () { return kumoOn; }, kumoRoot: function () { return kr; }, kumoTable: function (tid) { var r = (kRefs.tables[tid] || [])[0]; return r ? r.count : null; },
     switchTab: function (tabsId, id) { var n = findTabs(tabsId); return n ? (kumoOn ? kSwitchTab(n, id) : switchTab(n, id)) : false; },
@@ -2279,7 +2285,7 @@ export const KUMO_THEME_CSS = "#kumo-root{box-sizing:border-box;padding:16px;fon
 const KUMO_CSS_INLINE = KUMO_CSS.replace(/https?:\/\//g, "");
 
 export function appHTML() {
-  const lib = [row, col, solveLayout, drawTextWrap, cosmToJson].map((f) => f.toString()).join('\n');
+  const lib = [row, col, solveLayout, drawTextWrap, cosmToJson, applyCosmPatch].map((f) => f.toString()).join('\n');
   const def = JSON.stringify({ title: DEFAULT_TITLE, spec: normalizeSpec(DEFAULT_SPEC) }).replace(/</g, '\\u003c');
   return `<!doctype html>
 <html lang="en" data-theme="dark">

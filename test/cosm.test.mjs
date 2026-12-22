@@ -77,3 +77,29 @@ test("ui://cosmic/app embeds cosmToJson and streamCosm for incremental line-by-l
   assert.ok(html.includes("function streamCosm("), "streamCosm embedded");
   assert.ok(html.includes("tool-input-partial") && html.includes("srcTag"), "tool-input-partial streaming wired");
 });
+
+import { applyCosmPatch } from '../src/cosm.js';
+
+test('applyCosmPatch applies set / add / del cleanly without mutating original spec', () => {
+  const base = cosmToJson(`col gap=12
+  h "Workers Edge"
+  row
+    m #rps "RPS" 1420 req/s +8.4%
+    b #status "HEALTHY" good
+  t #warn "Temp notice" mut`);
+
+  const patched = applyCosmPatch(base, `set #rps value=1890 delta=+12.4%
+set #status "DEGRADED" tone=bad
+del #warn
+add t #alert "High queue in EWR" tone=bad`);
+
+  // Original untouched
+  assert.equal(base.children[1].children[0].value, 1420);
+  // Patched updated
+  assert.equal(patched.children[1].children[0].value, 1890);
+  assert.equal(patched.children[1].children[0].delta, 12.4);
+  assert.equal(patched.children[1].children[1].label, 'DEGRADED');
+  assert.equal(patched.children[1].children[1].tone, 'bad');
+  assert.equal(patched.children.find((c) => c.id === 'warn'), undefined);
+  assert.equal(patched.children.find((c) => c.id === 'alert').text, 'High queue in EWR');
+});
