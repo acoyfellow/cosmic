@@ -2445,6 +2445,16 @@ export function clientMain(C) {
         if (on) { ctx.fillStyle = p.brand; ctx.fillRect(r.x + r.w / 2 - 10, r.y + r.h - 4, 20, 2); }
       },
     }));
+    const cosmTab = {
+      id: 'tab-cosm', grow: 1, h: 36, onTap: () => { location.href = '/cosm'; },
+      draw(r) {
+        const p = P(); let fs = small ? 11 : 12; ctx.font = font(fs, 600, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.letterSpacing = small ? '0.04em' : '0.1em'; ctx.fillStyle = p.brand;
+        while (fs > 8 && ctx.measureText('COSM').width > r.w - 4) { fs -= 0.5; ctx.font = font(fs, 600, true); }
+        ctx.fillText('COSM', r.x + r.w / 2, r.y + r.h / 2); ctx.letterSpacing = '0px'; ctx.textAlign = 'left';
+      },
+    };
+    tabs.push(cosmTab);
     const themeBtn = M.theme.tag({
       id: 'theme', w: 36, h: 36, onTap: () => setTheme(S.theme === 'dark' ? 'light' : 'dark'),
       draw(r) {
