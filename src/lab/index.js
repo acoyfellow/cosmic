@@ -56,7 +56,7 @@ function edgeSource(request) {
   }, { headers: { 'cache-control': 'no-store' } });
 }
 
-export function handleLab(request, env) {
+export async function handleLab(request, env) {
   const reqUrl = new URL(request.url);
   if (request.method === 'POST' && (reqUrl.pathname === '/attack/probe' || reqUrl.pathname === '/lab/attack/probe')) {
     return request.json().catch(() => ({})).then((body) => runAttackProbe(body.kind, body.payload)).then((res) => new Response(JSON.stringify(res), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } }));

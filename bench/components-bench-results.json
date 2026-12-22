@@ -1,0 +1,60 @@
+{
+  "claude-opus-5-6": [
+    {
+      "id": "use-registry",
+      "label": "COSM + @use (registry)",
+      "bytes": 790,
+      "outTok": 370,
+      "ms": 5384,
+      "cost": 0.009250000000000001,
+      "valid": true
+    },
+    {
+      "id": "flat-cosm",
+      "label": "Flat COSM (no @use)",
+      "bytes": 620,
+      "outTok": 307,
+      "ms": 4774,
+      "cost": 0.007675,
+      "valid": true
+    },
+    {
+      "id": "cosmic-json",
+      "label": "Cosmic JSON",
+      "bytes": 1581,
+      "outTok": 670,
+      "ms": 7347,
+      "cost": 0.01675,
+      "valid": true
+    }
+  ],
+  "claude-sonnet-5-6": [
+    {
+      "id": "use-registry",
+      "label": "COSM + @use (registry)",
+      "bytes": 782,
+      "outTok": 366,
+      "ms": 4856,
+      "cost": 0.00549,
+      "valid": true
+    },
+    {
+      "id": "flat-cosm",
+      "label": "Flat COSM (no @use)",
+      "bytes": 620,
+      "outTok": 307,
+      "ms": 4161,
+      "cost": 0.004605,
+      "valid": true
+    },
+    {
+      "id": "cosmic-json",
+      "label": "Cosmic JSON",
+      "bytes": 1581,
+      "outTok": 722,
+      "ms": 5886,
+      "cost": 0.010830000000000001,
+      "valid": true
+    }
+  ]
+}

@@ -31,6 +31,11 @@ export const COSM_PAGE_SOURCE = `col gap=16
       Turn 2 | Update #rps & #p99 | 164 tok | 37 tok | 4.43x
       Turn 4 | Mark #status DEGRADED + alert | 248 tok | 41 tok | 6.05x
       Turn 5 | Remove #warn + restore HEALTHY | 225 tok | 23 tok | 9.78x
+  @use section-card title="Shared Components BPE Law (Opus 5.6 & Sonnet 5.6 · 0-Shot)" subtitle="Measured on the same 4-KPI + 2-table Edge Operations dashboard: named key=val @use on single leaves adds +20% tokens (370 vs 307), while flat COSM beats Cosmic JSON by 2.2x–2.35x. Use @use for multi-node subtrees (chrome, layouts), keep leaf primitives flat."
+    tbl | Format | Raw Bytes | Opus 5.6 Tok | Sonnet 5.6 Tok | Wall Time | 0-Shot Valid
+      Flat COSM (leaf primitives) | 620 B | 307 tok | 307 tok | 4.16 s | 100%
+      COSM + @use (leaf key=val) | 790 B | 370 tok | 366 tok | 4.86 s | 100%
+      Cosmic JSON (baseline) | 1,581 B | 670 tok | 722 tok | 5.89 s | 100%
   @use section-card title="Benchmark Video (1280x720 · 60 FPS)" subtitle="Live streaming race: COSM vs Cosmic JSON vs TOON vs Raw HTML on Claude Sonnet 5.6 & Opus 5.6."
     video /cosm-bench.mp4 "Live streaming race: COSM vs Cosmic JSON vs TOON vs Raw HTML on Claude Sonnet 5.6 & Opus 5.6"
   @use section-card title="Measured Facts" subtitle="This page + its top-nav, lab sub-bar, and footer are all compiled from nested COSM components."
