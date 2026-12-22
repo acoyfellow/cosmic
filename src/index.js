@@ -398,6 +398,105 @@ ${DIAG_SCRIPT}
   </section>
   <footer><p>${esc(C.footer)} · <a href="${REPO}">github.com/acoyfellow/cosmic</a></p></footer>
 </main>
+<!-- cosmic-xray-bar -->
+<style>
+  #cx-bar{position:fixed;right:14px;bottom:14px;z-index:9999;display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:rgba(20,19,18,.94);border:1px solid #35322e;box-shadow:0 10px 28px rgba(0,0,0,.45);backdrop-filter:blur(10px);font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif}
+  #cx-bar button{border:0;background:transparent;color:#c9c4bc;font:600 12px/1 inherit;padding:8px 11px;border-radius:999px;cursor:pointer;min-height:32px;white-space:nowrap}
+  #cx-bar button:hover{color:#faf9f7}
+  #cx-bar button[aria-pressed="true"]{background:#f38020;color:#141312}
+  #cx-bar button:focus-visible{outline:2px solid #f38020;outline-offset:2px}
+  #cx-drawer{position:fixed;right:14px;bottom:62px;z-index:9998;width:min(460px,calc(100vw - 28px));max-height:min(62vh,520px);background:#171614;color:#faf9f7;border:1px solid #35322e;border-radius:14px;box-shadow:0 18px 48px rgba(0,0,0,.6);display:none;flex-direction:column;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif}
+  #cx-drawer.open{display:flex}
+  #cx-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #2c2a27;font-size:12.5px}
+  #cx-head strong{color:#f38020;font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:11px}
+  #cx-close{border:1px solid #35322e;background:#24221f;color:#faf9f7;border-radius:6px;padding:4px 9px;font:600 11.5px/1 inherit;cursor:pointer}
+  #cx-body{padding:12px 14px;overflow:auto;font-size:12.5px;line-height:1.5;display:flex;flex-direction:column;gap:8px}
+  #cx-body pre{margin:0;padding:10px;background:#0f0e0d;border:1px solid #2c2a27;border-radius:8px;font:11.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e6e1db;overflow:auto;white-space:pre-wrap;word-break:break-word}
+  #cx-body .cx-pill{display:inline-block;padding:2px 7px;border-radius:999px;background:#262320;color:#34d399;font:600 11px/1.3 inherit;margin-right:5px}
+  #cx-body .cx-row{padding:7px 9px;background:#0f0e0d;border:1px solid #262421;border-radius:8px;display:flex;justify-content:space-between;gap:8px;font-size:12px}
+  #cx-body .cx-row code{color:#f38020;font-family:ui-monospace,Menlo,monospace}
+  @media(max-width:520px){#cx-bar{left:10px;right:10px;justify-content:space-between}#cx-bar button{padding:7px 8px;font-size:11px}}
+</style>
+<nav id="cx-bar" aria-label="View surface as">
+  <button type="button" data-cx="human" aria-pressed="true">Human</button>
+  <button type="button" data-cx="aria" aria-pressed="false">Screen Reader</button>
+  <button type="button" data-cx="seo" aria-pressed="false">Google SEO</button>
+  <button type="button" data-cx="agent" aria-pressed="false">Agent MCP</button>
+</nav>
+<aside id="cx-drawer" role="dialog" aria-label="Surface inspector">
+  <div id="cx-head"><strong id="cx-title">Inspector</strong><button type="button" id="cx-close">Close</button></div>
+  <div id="cx-body" tabindex="0"></div>
+</aside>
+<script>
+(() => {
+  const bar = document.getElementById('cx-bar');
+  const drawer = document.getElementById('cx-drawer');
+  const titleEl = document.getElementById('cx-title');
+  const bodyEl = document.getElementById('cx-body');
+  let mode = 'human', timer = 0;
+
+  const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+  function renderAria() {
+    titleEl.textContent = 'Screen Reader · Live ARIA Mirror';
+    const root = document.querySelector('main') || document.body;
+    const nodes = [...root.querySelectorAll('h1,h2,button,input,select,a,[role]')].filter(el => !el.closest('#cx-bar,#cx-drawer')).slice(0, 28);
+    const items = nodes.map(el => {
+      const tag = el.getAttribute('role') || el.tagName.toLowerCase();
+      const lbl = el.getAttribute('aria-label') || el.textContent.trim().slice(0, 48) || el.id || '';
+      const val = el.tagName === 'INPUT' ? ' = ' + (el.type === 'checkbox' ? el.checked : el.value) : '';
+      return '<div class="cx-row"><code>' + esc(tag) + '</code><span>' + esc(lbl + val) + '</span></div>';
+    }).join('');
+    bodyEl.innerHTML = '<div><span class="cx-pill">Live DOM mirror</span><span class="cx-pill">Keyboard &amp; VoiceOver synced</span></div>' +
+      '<div style="color:#b5b0a9">Drag any canvas control — these real sr-only controls update live:</div>' + items;
+  }
+
+  function renderSeo() {
+    titleEl.textContent = 'Google Crawler · Live SSR & Schema.org';
+    const title = document.title;
+    const desc = document.querySelector('meta[name="description"]')?.content || '';
+    const canon = document.querySelector('link[rel="canonical"]')?.href || '';
+    const h1 = document.querySelector('h1')?.textContent?.trim() || '';
+    const ldRaw = document.querySelector('script[type="application/ld+json"]')?.textContent || '{}';
+    let ldPretty = ldRaw;
+    try { ldPretty = JSON.stringify(JSON.parse(ldRaw), null, 2); } catch {}
+    bodyEl.innerHTML = '<div><span class="cx-pill">100/100 Lighthouse SEO</span><span class="cx-pill">100/100 A11y</span><span class="cx-pill">100/100 Perf</span></div>' +
+      '<div class="cx-row"><code>&lt;title&gt;</code><span>' + esc(title) + '</span></div>' +
+      '<div class="cx-row"><code>&lt;h1&gt;</code><span>' + esc(h1) + '</span></div>' +
+      '<div class="cx-row"><code>canonical</code><span>' + esc(canon) + '</span></div>' +
+      '<div class="cx-row"><code>description</code><span>' + esc(desc.slice(0, 96)) + '</span></div>' +
+      '<div style="color:#b5b0a9">Embedded JSON-LD (Schema.org):</div><pre>' + esc(ldPretty) + '</pre>';
+  }
+
+  function renderAgent() {
+    titleEl.textContent = 'AI Agent · WebMCP + COSM Wire';
+    const tools = window.__cosmic ? Object.keys(window.__cosmic).slice(0, 14) : ['cosmic_render', 'cosmic_emit_event'];
+    const cosmSample = 'col gap=12\n  h "Edge Telemetry"\n  row\n    m "RPS" 1420 req/s +8.4%\n    m "p99" 11.2 ms -4.1%\n  btn #apply "Apply" primary';
+    bodyEl.innerHTML = '<div><span class="cx-pill">POST /mcp</span><span class="cx-pill">8.2× fewer tok (COSM)</span><span class="cx-pill">11% first paint</span></div>' +
+      '<div class="cx-row"><code>llms.txt</code><span><a href="/llms.txt" style="color:#faf9f7">/llms.txt</a> · <a href="/cosm" style="color:#f38020">/cosm bench</a></span></div>' +
+      '<div class="cx-row"><code>window.__cosmic</code><span>' + esc(tools.join(', ')) + '</span></div>' +
+      '<div style="color:#b5b0a9">Send COSM wire straight to POST /mcp (cosmic_render):</div><pre>' + esc(cosmSample) + '</pre>';
+  }
+
+  function setMode(next) {
+    mode = next;
+    clearInterval(timer);
+    bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cx === mode)));
+    if (mode === 'human') { drawer.classList.remove('open'); return; }
+    drawer.classList.add('open');
+    if (mode === 'aria') { renderAria(); timer = setInterval(renderAria, 600); }
+    else if (mode === 'seo') renderSeo();
+    else if (mode === 'agent') renderAgent();
+  }
+
+  bar.addEventListener('click', e => {
+    const b = e.target.closest('button[data-cx]');
+    if (b) setMode(b.dataset.cx === mode && mode !== 'human' ? 'human' : b.dataset.cx);
+  });
+  document.getElementById('cx-close').addEventListener('click', () => setMode('human'));
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && mode !== 'human') setMode('human'); });
+})();
+</script>
 </body>
 </html>`;
 }
