@@ -257,6 +257,7 @@ export function cosmToJson(src, opts = {}) {
         case 'tabs': node.tabs = []; break;
         case 'tab': node.label = pos[0]?.v || 'Tab'; node.children = []; break;
         case 'link': if (pos[0]) node.label = pos[0].v; if (pos[1] && !node.href) node.href = pos[1].v; break;
+        case 'video': if (pos[0]) node.src = pos[0].v; if (pos[1]) node.title = pos[1].v; break;
       }
     }
 
@@ -463,7 +464,7 @@ export function cosmToHtml(input, opts = {}) {
       case 'link':
         return `<a${idAttr} class="c-link" href="${esc(node.href || '#')}">${esc(node.label || node.href)}</a>`;
       case 'video':
-        return `<figure${idAttr} class="c-vid"><video controls playsinline preload="none" src="${esc(node.src)}" aria-label="${esc(node.title || 'Demo video')}"></video>${node.title ? `<figcaption>${esc(node.title)}</figcaption>` : ''}</figure>`;
+        return `<figure${idAttr} class="c-vid"><video controls playsinline preload="metadata" src="${esc(node.src)}" aria-label="${esc(node.title || 'Demo video')}"></video>${node.title ? `<figcaption>${esc(node.title)}</figcaption>` : ''}</figure>`;
       case 'bar': {
         const items = node.items || [];
         const max = Math.max(1, ...items.map((x) => Number(x.value) || 0));
