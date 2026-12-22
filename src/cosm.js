@@ -120,7 +120,7 @@ export function cosmToJson(src) {
           break;
         case 'button':
           if (pos[0]) node.label = pos[0].v;
-          if (pos[1] && (pos[1].v === 'primary' || pos[1].v === 'ghost')) node.variant = pos[1].v;
+          if (pos[1] && (pos[1].v === 'primary' || pos[1].v === 'ghost' || pos[1].v === 'danger')) node.variant = pos[1].v;
           break;
         case 'slider':
           if (pos[0]) node.label = pos[0].v;

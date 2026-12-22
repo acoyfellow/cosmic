@@ -170,3 +170,28 @@ test('COSM dogfood regressions: array submit, trailing text tone, container ids,
   assert.equal(p.structuredContent.spec, undefined);
   assert.equal(p.structuredContent.patch, 'del #queued');
 });
+
+test('Composer Pill COSM spec normalizes radius, shape=circle, icon, ariaLabel, disabled, and variant=danger', async () => {
+  const pill = `row #composer card=true radius=28 pad=8 gap=8 stackBelow=0
+  btn #plus "+" ghost shape=circle icon=plus w=40 ariaLabel="Add file or camera"
+  field #msg placeholder="Message My AX" grow=1 ariaLabel="Message"
+  btn #primary "Send" primary shape=circle icon=wave w=42 ariaLabel="Start voice conversation"
+  btn #stop "Stop" danger shape=circle icon=stop w=42 disabled=true ariaLabel="Stop response"`;
+  const req = new Request('https://cosmic.customer0.dev/mcp', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 42, method: 'tools/call', params: { name: 'cosmic_render', arguments: { cosm: pill, renderer: 'canvas' } } }),
+  });
+  const res = await handleMcp(req);
+  const body = await res.json();
+  const sp = body.result.structuredContent.spec;
+  assert.equal(sp.radius, 28);
+  assert.equal(sp.children[0].shape, 'circle');
+  assert.equal(sp.children[0].icon, 'plus');
+  assert.equal(sp.children[0].ariaLabel, 'Add file or camera');
+  assert.equal(sp.children[1].ariaLabel, 'Message');
+  assert.equal(sp.children[2].icon, 'wave');
+  assert.equal(sp.children[3].variant, 'danger');
+  assert.equal(sp.children[3].disabled, true);
+  assert.equal(sp.children[3].icon, 'stop');
+});

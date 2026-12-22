@@ -77,7 +77,12 @@ const nodeSchema = {
     h: { type: 'number', minimum: 40, maximum: 1200, description: 'sparkline/swarm/table/scene3d: height (px).' },
     id: { type: 'string', description: 'slider/button/field/table/scene3d: id reported back to the host on commit/tap/submit.' },
     min: { type: 'number' }, max: { type: 'number' }, step: { type: 'number' },
-    variant: { type: 'string', enum: ['primary', 'ghost'], description: 'button style.' },
+    variant: { type: 'string', enum: ['primary', 'ghost', 'danger'], description: 'button style.' },
+    ariaLabel: { type: 'string', description: 'Accessible aria-label for button, field, or textarea.' },
+    disabled: { type: 'boolean', description: 'button: disable interaction and paint muted.' },
+    radius: { type: 'number', minimum: 0, maximum: 64, description: 'row/col: card corner radius in px (default 12, e.g. 28 for pill).' },
+    shape: { type: 'string', enum: ['rect', 'circle'], description: 'button: circle renders a 1:1 round icon button.' },
+    icon: { type: 'string', enum: ['plus', 'wave', 'send', 'stop', 'retry'], description: 'button: centered vector icon.' },
     count: { type: 'number', minimum: 10, maximum: 60000, description: 'swarm: particle count (<= 3000, default 600); scene3d galaxy: stars (<= 60000, default 24000); scene3d boids: flock size (<= 800, default 320).' },
     placeholder: { type: 'string', description: 'field: placeholder text.' },
     input: { type: 'string', enum: FIELD_INPUTS, description: 'field: native input type (default text). The promoted <input> uses a 16px font so iOS never zooms.' },
@@ -322,6 +327,7 @@ export function normalizeSpec(node, ctx, depth, path) {
     out.gap = numOr(node.gap, 0, 64, 12);
     out.pad = numOr(node.pad, 0, 64, node.card ? 14 : 0);
     if (node.card) out.card = true;
+    if (isNum(node.radius)) out.radius = clamp(node.radius, 0, 64);
     if (t === 'row') out.stackBelow = numOr(node.stackBelow, 0, 4000, 480);
     out.children = (node.children || []).map((k, i) => normalizeSpec(k, ctx, depth + 1, `${path}.children[${i}]`));
   } else if (t === 'heading') {
@@ -358,7 +364,11 @@ export function normalizeSpec(node, ctx, depth, path) {
   } else if (t === 'button') {
     out.id = strOr(node.id, 64, autoId());
     out.label = strOr(node.label ?? node.text, 60, 'Button');
-    out.variant = node.variant === 'ghost' ? 'ghost' : 'primary';
+    out.variant = node.variant === 'ghost' ? 'ghost' : node.variant === 'danger' ? 'danger' : 'primary';
+    if (node.ariaLabel != null) out.ariaLabel = strOr(node.ariaLabel, 120, undefined);
+    if (node.disabled === true || node.disabled === 'true') out.disabled = true;
+    if (node.shape === 'circle') out.shape = 'circle';
+    if (['plus', 'wave', 'send', 'stop', 'retry'].includes(node.icon)) out.icon = node.icon;
     if (node.submit != null) {
       if (!Array.isArray(node.submit) || !node.submit.length || node.submit.length > MAX_SUBMIT) throw new SpecError(`${path}.submit must be a non-empty array of up to ${MAX_SUBMIT} control ids`);
       const ids = [];
@@ -379,6 +389,7 @@ export function normalizeSpec(node, ctx, depth, path) {
     out.placeholder = strOr(node.placeholder, 120, undefined);
     out.value = strOr(node.value, 2000, '');
     out.input = FIELD_INPUTS.includes(node.input) ? node.input : 'text';
+    if (node.ariaLabel != null) out.ariaLabel = strOr(node.ariaLabel, 120, undefined);
     if (node.filterTable != null) {
       if (typeof node.filterTable !== 'string' || !ID_RE.test(node.filterTable)) throw new SpecError(`${path}.filterTable must be a table id string`);
       out.filterTable = node.filterTable;
@@ -451,6 +462,7 @@ export function normalizeSpec(node, ctx, depth, path) {
     out.event = normalizeEvent(node.event, path);
   } else if (t === 'textarea') {
     out.id = strOr(node.id, 64, autoId());
+    if (node.ariaLabel != null) out.ariaLabel = strOr(node.ariaLabel, 120, undefined);
     out.label = strOr(node.label, 80, undefined);
     out.placeholder = strOr(node.placeholder, 120, undefined);
     out.value = strOr(node.value, 8000, '');
@@ -639,7 +651,7 @@ export function appMain(host) {
     if (n.type === 'metric') return 78;
     if (n.type === 'sparkline') return (n.label ? 20 : 0) + (n.h || 90);
     if (n.type === 'slider') return 58;
-    if (n.type === 'button') return 44;
+    if (n.type === 'button') return n.shape === 'circle' ? (n.w || 42) : 44;
     if (n.type === 'swarm') return n.h || 180;
     if (n.type === 'field') return (n.label ? 20 : 0) + 44;
     if (n.type === 'table' || n.type === 'scene3d') return (n.label ? 20 : 0) + (n.h || 260);
@@ -922,8 +934,9 @@ export function appMain(host) {
     (function walk(n) {
       if (!n) return;
       var t = n.type;
-      if (t === 'field') out.push((n.label || n.placeholder || n.id) + ' field: ' + (st.fields[n.id] || 'empty'));
-      else if (t === 'textarea') out.push((n.label || n.placeholder || n.id) + ' text area: ' + (st.fields[n.id] || 'empty'));
+      if (t === 'field') out.push((n.ariaLabel || n.label || n.placeholder || n.id) + ' field: ' + (st.fields[n.id] || 'empty'));
+      else if (t === 'textarea') out.push((n.ariaLabel || n.label || n.placeholder || n.id) + ' text area: ' + (st.fields[n.id] || 'empty'));
+      else if (t === 'button') out.push((n.ariaLabel || n.label) + (n.disabled ? ' (disabled)' : ''));
       else if (t === 'table') { var fq = st.filters[n.id]; out.push((n.label ? n.label + ' — ' : '') + 'table, ' + (fq ? tableOrder(tableState(tablePath(n), n)).length + ' of ' : '') + n.rows.length + ' rows' + (fq ? ' matching "' + fq + '"' : '') + ', columns ' + n.columns.join(', ')); }
       else if (t === 'toggle') out.push(n.label + ' switch: ' + (st.bools[n.id] ? 'on' : 'off'));
       else if (t === 'checkbox') out.push(n.label + ' checkbox: ' + (st.bools[n.id] ? 'checked' : 'unchecked'));
@@ -944,7 +957,7 @@ export function appMain(host) {
 
   // -------- painting --------
   function rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-  function card(r, P) { rr(r.x, r.y, r.w, r.h, 12); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.stroke(); }
+  function card(r, P, rad) { rr(r.x, r.y, r.w, r.h, rad == null ? 12 : rad); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.stroke(); }
   function seriesFor(path, n) { if (!st.live[path]) st.live[path] = { data: n.data.slice(), acc: 0 }; return st.live[path]; }
   function drawLeaf(r, n, path, P, now, dt) {
     var x = r.x, y = r.y, w = r.w, h = r.h;
@@ -999,12 +1012,45 @@ export function appMain(host) {
       return;
     }
     if (n.type === 'button') {
-      var pr = st.pressed === path, primary = n.variant !== 'ghost';
-      rr(x, y + (pr ? 1 : 0), w, h, 10);
-      ctx.fillStyle = primary ? P.acc : 'transparent'; ctx.globalAlpha = pr ? 0.85 : 1; ctx.fill(); ctx.globalAlpha = 1;
-      if (!primary) { ctx.strokeStyle = P.acc; ctx.lineWidth = 1.5; ctx.stroke(); }
-      ctx.fillStyle = primary ? '#141312' : P.acc; ctx.font = font(14, 650); ctx.textBaseline = 'middle';
-      var bl = n.label; ctx.fillText(bl, x + (w - ctx.measureText(bl).width) / 2, y + h / 2 + (pr ? 1 : 0));
+      var dis = !!n.disabled, pr = !dis && st.pressed === path;
+      var danger = n.variant === 'danger', ghost = n.variant === 'ghost', primary = !ghost && !danger;
+      var circle = n.shape === 'circle';
+      var by = y + (pr ? 1 : 0), bw = circle ? Math.min(w, h) : w, bh = circle ? Math.min(w, h) : h;
+      var bx = circle ? x + (w - bw) / 2 : x, cy = by + bh / 2, cx = bx + bw / 2;
+      ctx.save();
+      if (dis) ctx.globalAlpha = 0.45;
+      rr(bx, by, bw, bh, circle ? bw / 2 : 10);
+      if (danger) {
+        ctx.fillStyle = 'rgba(220,38,38,0.12)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(220,38,38,0.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+      } else if (primary) {
+        ctx.fillStyle = P.acc; if (pr) ctx.globalAlpha *= 0.85; ctx.fill();
+      } else {
+        ctx.strokeStyle = circle ? P.line : P.acc; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+      var ink = danger ? '#dc2626' : primary ? '#141312' : P.fg;
+      ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (n.icon === 'plus') {
+        ctx.beginPath(); ctx.moveTo(cx - 6, cy); ctx.lineTo(cx + 6, cy); ctx.moveTo(cx, cy - 6); ctx.lineTo(cx, cy + 6); ctx.stroke();
+      } else if (n.icon === 'wave') {
+        var hs = [4, 9, 13, 8, 4];
+        for (var wi = 0; wi < hs.length; wi++) {
+          var wx = cx - 8 + wi * 4, wh = hs[wi] / 2;
+          ctx.beginPath(); ctx.moveTo(wx, cy - wh); ctx.lineTo(wx, cy + wh); ctx.stroke();
+        }
+      } else if (n.icon === 'send') {
+        ctx.beginPath(); ctx.moveTo(cx, cy + 6); ctx.lineTo(cx, cy - 6); ctx.moveTo(cx - 5, cy - 1); ctx.lineTo(cx, cy - 6); ctx.lineTo(cx + 5, cy - 1); ctx.stroke();
+      } else if (n.icon === 'stop') {
+        rr(cx - 5, cy - 5, 10, 10, 2); ctx.fill();
+      } else if (n.icon === 'retry') {
+        ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0.35 * Math.PI, 1.9 * Math.PI); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 3, cy - 6); ctx.lineTo(cx + 6, cy - 2); ctx.lineTo(cx + 2, cy - 1); ctx.stroke();
+      } else {
+        ctx.fillStyle = danger ? '#dc2626' : primary ? '#141312' : P.acc;
+        ctx.font = font(14, 650); ctx.textBaseline = 'middle';
+        var bl = n.label; ctx.fillText(bl, cx - ctx.measureText(bl).width / 2, cy);
+      }
+      ctx.restore();
       return;
     }
     if (n.type === 'swarm') {
@@ -1278,7 +1324,7 @@ export function appMain(host) {
     if (!ta) el.type = n.input || 'text';
     el.value = st.fields[n.id] == null ? '' : String(st.fields[n.id]);
     el.placeholder = n.placeholder || '';
-    if (el.setAttribute) el.setAttribute('aria-label', n.label || n.placeholder || n.id);
+    if (el.setAttribute) el.setAttribute('aria-label', n.ariaLabel || n.label || n.placeholder || n.id);
     st.focus = h.path;
     placeField();
     el.style.display = 'block';
@@ -1644,7 +1690,7 @@ export function appMain(host) {
     for (var i = 0; i < lay.rects.length; i++) {
       var r = lay.rects[i], n = specs[r.id];
       if (!n) continue;
-      if (n.type === 'row' || n.type === 'col' || n.type === 'tabs') { if (n.card) card(r, P); continue; }
+      if (n.type === 'row' || n.type === 'col' || n.type === 'tabs') { if (n.card) card(r, P, n.radius); continue; }
       drawLeaf(r, n, r.id, P, now, dt);
     }
     if (st.toast && now - st.toastT < 2200) {
@@ -1730,6 +1776,7 @@ export function appMain(host) {
         else if (ht === 'select') { var sg = selGeom(h.r, h.n); for (gi = 0; gi < sg.length; gi++) if (inBox(sg[gi], p.x, p.y)) { chooseCtl(h.n, h.n.options[gi]); break; } }
         else if (ht === 'tabbar') { var tg = tabGeom(h.r, h.n.tabs); for (gi = 0; gi < tg.length; gi++) if (p.x >= tg[gi].x && p.x < tg[gi].x + tg[gi].w) { switchTab(h.n.tabs, tg[gi].id); break; } }
         else if (ht === 'code') { if (inBox(copyBox(h.r, h.n), p.x, p.y)) copyCode(h.n, h.path); }
+        else if (h.n.disabled) { /* disabled */ }
         else if (h.n.submit) submitCtl(h.n);
         else fire(h.n, 'button', h.n.id, 'cosmic: tapped ' + h.n.label + ' (' + h.n.id + ')');
       }
@@ -1838,7 +1885,7 @@ export function appMain(host) {
     if (t === 'row' || t === 'col') {
       var kids = n.children || [], minRowW = Math.max(n.stackBelow == null ? 480 : n.stackBelow, kids.length * 160), stack = t === 'col' || w < minRowW;
       var cw = stack ? w - 2 * (n.pad || 0) : (w - 2 * (n.pad || 0) - (n.gap == null ? 12 : n.gap) * Math.max(0, kids.length - 1)) / Math.max(1, kids.length);
-      el = kel('div', kcx('flex min-w-0', stack ? 'flex-col' : 'items-stretch', n.card ? K_SURFACE : ''), { 'data-cosmic-type': t, 'data-kumo-component': n.card ? 'Surface' : null, style: { gap: (n.gap == null ? 12 : n.gap) + 'px', padding: (n.pad != null ? n.pad : (n.card ? 14 : 0)) + 'px' } });
+      el = kel('div', kcx('flex min-w-0', stack ? 'flex-col' : 'items-stretch', n.card ? K_SURFACE : ''), { 'data-cosmic-type': t, 'data-kumo-component': n.card ? 'Surface' : null, style: Object.assign({ gap: (n.gap == null ? 12 : n.gap) + 'px', padding: (n.pad != null ? n.pad : (n.card ? 14 : 0)) + 'px' }, n.radius != null ? { borderRadius: n.radius + 'px' } : {}) });
       for (i = 0; i < kids.length; i++) {
         var c = kNode(kids[i], path + '.' + i, cw);
         if (!stack) { c.style.flex = kids[i].w != null ? '0 0 ' + kids[i].w + 'px' : (kids[i].grow == null ? 1 : kids[i].grow) + ' 1 0%'; c.style.minWidth = '0'; }
@@ -1865,18 +1912,33 @@ export function appMain(host) {
       return kel('div', 'grid gap-2 min-w-0', { 'data-cosmic-type': t, 'data-cosmic-id': n.id }, [kel('div', 'flex items-center justify-between gap-2', null, [klabel(n.label, kid(n)), out]), rng]);
     }
     if (t === 'button') {
-      return kel('div', 'flex min-w-0', { 'data-cosmic-type': t }, [kbutton(n.label, n.variant === 'ghost' ? 'ghost' : 'primary', function () {
+      var kv = n.variant === 'danger' ? 'danger' : n.variant === 'ghost' ? 'ghost' : 'primary';
+      var kb = kbutton(n.icon ? '' : n.label, kv === 'danger' ? 'ghost' : kv, function () {
+        if (n.disabled) return;
         if (n.submit) submitCtl(n); else fire(n, 'button', n.id, 'cosmic: tapped ' + n.label + ' (' + n.id + ')');
-      }, { id: kid(n), 'data-cosmic-id': n.id })]);
+      }, Object.assign({ id: kid(n), 'data-cosmic-id': n.id, 'aria-label': n.ariaLabel || n.label }, n.disabled ? { disabled: true } : {}));
+      if (n.disabled) { kb.disabled = true; kb.style.opacity = '0.45'; kb.style.pointerEvents = 'none'; }
+      if (kv === 'danger') { kb.style.background = 'rgba(220,38,38,0.12)'; kb.style.border = '1.5px solid rgba(220,38,38,0.55)'; kb.style.color = '#dc2626'; }
+      if (n.shape === 'circle') { var sz = (n.w || 42) + 'px'; kb.style.width = sz; kb.style.height = sz; kb.style.padding = '0'; kb.style.borderRadius = '9999px'; kb.style.display = 'inline-flex'; kb.style.alignItems = 'center'; kb.style.justifyContent = 'center'; }
+      if (n.icon) {
+        var svg = ksvg('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' });
+        if (n.icon === 'plus') { svg.appendChild(ksvg('path', { d: 'M12 5v14M5 12h14' })); }
+        else if (n.icon === 'wave') { svg.appendChild(ksvg('path', { d: 'M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4' })); }
+        else if (n.icon === 'send') { svg.appendChild(ksvg('path', { d: 'M12 19V5M5 12l7-7 7 7' })); }
+        else if (n.icon === 'stop') { svg.appendChild(ksvg('rect', { x: 6, y: 6, width: 12, height: 12, rx: 2, fill: 'currentColor', stroke: 'none' })); }
+        else if (n.icon === 'retry') { svg.appendChild(ksvg('path', { d: 'M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6' })); }
+        kb.innerHTML = ''; kb.appendChild(svg);
+      }
+      return kel('div', 'flex min-w-0 items-center', { 'data-cosmic-type': t }, [kb]);
     }
     if (t === 'field') {
-      var inp = kel('input', kcx(K_INPUT, 'h-9'), { type: n.input || 'text', id: kid(n), placeholder: n.placeholder, value: st.fields[n.id] == null ? '' : st.fields[n.id], 'aria-label': n.label || n.placeholder || n.id, 'data-kumo-component': 'Input', autocomplete: 'off', enterkeyhint: 'send', spellcheck: 'false' });
+      var inp = kel('input', kcx(K_INPUT, 'h-9'), { type: n.input || 'text', id: kid(n), placeholder: n.placeholder, value: st.fields[n.id] == null ? '' : st.fields[n.id], 'aria-label': n.ariaLabel || n.label || n.placeholder || n.id, 'data-kumo-component': 'Input', autocomplete: 'off', enterkeyhint: 'send', spellcheck: 'false' });
       inp.addEventListener('input', function () { st.fields[n.id] = inp.value; if (n.filterTable) kFilter(n.filterTable, inp.value); kSyncRx(); mirror(); });
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { if (e.preventDefault) e.preventDefault(); st.fields[n.id] = inp.value; fire(n, 'field', inp.value, 'cosmic: ' + (n.label || n.id) + ' (' + n.id + ') = ' + JSON.stringify(inp.value)); } });
       return kfield(n, n.label, inp);
     }
     if (t === 'textarea') {
-      var ta = kel('textarea', kcx(K_INPUT, 'py-2'), { id: kid(n), placeholder: n.placeholder, value: st.fields[n.id] == null ? '' : st.fields[n.id], 'aria-label': n.label || n.placeholder || n.id, 'data-kumo-component': 'InputArea', style: { height: (n.h || 112) + 'px', resize: 'vertical' } });
+      var ta = kel('textarea', kcx(K_INPUT, 'py-2'), { id: kid(n), placeholder: n.placeholder, value: st.fields[n.id] == null ? '' : st.fields[n.id], 'aria-label': n.ariaLabel || n.label || n.placeholder || n.id, 'data-kumo-component': 'InputArea', style: { height: (n.h || 112) + 'px', resize: 'vertical' } });
       ta.addEventListener('input', function () { st.fields[n.id] = ta.value; mirror(); });
       ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { if (e.preventDefault) e.preventDefault(); st.fields[n.id] = ta.value; fire(n, 'textarea', ta.value, 'cosmic: ' + (n.label || n.id) + ' (' + n.id + ') = ' + JSON.stringify(ta.value)); } });
       return kfield(n, n.label, ta);
