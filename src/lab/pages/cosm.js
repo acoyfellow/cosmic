@@ -129,7 +129,7 @@ ${meta}
       <span>cosmic <small style="color:var(--mut);font-weight:500">v0.1.0</small></span>
     </a>
     <div class="links">
-      <a href="/">Start</a>
+      <a href="/">Overview</a>
       <a href="/cosm" class="on" aria-current="page">COSM</a>
       <a href="/drag-filter">20k Sand</a>
       <a href="/realm">Realm</a>
