@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cosmToJson, jsonToCosm } from '../src/cosmic.js';
+
+const SAMPLE_COSM = `
+col gap=12
+  h "Edge Rate Limiter"
+  t "Live telemetry across 3 Cloudflare colos"
+  row
+    m "RPS" 1420 req/s +8.4%
+    m "p99" 11.2 ms -4.1%
+    m "Blocked" 37 req
+  sld #limit "Max RPS" 100..5000 1500
+  tbl #colos | Colo | p50 | p99 | Status
+    EWR | 4.1 | 9.8 | ok
+    FRA | 6.2 | 12.4 | ok
+    NRT | 8.9 | 16.1 | warn
+  kv
+    Region: Global
+    Engine: cosmic v0.1.0
+  row
+    btn #deploy "Apply Limit" primary
+    btn #reset "Reset" ghost
+`.trim();
+
+test('cosmToJson parses cleanly, streams line-by-line, and round-trips losslessly', () => {
+  const t0 = performance.now();
+  const json = cosmToJson(SAMPLE_COSM);
+  const parseMs = performance.now() - t0;
+
+  assert.equal(json.type, 'col');
+  assert.equal(json.gap, 12);
+  assert.equal(json.children[0].text, 'Edge Rate Limiter');
+  assert.equal(json.children[2].children[0].delta, 8.4);
+  assert.equal(json.children[4].rows.length, 3);
+  assert.equal(json.children[4].rows[0][1], 4.1);
+
+  // Verify EVERY partial prefix (line-by-line streaming) parses with zero throws
+  const lines = SAMPLE_COSM.split('\n');
+  for (let i = 1; i <= lines.length; i++) {
+    const partial = cosmToJson(lines.slice(0, i).join('\n'));
+    assert.ok(partial && partial.type);
+  }
+
+  // Round-trip: json -> cosm -> json
+  const back = jsonToCosm(json);
+  const json2 = cosmToJson(back);
+  assert.deepEqual(json2, json);
+
+  const jsonBytes = Buffer.byteLength(JSON.stringify(json));
+  const cosmBytes = Buffer.byteLength(SAMPLE_COSM);
+  console.log(`COSM: ${cosmBytes} B vs JSON: ${jsonBytes} B (${(jsonBytes / cosmBytes).toFixed(2)}x smaller) | parse: ${parseMs.toFixed(3)} ms | ${lines.length}/${lines.length} streaming prefixes valid`);
+});
+
+import { callCosmicRender } from '../src/mcp.js';
+
+test('cosmic_render MCP accepts cosm wire format and normalizes into valid structuredContent', () => {
+  const res = callCosmicRender({ title: 'COSM Live', cosm: SAMPLE_COSM });
+  assert.equal(res.isError, undefined);
+  assert.equal(res.structuredContent.title, 'COSM Live');
+  assert.equal(res.structuredContent.spec.type, 'col');
+  assert.ok(res.structuredContent.spec.children.length >= 6);
+});

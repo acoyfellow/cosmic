@@ -3,7 +3,7 @@
 // self-contained HTML runtime that paints that spec on <canvas> with cosmic's own row()/col()/solveLayout()), and
 // cosmic_emit_event POSTs an MCP Events (SEP-3415) event to an HTTPS my-ax webhook (SSRF-guarded) — the app calls it
 // back through MCP Apps tools/call when a button / slider / field carries an `event` config.
-import { row, col, solveLayout, drawTextWrap } from './cosmic.js';
+import { row, col, solveLayout, drawTextWrap, cosmToJson } from './cosmic.js';
 import KUMO_CSS from './lab/kumo.css.js';
 
 export const MCP_PATH = '/mcp';
@@ -124,6 +124,7 @@ export const COSMIC_RENDER_TOOL = {
       height: { type: 'number', minimum: 0, maximum: 4000, description: 'Minimum frame height in px (0 / omitted = auto-size to content).' },
       renderer: { type: 'string', enum: ['canvas', 'kumo'], description: 'canvas = 60 FPS Canvas2D + WebGL2 (default); kumo = real @cloudflare/kumo 2.19.0 DOM components compiled from the same spec.' },
       spec: nodeSchema,
+      cosm: { type: 'string', description: 'Agent-native COSM wire format (2-space indent, pipe tables, CLI args) compiled losslessly into Cosmic JSON (~1.6x fewer tokens than JSON, ~6-8x fewer than HTML). Alternative to spec.' },
     },
     additionalProperties: false,
   },
@@ -501,13 +502,15 @@ export function normalizeRenderArgs(args) {
   if (a.theme != null && a.theme !== 'dark' && a.theme !== 'light') throw new SpecError('theme must be "dark" or "light"');
   if (a.renderer != null && !RENDERERS.includes(a.renderer)) throw new SpecError(`renderer must be one of ${RENDERERS.join('|')} (got ${JSON.stringify(a.renderer)})`);
   if (a.height != null && !isNum(a.height)) throw new SpecError('height must be a number');
-  const hasSpec = a.spec != null;
+  const hasCosm = typeof a.cosm === 'string' && a.cosm.trim().length > 0;
+  const hasSpec = a.spec != null || hasCosm;
+  const rawSpec = a.spec != null ? a.spec : (hasCosm ? cosmToJson(a.cosm) : DEFAULT_SPEC);
   return {
     title: strOr(a.title, 200, hasSpec ? '' : DEFAULT_TITLE),
     theme: a.theme || 'dark',
     height: Math.round(numOr(a.height, 0, 4000, 0)),
     renderer: a.renderer || 'canvas',
-    spec: normalizeSpec(hasSpec ? a.spec : DEFAULT_SPEC),
+    spec: normalizeSpec(rawSpec),
   };
 }
 export const normalizeCosmicRender = normalizeRenderArgs;
