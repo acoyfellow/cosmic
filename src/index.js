@@ -1,3 +1,4 @@
+import { cosmToJson, jsonToCosm } from './cosm.js';
 import { handleLab } from './lab/index.js';
 import { embedWcJS, embedKumoCSS } from './embed-wc.js';
 // cosmic — Cloudflare Worker serving the self-rendered cosmic site, PWA shell and indexing files.
