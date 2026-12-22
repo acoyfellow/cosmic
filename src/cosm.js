@@ -285,7 +285,8 @@ export function jsonToCosm(node, depth = 0) {
     case 'col': case 'row': return [`${pad}${node.type}${id}${extra(['type', 'id', 'children'])}`, ...(node.children || []).map(c => jsonToCosm(c, depth + 1)).filter(Boolean)].join('\n');
     case 'heading': return `${pad}h${id} ${q(node.text)}${extra(['type', 'id', 'text'])}`;
     case 'text': return `${pad}t${id} ${q(node.text)}${extra(['type', 'id', 'text'])}`;
-    case 'metric': return `${pad}m${id} ${q(node.label)} ${node.value}${node.unit ? ' ' + q(node.unit) : ''}${typeof node.delta === 'number' ? ' ' + (node.delta >= 0 ? '+' : '') + node.delta + '%' : ''}${extra(['type', 'id', 'label', 'value', 'unit', 'delta'])}`;
+    case 'metric': return `${pad}m${id} ${q(node.label)}${node.value != null ? ' ' + q(node.value) + (node.unit ? ' ' + q(node.unit) : '') : (node.unit ? ' unit=' + q(node.unit) : '')}${typeof node.delta === 'number' ? ' ' + (node.delta >= 0 ? '+' : '') + node.delta + '%' : ''}${extra(['type', 'id', 'label', 'value', 'unit', 'delta'])}`;
+    case 'sparkline': return `${pad}spk${id} ${q(node.label || '')}${Array.isArray(node.data) ? ' ' + node.data.join(',') : ''}${extra(['type', 'id', 'label', 'data'])}`;
     case 'button': return `${pad}btn${id} ${q(node.label)}${node.variant ? ' ' + node.variant : ''}${extra(['type', 'id', 'label', 'variant'])}`;
     case 'slider': return `${pad}sld${id} ${q(node.label)} ${node.min ?? 0}..${node.max ?? 100} ${node.value ?? 0}${extra(['type', 'id', 'label', 'min', 'max', 'value'])}`;
     case 'table': return [`${pad}tbl${id}${extra(['type', 'id', 'columns', 'rows'])} | ${(node.columns || []).join(' | ')}`, ...(node.rows || []).map(r => `${pad}  ${r.join(' | ')}`)].join('\n');
