@@ -2054,6 +2054,7 @@ export function clientMain(C) {
             button('cost-replay', 'REPLAY RACE', { ...bo, primary: true, onTap: () => raceReplay() }),
             button('cost-speed', speedLabel, { ...bo, onTap: () => raceSpeed() }),
             button('cost-copy', copyLabel, { ...bo, onTap: copyMcp }),
+            button('cost-cosm', 'OPEN /COSM →', { ...bo, onTap: () => { location.href = '/cosm'; } }),
             small ? null : { grow: 1, h: bo.h })))));
   }
 
