@@ -7,6 +7,7 @@ import { renderCosm } from './pages/cosm.js';
 import { handleRealm } from './pages/realm.js';
 import { benchmarksHTML, collectBenchmarksData } from './pages/benchmarks.js';
 import { renderWarden } from './pages/warden.js';
+import { renderAttackPage, runAttackProbe } from './pages/attack.js';
 
 const ROUTES = {
   '/lab': renderHome,
@@ -26,6 +27,8 @@ const ROUTES = {
   '/lab/warden': renderWarden,
   '/shader-vm': renderWarden,
   '/lab/shader-vm': renderWarden,
+  '/attack': renderAttackPage,
+  '/lab/attack': renderAttackPage,
 };
 const cache = new Map();
 
@@ -57,6 +60,10 @@ function edgeSource(request) {
 }
 
 export function handleLab(request, env) {
+  const reqUrl = new URL(request.url);
+  if (request.method === 'POST' && (reqUrl.pathname === '/attack/probe' || reqUrl.pathname === '/lab/attack/probe')) {
+    return request.json().catch(() => ({})).then((body) => runAttackProbe(body.kind, body.payload)).then((res) => new Response(JSON.stringify(res), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } }));
+  }
   const url = new URL(request.url);
   let path = url.pathname;
   if (path.length > 1 && path.endsWith('/')) path = path.slice(0, -1);
