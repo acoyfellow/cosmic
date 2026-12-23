@@ -1,9 +1,7 @@
-// Cosmic Lock Layer — Living Breathing Aura (zero-dependency Canvas2D, pointer-events: none)
-// Precision rounded/superellipse perimeter tracing:
-// - Border-box centerline inset (b / 2) + r_center = max(0, r_outer - b / 2)
-// - Concentric parallel-offset radii (R_outer = R_inner + delta)
-// - 4 independent corner radii [tl, tr, br, bl] + 3x DPR + subpixel snapping
-// - Superellipse / Squircle curvature |x|^(2^k) + |y|^(2^k) = 1 (k=1 circular, k=2 G2 squircle)
+// Cosmic Lock Layer — Zero-Main-Thread Living Aura (OffscreenCanvas + Dedicated Web Worker)
+// - Runs 100% off the main thread via canvas.transferControlToOffscreen() + inline Blob Worker
+// - Main thread does 0.00 ms/frame: only posts geometry/state deltas on ResizeObserver, setState(), or visibilitychange
+// - Automatic main-thread fallback when OffscreenCanvas/Worker is unavailable (e.g. Node unit tests)
 // Contract for my-ax: mountLockAura(canvas, initialState, opts?) -> { setState, syncTarget, destroy, getState }
 
 export const LOCK_AURA_MOODS = Object.freeze([
@@ -44,7 +42,6 @@ export function rgba(hex, a) {
   return `rgba(${r},${g},${b},${clamp01(a).toFixed(3)})`;
 }
 
-// Normalize scalar or 4-tuple [tl, tr, br, bl] corner radii with CSS spec proportional clamping
 export function normalizeRadii(r, w, h) {
   const raw = Array.isArray(r)
     ? [Number(r[0]) || 0, Number(r[1]) || 0, Number(r[2]) || 0, Number(r[3]) || 0]
@@ -60,7 +57,6 @@ export function normalizeRadii(r, w, h) {
   return [pos[0] * f, pos[1] * f, pos[2] * f, pos[3] * f];
 }
 
-// Concentric parallel-offset geometry: R_outer = max(0, R_inner + delta)
 export function offsetRectRadii(x, y, w, h, radii, delta) {
   const rr = normalizeRadii(radii, w, h);
   const nw = Math.max(2, w + 2 * delta);
@@ -69,16 +65,12 @@ export function offsetRectRadii(x, y, w, h, radii, delta) {
   return { x: x - delta, y: y - delta, w: nw, h: nh, radii: nr };
 }
 
-// Evaluate superellipse |u|^n + |v|^n = 1 (n = 2^k) in first quadrant for theta in [0, pi/2]
-// Returns { u, v, nu, nv } where (nu, nv) is the exact analytic outward unit normal
 export function superellipsePoint(theta, cornerK = 1) {
   const k = Number.isFinite(cornerK) ? Math.max(0.25, Math.min(4, cornerK)) : 1;
   const n = Math.pow(2, k);
   const c = Math.max(0, Math.cos(theta));
   const s = Math.max(0, Math.sin(theta));
-  if (Math.abs(n - 2) < 1e-6) {
-    return { u: c, v: s, nu: c, nv: s };
-  }
+  if (Math.abs(n - 2) < 1e-6) return { u: c, v: s, nu: c, nv: s };
   const p = 2 / n;
   const u = Math.pow(c, p);
   const v = Math.pow(s, p);
@@ -105,7 +97,6 @@ export function roundedRectPath(ctx, x, y, w, h, r, cornerK = 1) {
     ctx.closePath();
     return;
   }
-  // High-precision superellipse path (k != 1, e.g. k=2 G2 squircle)
   const steps = 14;
   ctx.beginPath();
   ctx.moveTo(x + tl, y);
@@ -140,58 +131,40 @@ export function roundedRectPath(ctx, x, y, w, h, r, cornerK = 1) {
   ctx.closePath();
 }
 
-// Exact 8-segment perimeter sampler: 4 edges + 4 independent circular/superellipse corner arcs
-// Returns { x, y, nx, ny } with exact analytic outward unit normal (nx, ny)
 export function perimSample(x, y, w, h, r, t, cornerK = 1) {
   const [tl, tr, br, bl] = normalizeRadii(r, w, h);
   const k = Number.isFinite(cornerK) ? cornerK : 1;
-  // Approximate corner arc factor for superellipse (exact pi/2 for k=1, ~1.714 for k=2 squircle)
   const arcK = Math.abs(k - 1) < 1e-6 ? 0.5 * Math.PI : 0.5 * Math.PI + (2 - 0.5 * Math.PI) * Math.min(1, Math.max(0, (k - 1) * 0.34));
-
-  const eTop = Math.max(0, w - tl - tr);
-  const aTr = tr * arcK;
-  const eRight = Math.max(0, h - tr - br);
-  const aBr = br * arcK;
-  const eBot = Math.max(0, w - br - bl);
-  const aBl = bl * arcK;
-  const eLeft = Math.max(0, h - bl - tl);
-  const aTl = tl * arcK;
+  const eTop = Math.max(0, w - tl - tr), aTr = tr * arcK;
+  const eRight = Math.max(0, h - tr - br), aBr = br * arcK;
+  const eBot = Math.max(0, w - br - bl), aBl = bl * arcK;
+  const eLeft = Math.max(0, h - bl - tl), aTl = tl * arcK;
   const P = eTop + aTr + eRight + aBr + eBot + aBl + eLeft + aTl;
   if (P <= 0) return { x, y, nx: 0, ny: -1 };
-
   let d = (((t % 1) + 1) % 1) * P;
-
-  // 1. Top edge
   if (d <= eTop) return { x: x + tl + d, y, nx: 0, ny: -1 };
   d -= eTop;
-  // 2. Top-right corner (theta: pi/2 -> 0)
   if (d <= aTr && tr > 0) {
     const sp = superellipsePoint((Math.PI / 2) * (1 - d / aTr), k);
     return { x: x + w - tr + sp.u * tr, y: y + tr - sp.v * tr, nx: sp.nu, ny: -sp.nv };
   }
   d -= aTr;
-  // 3. Right edge
   if (d <= eRight) return { x: x + w, y: y + tr + d, nx: 1, ny: 0 };
   d -= eRight;
-  // 4. Bottom-right corner (theta: 0 -> pi/2)
   if (d <= aBr && br > 0) {
     const sp = superellipsePoint((Math.PI / 2) * (d / aBr), k);
     return { x: x + w - br + sp.u * br, y: y + h - br + sp.v * br, nx: sp.nu, ny: sp.nv };
   }
   d -= aBr;
-  // 5. Bottom edge
   if (d <= eBot) return { x: x + w - br - d, y: y + h, nx: 0, ny: 1 };
   d -= eBot;
-  // 6. Bottom-left corner (theta: pi/2 -> 0)
   if (d <= aBl && bl > 0) {
     const sp = superellipsePoint((Math.PI / 2) * (1 - d / aBl), k);
     return { x: x + bl - sp.u * bl, y: y + h - bl + sp.v * bl, nx: -sp.nu, ny: sp.nv };
   }
   d -= aBl;
-  // 7. Left edge
   if (d <= eLeft) return { x, y: y + h - bl - d, nx: -1, ny: 0 };
   d -= eLeft;
-  // 8. Top-left corner (theta: 0 -> pi/2)
   if (tl > 0) {
     const sp = superellipsePoint((Math.PI / 2) * Math.min(1, d / Math.max(aTl, 1e-6)), k);
     return { x: x + tl - sp.u * tl, y: y + tl - sp.v * tl, nx: -sp.nu, ny: -sp.nv };
@@ -200,7 +173,7 @@ export function perimSample(x, y, w, h, r, t, cornerK = 1) {
 }
 
 export function strokePerimArc(ctx, x, y, w, h, r, startT, lenT, color, lw, cornerK = 1) {
-  const steps = Math.max(18, Math.round(Math.abs(lenT) * 144));
+  const steps = Math.max(16, Math.round(Math.abs(lenT) * 120));
   ctx.beginPath();
   for (let i = 0; i <= steps; i++) {
     const pt = perimSample(x, y, w, h, r, startT + (lenT * i) / steps, cornerK);
@@ -212,6 +185,204 @@ export function strokePerimArc(ctx, x, y, w, h, r, startT, lenT, color, lw, corn
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.stroke();
+}
+
+// Pure frame renderer shared identically between Web Worker (OffscreenCanvas) and main-thread fallback
+export function paintLockAuraFrame(ctx, g, state, sim, dt, PAL) {
+  const { w, h, rx, ry, rw, rh, radii, dpr } = g;
+  const pw = Math.max(1, Math.round(w * dpr));
+  const ph = Math.max(1, Math.round(h * dpr));
+  if (ctx.canvas && (ctx.canvas.width !== pw || ctx.canvas.height !== ph)) {
+    ctx.canvas.width = pw;
+    ctx.canvas.height = ph;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const ck = state.cornerK || 1;
+  const pri = state.accent || (
+    state.mood === 'streaming' || state.mood === 'voice' ? PAL.orange :
+    state.mood === 'tool' ? PAL.olive :
+    state.mood === 'approval' || state.mood === 'warp' ? PAL.ochre :
+    state.mood === 'error' ? PAL.crimson :
+    state.mood === 'synced' ? PAL.deployed : PAL.amber
+  );
+
+  if (state.reducedMotion) {
+    roundedRectPath(ctx, rx, ry, rw, rh, radii, ck);
+    ctx.strokeStyle = rgba(pri, state.theme === 'light' ? 0.55 : 0.42);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    return;
+  }
+
+  const baseHair = state.theme === 'light' ? PAL.concrete : PAL.walnut;
+  const k = state.intensity;
+  const elapsed = sim.elapsed;
+  const moodAge = sim.moodAge;
+
+  roundedRectPath(ctx, rx, ry, rw, rh, radii, ck);
+  ctx.strokeStyle = rgba(baseHair, state.theme === 'light' ? 0.35 : 0.45);
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  switch (state.mood) {
+    case 'idle': {
+      const b = 0.5 - 0.5 * Math.cos((elapsed / 5.5) * Math.PI * 2);
+      roundedRectPath(ctx, rx, ry, rw, rh, radii, ck);
+      ctx.strokeStyle = rgba(pri, 0.14 + 0.22 * b);
+      ctx.lineWidth = 1.15 + 0.5 * b;
+      ctx.stroke();
+      break;
+    }
+    case 'thinking': {
+      const t1 = (elapsed * 0.16) % 1;
+      const t2 = (1 - (elapsed * 0.11) % 1) % 1;
+      strokePerimArc(ctx, rx, ry, rw, rh, radii, t1, 0.14, rgba(PAL.amber, 0.78), 2, ck);
+      const o2 = offsetRectRadii(rx, ry, rw, rh, radii, 1.25);
+      strokePerimArc(ctx, o2.x, o2.y, o2.w, o2.h, o2.radii, t2, 0.10, rgba(PAL.ochre, 0.65), 1.5, ck);
+      break;
+    }
+    case 'streaming': {
+      const t0 = (elapsed * (0.28 + 0.22 * k)) % 1;
+      strokePerimArc(ctx, rx, ry, rw, rh, radii, t0, 0.22, rgba(pri, 0.85), 2.2, ck);
+      const o2 = offsetRectRadii(rx, ry, rw, rh, radii, 1.0);
+      strokePerimArc(ctx, o2.x, o2.y, o2.w, o2.h, o2.radii, (t0 + 0.5) % 1, 0.10, rgba(PAL.ochre, 0.48), 1.4, ck);
+      break;
+    }
+    case 'tool': {
+      const ticks = 8, active = Math.floor(elapsed * 4.5) % ticks;
+      for (let i = 0; i < ticks; i++) {
+        const dist = (active - i + ticks) % ticks;
+        const a = dist === 0 ? 0.9 : dist === 1 ? 0.48 : dist === 2 ? 0.22 : 0.08;
+        strokePerimArc(ctx, rx, ry, rw, rh, radii, i / ticks, 0.035, rgba(i % 2 === 0 ? PAL.olive : PAL.ochre, a), 2.2, ck);
+      }
+      break;
+    }
+    case 'voice': {
+      const amp = 0.8 + Math.min(state.bleed - 1.5, 3.8 * k);
+      const segs = 96;
+      ctx.beginPath();
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        const pt = perimSample(rx, ry, rw, rh, radii, u, ck);
+        const wave = Math.sin(u * Math.PI * 10 + elapsed * 5.2) * amp * 0.55 + Math.sin(u * Math.PI * 18 - elapsed * 3.1) * amp * 0.25;
+        if (i === 0) ctx.moveTo(pt.x + pt.nx * wave, pt.y + pt.ny * wave);
+        else ctx.lineTo(pt.x + pt.nx * wave, pt.y + pt.ny * wave);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = rgba(pri, 0.45 + 0.45 * k);
+      ctx.lineWidth = 1.6 + 1.2 * k;
+      ctx.stroke();
+      break;
+    }
+    case 'approval': {
+      const pulse = 0.45 + 0.45 * Math.sin(elapsed * 2.1);
+      const [tl, tr, br, bl] = radii, arcK = 0.5 * Math.PI;
+      const eTop = Math.max(0, rw - tl - tr), aTr = tr * arcK, eRight = Math.max(0, rh - tr - br), aBr = br * arcK;
+      const eBot = Math.max(0, rw - br - bl), aBl = bl * arcK, eLeft = Math.max(0, rh - bl - tl), aTl = tl * arcK;
+      const P = eTop + aTr + eRight + aBr + eBot + aBl + eLeft + aTl || 1;
+      const spanBr = Math.min(0.14, (aBr + 20) / P), spanTl = Math.min(0.14, (aTl + 20) / P);
+      const brC = (eTop + aTr + eRight + aBr * 0.5) / P, tlC = (eTop + aTr + eRight + aBr + eBot + aBl + eLeft + aTl * 0.5) / P;
+      strokePerimArc(ctx, rx, ry, rw, rh, radii, tlC - spanTl / 2, spanTl, rgba(PAL.ochre, pulse), 2.2, ck);
+      strokePerimArc(ctx, rx, ry, rw, rh, radii, brC - spanBr / 2, spanBr, rgba(PAL.ochre, pulse), 2.2, ck);
+      break;
+    }
+    case 'error': {
+      const cyc = elapsed % 1.8;
+      const p1 = Math.exp(-Math.pow((cyc - 0.25) / 0.11, 2));
+      const p2 = Math.exp(-Math.pow((cyc - 0.58) / 0.13, 2)) * 0.72;
+      roundedRectPath(ctx, rx, ry, rw, rh, radii, ck);
+      ctx.strokeStyle = rgba(PAL.crimson, 0.22 + 0.62 * Math.max(p1, p2));
+      ctx.lineWidth = 1.8 + 0.9 * Math.max(p1, p2);
+      ctx.stroke();
+      break;
+    }
+    case 'synced': {
+      const p = Math.min(1, moodAge / 1.4), fade = Math.sin(p * Math.PI);
+      if (fade > 0.01) strokePerimArc(ctx, rx, ry, rw, rh, radii, p * 0.85, 0.24, rgba(PAL.deployed, 0.82 * fade), 2.2, ck);
+      break;
+    }
+    case 'dvd': {
+      const dvd = sim.dvd;
+      dvd.x += dvd.vx * dt; dvd.y += dvd.vy * dt;
+      let hitX = false, hitY = false;
+      if (dvd.x <= 0.03 || dvd.x >= 0.97) { dvd.vx *= -1; dvd.x = Math.max(0.03, Math.min(0.97, dvd.x)); hitX = true; }
+      if (dvd.y <= 0.08 || dvd.y >= 0.92) { dvd.vy *= -1; dvd.y = Math.max(0.08, Math.min(0.92, dvd.y)); hitY = true; }
+      if (hitX && hitY) { dvd.hits++; dvd.flare = 1; }
+      dvd.flare = Math.max(0, dvd.flare - dt * 1.4);
+      ctx.fillStyle = rgba(PAL.orange, 0.92);
+      ctx.beginPath(); ctx.arc(rx + dvd.x * rw, ry + dvd.y * rh, 3.0 + dvd.flare * 4.5, 0, Math.PI * 2); ctx.fill();
+      if (dvd.flare > 0.02) {
+        const fl = offsetRectRadii(rx, ry, rw, rh, radii, 1.5);
+        roundedRectPath(ctx, fl.x, fl.y, fl.w, fl.h, fl.radii, ck);
+        ctx.strokeStyle = rgba(PAL.ochre, 0.65 * dvd.flare); ctx.lineWidth = 2; ctx.stroke();
+      }
+      break;
+    }
+    case 'sleep': {
+      for (const e of sim.embers) {
+        const y = 1 - ((e.y + elapsed * e.vy) % 1), x = e.x + Math.sin(elapsed * 0.6 + e.ph) * 0.02;
+        ctx.fillStyle = rgba(PAL.amber, Math.sin(y * Math.PI) * 0.42);
+        ctx.beginPath(); ctx.arc(rx + x * rw, ry + y * rh, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+      break;
+    }
+    case 'fireworks': {
+      for (const sp of sim.sparks) {
+        const age = (elapsed * 0.55 + sp.ph) % 1;
+        ctx.fillStyle = rgba(age < 0.4 ? PAL.ochre : PAL.amber, (1 - age) * 0.78);
+        ctx.beginPath(); ctx.arc(rx + (sp.x + sp.vx * age) * rw, ry + (0.04 + sp.vy * age + 0.14 * age * age) * rh, 2.2 * (1 - age * 0.5), 0, Math.PI * 2); ctx.fill();
+      }
+      break;
+    }
+    case 'warp': {
+      const delta = Math.sin(Math.min(1, moodAge / 1.2) * Math.PI) * Math.min(state.bleed - 1, 3.0);
+      const outer = offsetRectRadii(rx, ry, rw, rh, radii, delta);
+      const inner = offsetRectRadii(rx, ry, rw, rh, radii, -delta * 0.5);
+      roundedRectPath(ctx, outer.x, outer.y, outer.w, outer.h, outer.radii, ck);
+      ctx.strokeStyle = rgba(PAL.ochre, 0.68); ctx.lineWidth = 1.5; ctx.stroke();
+      roundedRectPath(ctx, inner.x, inner.y, inner.w, inner.h, inner.radii, ck);
+      ctx.strokeStyle = rgba(PAL.amber, 0.52); ctx.lineWidth = 1.5; ctx.stroke();
+      break;
+    }
+    case 'weird': {
+      const stutter = (Math.sin(elapsed * 0.73) > 0.92) ? Math.floor(elapsed * 4) / 4 : elapsed;
+      const drift = stutter * (0.19 + 0.08 * Math.sin(stutter * 0.618));
+      const amp = 1.0 + Math.min(state.bleed - 1.5, 3.0 * (0.4 + 0.6 * k));
+      const ghosts = [[PAL.amber, 0.72, 1.0, 0.0, 0.0], [PAL.ochre, 0.54, -0.7, 1.618, 1.2], [PAL.deployed, 0.36, 0.45, 3.1415, 2.2]];
+      const segs = 88;
+      for (const [col, alpha, nScale, phase, dOff] of ghosts) {
+        const og = offsetRectRadii(rx, ry, rw, rh, radii, Math.min(state.bleed - 2, dOff));
+        ctx.beginPath();
+        for (let i = 0; i <= segs; i++) {
+          const u = i / segs, pt = perimSample(og.x, og.y, og.w, og.h, og.radii, u, ck);
+          const disp = (Math.sin(u * Math.PI * 12 + stutter * 3.1 + phase) * 0.6 + Math.cos(u * Math.PI * 19 - stutter * 2.13 + phase * 1.414) * 0.4) * amp * nScale;
+          if (i === 0) ctx.moveTo(pt.x + pt.nx * disp, pt.y + pt.ny * disp);
+          else ctx.lineTo(pt.x + pt.nx * disp, pt.y + pt.ny * disp);
+        }
+        ctx.closePath(); ctx.strokeStyle = rgba(col, alpha); ctx.lineWidth = 1.35; ctx.stroke();
+      }
+      strokePerimArc(ctx, rx, ry, rw, rh, radii, drift % 1, 0.16, rgba(pri, 0.86), 2.1, ck);
+      const oRib = offsetRectRadii(rx, ry, rw, rh, radii, 1.4);
+      strokePerimArc(ctx, oRib.x, oRib.y, oRib.w, oRib.h, oRib.radii, (1 - (drift * 1.618) % 1) % 1, 0.11, rgba(PAL.parchment, 0.48), 1.4, ck);
+      break;
+    }
+    case 'coffee': {
+      ctx.strokeStyle = rgba(PAL.parchment, 0.24); ctx.lineWidth = 1.2;
+      for (let i = 0; i < 3; i++) {
+        const bx = rx + rw * (0.28 + i * 0.22);
+        ctx.beginPath();
+        for (let s = 0; s <= 12; s++) {
+          const u = s / 12;
+          const wx = bx + Math.sin(u * 4.5 + elapsed * 1.3 + i * 1.7) * 5, wy = ry + rh - u * (rh * 0.75);
+          if (s === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+        }
+        ctx.stroke();
+      }
+      break;
+    }
+  }
 }
 
 export function normalizeLockAuraState(input = {}) {
@@ -237,13 +408,66 @@ export function normalizeLockAuraState(input = {}) {
   };
 }
 
-export function mountLockAura(canvas, initialState = {}, opts = {}) {
-  if (!canvas || typeof canvas.getContext !== 'function') {
-    throw new Error('mountLockAura requires a <canvas> element');
+function buildWorkerSource() {
+  const helpers = [clamp01, hexToRgb, rgba, normalizeRadii, offsetRectRadii, superellipsePoint, roundedRectPath, perimSample, strokePerimArc, paintLockAuraFrame].map((f) => f.toString()).join('\n');
+  return `const PAL = ${JSON.stringify(LOCK_AURA_PALETTE)};\n${helpers}\n
+let ctx = null, geom = null, state = null, hidden = false, rafId = 0, lastT = 0, lastPaint = 0, minFrameMs = 1000 / 30;
+const sim = {
+  elapsed: 0, moodAge: 0,
+  dvd: { x: 0.32, y: 0.44, vx: 0.23, vy: 0.19, hits: 0, flare: 0 },
+  embers: Array.from({ length: 14 }, (_, i) => ({ x: (i * 0.6180339) % 1, y: (i * 0.381966) % 1, vy: 0.015 + (i % 5) * 0.006, ph: i * 1.1 })),
+  sparks: Array.from({ length: 18 }, (_, i) => ({ x: 0.15 + ((i * 0.37) % 0.7), vx: ((i % 7) - 3) * 0.04, vy: 0.12 + (i % 5) * 0.045, ph: (i % 6) * 0.14 })),
+};
+function loop(now) {
+  if (hidden || !ctx || !geom || !state) { rafId = 0; return; }
+  if (!lastPaint || now - lastPaint >= minFrameMs) {
+    const dt = lastT ? Math.min(0.05, Math.max(0, (now - lastT) / 1000)) : 0.033;
+    lastT = now; lastPaint = now; sim.elapsed += dt; sim.moodAge += dt;
+    const t0 = performance.now();
+    paintLockAuraFrame(ctx, geom, state, sim, dt, PAL);
+    const dur = performance.now() - t0;
+    if (dur > 7) minFrameMs = 1000 / 12;
+    else if (dur > 3.5) minFrameMs = 1000 / 20;
   }
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('2D canvas context unavailable');
+  if (!state.reducedMotion) rafId = requestAnimationFrame(loop);
+  else rafId = 0;
+}
+function kick() {
+  if (!ctx || !geom || !state || hidden) return;
+  if (state.reducedMotion) {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    paintLockAuraFrame(ctx, geom, state, sim, 0, PAL);
+    return;
+  }
+  if (!rafId) { lastT = 0; rafId = requestAnimationFrame(loop); }
+}
+self.onmessage = (e) => {
+  const m = e.data;
+  if (m.t === 'init') {
+    ctx = m.canvas.getContext('2d');
+    geom = m.geom; state = m.state; hidden = !!m.hidden;
+    if (ctx && geom && state) paintLockAuraFrame(ctx, geom, state, sim, 0, PAL);
+    kick();
+  } else if (m.t === 'geom') {
+    geom = m.geom;
+    if (ctx && geom && state) paintLockAuraFrame(ctx, geom, state, sim, 0, PAL);
+  } else if (m.t === 'state') {
+    if (state && m.state.mood !== state.mood) sim.moodAge = 0;
+    state = m.state;
+    kick();
+  } else if (m.t === 'vis') {
+    hidden = !!m.hidden;
+    if (hidden && rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    else kick();
+  } else if (m.t === 'stop') {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    self.close();
+  }
+};`;
+}
 
+export function mountLockAura(canvas, initialState = {}, opts = {}) {
+  if (!canvas) throw new Error('mountLockAura requires a <canvas> element');
   if (canvas.style) {
     canvas.style.pointerEvents = 'none';
     canvas.style.transform = 'translateZ(0)';
@@ -252,34 +476,12 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
 
   let state = normalizeLockAuraState(initialState);
   let destroyed = false;
-  let rafId = 0;
-  let lastT = 0;
-  let elapsed = 0;
-  let moodAge = 0;
-  let measuredW = 0;
-  let measuredH = 0;
+  let measuredW = 0, measuredH = 0;
   let measuredRadii = [16, 16, 16, 16];
   let measuredBorders = [0, 0, 0, 0];
-  let cachedGeom = null;
   let lastStyleKey = '';
-  let minFrameMs = 1000 / 30;
-  let lastPaintAt = 0;
-
+  let cachedGeom = null;
   const target = opts.target || null;
-
-  const dvd = { x: 0.32, y: 0.44, vx: 0.23, vy: 0.19, hits: 0, flare: 0 };
-  const embers = Array.from({ length: 14 }, (_, i) => ({
-    x: (i * 0.6180339) % 1,
-    y: (i * 0.381966) % 1,
-    vy: 0.015 + (i % 5) * 0.006,
-    ph: i * 1.1,
-  }));
-  const sparks = Array.from({ length: 18 }, (_, i) => ({
-    x: 0.15 + ((i * 0.37) % 0.7),
-    vx: ((i % 7) - 3) * 0.04,
-    vy: 0.12 + (i % 5) * 0.045,
-    ph: (i % 6) * 0.14,
-  }));
 
   const isReduced = () => {
     if (state.reducedMotion) return true;
@@ -288,7 +490,6 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
     }
     return false;
   };
-
   const isHidden = () => typeof document !== 'undefined' && document.hidden === true;
 
   function syncTarget() {
@@ -301,12 +502,7 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
       measuredW = Math.max(1, rect.width);
       measuredH = Math.max(1, rect.height);
       let bt = 0, br = 0, bb = 0, bl = 0;
-      let rawR = Array.isArray(state.radius)
-        ? state.radius
-        : state.radius != null
-          ? [state.radius, state.radius, state.radius, state.radius]
-          : null;
-
+      let rawR = Array.isArray(state.radius) ? state.radius : state.radius != null ? [state.radius, state.radius, state.radius, state.radius] : null;
       if (typeof getComputedStyle === 'function') {
         try {
           const cs = getComputedStyle(target);
@@ -326,10 +522,7 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
       }
       if (!rawR) rawR = [16, 16, 16, 16];
       measuredBorders = [bt, br, bb, bl];
-
-      // Exact border-box centerline inset: b / 2, and r_center = max(0, r_outer - b / 2)
-      const rx = snap(bleed + bl / 2);
-      const ry = snap(bleed + bt / 2);
+      const rx = snap(bleed + bl / 2), ry = snap(bleed + bt / 2);
       const rw = Math.max(2, snap(measuredW - (bl + br) / 2));
       const rh = Math.max(2, snap(measuredH - (bt + bb) / 2));
       measuredRadii = normalizeRadii([
@@ -338,9 +531,7 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
         Math.max(0, rawR[2] - (bb + br) / 4),
         Math.max(0, rawR[3] - (bb + bl) / 4),
       ], rw, rh);
-
-      const totalW = measuredW + bleed * 2;
-      const totalH = measuredH + bleed * 2;
+      const totalW = measuredW + bleed * 2, totalH = measuredH + bleed * 2;
       const styleKey = totalW + 'x' + totalH;
       if (canvas.style && styleKey !== lastStyleKey) {
         lastStyleKey = styleKey;
@@ -354,299 +545,77 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
     const cw = Math.max(1, Math.round(canvas.clientWidth || canvas.width || 300));
     const ch = Math.max(1, Math.round(canvas.clientHeight || canvas.height || 64));
     const pad = Math.min(bleed, Math.floor(Math.min(cw, ch) / 6));
-    const rx = snap(pad + 0.5);
-    const ry = snap(pad + 0.5);
-    const rw = Math.max(4, snap(cw - pad * 2 - 1));
-    const rh = Math.max(4, snap(ch - pad * 2 - 1));
+    const rx = snap(pad + 0.5), ry = snap(pad + 0.5);
+    const rw = Math.max(4, snap(cw - pad * 2 - 1)), rh = Math.max(4, snap(ch - pad * 2 - 1));
     const radii = normalizeRadii(state.radius ?? measuredRadii, rw, rh);
     cachedGeom = { w: cw, h: ch, rx, ry, rw, rh, radii, borders: measuredBorders, dpr };
     return cachedGeom;
   }
 
-  function resize(force = false) {
-    const g = (!force && cachedGeom) ? cachedGeom : syncTarget();
-    const pw = Math.round(g.w * g.dpr);
-    const ph = Math.round(g.h * g.dpr);
-    if (canvas.width !== pw || canvas.height !== ph) {
-      canvas.width = pw;
-      canvas.height = ph;
-    }
-    ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
-    return g;
-  }
-
-  function primaryColor() {
-    if (state.accent) return state.accent;
-    switch (state.mood) {
-      case 'thinking': return LOCK_AURA_PALETTE.amber;
-      case 'streaming': return LOCK_AURA_PALETTE.orange;
-      case 'tool': return LOCK_AURA_PALETTE.olive;
-      case 'voice': return LOCK_AURA_PALETTE.orange;
-      case 'approval': return LOCK_AURA_PALETTE.ochre;
-      case 'error': return LOCK_AURA_PALETTE.crimson;
-      case 'synced': return LOCK_AURA_PALETTE.deployed;
-      case 'warp': return LOCK_AURA_PALETTE.ochre;
-      default: return LOCK_AURA_PALETTE.amber;
+  // Try Zero-Main-Thread OffscreenCanvas + Dedicated Web Worker first!
+  let worker = null, workerUrl = null;
+  let offscreenMode = false;
+  if (
+    opts.offscreen !== false &&
+    typeof canvas.transferControlToOffscreen === 'function' &&
+    typeof Worker === 'function' &&
+    typeof Blob === 'function' &&
+    typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
+  ) {
+    try {
+      const g0 = syncTarget();
+      const offscreen = canvas.transferControlToOffscreen();
+      workerUrl = URL.createObjectURL(new Blob([buildWorkerSource()], { type: 'application/javascript' }));
+      worker = new Worker(workerUrl);
+      worker.postMessage({ t: 'init', canvas: offscreen, geom: g0, state: { ...state, reducedMotion: isReduced() }, hidden: isHidden() }, [offscreen]);
+      offscreenMode = true;
+    } catch {
+      if (worker) { try { worker.terminate(); } catch {} worker = null; }
+      if (workerUrl) { try { URL.revokeObjectURL(workerUrl); } catch {} workerUrl = null; }
+      offscreenMode = false;
     }
   }
 
-  function paintStaticHairline(g) {
-    roundedRectPath(ctx, g.rx, g.ry, g.rw, g.rh, g.radii, state.cornerK);
-    ctx.strokeStyle = rgba(primaryColor(), state.theme === 'light' ? 0.55 : 0.42);
-    ctx.lineWidth = 1;
-    ctx.stroke();
+  // Main-thread fallback (Node tests / older browsers without OffscreenCanvas)
+  let ctx = null, rafId = 0, lastT = 0, lastPaintAt = 0, minFrameMs = 1000 / 30;
+  const sim = {
+    elapsed: 0, moodAge: 0,
+    dvd: { x: 0.32, y: 0.44, vx: 0.23, vy: 0.19, hits: 0, flare: 0 },
+    embers: Array.from({ length: 14 }, (_, i) => ({ x: (i * 0.6180339) % 1, y: (i * 0.381966) % 1, vy: 0.015 + (i % 5) * 0.006, ph: i * 1.1 })),
+    sparks: Array.from({ length: 18 }, (_, i) => ({ x: 0.15 + ((i * 0.37) % 0.7), vx: ((i % 7) - 3) * 0.04, vy: 0.12 + (i % 5) * 0.045, ph: (i % 6) * 0.14 })),
+  };
+
+  function paintMain(dt) {
+    if (!ctx) return;
+    const g = cachedGeom || syncTarget();
+    paintLockAuraFrame(ctx, g, { ...state, reducedMotion: isReduced() }, sim, dt, LOCK_AURA_PALETTE);
   }
-
-  function paint(dt) {
-    const g = resize();
-    ctx.clearRect(0, 0, g.w, g.h);
-
-    if (isReduced()) {
-      paintStaticHairline(g);
-      return;
-    }
-
-    const { rx, ry, rw, rh, radii } = g;
-    const ck = state.cornerK;
-    const baseHair = state.theme === 'light' ? LOCK_AURA_PALETTE.concrete : LOCK_AURA_PALETTE.walnut;
-    const pri = primaryColor();
-    const k = state.intensity;
-
-    // Exact border-centerline 1px hairline
-    roundedRectPath(ctx, rx, ry, rw, rh, radii, ck);
-    ctx.strokeStyle = rgba(baseHair, state.theme === 'light' ? 0.35 : 0.45);
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    switch (state.mood) {
-      case 'idle': {
-        const b = 0.5 - 0.5 * Math.cos((elapsed / 5.5) * Math.PI * 2);
-        roundedRectPath(ctx, rx, ry, rw, rh, radii, ck);
-        ctx.strokeStyle = rgba(pri, 0.14 + 0.22 * b);
-        ctx.lineWidth = 1.15 + 0.5 * b;
-        ctx.stroke();
-        break;
-      }
-      case 'thinking': {
-        const t1 = (elapsed * 0.16) % 1;
-        const t2 = (1 - (elapsed * 0.11) % 1) % 1;
-        strokePerimArc(ctx, rx, ry, rw, rh, radii, t1, 0.14, rgba(LOCK_AURA_PALETTE.amber, 0.78), 2, ck);
-        const o2 = offsetRectRadii(rx, ry, rw, rh, radii, 1.25);
-        strokePerimArc(ctx, o2.x, o2.y, o2.w, o2.h, o2.radii, t2, 0.10, rgba(LOCK_AURA_PALETTE.ochre, 0.65), 1.5, ck);
-        break;
-      }
-      case 'streaming': {
-        const speed = 0.28 + 0.22 * k;
-        const t0 = (elapsed * speed) % 1;
-        strokePerimArc(ctx, rx, ry, rw, rh, radii, t0, 0.22, rgba(pri, 0.85), 2.2, ck);
-        const o2 = offsetRectRadii(rx, ry, rw, rh, radii, 1.0);
-        strokePerimArc(ctx, o2.x, o2.y, o2.w, o2.h, o2.radii, (t0 + 0.5) % 1, 0.10, rgba(LOCK_AURA_PALETTE.ochre, 0.48), 1.4, ck);
-        break;
-      }
-      case 'tool': {
-        const ticks = 8;
-        const active = Math.floor(elapsed * 4.5) % ticks;
-        for (let i = 0; i < ticks; i++) {
-          const dist = (active - i + ticks) % ticks;
-          const a = dist === 0 ? 0.9 : dist === 1 ? 0.48 : dist === 2 ? 0.22 : 0.08;
-          const col = i % 2 === 0 ? LOCK_AURA_PALETTE.olive : LOCK_AURA_PALETTE.ochre;
-          strokePerimArc(ctx, rx, ry, rw, rh, radii, i / ticks, 0.035, rgba(col, a), 2.2, ck);
-        }
-        break;
-      }
-      case 'voice': {
-        const amp = 0.8 + Math.min(state.bleed - 1.5, 3.8 * k);
-        const segs = 128;
-        ctx.beginPath();
-        for (let i = 0; i <= segs; i++) {
-          const u = i / segs;
-          const pt = perimSample(rx, ry, rw, rh, radii, u, ck);
-          const wave = Math.sin(u * Math.PI * 10 + elapsed * 5.2) * amp * 0.55
-            + Math.sin(u * Math.PI * 18 - elapsed * 3.1) * amp * 0.25;
-          const px = pt.x + pt.nx * wave;
-          const py = pt.y + pt.ny * wave;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.strokeStyle = rgba(pri, 0.45 + 0.45 * k);
-        ctx.lineWidth = 1.6 + 1.2 * k;
-        ctx.stroke();
-        break;
-      }
-      case 'approval': {
-        const pulse = 0.45 + 0.45 * Math.sin(elapsed * 2.1);
-        const [tl, tr, br, bl] = radii;
-        const arcK = 0.5 * Math.PI;
-        const eTop = Math.max(0, rw - tl - tr), aTr = tr * arcK, eRight = Math.max(0, rh - tr - br), aBr = br * arcK;
-        const eBot = Math.max(0, rw - br - bl), aBl = bl * arcK, eLeft = Math.max(0, rh - bl - tl), aTl = tl * arcK;
-        const P = eTop + aTr + eRight + aBr + eBot + aBl + eLeft + aTl || 1;
-        const spanBr = Math.min(0.14, (aBr + 20) / P);
-        const spanTl = Math.min(0.14, (aTl + 20) / P);
-        const brCenter = (eTop + aTr + eRight + aBr * 0.5) / P;
-        const tlCenter = (eTop + aTr + eRight + aBr + eBot + aBl + eLeft + aTl * 0.5) / P;
-        strokePerimArc(ctx, rx, ry, rw, rh, radii, tlCenter - spanTl / 2, spanTl, rgba(LOCK_AURA_PALETTE.ochre, pulse), 2.2, ck);
-        strokePerimArc(ctx, rx, ry, rw, rh, radii, brCenter - spanBr / 2, spanBr, rgba(LOCK_AURA_PALETTE.ochre, pulse), 2.2, ck);
-        break;
-      }
-      case 'error': {
-        const cyc = elapsed % 1.8;
-        const p1 = Math.exp(-Math.pow((cyc - 0.25) / 0.11, 2));
-        const p2 = Math.exp(-Math.pow((cyc - 0.58) / 0.13, 2)) * 0.72;
-        const a = 0.22 + 0.62 * Math.max(p1, p2);
-        roundedRectPath(ctx, rx, ry, rw, rh, radii, ck);
-        ctx.strokeStyle = rgba(LOCK_AURA_PALETTE.crimson, a);
-        ctx.lineWidth = 1.8 + 0.9 * Math.max(p1, p2);
-        ctx.stroke();
-        break;
-      }
-      case 'synced': {
-        const p = Math.min(1, moodAge / 1.4);
-        const fade = Math.sin(p * Math.PI);
-        if (fade > 0.01) {
-          strokePerimArc(ctx, rx, ry, rw, rh, radii, p * 0.85, 0.24, rgba(LOCK_AURA_PALETTE.deployed, 0.82 * fade), 2.2, ck);
-        }
-        break;
-      }
-      case 'dvd': {
-        dvd.x += dvd.vx * dt;
-        dvd.y += dvd.vy * dt;
-        let hitX = false, hitY = false;
-        if (dvd.x <= 0.03 || dvd.x >= 0.97) { dvd.vx *= -1; dvd.x = Math.max(0.03, Math.min(0.97, dvd.x)); hitX = true; }
-        if (dvd.y <= 0.08 || dvd.y >= 0.92) { dvd.vy *= -1; dvd.y = Math.max(0.08, Math.min(0.92, dvd.y)); hitY = true; }
-        if (hitX && hitY) { dvd.hits++; dvd.flare = 1; if (typeof opts.onCornerHit === 'function') opts.onCornerHit(dvd.hits); }
-        dvd.flare = Math.max(0, dvd.flare - dt * 1.4);
-        const sx = rx + dvd.x * rw, sy = ry + dvd.y * rh;
-        ctx.fillStyle = rgba(LOCK_AURA_PALETTE.orange, 0.92);
-        ctx.beginPath(); ctx.arc(sx, sy, 3.0 + dvd.flare * 4.5, 0, Math.PI * 2); ctx.fill();
-        if (dvd.flare > 0.02) {
-          const fl = offsetRectRadii(rx, ry, rw, rh, radii, 1.5);
-          roundedRectPath(ctx, fl.x, fl.y, fl.w, fl.h, fl.radii, ck);
-          ctx.strokeStyle = rgba(LOCK_AURA_PALETTE.ochre, 0.65 * dvd.flare);
-          ctx.lineWidth = 2; ctx.stroke();
-        }
-        break;
-      }
-      case 'sleep': {
-        for (const e of embers) {
-          const y = 1 - ((e.y + elapsed * e.vy) % 1);
-          const x = e.x + Math.sin(elapsed * 0.6 + e.ph) * 0.02;
-          const a = Math.sin(y * Math.PI) * 0.42;
-          ctx.fillStyle = rgba(LOCK_AURA_PALETTE.amber, a);
-          ctx.beginPath(); ctx.arc(rx + x * rw, ry + y * rh, 1.8, 0, Math.PI * 2); ctx.fill();
-        }
-        break;
-      }
-      case 'fireworks': {
-        for (const sp of sparks) {
-          const age = (elapsed * 0.55 + sp.ph) % 1;
-          const sx = rx + (sp.x + sp.vx * age) * rw;
-          const sy = ry + (0.04 + sp.vy * age + 0.14 * age * age) * rh;
-          const a = (1 - age) * 0.78;
-          ctx.fillStyle = rgba(age < 0.4 ? LOCK_AURA_PALETTE.ochre : LOCK_AURA_PALETTE.amber, a);
-          ctx.beginPath(); ctx.arc(sx, sy, 2.2 * (1 - age * 0.5), 0, Math.PI * 2); ctx.fill();
-        }
-        break;
-      }
-      case 'warp': {
-        // True concentric parallel-offset split (R_outer = R_inner + delta, zero corner pinching)
-        const delta = Math.sin(Math.min(1, moodAge / 1.2) * Math.PI) * Math.min(state.bleed - 1, 3.0);
-        const outer = offsetRectRadii(rx, ry, rw, rh, radii, delta);
-        const inner = offsetRectRadii(rx, ry, rw, rh, radii, -delta * 0.5);
-        roundedRectPath(ctx, outer.x, outer.y, outer.w, outer.h, outer.radii, ck);
-        ctx.strokeStyle = rgba(LOCK_AURA_PALETTE.ochre, 0.68);
-        ctx.lineWidth = 1.5; ctx.stroke();
-        roundedRectPath(ctx, inner.x, inner.y, inner.w, inner.h, inner.radii, ck);
-        ctx.strokeStyle = rgba(LOCK_AURA_PALETTE.amber, 0.52);
-        ctx.lineWidth = 1.5; ctx.stroke();
-        break;
-      }
-      case 'weird': {
-        const stutter = (Math.sin(elapsed * 0.73) > 0.92) ? Math.floor(elapsed * 4) / 4 : elapsed;
-        const drift = stutter * (0.19 + 0.08 * Math.sin(stutter * 0.618));
-        const amp = 1.0 + Math.min(state.bleed - 1.5, 3.0 * (0.4 + 0.6 * k));
-        const ghostColors = [
-          [LOCK_AURA_PALETTE.amber, 0.72, 1.0, 0.0, 0.0],
-          [LOCK_AURA_PALETTE.ochre, 0.54, -0.7, 1.618, 1.2],
-          [LOCK_AURA_PALETTE.deployed, 0.36, 0.45, 3.1415, 2.2],
-        ];
-        const segs = 112;
-        for (const [col, alpha, nScale, phase, dOff] of ghostColors) {
-          const og = offsetRectRadii(rx, ry, rw, rh, radii, Math.min(state.bleed - 2, dOff));
-          ctx.beginPath();
-          for (let i = 0; i <= segs; i++) {
-            const u = i / segs;
-            const pt = perimSample(og.x, og.y, og.w, og.h, og.radii, u, ck);
-            const w1 = Math.sin(u * Math.PI * 12 + stutter * 3.1 + phase);
-            const w2 = Math.cos(u * Math.PI * 19 - stutter * 2.13 + phase * 1.414);
-            const disp = (w1 * 0.6 + w2 * 0.4) * amp * nScale;
-            const px = pt.x + pt.nx * disp;
-            const py = pt.y + pt.ny * disp;
-            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-          }
-          ctx.closePath();
-          ctx.strokeStyle = rgba(col, alpha);
-          ctx.lineWidth = 1.35;
-          ctx.stroke();
-        }
-        strokePerimArc(ctx, rx, ry, rw, rh, radii, drift % 1, 0.16, rgba(pri, 0.86), 2.1, ck);
-        const oRib = offsetRectRadii(rx, ry, rw, rh, radii, 1.4);
-        strokePerimArc(ctx, oRib.x, oRib.y, oRib.w, oRib.h, oRib.radii, (1 - (drift * 1.618) % 1) % 1, 0.11, rgba(LOCK_AURA_PALETTE.parchment, 0.48), 1.4, ck);
-        break;
-      }
-      case 'coffee': {
-        ctx.strokeStyle = rgba(LOCK_AURA_PALETTE.parchment, 0.24);
-        ctx.lineWidth = 1.2;
-        for (let i = 0; i < 3; i++) {
-          const bx = rx + rw * (0.28 + i * 0.22);
-          ctx.beginPath();
-          for (let s = 0; s <= 12; s++) {
-            const u = s / 12;
-            const wx = bx + Math.sin(u * 4.5 + elapsed * 1.3 + i * 1.7) * 5;
-            const wy = ry + rh - u * (rh * 0.75);
-            if (s === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
-          }
-          ctx.stroke();
-        }
-        break;
-      }
-    }
-  }
-
-  function tick(now) {
-    if (destroyed) return;
-    if (isHidden()) { rafId = 0; return; }
+  function tickMain(now) {
+    if (destroyed || isHidden()) { rafId = 0; return; }
     if (!lastPaintAt || now - lastPaintAt >= minFrameMs) {
       const dt = lastT ? Math.min(0.05, Math.max(0, (now - lastT) / 1000)) : 0.033;
-      lastT = now;
-      lastPaintAt = now;
-      elapsed += dt;
-      moodAge += dt;
+      lastT = now; lastPaintAt = now; sim.elapsed += dt; sim.moodAge += dt;
       const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
-      paint(dt);
+      paintMain(dt);
       if (t0) {
         const dur = performance.now() - t0;
         if (dur > 7) minFrameMs = 1000 / 12;
         else if (dur > 3.5) minFrameMs = 1000 / 20;
       }
     }
-    if (!isReduced() && typeof requestAnimationFrame === 'function') {
-      rafId = requestAnimationFrame(tick);
-    } else {
-      rafId = 0;
-    }
+    if (!isReduced() && typeof requestAnimationFrame === 'function') rafId = requestAnimationFrame(tickMain);
+    else rafId = 0;
+  }
+  function scheduleMain() {
+    if (destroyed || isHidden() || offscreenMode) return;
+    if (isReduced()) { paintMain(0); return; }
+    if (!rafId && typeof requestAnimationFrame === 'function') { lastT = 0; rafId = requestAnimationFrame(tickMain); }
   }
 
-  function schedule() {
-    if (destroyed || isHidden()) return;
-    if (isReduced()) {
-      paint(0);
-      return;
-    }
-    if (!rafId && typeof requestAnimationFrame === 'function') {
-      lastT = 0;
-      rafId = requestAnimationFrame(tick);
-    }
+  if (!offscreenMode) {
+    ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
+    if (!ctx) throw new Error('2D canvas context unavailable');
+    scheduleMain();
   }
 
   let ro = null;
@@ -655,51 +624,63 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
     try {
       ro = new ResizeObserver(() => {
         if (destroyed) return;
-        syncTarget();
-        paint(0);
+        const g = syncTarget();
+        if (worker) worker.postMessage({ t: 'geom', geom: g });
+        else paintMain(0);
       });
       ro.observe(observeEl);
     } catch {}
   }
 
   const onVis = () => {
-    if (isHidden()) {
+    if (worker) {
+      worker.postMessage({ t: 'vis', hidden: isHidden() });
+    } else if (isHidden()) {
       if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
       rafId = 0;
     } else {
-      schedule();
+      scheduleMain();
     }
   };
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('visibilitychange', onVis);
   }
 
-  schedule();
-
   return {
     setState(patch = {}) {
       const prevMood = state.mood;
       state = normalizeLockAuraState({ ...state, ...patch });
+      if (state.mood !== prevMood) sim.moodAge = 0;
       cachedGeom = null;
-      if (state.mood !== prevMood) moodAge = 0;
-      if (isReduced()) {
+      const g = syncTarget();
+      if (worker) {
+        worker.postMessage({ t: 'geom', geom: g });
+        worker.postMessage({ t: 'state', state: { ...state, reducedMotion: isReduced() } });
+      } else if (isReduced()) {
         if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
         rafId = 0;
-        paint(0);
+        paintMain(0);
       } else {
-        schedule();
+        scheduleMain();
       }
     },
     syncTarget() {
       const g = syncTarget();
-      paint(0);
+      if (worker) worker.postMessage({ t: 'geom', geom: g });
+      else paintMain(0);
       return g;
     },
     getState() {
-      return { ...state, radii: [...measuredRadii], cornerHits: dvd.hits };
+      return { ...state, radii: [...measuredRadii], cornerHits: sim.dvd.hits, offscreen: offscreenMode };
     },
     destroy() {
       destroyed = true;
+      if (worker) {
+        try { worker.postMessage({ t: 'stop' }); } catch {}
+        try { worker.terminate(); } catch {}
+        worker = null;
+      }
+      if (workerUrl) { try { URL.revokeObjectURL(workerUrl); } catch {} workerUrl = null; }
       if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
       rafId = 0;
       if (ro) { try { ro.disconnect(); } catch {} ro = null; }
