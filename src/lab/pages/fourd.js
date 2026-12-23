@@ -18,7 +18,8 @@ canvas:active{cursor:grabbing}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand);box-shadow:0 0 12px var(--brand)}
 .pill strong{font-size:14px;letter-spacing:-.01em}
 .pill span{font-size:11px;color:var(--mut);font-family:'Google Sans Code',monospace}
-.hud{position:fixed;top:64px;right:16px;width:min(336px,calc(100vw - 32px));max-height:calc(100vh - 96px);overflow:auto;background:var(--card);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:16px;padding:15px;display:grid;gap:12px;z-index:10;transition:opacity .2s,transform .2s}
+.hud{position:fixed;top:60px;right:12px;left:auto;width:min(320px,calc(100vw - 24px));max-height:calc(100vh - 108px);overflow-y:auto;overflow-x:hidden;background:var(--card);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:11px;z-index:10;transition:opacity .2s,transform .2s}
+.hud>*{min-width:0;max-width:100%}
 .hud.hidden{opacity:0;transform:translateY(-8px);pointer-events:none}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:rgba(0,0,0,.38);padding:3px;border-radius:10px;border:1px solid var(--line)}
 button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:12px;cursor:pointer}
@@ -29,7 +30,8 @@ label.fld{display:grid;gap:4px;font-size:11.5px;color:var(--mut)}
 label.fld .r{display:flex;justify-content:space-between;font-family:'Google Sans Code',monospace}
 label.fld .r b{color:var(--gold);font-weight:500}
 input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
-pre.cosm{margin:0;background:rgba(0,0,0,.42);border:1px solid var(--line);border-radius:10px;padding:10px;font-family:'Google Sans Code',monospace;font-size:11px;line-height:1.45;color:#e7dfd5;overflow:auto}
+pre.cosm{margin:0;max-width:100%;background:rgba(0,0,0,.42);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-family:'Google Sans Code',monospace;font-size:10.5px;line-height:1.45;color:#e7dfd5;white-space:pre-wrap;word-break:break-word;overflow-x:auto}
+@media (max-width:600px){.pill span{display:none}.top{top:10px;left:10px;right:10px}.hud{left:12px;right:12px;width:auto}.stats{bottom:10px;left:10px;right:10px;justify-content:space-between;font-size:10.5px;padding:5px 11px}}
 .stats{position:fixed;bottom:16px;left:16px;background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-family:'Google Sans Code',monospace;font-size:11.5px;color:var(--gold);z-index:10;display:flex;gap:12px}
 .stats span.m{color:var(--mut)}
 </style>
@@ -319,7 +321,9 @@ document.querySelectorAll('#seg-mode button').forEach((b) => {
     b.classList.add('on'); st.mode = +b.dataset.m; updateCosmSpec();
   };
 });
-document.getElementById('btn-hud').onclick = () => document.getElementById('hud').classList.toggle('hidden');
+const hudEl = document.getElementById('hud');
+if (window.innerWidth < 680) hudEl.classList.add('hidden');
+document.getElementById('btn-hud').onclick = () => hudEl.classList.toggle('hidden');
 document.getElementById('btn-auto').onclick = (e) => { st.auto = !st.auto; e.target.textContent = 'Auto 4D: ' + (st.auto ? 'On' : 'Off'); };
 for (const [id, key, fmt] of [['in-xw', 'xw', (v) => v.toFixed(2) + ' rad/s'], ['in-yw', 'yw', (v) => v.toFixed(2) + ' rad/s'], ['in-zw', 'zw', (v) => v.toFixed(2) + ' rad/s'], ['in-w', 'wDist', (v) => v.toFixed(2)], ['in-slice', 'slice', (v) => v.toFixed(2)]]) {
   document.getElementById(id).oninput = (e) => {
