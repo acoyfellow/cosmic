@@ -1,6 +1,6 @@
 namespace cosm_native_ui.tests
 
-const LEN: u32 = 20u32
+const LEN: u32 = 84u32
 
 // ---- a small patch builder ----
 
@@ -51,8 +51,8 @@ fn put_fn(mut b: Vec<u8>, locals: [u8], code: [u8]) {
     b.push(0x0bu8)
 }
 
-// One i32 and one f32 local, and one passive data segment.
-fn module(layout: u32, slot: u32, render: Vec<u8>, data: Vec<u8>) -> Vec<u8> {
+// One i32 and one f32 local.
+fn module(layout: u32, slot: u32, render: Vec<u8>) -> Vec<u8> {
     let b: Vec<u8> = [0u8, 0x61u8, 0x73u8, 0x6du8, 1u8, 0u8, 0u8, 0u8]
     let types: Vec<u8> = [2u8, 0x60u8, 0u8, 1u8, 0x7fu8, 0x60u8, 2u8, 0x7fu8, 0x7fu8, 1u8, 0x7fu8]
     put_section(mut b, 1u8, types)
@@ -74,8 +74,6 @@ fn module(layout: u32, slot: u32, render: Vec<u8>, data: Vec<u8>) -> Vec<u8> {
     put_name(mut exp, "render_drawlist")
     put_all(mut exp, [0u8, 2u8])
     put_section(mut b, 7u8, exp)
-    let one: Vec<u8> = [1u8]
-    put_section(mut b, 12u8, one)
     let code: Vec<u8> = [3u8]
     let slot_code: Vec<u8> = []
     put_i32(mut slot_code, slot)
@@ -85,10 +83,6 @@ fn module(layout: u32, slot: u32, render: Vec<u8>, data: Vec<u8>) -> Vec<u8> {
     put_fn(mut code, [0u8], layout_code)
     put_fn(mut code, [2u8, 1u8, 0x7fu8, 1u8, 0x7du8], render)
     put_section(mut b, 10u8, code)
-    let seg: Vec<u8> = [1u8, 1u8]
-    put_leb(mut seg, data.len().to_u32())
-    put_all(mut seg, data)
-    put_section(mut b, 11u8, seg)
     b
 }
 
@@ -98,14 +92,14 @@ fn store_word(mut c: Vec<u8>, at: u32, v: u32) {
     put_all(mut c, [0x36u8, 2u8, 0u8])
 }
 
-// One op: [7, color, counter, 1.0].
+// The five v1.1 ops, with `color` in SCENE's first field and the live counter in LIVE. The rest stay 0.
 fn scene(color: u32) -> Vec<u8> {
     let c: Vec<u8> = []
-    store_word(mut c, 0x1000u32, 1u32)
-    store_word(mut c, 0x1004u32, 7u32)
+    store_word(mut c, 0x1000u32, 5u32)
+    let i: u32 = 0u32
+    while i < 5u32 { store_word(mut c, 0x1004u32 + i * 16u32, i + 1u32); i = i + 1u32 }
     store_word(mut c, 0x1008u32, color)
-    put_all(mut c, [0x20u8, 1u8, 0x20u8, 0u8, 0x28u8, 2u8, 4u8, 0xb3u8, 0x38u8, 2u8, 12u8])
-    store_word(mut c, 0x1010u32, 0x3f800000u32)
+    put_all(mut c, [0x20u8, 1u8, 0x20u8, 0u8, 0x28u8, 2u8, 4u8, 0xb3u8, 0x38u8, 2u8, 76u8])
     c
 }
 
@@ -114,7 +108,7 @@ fn finish(mut c: Vec<u8>) { put_i32(mut c, LEN) }
 fn clean(color: u32) -> Vec<u8> {
     let c = scene(color)
     finish(mut c)
-    module(cosm_native_ui.twin.LAYOUT_HASH, 0u32, c, [1u8, 2u8, 3u8, 4u8])
+    module(cosm_native_ui.twin.LAYOUT_HASH, 0u32, c)
 }
 
 // Offers a patch and checks what must hold for any bytes at all: a rejection changes nothing, an
@@ -131,6 +125,7 @@ fn offer(mut h: cosm_native_ui.twin.Host, rev: u32, bytes: Vec<u8>) -> cosm_nati
     assert h.faults == faults
     assert std.bytes.eq(h.mem[0u64..256u64], before)
     let ops = std.bytes.load_u32_le(frame, 0u64).to_u64()
+    assert ops == 0u64 || ops == 5u64
     assert frame.len() == 4u64 + 16u64 * ops
     v
 }
@@ -151,7 +146,7 @@ test "accepts a clean patch and draws the live counter" {
     h.tick(1u32)
     let f = h.frame()
     assert std.bytes.load_u32_le(f, 8u64) == 0x3f000000u32
-    assert std.f32.from_bits(std.bytes.load_u32_le(f, 12u64)) == 4813.0f32
+    assert std.f32.from_bits(std.bytes.load_u32_le(f, 76u64)) == 4813.0f32
 }
 
 test "rejects a wrong layout hash without losing the counter" {
@@ -161,7 +156,7 @@ test "rejects a wrong layout hash without losing the counter" {
     let before = h.frame()
     let c = scene(2u32)
     finish(mut c)
-    assert offer(mut h, 2u32, module(0xdeadu32, 0u32, c, [])) == cosm_native_ui.twin.Verdict.Layout
+    assert offer(mut h, 2u32, module(0xdeadu32, 0u32, c)) == cosm_native_ui.twin.Verdict.Layout
     assert h.counter() == 4812u32
     assert h.frame() == before
     assert offer(mut h, 2u32, clean(3u32)) == cosm_native_ui.twin.Verdict.Accepted
@@ -185,12 +180,29 @@ test "rolls back a patch that fails on later state" {
     put_i32(mut c, 3u32)
     put_all(mut c, [0x73u8, 0x70u8, 0x1au8])
     finish(mut c)
-    assert offer(mut h, 2u32, module(cosm_native_ui.twin.LAYOUT_HASH, 0u32, c, [])) == cosm_native_ui.twin.Verdict.Accepted
+    assert offer(mut h, 2u32, module(cosm_native_ui.twin.LAYOUT_HASH, 0u32, c)) == cosm_native_ui.twin.Verdict.Accepted
     h.tick(3u32)
     assert std.bytes.load_u32_le(h.frame(), 8u64) == 1u32
     assert h.faults == 1u64
     assert h.counter() == 3u32
     assert h.get(cosm_native_ui.twin.OFF_REV) == 2u32
+}
+
+fn verdict_of(at: u32, v: u32) -> cosm_native_ui.twin.Verdict needs { std.test.Asserts } {
+    let h = cosm_native_ui.twin.Host.new()
+    let c = scene(1u32)
+    store_word(mut c, at, v)
+    finish(mut c)
+    offer(mut h, 1u32, module(cosm_native_ui.twin.LAYOUT_HASH, 0u32, c))
+}
+
+test "accepts only the v1.1 op list with finite fields" {
+    assert verdict_of(0x1000u32, 4u32) == cosm_native_ui.twin.Verdict.Shape
+    assert verdict_of(0x1000u32, 6u32) == cosm_native_ui.twin.Verdict.Shape
+    assert verdict_of(0x1024u32, 2u32) == cosm_native_ui.twin.Verdict.Shape
+    assert verdict_of(0x1050u32, 0x7f800000u32) == cosm_native_ui.twin.Verdict.NonFinite
+    assert verdict_of(0x1050u32, 0xffc00000u32) == cosm_native_ui.twin.Verdict.NonFinite
+    assert verdict_of(0x1050u32, 0x7f7fffffu32) == cosm_native_ui.twin.Verdict.Accepted
 }
 
 test "hashes the empty draw list" {
@@ -265,9 +277,6 @@ fn program(mut t: std.Tape, mut c: Vec<u8>) {
                 c.push(if op < 3u8 { 0x6au8 + op } else { 0x70u8 + op - 3u8 })
             }
             st.truncate(depth - 1u64)
-        } else if k == 13u64 && depth > 2u64 && top == 0x7fu8 && under == 0x7fu8 && st[depth - 3u64] == 0x7fu8 {
-            put_all(mut c, [0xfcu8, 8u8, 0u8, 0u8])
-            st.truncate(depth - 3u64)
         } else if k == 14u64 {
             // Usually harmless; sometimes ends the program early.
             let op = t.pick(12u64)
@@ -284,7 +293,7 @@ fn wrap(mut t: std.Tape, mut c: Vec<u8>) -> Vec<u8> {
     if t.pick(8u64) == 0u64 { put_i32(mut c, value(mut t)) } else { finish(mut c) }
     let layout = if t.pick(12u64) == 0u64 { value(mut t) } else { cosm_native_ui.twin.LAYOUT_HASH }
     let slot = if t.pick(12u64) == 0u64 { value(mut t) } else { 0u32 }
-    module(layout, slot, c, t.bytes(12u64))
+    module(layout, slot, c)
 }
 
 // Raw sections in any order, to reach the decoder's refusals.
@@ -315,7 +324,7 @@ fn deliveries(mut t: std.Tape) needs { std.test.Asserts } {
         finish(mut c)
         let kind = t.pick(4u64)
         let hash = cosm_native_ui.twin.LAYOUT_HASH ^ (if kind == 0u64 { t.uint_span(1u64, 0xffffffffu64).to_u32() } else { 0u32 })
-        let v = offer(mut h, rev, module(hash, 0u32, c, []))
+        let v = offer(mut h, rev, module(hash, 0u32, c))
         if rev <= newest { assert v == cosm_native_ui.twin.Verdict.Stale }
         else if kind == 0u64 { assert v == cosm_native_ui.twin.Verdict.Layout }
         else {
@@ -327,7 +336,7 @@ fn deliveries(mut t: std.Tape) needs { std.test.Asserts } {
         counter = counter.wrapping_add(step)
         assert h.counter() == counter
         let f = h.frame()
-        assert std.bytes.load_u32_le(f, 0u64) == (if newest == 0u32 { 0u32 } else { 1u32 })
+        assert std.bytes.load_u32_le(f, 0u64) == (if newest == 0u32 { 0u32 } else { 5u32 })
         if newest != 0u32 { assert std.bytes.load_u32_le(f, 8u64) == newest * 100u32 }
         i = i + 1u64
     }
@@ -346,7 +355,7 @@ fn later_state(mut t: std.Tape, bytes: Vec<u8>) needs { std.test.Asserts } {
         let before = h.mem.slice(0u64, 256u64)
         let f = h.frame()
         assert std.bytes.eq(h.mem[0u64..256u64], before)
-        assert f.len() >= 20u64 || h.active.is_some()
+        assert f.len() == 84u64
         i = i + 1u64
     }
     check_clean(h)
@@ -363,7 +372,7 @@ test "twin fuzz: any patch, any order" (seed: u64, mut t: std.Tape) {
     } else if gen == 2u64 {
         deliveries(mut t)
     } else {
-        let c = if t.bool() { scene(t.draw<u32>()) } else { [] }
+        let c = if t.pick(4u64) != 0u64 { scene(t.draw<u32>()) } else { [] }
         program(mut t, mut c)
         let b = wrap(mut t, mut c)
         if t.pick(6u64) == 0u64 { mutate(mut t, mut b) }

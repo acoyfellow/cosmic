@@ -17,7 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { Host, LAYOUT_HASH, OFF_REV, replayTrace, sha256Hex, step } from './host.mjs';
-import { BROKEN, EMITTERS, LATE, expectedFrame, parseEdit } from './patches.mjs';
+import { BROKEN, EMITTERS, LATE, expectedFrame, heart, parseEdit } from './patches.mjs';
 
 const { values: args } = parseArgs({
   options: {
@@ -60,6 +60,7 @@ const f32hex = (x) => hex(new Uint32Array(Float32Array.of(x).buffer)[0]);
 const EMPTY = new Uint8Array(4);
 const FLOATS = [['xw', 8], ['yw', 12], ['zw', 16], ['w_slice', 20], ['breath', 24]];
 const EMITTER_NAMES = Object.keys(EMITTERS);
+const LATE_KINDS = Object.entries(LATE);
 const KINDS = ['sequence', 'sequence', 'sequence', 'sequence', 'out_of_order', 'out_of_order', 'broken', 'broken', 'late', 'mutated'];
 
 const lines = [];
@@ -102,7 +103,7 @@ function runCase(id) {
     if (host.counter !== s.counter || host.get(0) !== LAYOUT_HASH) { lostState++; fail(`lost state after ${what}`); }
     if (!predictable) return;
     while (slots.length && slots.at(-1).failsAt === s.counter) { slots.pop(); faults++; rollbacks++; }
-    const want = slots.length ? expectedFrame(slots.at(-1).emitter, slots.at(-1).edit, s) : EMPTY;
+    const want = slots.length ? expectedFrame(slots.at(-1).edit, s) : EMPTY;
     if (Buffer.compare(want, frame)) fail(`frame differs from oracle after ${what}`);
     if (host.get(OFF_REV) !== rev || host.faults !== faults) fail(`rev or faults differ from oracle after ${what}`);
     oracleFrames++;
@@ -155,9 +156,9 @@ function runCase(id) {
       return { ...d, want, name, bytes: make(edit, r) };
     }
     if (kind === 'late' && dice < 50) {
-      const [name, make] = Object.entries(LATE)[r(3)];
+      const [name, make] = LATE_KINDS[r(LATE_KINDS.length)];
       const failsAt = (s.counter + 1 + r(6)) >>> 0;
-      return { ...d, emitter: 'twin', name, late: name.slice(5), failsAt, bytes: make(edit, failsAt) };
+      return { ...d, name, late: name.slice(5), failsAt, bytes: make(edit, failsAt) };
     }
     if (kind === 'mutated' && dice < 70) {
       const bytes = EMITTERS[emitter](edit);
@@ -181,7 +182,7 @@ function runCase(id) {
   if (kind === 'out_of_order') {
     // Any delivery order must end on the newest valid patch.
     const newest = deliveries.findLast((d) => d.want === 'accepted');
-    const want = newest ? expectedFrame(newest.emitter, newest.edit, s) : EMPTY;
+    const want = newest ? expectedFrame(newest.edit, s) : EMPTY;
     convergenceChecks++;
     if (Buffer.compare(want, host.frame()) || host.get(OFF_REV) !== (newest?.rev ?? 0)) fail('out-of-order delivery did not converge');
   }
@@ -218,6 +219,32 @@ execFileSync(bin, ['--twin', tracePath, outPath]);
 const nativeMs = Math.round(performance.now() - t0);
 const nativeText = fs.readFileSync(outPath, 'utf8');
 const native = diff(nativeText);
+
+// ---- Heart's canonical parity hash ----
+// Heart hashes each draw list on one fixed state. Blood must give the same hash for every corpus edit
+// and emitter, or both must reject the layout.
+const canonical = { hashesCompared: 0, bothRejected: 0, mismatches: 0 };
+{
+  const state = [[4, hex(4812)], [8, f32hex(0.5)], [12, f32hex(0.25)], [16, f32hex(0.125)]].map(([off, v]) => `S ${hex(off)} ${v}`);
+  const events = [];
+  const want = [];
+  for (const edit of corpus) {
+    for (const emit of Object.values(EMITTERS)) {
+      const bytes = emit(edit);
+      want.push(await heart.verify(bytes).then((v) => v.parity, (e) => { if (e instanceof heart.Rejected) return e.stage; throw e; }));
+      events.push('N', ...state, `P ${hex(1)} ${Buffer.from(bytes).toString('hex')}`);
+    }
+  }
+  fs.writeFileSync(tracePath, events.join('\n'));
+  execFileSync(bin, ['--twin', tracePath, outPath]);
+  const got = fs.readFileSync(outPath, 'utf8').trimEnd().split('\n').filter((_, i) => i % 6 === 5).map((l) => l.split(' '));
+  assert.equal(got.length, want.length);
+  got.forEach((f, i) => {
+    if (f[0] === 'accepted' && f.at(-1) === want[i]) canonical.hashesCompared++;
+    else if (f[0] === 'layout' && want[i] === 'layout') canonical.bothRejected++;
+    else canonical.mismatches++;
+  });
+}
 
 async function chromeReplay() {
   const page = `<script type=module>
@@ -287,10 +314,11 @@ if (Number(args.fuzz)) {
 }
 
 const sum = (key) => Object.values(broken).reduce((n, b) => n + b[key], 0);
-const mismatches = native.mismatches + (chrome?.mismatches ?? 0);
+const mismatches = native.mismatches + (chrome?.mismatches ?? 0) + canonical.mismatches;
 const pass = CASES > 0 && !failures.length && !mismatches && !lostState
   && sum('offered') === sum('rejected') && Object.values(sabotage).every((n) => n > 0);
 const receipt = {
+  abi: 'v1.1 (5-op draw list, no data segment)',
   pass,
   cases: CASES,
   seed: SEED,
@@ -299,6 +327,7 @@ const receipt = {
   lostStateRegressions: lostState,
   brokenPatches: { offered: sum('offered'), rejected: sum('rejected'), staleFirst: sum('staleFirst'), byKind: broken },
   oracle: { failures: failures.length, framesChecked: oracleFrames, convergenceChecks, rollbacks },
+  heartCanonicalHash: canonical,
   hosts: {
     node: { version: process.version, ms: nodeMs },
     native: { linesCompared: native.lines, mismatches: native.mismatches, ms: nativeMs },
@@ -311,7 +340,6 @@ const receipt = {
   corpusSha256: corpusSha,
   corpusEditsUsed: usedEdits.size,
   sourceSha256: Object.fromEntries(['twin/host.mjs', 'twin/patches.mjs', 'scalpel/emit.mjs', '../src/lab/transfusion-runtime.js', '../blood/cosm-native-ui/twin.blood', '../blood/cosm-native-ui/main.blood', '../blood/cosm-native-ui/twin_tests.blood']
-    .filter((f) => fs.existsSync(path.join(here, '..', f)))
     .map((f) => [f, sha256(fs.readFileSync(path.join(here, '..', f)))])),
   traceSha256: sha256(traceText),
   nodeOutputSha256: sha256(nodeOut.join('\n') + '\n'),

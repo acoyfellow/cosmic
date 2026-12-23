@@ -3,6 +3,7 @@
 export const LAYOUT_HASH = 0x5452414e;
 export const OUT_BASE = 0x1000;
 export const OUT_BYTES = 0x2000;
+export const OPS = 5; // SCENE, ANGLE, SPIN, COLOR, LIVE: ABI v1.1 fixes the list and its order
 export const OFF_COUNTER = 4;
 export const OFF_REV = 32;
 const HEADER_BYTES = 256;
@@ -18,7 +19,7 @@ class Malformed extends Error {}
 const check = (ok) => { if (!ok) throw new Malformed(); };
 
 // Throws Malformed when the module leaves the profile: one mem and one tbl import, i32/f32 only,
-// straight-line code, passive data only, no other sections, three required exports.
+// straight-line code, no data or other sections, three required exports.
 function scanModule(b) {
   let p = 8;
   const byte = () => { check(p < b.length); return b[p++]; };
@@ -86,19 +87,11 @@ function scanModule(b) {
           else if (op === 0x28 || op === 0x2a || op === 0x36 || op === 0x38) { check(leb() <= 2); leb(); }
           else if (op === 0x41) { while (byte() >= 0x80); }
           else if (op === 0x43) p += 4;
-          else if (op === 0xfc) { check(leb() === 8); leb(); check(byte() === 0); }
           else check(BARE.has(op));
         }
         check(p === end);
       }
-    } else if (id === 11) {
-      const n = leb();
-      check(n <= 16);
-      for (let i = 0; i < n; i++) { check(byte() === 1); const len = leb(); p += len; }
-    } else {
-      check(id === 12);
-      leb();
-    }
+    } else throw new Malformed();
     check(p === stop);
   }
   check(imports.size === 2);
@@ -149,9 +142,10 @@ export class Host {
       if (words[i] !== 0) return { verdict: 'state_write' };
     }
     const view = new DataView(mem.buffer, OUT_BASE, OUT_BYTES);
-    if (len > OUT_BYTES || len !== 4 + 16 * view.getUint32(0, true)) return { verdict: 'shape' };
-    for (let at = 4; at < len; at += 16) {
-      for (let f = 4; f < 16; f += 4) if (Number.isNaN(view.getFloat32(at + f, true))) return { verdict: 'nan' };
+    if (len !== 4 + 16 * OPS || view.getUint32(0, true) !== OPS) return { verdict: 'shape' };
+    for (let i = 0, at = 4; i < OPS; i++, at += 16) {
+      if (view.getUint32(at, true) !== i + 1) return { verdict: 'shape' };
+      for (let f = 4; f < 16; f += 4) if (!Number.isFinite(view.getFloat32(at + f, true))) return { verdict: 'non_finite' };
     }
     return { verdict: 'accepted', bytes: mem.slice(OUT_BASE, OUT_BASE + len) };
   }
