@@ -1,4 +1,5 @@
 import { renderFourDPage } from './pages/fourd.js';
+import { renderTransfusionPage } from './pages/transfusion.js';
 import { renderHome } from './pages/home.js';
 import { renderIntent } from './pages/intent.js';
 import { renderKumo } from './pages/kumo.js';
@@ -29,16 +30,20 @@ const ROUTES = {
   '/lab/attack': renderAttackPage,
   '/4d': renderFourDPage,
   '/lab/4d': renderFourDPage,
+  '/transfusion': renderTransfusionPage,
+  '/lab/transfusion': renderTransfusionPage,
 };
+// Pages that compile WebAssembly in the browser; no other page gets 'wasm-unsafe-eval'.
+const WASM_ROUTES = new Set(['/transfusion', '/lab/transfusion']);
 const cache = new Map();
 
-function htmlResponse(body, status = 200) {
+function htmlResponse(body, status = 200, wasm = false) {
   return new Response(body, {
     status,
     headers: {
       'content-type': 'text/html; charset=utf-8',
       'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
-      'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'self' https://my.ax.cloudflare.dev; base-uri 'self'",
+      'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' " + (wasm ? "'wasm-unsafe-eval' " : '') + "https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'self' https://my.ax.cloudflare.dev; base-uri 'self'",
       'cache-control': 'public, max-age=60',
       'x-content-type-options': 'nosniff',
       'referrer-policy': 'strict-origin-when-cross-origin',
@@ -177,5 +182,5 @@ Follow that exact COSM syntax and indentation for the user's intent. Always end 
   const k = path + '|' + version;
   let body = cache.get(k);
   if (!body) { body = render({ version }); cache.set(k, body); }
-  return htmlResponse(request.method === 'HEAD' ? null : body);
+  return htmlResponse(request.method === 'HEAD' ? null : body, 200, WASM_ROUTES.has(path));
 }
