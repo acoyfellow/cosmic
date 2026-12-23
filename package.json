@@ -6,7 +6,10 @@
   "main": "./src/cosmic.js",
   "exports": {
     ".": "./src/cosmic.js",
-    "./lock-aura": "./src/lock-aura.js"
+    "./lock-aura": "./src/lock-aura.js",
+    "./cosm2-parser": "./src/cosm2-parser.js",
+    "./cosm-emitters": "./src/cosm-emitters.js",
+    "./cosm-aura-bridge": "./src/cosm-aura-bridge.js"
   },
   "files": [
     "src/cosmic.js",

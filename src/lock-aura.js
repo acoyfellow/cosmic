@@ -453,16 +453,27 @@ export function normalizeLockAuraState(input = {}) {
   const cornerK = input.cornerShape === 'squircle'
     ? 2
     : Number.isFinite(input.cornerK) ? Math.max(0.25, Math.min(4, input.cornerK)) : 1;
-  return {
+  const cv = input.cosm && input.cosm.values && typeof input.cosm.values === 'object' ? input.cosm.values : null;
+  const rawInt = input.intensity != null ? input.intensity : (cv && cv.intensity != null ? cv.intensity : 0.5);
+  const rawBleed = Number.isFinite(input.bleed) ? input.bleed : (cv && Number.isFinite(Number(cv.bleed)) ? Number(cv.bleed) : 6);
+  const out = {
     mood,
-    intensity: input.intensity == null ? 0.5 : clamp01(input.intensity),
+    intensity: clamp01(rawInt),
     accent: typeof input.accent === 'string' && /^#[0-9a-fA-F]{6}$/.test(input.accent) ? input.accent : undefined,
     theme: input.theme === 'light' ? 'light' : 'dark',
     reducedMotion: Boolean(input.reducedMotion),
     radius,
     cornerK,
-    bleed: Number.isFinite(input.bleed) ? Math.max(2, Math.min(24, input.bleed)) : 6,
+    bleed: Math.max(2, Math.min(24, rawBleed)),
   };
+  if (cv) {
+    const rawHue = input.hue != null ? Number(input.hue) : (cv.hue != null ? Number(cv.hue) : NaN);
+    if (Number.isFinite(rawHue)) out.hue = ((rawHue % 360) + 360) % 360;
+    const rawTempo = input.tempo != null ? Number(input.tempo) : (cv.tempo != null ? Number(cv.tempo) : NaN);
+    if (Number.isFinite(rawTempo)) out.tempo = Math.max(0.1, Math.min(4, rawTempo));
+    out.cosm = input.cosm;
+  }
+  return out;
 }
 
 function buildWorkerSource() {
