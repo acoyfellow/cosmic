@@ -411,7 +411,7 @@ export function normalizeLockAuraState(input = {}) {
 function buildWorkerSource() {
   const helpers = [clamp01, hexToRgb, rgba, normalizeRadii, offsetRectRadii, superellipsePoint, roundedRectPath, perimSample, strokePerimArc, paintLockAuraFrame].map((f) => f.toString()).join('\n');
   return `const PAL = ${JSON.stringify(LOCK_AURA_PALETTE)};\n${helpers}\n
-let ctx = null, geom = null, state = null, hidden = false, rafId = 0, lastT = 0, lastPaint = 0, minFrameMs = 1000 / 30;
+let ctx = null, geom = null, state = null, hidden = false, rafId = 0, lastT = 0, lastPaint = 0, minFrameMs = 1000 / 30, goodSince = 0;
 const sim = {
   elapsed: 0, moodAge: 0,
   dvd: { x: 0.32, y: 0.44, vx: 0.23, vy: 0.19, hits: 0, flare: 0 },
@@ -426,8 +426,15 @@ function loop(now) {
     const t0 = performance.now();
     paintLockAuraFrame(ctx, geom, state, sim, dt, PAL);
     const dur = performance.now() - t0;
-    if (dur > 7) minFrameMs = 1000 / 12;
-    else if (dur > 3.5) minFrameMs = 1000 / 20;
+    if (dur > 7) { minFrameMs = 1000 / 12; goodSince = 0; }
+    else if (dur > 3.5) { minFrameMs = Math.max(minFrameMs, 1000 / 20); goodSince = 0; }
+    else if (dur < 2.2 && minFrameMs > 1000 / 30) {
+      if (!goodSince) goodSince = now;
+      else if (now - goodSince >= 7500) {
+        minFrameMs = minFrameMs > 1000 / 20 ? 1000 / 20 : 1000 / 30;
+        goodSince = now;
+      }
+    }
   }
   if (!state.reducedMotion) rafId = requestAnimationFrame(loop);
   else rafId = 0;
@@ -470,8 +477,6 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
   if (!canvas) throw new Error('mountLockAura requires a <canvas> element');
   if (canvas.style) {
     canvas.style.pointerEvents = 'none';
-    canvas.style.transform = 'translateZ(0)';
-    canvas.style.willChange = 'transform';
   }
 
   let state = normalizeLockAuraState(initialState);
@@ -494,7 +499,8 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
 
   function syncTarget() {
     const bleed = state.bleed;
-    const dpr = Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1);
+    const isMobile = typeof innerWidth === 'number' && innerWidth <= 768;
+    const dpr = Math.min(isMobile ? 1.5 : 2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1);
     const snap = (v) => Math.round(v * dpr) / dpr;
 
     if (target && typeof target.getBoundingClientRect === 'function') {
@@ -577,7 +583,7 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
   }
 
   // Main-thread fallback (Node tests / older browsers without OffscreenCanvas)
-  let ctx = null, rafId = 0, lastT = 0, lastPaintAt = 0, minFrameMs = 1000 / 30;
+  let ctx = null, rafId = 0, lastT = 0, lastPaintAt = 0, minFrameMs = 1000 / 30, goodSince = 0;
   const sim = {
     elapsed: 0, moodAge: 0,
     dvd: { x: 0.32, y: 0.44, vx: 0.23, vy: 0.19, hits: 0, flare: 0 },
@@ -599,8 +605,15 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
       paintMain(dt);
       if (t0) {
         const dur = performance.now() - t0;
-        if (dur > 7) minFrameMs = 1000 / 12;
-        else if (dur > 3.5) minFrameMs = 1000 / 20;
+        if (dur > 7) { minFrameMs = 1000 / 12; goodSince = 0; }
+        else if (dur > 3.5) { minFrameMs = Math.max(minFrameMs, 1000 / 20); goodSince = 0; }
+        else if (dur < 2.2 && minFrameMs > 1000 / 30) {
+          if (!goodSince) goodSince = now;
+          else if (now - goodSince >= 7500) {
+            minFrameMs = minFrameMs > 1000 / 20 ? 1000 / 20 : 1000 / 30;
+            goodSince = now;
+          }
+        }
       }
     }
     if (!isReduced() && typeof requestAnimationFrame === 'function') rafId = requestAnimationFrame(tickMain);
