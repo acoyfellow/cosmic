@@ -27,6 +27,8 @@ const ROUTES = {
   '/lab/shader-vm': renderWarden,
   '/attack': renderAttackPage,
   '/lab/attack': renderAttackPage,
+  '/4d': renderFourDPage,
+  '/lab/4d': renderFourDPage,
 };
 const cache = new Map();
 
@@ -36,7 +38,7 @@ function htmlResponse(body, status = 200) {
     headers: {
       'content-type': 'text/html; charset=utf-8',
       'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
-      'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'self'; base-uri 'self'",
+      'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'self' https://my.ax.cloudflare.dev; base-uri 'self'",
       'cache-control': 'public, max-age=60',
       'x-content-type-options': 'nosniff',
       'referrer-policy': 'strict-origin-when-cross-origin',
