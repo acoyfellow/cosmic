@@ -428,6 +428,526 @@
     "draw list has the wrong length": 192
    },
    "status": "Not compatible. Scalpel keeps its 3-op, 52-byte draw list until one format is chosen for all tracks."
+  },
+  {
+   "at": "2026-12-23T03:11:38.970Z",
+   "abi": "v1.1, Heart 5-op draw list, 84 bytes, no data segment",
+   "heartRuntimeSha256": "e2db1a5fd9a0a81ae46dfd263a2c2f115d97e8e0cc2360afde18aa97b9a28e73",
+   "baseCommit": "86453680497cd2b0c24395dbe10f5ba1104df04b",
+   "sourceSha256": {
+    "emit.mjs": "34c4877e2141a4718b4451c434d6fe32822e8239d7e8984c42a732159f5cccdf",
+    "verify.mjs": "a26b14f9a27afd0868d175b05341698c4a93f4455b934c3b2e056facc1cfa8e7",
+    "bench.mjs": "01df88724ac1d069da58bcf8649370d26d4271c5392ce8eb6f153b6229795c84",
+    "blood/main.blood": "8579850182b540772d9d9ef175d43e2e07078e0496cfa5204f9698c51f9bf70c",
+    "blood/template.blood": "7e38fafddfe2654d8c2c8c8ab5c177fa82df47cc031462c1c5182906ee31c7e3"
+   },
+   "corpusSha256": "4af2fc51d8e8e15809edb11a03de5105e201c8176d6a56d0707d3accb1b5d65c",
+   "machine": {
+    "cpu": "Apple M4 Pro",
+    "node": "v26.15.0",
+    "load1m": 8.953
+   },
+   "steps": [
+    {
+     "at": "2026-12-23T03:11:19.124Z",
+     "name": "0-heart-compile",
+     "note": "Heart's own compile() from src/lab/transfusion-runtime.js, the reference for ABI v1.1.",
+     "kept": true,
+     "vsBest": {},
+     "train": {
+      "rawBytes": {
+       "p50": 375,
+       "p95": 375
+      },
+      "gzipBytes": {
+       "p50": 320,
+       "p95": 325
+      },
+      "compileUs": {
+       "p50": 9.973,
+       "p95": 10.659
+      },
+      "validPassed": "144/144",
+      "failures": [],
+      "brokenRejected": "6/6",
+      "heartAccepted": "144/144",
+      "heartRejected": "6/6"
+     }
+    },
+    {
+     "at": "2026-12-23T03:11:25.539Z",
+     "name": "1-short-code",
+     "note": "Whole numbers and zeros as i32.const, breath and counter reused from locals, x = u(2-u) for the pulse. Same rounding as Heart.",
+     "kept": false,
+     "vsBest": {
+      "rawBytes.p50": "-4.8%",
+      "rawBytes.p95": "-4.8%",
+      "gzipBytes.p50": "-1.6%",
+      "gzipBytes.p95": "-1.5%",
+      "compileUs.p50": "+30.5%",
+      "compileUs.p95": "+102.9%"
+     },
+     "train": {
+      "rawBytes": {
+       "p50": 357,
+       "p95": 357
+      },
+      "gzipBytes": {
+       "p50": 315,
+       "p95": 320
+      },
+      "compileUs": {
+       "p50": 13.018,
+       "p95": 21.627
+      },
+      "validPassed": "144/144",
+      "failures": [],
+      "brokenRejected": "6/6",
+      "heartAccepted": "144/144",
+      "heartRejected": "6/6"
+     }
+    },
+    {
+     "at": "2026-12-23T03:11:31.387Z",
+     "name": "2-section-packing",
+     "note": "Minimum import limits of 0, and the best of 12 function and export orders for gzip.",
+     "kept": false,
+     "vsBest": {
+      "rawBytes.p50": "-4.8%",
+      "rawBytes.p95": "-4.8%",
+      "gzipBytes.p50": "-1.6%",
+      "gzipBytes.p95": "-1.5%",
+      "compileUs.p50": "+30.3%",
+      "compileUs.p95": "+28.2%"
+     },
+     "train": {
+      "rawBytes": {
+       "p50": 357,
+       "p95": 357
+      },
+      "gzipBytes": {
+       "p50": 315,
+       "p95": 320
+      },
+      "compileUs": {
+       "p50": 12.992,
+       "p95": 13.667
+      },
+      "validPassed": "144/144",
+      "failures": [],
+      "brokenRejected": "6/6",
+      "heartAccepted": "144/144",
+      "heartRejected": "6/6"
+     },
+     "search": [
+      {
+       "limits": false,
+       "fns": [
+        "slot_id",
+        "layout_hash",
+        "render_drawlist"
+       ],
+       "exports": [
+        "layout_hash",
+        "slot_id",
+        "render_drawlist"
+       ],
+       "trainGzipTotal": 45886
+      },
+      {
+       "limits": false,
+       "fns": [
+        "slot_id",
+        "layout_hash",
+        "render_drawlist"
+       ],
+       "exports": [
+        "render_drawlist",
+        "layout_hash",
+        "slot_id"
+       ],
+       "trainGzipTotal": 45905
+      },
+      {
+       "limits": false,
+       "fns": [
+        "layout_hash",
+        "slot_id",
+        "render_drawlist"
+       ],
+       "exports": [
+        "render_drawlist",
+        "slot_id",
+        "layout_hash"
+       ],
+       "trainGzipTotal": 45979
+      },
+      {
+       "limits": false,
+       "fns": [
+        "layout_hash",
+        "slot_id",
+        "render_drawlist"
+       ],
+       "exports": [
+        "slot_id",
+        "layout_hash",
+        "render_drawlist"
+       ],
+       "trainGzipTotal": 45983
+      },
+      {
+       "limits": false,
+       "fns": [
+        "slot_id",
+        "layout_hash",
+        "render_drawlist"
+       ],
+       "exports": [
+        "layout_hash",
+        "render_drawlist",
+        "slot_id"
+       ],
+       "trainGzipTotal": 46016
+      },
+      {
+       "limits": false,
+       "fns": [
+        "slot_id",
+        "layout_hash",
+        "render_drawlist"
+       ],
+       "exports": [
+        "slot_id",
+        "layout_hash",
+        "render_drawlist"
+       ],
+       "trainGzipTotal": 46016
+      },
+      {
+       "limits": false,
+       "fns": [
+        "slot_id",
+        "layout_hash",
+        "render_drawlist"
+       ],
+       "exports": [
+        "slot_id",
+        "render_drawlist",
+        "layout_hash"
+       ],
+       "trainGzipTotal": 46016
+      },
+      {
+       "limits": false,
+       "fns": [
+        "slot_id",
+        "layout_hash",
+        "render_drawlist"
+       ],
+       "exports": [
+        "render_drawlist",
+        "slot_id",
+        "layout_hash"
+       ],
+       "trainGzipTotal": 46016
+      },
+      {
+       "limits": false,
+       "fns": [
+        "layout_hash",
+        "slot_id",
+        "render_drawlist"
+       ],
+       "exports": [
+        "layout_hash",
+        "slot_id",
+        "render_drawlist"
+       ],
+       "trainGzipTotal": 46016
+      },
+      {
+       "limits": false,
+       "fns": [
+        "layout_hash",
+        "slot_id",
+        "render_drawlist"
+       ],
+       "exports": [
+        "layout_hash",
+        "render_drawlist",
+        "slot_id"
+       ],
+       "trainGzipTotal": 46016
+      },
+      {
+       "limits": false,
+       "fns": [
+        "layout_hash",
+        "slot_id",
+        "render_drawlist"
+       ],
+       "exports": [
+        "slot_id",
+        "render_drawlist",
+        "layout_hash"
+       ],
+       "trainGzipTotal": 46016
+      },
+      {
+       "limits": false,
+       "fns": [
+        "layout_hash",
+        "slot_id",
+        "render_drawlist"
+       ],
+       "exports": [
+        "render_drawlist",
+        "layout_hash",
+        "slot_id"
+       ],
+       "trainGzipTotal": 46016
+      }
+     ]
+    },
+    {
+     "at": "2026-12-23T03:11:33.917Z",
+     "name": "3-wasm-opt-Oz",
+     "note": "Run Binaryen -Oz over the output. Time includes process start.",
+     "kept": false,
+     "vsBest": {
+      "rawBytes.p50": "-5.9%",
+      "rawBytes.p95": "-5.9%",
+      "gzipBytes.p50": "-3.4%",
+      "gzipBytes.p95": "-3.4%",
+      "compileUs.p50": "+158395.9%",
+      "compileUs.p95": "+164088.3%"
+     },
+     "train": {
+      "rawBytes": {
+       "p50": 353,
+       "p95": 353
+      },
+      "gzipBytes": {
+       "p50": 309,
+       "p95": 314
+      },
+      "compileUs": {
+       "p50": 15806.792,
+       "p95": 17500.833
+      },
+      "validPassed": "0/144",
+      "failures": [
+       "bad_imports: env.mem:memory"
+      ],
+      "brokenRejected": "0/6",
+      "heartAccepted": "0/144",
+      "heartRejected": "0/6"
+     },
+     "wasmOpt": "wasm-opt version 134"
+    },
+    {
+     "at": "2026-12-23T03:11:34.236Z",
+     "name": "4-template-emit",
+     "note": "Fill holes in one of two prebuilt modules and parse in one scan. The templates include pass 2. Bytes equal the builder on all 200 edits.",
+     "kept": true,
+     "vsBest": {
+      "rawBytes.p50": "-4.8%",
+      "rawBytes.p95": "-4.8%",
+      "gzipBytes.p50": "-1.6%",
+      "gzipBytes.p95": "-1.5%",
+      "compileUs.p50": "-96.5%",
+      "compileUs.p95": "-96.0%"
+     },
+     "train": {
+      "rawBytes": {
+       "p50": 357,
+       "p95": 357
+      },
+      "gzipBytes": {
+       "p50": 315,
+       "p95": 320
+      },
+      "compileUs": {
+       "p50": 0.349,
+       "p95": 0.431
+      },
+      "validPassed": "144/144",
+      "failures": [],
+      "brokenRejected": "6/6",
+      "heartAccepted": "144/144",
+      "heartRejected": "6/6"
+     }
+    },
+    {
+     "at": "2026-12-23T03:11:34.525Z",
+     "name": "5-blood-wasm",
+     "note": "Blood v0.0.19 --release --opt z emitter in V8. Bytes equal JS on all 200 edits.",
+     "kept": "comparison only",
+     "vsBest": {
+      "rawBytes.p50": "0.0%",
+      "rawBytes.p95": "0.0%",
+      "gzipBytes.p50": "0.0%",
+      "gzipBytes.p95": "0.0%",
+      "compileUs.p50": "-22.1%",
+      "compileUs.p95": "-18.6%"
+     },
+     "train": {
+      "rawBytes": {
+       "p50": 357,
+       "p95": 357
+      },
+      "gzipBytes": {
+       "p50": 315,
+       "p95": 320
+      },
+      "compileUs": {
+       "p50": 0.272,
+       "p95": 0.351
+      },
+      "validPassed": "144/144",
+      "failures": [],
+      "brokenRejected": "6/6",
+      "heartAccepted": "144/144",
+      "heartRejected": "6/6"
+     },
+     "byteParity": "200/200",
+     "compilerWasm": {
+      "rawBytes": 7758,
+      "gzipBytes": 3593
+     }
+    },
+    {
+     "at": "2026-12-23T03:11:35.104Z",
+     "name": "6-blood-native",
+     "note": "Same Blood source as an ARM64 binary. Bytes equal JS on all 200 edits. Excludes process start.",
+     "kept": "comparison only",
+     "vsBest": {
+      "rawBytes.p50": "0.0%",
+      "rawBytes.p95": "0.0%",
+      "gzipBytes.p50": "0.0%",
+      "gzipBytes.p95": "0.0%",
+      "compileUs.p50": "-75.9%",
+      "compileUs.p95": "-76.3%"
+     },
+     "train": {
+      "rawBytes": {
+       "p50": 357,
+       "p95": 357
+      },
+      "gzipBytes": {
+       "p50": 315,
+       "p95": 320
+      },
+      "compileUs": {
+       "p50": 0.084,
+       "p95": 0.102
+      },
+      "validPassed": "144/144",
+      "failures": [],
+      "brokenRejected": "6/6",
+      "heartAccepted": "144/144",
+      "heartRejected": "6/6"
+     },
+     "byteParity": "200/200"
+    }
+   ],
+   "final": {
+    "train": {
+     "rawBytes": {
+      "p50": 357,
+      "p95": 357
+     },
+     "gzipBytes": {
+      "p50": 315,
+      "p95": 320
+     },
+     "compileUs": {
+      "p50": 0.349,
+      "p95": 0.405
+     },
+     "validPassed": "144/144",
+     "failures": [],
+     "brokenRejected": "6/6",
+     "heartAccepted": "144/144",
+     "heartRejected": "6/6"
+    },
+    "heldOut": {
+     "rawBytes": {
+      "p50": 357,
+      "p95": 357
+     },
+     "gzipBytes": {
+      "p50": 315,
+      "p95": 320
+     },
+     "compileUs": {
+      "p50": 0.332,
+      "p95": 0.396
+     },
+     "validPassed": "48/48",
+     "failures": [],
+     "brokenRejected": "2/2",
+     "heartAccepted": "48/48",
+     "heartRejected": "2/2"
+    },
+    "all": {
+     "rawBytes": {
+      "p50": 357,
+      "p95": 357
+     },
+     "gzipBytes": {
+      "p50": 315,
+      "p95": 320
+     },
+     "compileUs": {
+      "p50": 0.332,
+      "p95": 0.405
+     },
+     "validPassed": "192/192",
+     "failures": [],
+     "brokenRejected": "8/8",
+     "heartAccepted": "192/192",
+     "heartRejected": "8/8"
+    },
+    "baselineHeldOut": {
+     "rawBytes": {
+      "p50": 375,
+      "p95": 375
+     },
+     "gzipBytes": {
+      "p50": 320,
+      "p95": 325
+     },
+     "compileUs": {
+      "p50": 10.194,
+      "p95": 10.451
+     },
+     "validPassed": "48/48",
+     "failures": [],
+     "brokenRejected": "2/2",
+     "heartAccepted": "48/48",
+     "heartRejected": "2/2"
+    },
+    "coldFirstCompileUs": {
+     "p50": 134.333,
+     "p95": 152.333
+    },
+    "v8ModuleCompileUs": {
+     "p50": 1.709,
+     "p95": 3.417
+    },
+    "verifyUs": {
+     "p50": 764.625,
+     "p95": 876.375
+    }
+   },
+   "samples": {
+    "editOrder": "corpus order, edit_000 to edit_199",
+    "rawBytes": [314,357,357,357,357,314,357,357,357,357,314,357,357,357,357,314,357,357,357,357,314,357,357,357,314,314,357,357,357,357,314,357,357,357,357,314,357,357,357,357,314,357,357,357,357,314,357,357,357,314,314,357,357,357,357,314,357,357,357,357,314,357,357,357,357,314,357,357,357,357,314,357,357,357,314,314,357,357,357,357,314,357,357,357,357,314,357,357,357,357,314,357,357,357,357,314,357,357,357,314,314,357,357,357,357,314,357,357,357,357,314,357,357,357,357,314,357,357,357,357,314,357,357,357,314,314,357,357,357,357,314,357,357,357,357,314,357,357,357,357,314,357,357,357,357,314,357,357,357,314,314,357,357,357,357,314,357,357,357,357,314,357,357,357,357,314,357,357,357,357,314,357,357,357,314,314,357,357,357,357,314,357,357,357,357,314,357,357,357,357,314,357,357,357,357,314,357,357,357,314],
+    "gzipBytes": [265,317,315,322,315,276,312,321,313,314,279,317,313,315,314,278,319,317,314,318,274,317,315,318,269,273,311,321,316,317,274,319,314,317,317,280,310,320,311,319,277,319,315,317,312,277,316,320,314,274,263,316,317,319,313,280,312,317,316,317,269,317,315,319,316,276,311,319,313,318,278,315,315,317,270,272,316,317,312,318,273,319,317,316,313,280,313,321,318,315,272,318,313,316,317,279,311,318,315,271,268,314,311,315,312,278,317,318,306,317,275,318,317,320,310,277,313,316,315,319,273,315,315,319,274,269,312,318,313,316,281,319,313,316,314,277,318,317,312,317,274,317,315,318,314,281,315,321,319,273,266,319,313,315,316,277,310,320,315,319,276,319,314,319,312,278,313,317,315,318,276,319,318,317,269,274,316,319,313,317,272,317,315,318,317,280,313,317,312,320,281,318,312,320,314,278,317,316,311,274],
+    "compileUs": [0.332,0.331,0.335,0.326,0.351,0.34,0.345,0.338,0.364,0.371,0.38,0.36,0.374,0.312,0.313,0.302,0.312,0.367,0.383,0.355,0.313,0.351,0.338,0.339,0.258,0.327,0.33,0.331,0.331,0.34,0.332,0.311,0.315,0.32,0.315,0.336,0.356,0.378,0.342,0.342,0.352,0.336,0.34,0.338,0.374,0.345,0.319,0.32,0.342,0.338,0.405,0.414,0.424,0.423,0.403,0.364,0.362,0.352,0.321,0.312,0.315,0.326,0.368,0.315,0.314,0.309,0.366,0.38,0.336,0.429,0.331,0.336,0.329,0.325,0.273,0.332,0.352,0.337,0.329,0.329,0.322,0.317,0.32,0.317,0.327,0.314,0.318,0.31,0.338,0.328,0.315,0.311,0.367,0.314,0.311,0.334,0.318,0.356,0.351,0.24,0.316,0.337,0.342,0.337,0.345,0.354,0.322,0.334,0.394,0.395,0.388,0.393,0.431,0.379,0.321,0.313,0.325,0.323,0.323,0.332,0.319,0.328,0.346,0.334,0.266,0.337,0.339,0.348,0.345,0.317,0.312,0.315,0.321,0.34,0.346,0.327,0.353,0.35,0.321,0.316,0.324,0.323,0.333,0.329,0.342,0.335,0.342,0.346,0.349,0.248,0.32,0.317,0.327,0.322,0.322,0.329,0.324,0.32,0.323,0.322,0.349,0.322,0.335,0.325,0.338,0.331,0.32,0.317,0.321,0.311,0.312,0.333,0.369,0.557,0.366,0.383,0.562,0.423,0.415,0.407,0.344,0.338,0.325,0.322,0.337,0.329,0.344,0.346,0.345,0.333,0.342,0.311,0.32,0.311,0.33,0.316,0.329,0.317,0.339,0.239]
+   }
   }
  ]
 }

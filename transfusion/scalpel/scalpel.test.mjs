@@ -2,14 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { BASELINE, BEST, HOLES, LAYOUT, buildPatch, emitPatch, parseCosm } from './emit.mjs';
+import { HOLES, LAYOUT, buildPatch, emitPatch, parseCosm } from './emit.mjs';
+import { createTransfusion } from '../../src/lab/transfusion-runtime.js';
 import { OUT, commit, expectedParity, referenceDrawList, verifyPatch } from './verify.mjs';
 import { source } from './gen-blood.mjs';
 import { loadBlood } from './blood.mjs';
 
 const { edits } = JSON.parse(readFileSync(new URL('../corpus/edits.json', import.meta.url)));
 const valid = edits.filter((e) => !e.broken), broken = edits.filter((e) => e.broken);
-const LINE = valid[1].cosm;
+const LINE = valid[1].cosm; // breath=0.25, so it uses the longer template
 const wasm = process.env.SCALPEL_WASM ?? '/tmp/scalpel.wasm';
 
 test('every valid edit matches the reference draw list, every broken edit fails on layout_hash', () => {
@@ -23,42 +24,59 @@ test('live app: 192 swaps keep state, 8 bad patches leave the old function in pl
   w[0] = LAYOUT; w[1] = 4812; w[8] = 7; w[0x3000 / 4] = 0xfeedface;
   let current;
   for (const e of edits) {
-    const before = live.tbl.get(0), header = bytes.slice(0, 0x100), list = bytes.slice(OUT, OUT + 52);
+    const before = live.tbl.get(0), header = bytes.slice(0, 0x100), list = bytes.slice(OUT, OUT + 84);
     const v = commit(emitPatch(e.cosm), live);
     assert.deepEqual(bytes.slice(0, 0x100), header);
-    assert.deepEqual(bytes.slice(OUT, OUT + 52), list, 'a swap must not draw or write');
+    assert.deepEqual(bytes.slice(OUT, OUT + 84), list, 'a swap must not draw or write');
     if (e.broken) { assert.equal(v.ok, false); assert.equal(live.tbl.get(0), before); } else { assert.equal(v.ok, true); current = parseCosm(e.cosm); }
     w[1]++; // the app keeps running
-    assert.equal(live.tbl.get(0)(0, OUT), 52);
-    assert.deepEqual(bytes.slice(OUT, OUT + 52), referenceDrawList(current, bytes));
+    assert.equal(live.tbl.get(0)(0, OUT), 84);
+    assert.deepEqual(bytes.slice(OUT, OUT + 84), referenceDrawList(current, bytes));
   }
   assert.equal(w[1], 4812 + 200);
   assert.equal(w[0x3000 / 4], 0xfeedface);
 });
 
-test('self-applying patches (apply export) pass the same gate', () => {
-  const p = { ...parseCosm(LINE), slot: 5 };
-  assert.equal(verifyPatch(buildPatch(p, BASELINE), { parity: expectedParity(p) }).slot, 5);
-  assert.equal(verifyPatch(buildPatch(p, BEST), { parity: expectedParity(p) }).slot, 5);
+test("Heart's verifier takes 192/192 valid patches with Heart's own parity hash and refuses 8/8 broken ones", async () => {
+  const heart = createTransfusion();
+  for (const e of valid) assert.equal((await heart.verify(emitPatch(e.cosm))).parity, (await heart.verify(heart.compile(heart.parseCosm(e.cosm)))).parity, e.id);
+  for (const e of broken) await assert.rejects(heart.verify(emitPatch(e.cosm)), { stage: 'layout' }, e.id);
+});
+
+test("draws bit for bit what Heart's compiler draws, over the whole pulse and odd states", () => {
+  const heart = createTransfusion(), mem = new WebAssembly.Memory({ initial: 2, maximum: 16 }), tbl = new WebAssembly.Table({ initial: 16, element: 'anyfunc' });
+  const w = new Uint32Array(mem.buffer), f = new Float32Array(mem.buffer), out = new Uint8Array(mem.buffer, OUT, 84);
+  const load = (b) => new WebAssembly.Instance(new WebAssembly.Module(b), { env: { mem, tbl } }).exports.render_drawlist;
+  const lines = [...valid.map((e) => e.cosm), 'scene4d', 'scene4d breath=-0 slice=-0', 'scene4d mode=hopf slice=0 breath=0.000001', 'scene4d breath=1.999999 slice=-2'];
+  for (const line of lines) {
+    const mine = load(emitPatch(line)), theirs = load(heart.compile(heart.parseCosm(line)));
+    for (let c = 0; c < 184; c++) {
+      w[1] = c < 180 ? c : [4294967295, 16777217, 2147483648, 4294967160][c - 180];
+      f.set(c % 3 ? [c / 7, -c / 3, 1e-40, -c / 11] : [-0, 0, 1e30, -0], 2);
+      out.fill(0xa5); mine(0, OUT); const a = Buffer.from(out);
+      out.fill(0x5a); theirs(0, OUT);
+      assert.ok(a.equals(out), `${line} at counter ${w[1]}`);
+    }
+  }
 });
 
 test('hand-broken modules are rejected for the right reason', () => {
   const good = emitPatch(LINE);
   const edit = (f) => { const b = [...good]; return Uint8Array.from(f(b) ?? b); };
   const find = (...xs) => { const at = good.findIndex((_, i) => xs.every((x, k) => good[i + k] === x)); assert.ok(at > 0); return at; };
+  const code = find(10, 0x80, 2, 3), body = find(1, 2, 0x7d) - 2; // code section header, render_drawlist size
   const cases = {
     invalid_wasm: edit((b) => b.slice(0, -1)),
     non_finite: edit((b) => { b.splice(HOLES.xw, 4, 0, 0, 0xc0, 0x7f); }),
-    active_segment: edit((b) => [...b.slice(0, HOLES.mode - 12), 54, 1, 0, 0x41, 0, 0x0b, 48, ...b.slice(HOLES.mode - 8)]),
-    forbidden_section: edit((b) => [...b, 0, 2, 1, 65]),
+    forbidden_section: edit((b) => [...b, 11, 4, 1, 1, 1, 65]), // passive data segment
     bad_imports: edit((b) => { b[find(0x74, 0x62, 0x6c)] = 0x75; }),
     missing_export: edit((b) => { b[find(0x73, 0x6c, 0x6f, 0x74)] = 0x74; }),
-    trap: edit((b) => { b[find(0x20, 1, 0x41, 0, 0x41, 48) + 5] = 49; }), // reads past the segment
-    stray_write: edit((b) => { b[find(0x38, 2, 48) + 2] = 52; }),
-    bad_length: edit((b) => { b[find(0x41, 52, 0x0b) + 1] = 51; }),
-    bad_op_count: edit((b) => { b[HOLES.mode - 8] = 2; }),
+    trap: edit((b) => { b.splice(find(0x28, 2, 4) + 2, 1, 0xfc, 0xff, 0xff, 0xff, 0x0f); b[code + 1] += 4; b[body] += 4; }), // counter load far out of bounds
+    stray_write: edit((b) => { b[find(0x36, 2, 80) + 2] = 84; }),
+    bad_length: edit((b) => { b[find(0x41, 0xd4, 0, 0x0b) + 1] = 0xd0; }),
+    bad_op_count: edit((b) => { b[find(0x41, 5, 0x36, 2, 0) + 1] = 4; }),
     bad_slot: buildPatch({ ...parseCosm(LINE), slot: 16 }),
-    bad_op: edit((b) => { b[HOLES.mode - 4] = 9; }),
+    bad_op: edit((b) => { b[find(0x41, 2, 0x36, 2, 20) + 1] = 9; }),
     parity_hash: edit((b) => { b[HOLES.xw] ^= 1; }),
   };
   for (const [code, bytes] of Object.entries(cases)) {
@@ -86,7 +104,7 @@ function* fuzz(n) {
   const prop = [() => `xw=${num()}`, () => `yw=${num()}`, () => `zw=${num()}`, () => `slice=${num()}`, () => `breath=${num()}`, () => `#${['a', 'hyper', '', 'a.b', 'x-1_'][r(5)]}`,
     () => `color=${['#ffffff', '#A0b1C2', '#fff', 'red', '#gggggg', '#1234567'][r(6)]}`, () => `layout_hash=0x${['0', 'DEAD', 'ffffffff', '80000000', '7fffffff', '123456789', '', '5452414e'][r(8)]}`,
     () => `mode=${['hopf', 'julia4d', 'clifford', 'tesseract', 'hop', 'hopff', ''][r(7)]}`, () => ['nope=1', '=', 'xw', 'xw=1xw=2', 'é=1', '\t'][r(6)]];
-  for (let i = 0; i < n; i++) yield `${' '.repeat(r(2))}${r(30) ? 'scene4d' : 'scene4dx'} ${r(10) ? 'mode=hopf ' : ''}${Array.from({ length: r(5) }, () => prop[r(r(4) ? 8 : 10)]()).join(' '.repeat(1 + r(2)))}${' '.repeat(r(2))}`;
+  for (let i = 0; i < n; i++) yield `${' '.repeat(r(2))}${r(30) ? 'scene4d' : 'scene4dx'} ${Array.from({ length: r(5) }, () => prop[r(r(4) ? 8 : 10)]()).join(' '.repeat(1 + r(2)))}${' '.repeat(r(2))}`;
 }
 const attempt = (f, line) => { try { return Buffer.from(f(line)).toString('hex'); } catch { return 'error'; } };
 

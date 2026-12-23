@@ -1,6 +1,6 @@
 # Scalpel
 
-Compiles one `scene4d` COSM line into one [Transfusion ABI v1](../ABI.md) patch module. There are two emitters, JavaScript (`emit.mjs`) and Blood (`blood/`), and they produce identical bytes.
+Compiles one `scene4d` COSM line into one Transfusion patch module, using the ABI v1.1 draw list: Heart's five ops and no data segment. There are two emitters, JavaScript (`emit.mjs`) and Blood (`blood/`), and they produce identical bytes.
 
 ```js
 import { emitPatch } from './emit.mjs';
@@ -10,58 +10,56 @@ commit(emitPatch('scene4d #hyper mode=hopf xw=0.5 color=#ef4444'), { mem, tbl })
 
 ## Results
 
-All 200 frozen edits, Apple Silicon, Node v26.15. Raw samples and the hillclimb log are in `receipts.json`.
+All 200 frozen edits, Apple Silicon, Node v26.15. Raw samples and the full log are in the last run in `receipts.json`. Earlier entries there use the retired 3-op format.
 
-| | Baseline | Final | Held-out, final |
+| | Heart's `compile()`, train | Scalpel, all 200 | Scalpel, held-out |
 |---|---:|---:|---:|
-| Raw bytes p50 / p95 | 262 / 262 | **197 / 197** | 197 / 197 |
-| Gzip bytes p50 / p95 | 250 / 253 | **198 / 200** | 198 / 200 |
-| Compile µs p50 / p95, warm | 10.3 / 10.9 | **0.32 / 0.45** | 0.31 / 0.49 |
-| Valid edits passed | 144/144 | **192/192** | 48/48 |
-| Broken edits rejected | 6/6 | **8/8** | 2/2 |
+| Raw bytes p50 / p95 | 375 / 375 | **357 / 357** | 357 / 357 |
+| Gzip bytes p50 / p95 | 320 / 325 | **315 / 320** | 315 / 320 |
+| Compile Âµs p50 / p95, warm | 10.0 / 10.7 | **0.33 / 0.41** | 0.33 / 0.40 |
+| Heart's verifier accepts valid edits | 144/144 | **192/192** | 48/48 |
+| Heart's verifier rejects broken edits | 6/6 | **8/8** | 2/2 |
 
-The baseline column is the 150 train edits. Raw size never varies because every edit fills the same holes. Gzip no longer helps at this size, so send patches raw.
+Edits with `breath=0` need no pulse code and take 314 bytes. Every accepted patch has the same parity hash as Heart's own patch for that edit. The tests also compare draw lists bit for bit over the full 180-tick pulse.
 
-"Compile" means COSM text to patch bytes in a warm process. The first compile in a new Node process takes about 107 µs. V8 then needs about 1.6 µs to compile the patch, and the full verifier about 0.76 ms.
+"Compile" means COSM text to patch bytes in a warm process. The first compile in a new Node process takes about 134 Âµs. V8 then needs about 1.7 Âµs to compile the patch, and Scalpel's verifier about 0.76 ms.
 
-| Emitter | Compile µs p50 / p95 (train) | Size |
-|---|---:|---:|
-| JavaScript | 0.33 / 0.37 | |
-| Blood WASM, `--release --opt z` | 0.26 / 0.33 | 7.0 KB raw, 3.3 KB gzip |
-| Blood native ARM64 | 0.08 / 0.12 | |
+| Emitter | Compile Âµs p50 / p95 (train) |
+|---|---:|
+| JavaScript | 0.35 / 0.43 |
+| Blood WASM, `--release --opt z` | 0.27 / 0.35 |
+| Blood native ARM64 | 0.08 / 0.10 |
 
 ## Hillclimb
 
-Candidates were chosen on train edits only. A pass is kept if one metric improves by 3% and no size metric worsens by 1%. Compile time needs a 10% change to count, because timing noise is larger than 1%.
+Candidates are chosen on train edits only. A pass is kept if one metric improves by 3% and no size metric worsens by 1%. Compile time needs a 10% change to count, because timing noise is larger than 1%.
 
 | Pass | Outcome |
 |---|---|
-| Drop `apply()`, since the ABI accepts `render_drawlist` instead | kept, 262 to 241 B |
-| Replace 12 stores with a passive data segment and `memory.init` | kept, 241 to 198 B |
-| Drop import maximums, search all 6 export orders | too small to keep alone (198 to 197 B, gzip 202 to 198) |
-| `wasm-opt -Oz` | dropped. It reaches 185 B by deleting the `env.tbl` import that the ABI requires, and the verifier rejects all of its output |
-| Prebuilt template with holes, single-scan parser; includes the packing pass | kept, compile time 8.0 to 0.33 µs |
+| Shorter constants, reused locals, simpler pulse arithmetic with the same rounding | 375 to 357 B, but dropped alone: the unoptimized builder is 30% slower than Heart's |
+| Zero import minimums, 12 function and export orders | no gain in p50 or p95, dropped alone |
+| `wasm-opt -Oz` | dropped. It reaches 353 B by deleting the required `env.tbl` import, and both verifiers reject all of its output |
+| Prebuilt templates with holes, carrying the first two passes | kept, 357 B and 10.0 to 0.35 Âµs |
 
 ## Draw list
 
-The ABI fixes the 16-byte op size but not the ops. Scalpel uses these, 52 bytes in total:
+84 bytes: `u32` op count (5), then five 16-byte ops.
 
-| Offset | Content |
-|---:|---|
-| 0 | `u32` op count, always 3 |
-| 4 | op 1: mode, slice, breath |
-| 20 | op 2: xw, yw, zw |
-| 36 | op 3: color as an exact float (`0xRRGGBB`), 0, live counter |
+| Op | a | b | c |
+|---|---|---|---|
+| 1 SCENE | mode: 0 tesseract, 1 clifford, 2 hopf, 3 julia4d | `state.w_slice` + slice | breath |
+| 2 ANGLE | state xw | state yw | state zw |
+| 3 SPIN | xw | yw | zw |
+| 4 COLOR | red, 0 to 1 | green | blue |
+| 5 LIVE | breath pulse now | counter | 0 |
 
-Modes are 0 tesseract, 1 clifford, 2 hopf, 3 julia4d, as in `src/lab/pages/fourd.js`. Props left out of the line become 0, and color becomes white. `mode` is required. Unknown, repeated or malformed props are compile errors.
-
-**Not compatible with the other tracks yet.** Heart (`src/lab/transfusion-runtime.js`) and Twin both use their own 5-op, 84-byte lists and refuse data sections. Heart's verifier rejects all 192 valid Scalpel patches: first for the data segment, and without it for the list length. The check is logged in `receipts.json`.
+Props left out of the line take Heart's boot values. Unknown, repeated or malformed props are compile errors. Unlike Heart's parser, Scalpel does not range-check numbers.
 
 ## Verifier
 
-`verifyPatch` runs a patch in shadow memory and a shadow table. It rejects a wrong layout hash, traps, writes outside the draw list, non-finite values, unknown ops, loops, calls, and anything that would run or write at instantiation. Pass `parity` to also require an exact draw-list hash. Without it, a corrupted but well-formed constant is accepted.
+`verifyPatch` runs a patch in shadow memory and a shadow table. It rejects a wrong layout hash, traps, writes outside the draw list, non-finite values, wrong ops, loops, calls, and start, element, data or custom sections. Pass `parity` to also require an exact draw-list hash. Without it, a corrupted but well-formed constant is accepted.
 
-Hosts must supply both `env.mem` and `env.tbl`. A host that passes only `env.mem`, as `bench/gate-zero.mjs` does, gets a LinkError.
+Hosts must supply both `env.mem` and `env.tbl`.
 
 ## Run
 
