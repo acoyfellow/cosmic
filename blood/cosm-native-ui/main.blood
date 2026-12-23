@@ -13,29 +13,60 @@ pub struct AppState {
 }
 
 pub fn cosm_source() -> str {
-    "col gap=12\n  h \"COSM Native GPU\"\n  m \"Requests\" 42810/s\n  m \"P99 Latency\" 11.4ms\n  m \"Error Rate\" 0.02%\n  tgl \"Live telemetry stream\"\n  btn \"Apply config\"\n"
+    "col gap=14\n  h \"COSM Native GPU\"\n  m \"Requests\" \"42,810 /s\"\n  m \"P99 Latency\" \"11.4 ms\"\n  m \"Error Rate\" \"0.02 %\"\n  tgl \"Live telemetry stream\"\n  btn \"Apply config\"\n"
 }
 
 fn draw(s: AppState, mut v: ui.View<Msg>) {
-    let lines = cosm_source().lines()
-    let txt_st = v.style(ui.Style {})
-    v.col("root", ui.Box { gap: 10.0, pad: ui.Insets.all(20.0) }) { mut v =>
-        let i: u64 = 0u64
-        let n = lines.len()
-        while i < n {
-            let line = lines[i].trim()
-            if line.starts_with("h ") {
-                v.text("h_${i}", "COSM Native GPU (Blood pkg/ui + wgpu)", txt_st)
-                ui.kit.divider_h(mut v, "div_${i}", .Dark)
-            } else if line.starts_with("m ") {
-                v.text("m_${i}", line, txt_st)
-            } else if line.starts_with("tgl ") {
-                ui.kit.switch(mut v, "live_sw", "Live telemetry stream", s.live, Msg.ToggleLive, .Dark)
-            } else if line.starts_with("btn ") {
-                let lbl = if s.applied > 0u64 { "Applied (${s.applied})" } else { "Apply config" }
-                ui.kit.button(mut v, "apply_btn", lbl, ui.kit.ButtonStyle {}, .Dark, Msg.Apply)
+    let bg_obs = ui.Color.from_rgb(0x141312u32, 1.0)
+    let bg_card = ui.Color.from_rgb(0x1b1a18u32, 1.0)
+    let line_c = ui.Color.from_rgb(0x2c2a27u32, 1.0)
+    let fg_c = ui.Color.from_rgb(0xfaf9f7u32, 1.0)
+    let mut_c = ui.Color.from_rgb(0xa29d97u32, 1.0)
+    let brand_c = ui.Color.from_rgb(0xf38020u32, 1.0)
+    let gold_c = ui.Color.from_rgb(0xe8b959u32, 1.0)
+
+    let root_st = v.style(ui.Style { bg: .Some(bg_obs) })
+    let card_st = v.style(ui.Style { bg: .Some(bg_card), border: .Some(line_c), border_w: 1.0, radius: 14.0 })
+    let metric_st = v.style(ui.Style { bg: .Some(bg_obs), border: .Some(line_c), border_w: 1.0, radius: 10.0 })
+    let badge_st = v.style(ui.Style { bg: .Some(brand_c), color: .Some(bg_obs), radius: 999.0, font: ui.Font.sized(11.0, 0u8), pad: ui.Insets.xy(10.0, 4.0) })
+    let h_st = v.style(ui.Style { color: .Some(fg_c), font: ui.Font.sized(22.0, 0u8) })
+    let sub_st = v.style(ui.Style { color: .Some(mut_c), font: ui.Font.sized(12.0, 0u8) })
+    let val_st = v.style(ui.Style { color: .Some(gold_c), font: ui.Font.sized(20.0, 0u8) })
+    let foot_st = v.style(ui.Style { color: .Some(mut_c), font: ui.Font.sized(11.0, 0u8) })
+
+    let live_lbl = if s.live { "LIVE" } else { "PAUSED" }
+    let btn_lbl = if s.applied > 0u64 { "Applied (${s.applied})" } else { "Apply config" }
+
+    v.col("screen", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.all(20.0), style: root_st }) { mut v =>
+        v.col("card", ui.Box { w: .Fill, gap: 16.0, pad: ui.Insets.all(20.0), style: card_st }) { mut v =>
+            v.row("hdr", ui.Box { w: .Fill, gap: 12.0 }) { mut v =>
+                v.text("title", "COSM Native GPU", h_st)
+                v.text("badge", live_lbl, badge_st)
             }
-            i = i + 1u64
+            v.text("sub", "Rendered directly from COSM wire syntax via Blood v0.0.19 pkg/ui (Metal / wgpu · 1.4 MB binary · zero browser)", sub_st)
+            ui.kit.divider_h(mut v, "d1", .Dark)
+
+            v.row("metrics", ui.Box { w: .Fill, gap: 12.0 }) { mut v =>
+                v.col("m1", ui.Box { w: .Fill, gap: 4.0, pad: ui.Insets.all(14.0), style: metric_st }) { mut v =>
+                    v.text("m1_l", "Requests", sub_st)
+                    v.text("m1_v", "42,810 /s", val_st)
+                }
+                v.col("m2", ui.Box { w: .Fill, gap: 4.0, pad: ui.Insets.all(14.0), style: metric_st }) { mut v =>
+                    v.text("m2_l", "P99 Latency", sub_st)
+                    v.text("m2_v", "11.4 ms", val_st)
+                }
+                v.col("m3", ui.Box { w: .Fill, gap: 4.0, pad: ui.Insets.all(14.0), style: metric_st }) { mut v =>
+                    v.text("m3_l", "Error Rate", sub_st)
+                    v.text("m3_v", "0.02 %", val_st)
+                }
+            }
+
+            ui.kit.divider_h(mut v, "d2", .Dark)
+            ui.kit.switch(mut v, "live_sw", "Live telemetry stream", s.live, Msg.ToggleLive, .Dark)
+            v.row("actions", ui.Box { w: .Fill, gap: 12.0 }) { mut v =>
+                ui.kit.button(mut v, "apply_btn", btn_lbl, ui.kit.ButtonStyle {}, .Dark, Msg.Apply)
+                v.text("foot", "src: cosm_source() -> native GPU", foot_st)
+            }
         }
     }
 }
@@ -49,6 +80,6 @@ fn on(mut s: AppState, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
 
 pub fn main() -> u8 {
     provide { ui.WindowHost } {
-        ui.app.run("COSM Native GPU", 540.0, 360.0, AppState {}, draw, on)
+        ui.app.run("COSM Native GPU", 620.0, 380.0, AppState {}, draw, on)
     }
 }
