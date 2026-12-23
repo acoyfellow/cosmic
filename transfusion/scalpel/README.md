@@ -16,15 +16,15 @@ All 200 frozen edits, Apple Silicon, Node v26.15. Raw samples and the full log a
 |---|---:|---:|---:|
 | Raw bytes p50 / p95 | 375 / 375 | **357 / 357** | 357 / 357 |
 | Gzip bytes p50 / p95 | 320 / 325 | **315 / 320** | 315 / 320 |
-| Compile Âµs p50 / p95, warm | 10.0 / 10.7 | **0.33 / 0.41** | 0.33 / 0.40 |
+| Compile µs p50 / p95, warm | 10.0 / 10.7 | **0.33 / 0.41** | 0.33 / 0.40 |
 | Heart's verifier accepts valid edits | 144/144 | **192/192** | 48/48 |
 | Heart's verifier rejects broken edits | 6/6 | **8/8** | 2/2 |
 
 Edits with `breath=0` need no pulse code and take 314 bytes. Every accepted patch has the same parity hash as Heart's own patch for that edit. The tests also compare draw lists bit for bit over the full 180-tick pulse.
 
-"Compile" means COSM text to patch bytes in a warm process. The first compile in a new Node process takes about 134 Âµs. V8 then needs about 1.7 Âµs to compile the patch, and Scalpel's verifier about 0.76 ms.
+"Compile" means COSM text to patch bytes in a warm process. The first compile in a new Node process takes about 134 µs. V8 then needs about 1.7 µs to compile the patch, and Scalpel's verifier about 0.76 ms.
 
-| Emitter | Compile Âµs p50 / p95 (train) |
+| Emitter | Compile µs p50 / p95 (train) |
 |---|---:|
 | JavaScript | 0.35 / 0.43 |
 | Blood WASM, `--release --opt z` | 0.27 / 0.35 |
@@ -39,7 +39,7 @@ Candidates are chosen on train edits only. A pass is kept if one metric improves
 | Shorter constants, reused locals, simpler pulse arithmetic with the same rounding | 375 to 357 B, but dropped alone: the unoptimized builder is 30% slower than Heart's |
 | Zero import minimums, 12 function and export orders | no gain in p50 or p95, dropped alone |
 | `wasm-opt -Oz` | dropped. It reaches 353 B by deleting the required `env.tbl` import, and both verifiers reject all of its output |
-| Prebuilt templates with holes, carrying the first two passes | kept, 357 B and 10.0 to 0.35 Âµs |
+| Prebuilt templates with holes, carrying the first two passes | kept, 357 B and 10.0 to 0.35 µs |
 
 ## Draw list
 
