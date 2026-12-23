@@ -246,6 +246,8 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
 
   if (canvas.style) {
     canvas.style.pointerEvents = 'none';
+    canvas.style.transform = 'translateZ(0)';
+    canvas.style.willChange = 'transform';
   }
 
   let state = normalizeLockAuraState(initialState);
@@ -260,7 +262,6 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
   let measuredBorders = [0, 0, 0, 0];
   let cachedGeom = null;
   let lastStyleKey = '';
-  let scrollingUntil = 0;
   let minFrameMs = 1000 / 30;
   let lastPaintAt = 0;
 
@@ -615,7 +616,7 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
   function tick(now) {
     if (destroyed) return;
     if (isHidden()) { rafId = 0; return; }
-    if (now >= scrollingUntil && (!lastPaintAt || now - lastPaintAt >= minFrameMs)) {
+    if (!lastPaintAt || now - lastPaintAt >= minFrameMs) {
       const dt = lastT ? Math.min(0.05, Math.max(0, (now - lastT) / 1000)) : 0.033;
       lastT = now;
       lastPaintAt = now;
@@ -669,12 +670,8 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
       schedule();
     }
   };
-  const onScroll = () => {
-    scrollingUntil = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 140;
-  };
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('visibilitychange', onVis);
-    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
   }
 
   schedule();
@@ -708,7 +705,6 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
       if (ro) { try { ro.disconnect(); } catch {} ro = null; }
       if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
         document.removeEventListener('visibilitychange', onVis);
-        document.removeEventListener('scroll', onScroll, true);
       }
     },
   };
