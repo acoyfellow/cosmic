@@ -1,3 +1,4 @@
+import { renderFourDPage } from './pages/fourd.js';
 import { renderHome } from './pages/home.js';
 import { renderIntent } from './pages/intent.js';
 import { renderKumo } from './pages/kumo.js';
