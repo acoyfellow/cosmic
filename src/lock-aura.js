@@ -730,6 +730,7 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
       ro = new ResizeObserver(() => {
         if (destroyed) return;
         const g = syncTarget();
+        sim.forcePaint = true;
         if (worker) worker.postMessage({ t: 'geom', geom: g });
         else paintMain(0);
       });
@@ -751,11 +752,34 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
     document.addEventListener('visibilitychange', onVis);
   }
 
+  const onMqlChange = (e) => {
+    if (destroyed) return;
+    sysReduced = !!(e ? e.matches : (mql && mql.matches));
+    sim.forcePaint = true;
+    if (worker) {
+      worker.postMessage({ t: 'state', state: { ...state, reducedMotion: isReduced() } });
+    } else if (isReduced()) {
+      if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
+      rafId = 0;
+      paintMain(0);
+    } else {
+      sim.settled = false;
+      scheduleMain();
+    }
+  };
+  if (mql) {
+    if (typeof mql.addEventListener === 'function') mql.addEventListener('change', onMqlChange);
+    else if (typeof mql.addListener === 'function') mql.addListener(onMqlChange);
+  }
+
   return {
     setState(patch = {}) {
       const prevMood = state.mood;
       state = normalizeLockAuraState({ ...state, ...patch });
       if (state.mood !== prevMood) sim.moodAge = 0;
+      sim.settled = false;
+      sim.forcePaint = true;
+      sim.lastToolActive = -1;
       cachedGeom = null;
       const g = syncTarget();
       if (worker) {
@@ -791,6 +815,10 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
       if (ro) { try { ro.disconnect(); } catch {} ro = null; }
       if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
         document.removeEventListener('visibilitychange', onVis);
+      }
+      if (mql) {
+        if (typeof mql.removeEventListener === 'function') mql.removeEventListener('change', onMqlChange);
+        else if (typeof mql.removeListener === 'function') mql.removeListener(onMqlChange);
       }
     },
   };
