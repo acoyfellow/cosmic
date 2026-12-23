@@ -1,0 +1,1208 @@
+{
+  "version": 1,
+  "count": 200,
+  "train": 150,
+  "held_out": 50,
+  "edits": [
+    {
+      "id": "edit_000",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-1.00 yw=-1.00 zw=-1.00 slice=-0.80 breath=0.00 color=#f38020"
+    },
+    {
+      "id": "edit_001",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.83 yw=-0.69 zw=-0.87 slice=-0.57 breath=0.25 color=#e8b959"
+    },
+    {
+      "id": "edit_002",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.66 yw=-0.38 zw=-0.74 slice=-0.34 breath=0.50 color=#ef4444"
+    },
+    {
+      "id": "edit_003",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.49 yw=-0.07 zw=-0.61 slice=-0.11 breath=0.75 color=#4cc38a"
+    },
+    {
+      "id": "edit_004",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.32 yw=0.24 zw=-0.48 slice=0.12 breath=1.00 color=#38bdf8"
+    },
+    {
+      "id": "edit_005",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.15 yw=0.55 zw=-0.35 slice=0.35 breath=0.00 color=#a78bfa"
+    },
+    {
+      "id": "edit_006",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.02 yw=0.86 zw=-0.22 slice=0.58 breath=0.25 color=#f38020"
+    },
+    {
+      "id": "edit_007",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.19 yw=-0.83 zw=-0.09 slice=-0.79 breath=0.50 color=#e8b959"
+    },
+    {
+      "id": "edit_008",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.36 yw=-0.52 zw=0.04 slice=-0.56 breath=0.75 color=#ef4444"
+    },
+    {
+      "id": "edit_009",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.53 yw=-0.21 zw=0.17 slice=-0.33 breath=1.00 color=#4cc38a"
+    },
+    {
+      "id": "edit_010",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.70 yw=0.10 zw=0.30 slice=-0.10 breath=0.00 color=#38bdf8"
+    },
+    {
+      "id": "edit_011",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.87 yw=0.41 zw=0.43 slice=0.13 breath=0.25 color=#a78bfa"
+    },
+    {
+      "id": "edit_012",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.96 yw=0.72 zw=0.56 slice=0.36 breath=0.50 color=#f38020"
+    },
+    {
+      "id": "edit_013",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.79 yw=-0.97 zw=0.69 slice=0.59 breath=0.75 color=#e8b959"
+    },
+    {
+      "id": "edit_014",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.62 yw=-0.66 zw=0.82 slice=-0.78 breath=1.00 color=#ef4444"
+    },
+    {
+      "id": "edit_015",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.45 yw=-0.35 zw=0.95 slice=-0.55 breath=0.00 color=#4cc38a"
+    },
+    {
+      "id": "edit_016",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.28 yw=-0.04 zw=-0.92 slice=-0.32 breath=0.25 color=#38bdf8"
+    },
+    {
+      "id": "edit_017",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.11 yw=0.27 zw=-0.79 slice=-0.09 breath=0.50 color=#a78bfa"
+    },
+    {
+      "id": "edit_018",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.06 yw=0.58 zw=-0.66 slice=0.14 breath=0.75 color=#f38020"
+    },
+    {
+      "id": "edit_019",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.23 yw=0.89 zw=-0.53 slice=0.37 breath=1.00 color=#e8b959"
+    },
+    {
+      "id": "edit_020",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.40 yw=-0.80 zw=-0.40 slice=0.60 breath=0.00 color=#ef4444"
+    },
+    {
+      "id": "edit_021",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.57 yw=-0.49 zw=-0.27 slice=-0.77 breath=0.25 color=#4cc38a"
+    },
+    {
+      "id": "edit_022",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.74 yw=-0.18 zw=-0.14 slice=-0.54 breath=0.50 color=#38bdf8"
+    },
+    {
+      "id": "edit_023",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.91 yw=0.13 zw=-0.01 slice=-0.31 breath=0.75 color=#a78bfa"
+    },
+    {
+      "id": "edit_024",
+      "split": "train",
+      "broken": true,
+      "cosm": "scene4d #hyper mode=julia4d layout_hash=0xDEAD color=#f38020"
+    },
+    {
+      "id": "edit_025",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.75 yw=0.75 zw=0.25 slice=0.15 breath=0.00 color=#e8b959"
+    },
+    {
+      "id": "edit_026",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.58 yw=-0.94 zw=0.38 slice=0.38 breath=0.25 color=#ef4444"
+    },
+    {
+      "id": "edit_027",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.41 yw=-0.63 zw=0.51 slice=0.61 breath=0.50 color=#4cc38a"
+    },
+    {
+      "id": "edit_028",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.24 yw=-0.32 zw=0.64 slice=-0.76 breath=0.75 color=#38bdf8"
+    },
+    {
+      "id": "edit_029",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.07 yw=-0.01 zw=0.77 slice=-0.53 breath=1.00 color=#a78bfa"
+    },
+    {
+      "id": "edit_030",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.10 yw=0.30 zw=0.90 slice=-0.30 breath=0.00 color=#f38020"
+    },
+    {
+      "id": "edit_031",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.27 yw=0.61 zw=-0.97 slice=-0.07 breath=0.25 color=#e8b959"
+    },
+    {
+      "id": "edit_032",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.44 yw=0.92 zw=-0.84 slice=0.16 breath=0.50 color=#ef4444"
+    },
+    {
+      "id": "edit_033",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.61 yw=-0.77 zw=-0.71 slice=0.39 breath=0.75 color=#4cc38a"
+    },
+    {
+      "id": "edit_034",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.78 yw=-0.46 zw=-0.58 slice=0.62 breath=1.00 color=#38bdf8"
+    },
+    {
+      "id": "edit_035",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.95 yw=-0.15 zw=-0.45 slice=-0.75 breath=0.00 color=#a78bfa"
+    },
+    {
+      "id": "edit_036",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.88 yw=0.16 zw=-0.32 slice=-0.52 breath=0.25 color=#f38020"
+    },
+    {
+      "id": "edit_037",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.71 yw=0.47 zw=-0.19 slice=-0.29 breath=0.50 color=#e8b959"
+    },
+    {
+      "id": "edit_038",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.54 yw=0.78 zw=-0.06 slice=-0.06 breath=0.75 color=#ef4444"
+    },
+    {
+      "id": "edit_039",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.37 yw=-0.91 zw=0.07 slice=0.17 breath=1.00 color=#4cc38a"
+    },
+    {
+      "id": "edit_040",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.20 yw=-0.60 zw=0.20 slice=0.40 breath=0.00 color=#38bdf8"
+    },
+    {
+      "id": "edit_041",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.03 yw=-0.29 zw=0.33 slice=0.63 breath=0.25 color=#a78bfa"
+    },
+    {
+      "id": "edit_042",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.14 yw=0.02 zw=0.46 slice=-0.74 breath=0.50 color=#f38020"
+    },
+    {
+      "id": "edit_043",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.31 yw=0.33 zw=0.59 slice=-0.51 breath=0.75 color=#e8b959"
+    },
+    {
+      "id": "edit_044",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.48 yw=0.64 zw=0.72 slice=-0.28 breath=1.00 color=#ef4444"
+    },
+    {
+      "id": "edit_045",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.65 yw=0.95 zw=0.85 slice=-0.05 breath=0.00 color=#4cc38a"
+    },
+    {
+      "id": "edit_046",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.82 yw=-0.74 zw=0.98 slice=0.18 breath=0.25 color=#38bdf8"
+    },
+    {
+      "id": "edit_047",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.99 yw=-0.43 zw=-0.89 slice=0.41 breath=0.50 color=#a78bfa"
+    },
+    {
+      "id": "edit_048",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.84 yw=-0.12 zw=-0.76 slice=0.64 breath=0.75 color=#f38020"
+    },
+    {
+      "id": "edit_049",
+      "split": "train",
+      "broken": true,
+      "cosm": "scene4d #hyper mode=tesseract layout_hash=0xDEAD color=#e8b959"
+    },
+    {
+      "id": "edit_050",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.50 yw=0.50 zw=-0.50 slice=-0.50 breath=0.00 color=#ef4444"
+    },
+    {
+      "id": "edit_051",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.33 yw=0.81 zw=-0.37 slice=-0.27 breath=0.25 color=#4cc38a"
+    },
+    {
+      "id": "edit_052",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.16 yw=-0.88 zw=-0.24 slice=-0.04 breath=0.50 color=#38bdf8"
+    },
+    {
+      "id": "edit_053",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.01 yw=-0.57 zw=-0.11 slice=0.19 breath=0.75 color=#a78bfa"
+    },
+    {
+      "id": "edit_054",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.18 yw=-0.26 zw=0.02 slice=0.42 breath=1.00 color=#f38020"
+    },
+    {
+      "id": "edit_055",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.35 yw=0.05 zw=0.15 slice=0.65 breath=0.00 color=#e8b959"
+    },
+    {
+      "id": "edit_056",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.52 yw=0.36 zw=0.28 slice=-0.72 breath=0.25 color=#ef4444"
+    },
+    {
+      "id": "edit_057",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.69 yw=0.67 zw=0.41 slice=-0.49 breath=0.50 color=#4cc38a"
+    },
+    {
+      "id": "edit_058",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.86 yw=0.98 zw=0.54 slice=-0.26 breath=0.75 color=#38bdf8"
+    },
+    {
+      "id": "edit_059",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.97 yw=-0.71 zw=0.67 slice=-0.03 breath=1.00 color=#a78bfa"
+    },
+    {
+      "id": "edit_060",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.80 yw=-0.40 zw=0.80 slice=0.20 breath=0.00 color=#f38020"
+    },
+    {
+      "id": "edit_061",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.63 yw=-0.09 zw=0.93 slice=0.43 breath=0.25 color=#e8b959"
+    },
+    {
+      "id": "edit_062",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.46 yw=0.22 zw=-0.94 slice=0.66 breath=0.50 color=#ef4444"
+    },
+    {
+      "id": "edit_063",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.29 yw=0.53 zw=-0.81 slice=-0.71 breath=0.75 color=#4cc38a"
+    },
+    {
+      "id": "edit_064",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.12 yw=0.84 zw=-0.68 slice=-0.48 breath=1.00 color=#38bdf8"
+    },
+    {
+      "id": "edit_065",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.05 yw=-0.85 zw=-0.55 slice=-0.25 breath=0.00 color=#a78bfa"
+    },
+    {
+      "id": "edit_066",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.22 yw=-0.54 zw=-0.42 slice=-0.02 breath=0.25 color=#f38020"
+    },
+    {
+      "id": "edit_067",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.39 yw=-0.23 zw=-0.29 slice=0.21 breath=0.50 color=#e8b959"
+    },
+    {
+      "id": "edit_068",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.56 yw=0.08 zw=-0.16 slice=0.44 breath=0.75 color=#ef4444"
+    },
+    {
+      "id": "edit_069",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.73 yw=0.39 zw=-0.03 slice=0.67 breath=1.00 color=#4cc38a"
+    },
+    {
+      "id": "edit_070",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.90 yw=0.70 zw=0.10 slice=-0.70 breath=0.00 color=#38bdf8"
+    },
+    {
+      "id": "edit_071",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.93 yw=-0.99 zw=0.23 slice=-0.47 breath=0.25 color=#a78bfa"
+    },
+    {
+      "id": "edit_072",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.76 yw=-0.68 zw=0.36 slice=-0.24 breath=0.50 color=#f38020"
+    },
+    {
+      "id": "edit_073",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.59 yw=-0.37 zw=0.49 slice=-0.01 breath=0.75 color=#e8b959"
+    },
+    {
+      "id": "edit_074",
+      "split": "train",
+      "broken": true,
+      "cosm": "scene4d #hyper mode=clifford layout_hash=0xDEAD color=#ef4444"
+    },
+    {
+      "id": "edit_075",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.25 yw=0.25 zw=0.75 slice=0.45 breath=0.00 color=#4cc38a"
+    },
+    {
+      "id": "edit_076",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.08 yw=0.56 zw=0.88 slice=0.68 breath=0.25 color=#38bdf8"
+    },
+    {
+      "id": "edit_077",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.09 yw=0.87 zw=-0.99 slice=-0.69 breath=0.50 color=#a78bfa"
+    },
+    {
+      "id": "edit_078",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.26 yw=-0.82 zw=-0.86 slice=-0.46 breath=0.75 color=#f38020"
+    },
+    {
+      "id": "edit_079",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.43 yw=-0.51 zw=-0.73 slice=-0.23 breath=1.00 color=#e8b959"
+    },
+    {
+      "id": "edit_080",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.60 yw=-0.20 zw=-0.60 slice=0.00 breath=0.00 color=#ef4444"
+    },
+    {
+      "id": "edit_081",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.77 yw=0.11 zw=-0.47 slice=0.23 breath=0.25 color=#4cc38a"
+    },
+    {
+      "id": "edit_082",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.94 yw=0.42 zw=-0.34 slice=0.46 breath=0.50 color=#38bdf8"
+    },
+    {
+      "id": "edit_083",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.89 yw=0.73 zw=-0.21 slice=0.69 breath=0.75 color=#a78bfa"
+    },
+    {
+      "id": "edit_084",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.72 yw=-0.96 zw=-0.08 slice=-0.68 breath=1.00 color=#f38020"
+    },
+    {
+      "id": "edit_085",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.55 yw=-0.65 zw=0.05 slice=-0.45 breath=0.00 color=#e8b959"
+    },
+    {
+      "id": "edit_086",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.38 yw=-0.34 zw=0.18 slice=-0.22 breath=0.25 color=#ef4444"
+    },
+    {
+      "id": "edit_087",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.21 yw=-0.03 zw=0.31 slice=0.01 breath=0.50 color=#4cc38a"
+    },
+    {
+      "id": "edit_088",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.04 yw=0.28 zw=0.44 slice=0.24 breath=0.75 color=#38bdf8"
+    },
+    {
+      "id": "edit_089",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.13 yw=0.59 zw=0.57 slice=0.47 breath=1.00 color=#a78bfa"
+    },
+    {
+      "id": "edit_090",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.30 yw=0.90 zw=0.70 slice=0.70 breath=0.00 color=#f38020"
+    },
+    {
+      "id": "edit_091",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.47 yw=-0.79 zw=0.83 slice=-0.67 breath=0.25 color=#e8b959"
+    },
+    {
+      "id": "edit_092",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.64 yw=-0.48 zw=0.96 slice=-0.44 breath=0.50 color=#ef4444"
+    },
+    {
+      "id": "edit_093",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.81 yw=-0.17 zw=-0.91 slice=-0.21 breath=0.75 color=#4cc38a"
+    },
+    {
+      "id": "edit_094",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.98 yw=0.14 zw=-0.78 slice=0.02 breath=1.00 color=#38bdf8"
+    },
+    {
+      "id": "edit_095",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.85 yw=0.45 zw=-0.65 slice=0.25 breath=0.00 color=#a78bfa"
+    },
+    {
+      "id": "edit_096",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.68 yw=0.76 zw=-0.52 slice=0.48 breath=0.25 color=#f38020"
+    },
+    {
+      "id": "edit_097",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.51 yw=-0.93 zw=-0.39 slice=0.71 breath=0.50 color=#e8b959"
+    },
+    {
+      "id": "edit_098",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.34 yw=-0.62 zw=-0.26 slice=-0.66 breath=0.75 color=#ef4444"
+    },
+    {
+      "id": "edit_099",
+      "split": "train",
+      "broken": true,
+      "cosm": "scene4d #hyper mode=hopf layout_hash=0xDEAD color=#4cc38a"
+    },
+    {
+      "id": "edit_100",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.00 yw=0.00 zw=0.00 slice=-0.20 breath=0.00 color=#38bdf8"
+    },
+    {
+      "id": "edit_101",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.17 yw=0.31 zw=0.13 slice=0.03 breath=0.25 color=#a78bfa"
+    },
+    {
+      "id": "edit_102",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.34 yw=0.62 zw=0.26 slice=0.26 breath=0.50 color=#f38020"
+    },
+    {
+      "id": "edit_103",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.51 yw=0.93 zw=0.39 slice=0.49 breath=0.75 color=#e8b959"
+    },
+    {
+      "id": "edit_104",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.68 yw=-0.76 zw=0.52 slice=0.72 breath=1.00 color=#ef4444"
+    },
+    {
+      "id": "edit_105",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.85 yw=-0.45 zw=0.65 slice=-0.65 breath=0.00 color=#4cc38a"
+    },
+    {
+      "id": "edit_106",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.98 yw=-0.14 zw=0.78 slice=-0.42 breath=0.25 color=#38bdf8"
+    },
+    {
+      "id": "edit_107",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.81 yw=0.17 zw=0.91 slice=-0.19 breath=0.50 color=#a78bfa"
+    },
+    {
+      "id": "edit_108",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.64 yw=0.48 zw=-0.96 slice=0.04 breath=0.75 color=#f38020"
+    },
+    {
+      "id": "edit_109",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.47 yw=0.79 zw=-0.83 slice=0.27 breath=1.00 color=#e8b959"
+    },
+    {
+      "id": "edit_110",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.30 yw=-0.90 zw=-0.70 slice=0.50 breath=0.00 color=#ef4444"
+    },
+    {
+      "id": "edit_111",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.13 yw=-0.59 zw=-0.57 slice=0.73 breath=0.25 color=#4cc38a"
+    },
+    {
+      "id": "edit_112",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.04 yw=-0.28 zw=-0.44 slice=-0.64 breath=0.50 color=#38bdf8"
+    },
+    {
+      "id": "edit_113",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.21 yw=0.03 zw=-0.31 slice=-0.41 breath=0.75 color=#a78bfa"
+    },
+    {
+      "id": "edit_114",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.38 yw=0.34 zw=-0.18 slice=-0.18 breath=1.00 color=#f38020"
+    },
+    {
+      "id": "edit_115",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.55 yw=0.65 zw=-0.05 slice=0.05 breath=0.00 color=#e8b959"
+    },
+    {
+      "id": "edit_116",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.72 yw=0.96 zw=0.08 slice=0.28 breath=0.25 color=#ef4444"
+    },
+    {
+      "id": "edit_117",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.89 yw=-0.73 zw=0.21 slice=0.51 breath=0.50 color=#4cc38a"
+    },
+    {
+      "id": "edit_118",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.94 yw=-0.42 zw=0.34 slice=0.74 breath=0.75 color=#38bdf8"
+    },
+    {
+      "id": "edit_119",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.77 yw=-0.11 zw=0.47 slice=-0.63 breath=1.00 color=#a78bfa"
+    },
+    {
+      "id": "edit_120",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.60 yw=0.20 zw=0.60 slice=-0.40 breath=0.00 color=#f38020"
+    },
+    {
+      "id": "edit_121",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.43 yw=0.51 zw=0.73 slice=-0.17 breath=0.25 color=#e8b959"
+    },
+    {
+      "id": "edit_122",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.26 yw=0.82 zw=0.86 slice=0.06 breath=0.50 color=#ef4444"
+    },
+    {
+      "id": "edit_123",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.09 yw=-0.87 zw=0.99 slice=0.29 breath=0.75 color=#4cc38a"
+    },
+    {
+      "id": "edit_124",
+      "split": "train",
+      "broken": true,
+      "cosm": "scene4d #hyper mode=julia4d layout_hash=0xDEAD color=#38bdf8"
+    },
+    {
+      "id": "edit_125",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.25 yw=-0.25 zw=-0.75 slice=0.75 breath=0.00 color=#a78bfa"
+    },
+    {
+      "id": "edit_126",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.42 yw=0.06 zw=-0.62 slice=-0.62 breath=0.25 color=#f38020"
+    },
+    {
+      "id": "edit_127",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.59 yw=0.37 zw=-0.49 slice=-0.39 breath=0.50 color=#e8b959"
+    },
+    {
+      "id": "edit_128",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.76 yw=0.68 zw=-0.36 slice=-0.16 breath=0.75 color=#ef4444"
+    },
+    {
+      "id": "edit_129",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.93 yw=0.99 zw=-0.23 slice=0.07 breath=1.00 color=#4cc38a"
+    },
+    {
+      "id": "edit_130",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.90 yw=-0.70 zw=-0.10 slice=0.30 breath=0.00 color=#38bdf8"
+    },
+    {
+      "id": "edit_131",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.73 yw=-0.39 zw=0.03 slice=0.53 breath=0.25 color=#a78bfa"
+    },
+    {
+      "id": "edit_132",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.56 yw=-0.08 zw=0.16 slice=0.76 breath=0.50 color=#f38020"
+    },
+    {
+      "id": "edit_133",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.39 yw=0.23 zw=0.29 slice=-0.61 breath=0.75 color=#e8b959"
+    },
+    {
+      "id": "edit_134",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.22 yw=0.54 zw=0.42 slice=-0.38 breath=1.00 color=#ef4444"
+    },
+    {
+      "id": "edit_135",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.05 yw=0.85 zw=0.55 slice=-0.15 breath=0.00 color=#4cc38a"
+    },
+    {
+      "id": "edit_136",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.12 yw=-0.84 zw=0.68 slice=0.08 breath=0.25 color=#38bdf8"
+    },
+    {
+      "id": "edit_137",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.29 yw=-0.53 zw=0.81 slice=0.31 breath=0.50 color=#a78bfa"
+    },
+    {
+      "id": "edit_138",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.46 yw=-0.22 zw=0.94 slice=0.54 breath=0.75 color=#f38020"
+    },
+    {
+      "id": "edit_139",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.63 yw=0.09 zw=-0.93 slice=0.77 breath=1.00 color=#e8b959"
+    },
+    {
+      "id": "edit_140",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.80 yw=0.40 zw=-0.80 slice=-0.60 breath=0.00 color=#ef4444"
+    },
+    {
+      "id": "edit_141",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.97 yw=0.71 zw=-0.67 slice=-0.37 breath=0.25 color=#4cc38a"
+    },
+    {
+      "id": "edit_142",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.86 yw=-0.98 zw=-0.54 slice=-0.14 breath=0.50 color=#38bdf8"
+    },
+    {
+      "id": "edit_143",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.69 yw=-0.67 zw=-0.41 slice=0.09 breath=0.75 color=#a78bfa"
+    },
+    {
+      "id": "edit_144",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.52 yw=-0.36 zw=-0.28 slice=0.32 breath=1.00 color=#f38020"
+    },
+    {
+      "id": "edit_145",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.35 yw=-0.05 zw=-0.15 slice=0.55 breath=0.00 color=#e8b959"
+    },
+    {
+      "id": "edit_146",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.18 yw=0.26 zw=-0.02 slice=0.78 breath=0.25 color=#ef4444"
+    },
+    {
+      "id": "edit_147",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.01 yw=0.57 zw=0.11 slice=-0.59 breath=0.50 color=#4cc38a"
+    },
+    {
+      "id": "edit_148",
+      "split": "train",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.16 yw=0.88 zw=0.24 slice=-0.36 breath=0.75 color=#38bdf8"
+    },
+    {
+      "id": "edit_149",
+      "split": "train",
+      "broken": true,
+      "cosm": "scene4d #hyper mode=tesseract layout_hash=0xDEAD color=#a78bfa"
+    },
+    {
+      "id": "edit_150",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.50 yw=-0.50 zw=0.50 slice=0.10 breath=0.00 color=#f38020"
+    },
+    {
+      "id": "edit_151",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.67 yw=-0.19 zw=0.63 slice=0.33 breath=0.25 color=#e8b959"
+    },
+    {
+      "id": "edit_152",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.84 yw=0.12 zw=0.76 slice=0.56 breath=0.50 color=#ef4444"
+    },
+    {
+      "id": "edit_153",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.99 yw=0.43 zw=0.89 slice=0.79 breath=0.75 color=#4cc38a"
+    },
+    {
+      "id": "edit_154",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.82 yw=0.74 zw=-0.98 slice=-0.58 breath=1.00 color=#38bdf8"
+    },
+    {
+      "id": "edit_155",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.65 yw=-0.95 zw=-0.85 slice=-0.35 breath=0.00 color=#a78bfa"
+    },
+    {
+      "id": "edit_156",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.48 yw=-0.64 zw=-0.72 slice=-0.12 breath=0.25 color=#f38020"
+    },
+    {
+      "id": "edit_157",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.31 yw=-0.33 zw=-0.59 slice=0.11 breath=0.50 color=#e8b959"
+    },
+    {
+      "id": "edit_158",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.14 yw=-0.02 zw=-0.46 slice=0.34 breath=0.75 color=#ef4444"
+    },
+    {
+      "id": "edit_159",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.03 yw=0.29 zw=-0.33 slice=0.57 breath=1.00 color=#4cc38a"
+    },
+    {
+      "id": "edit_160",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.20 yw=0.60 zw=-0.20 slice=-0.80 breath=0.00 color=#38bdf8"
+    },
+    {
+      "id": "edit_161",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.37 yw=0.91 zw=-0.07 slice=-0.57 breath=0.25 color=#a78bfa"
+    },
+    {
+      "id": "edit_162",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.54 yw=-0.78 zw=0.06 slice=-0.34 breath=0.50 color=#f38020"
+    },
+    {
+      "id": "edit_163",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.71 yw=-0.47 zw=0.19 slice=-0.11 breath=0.75 color=#e8b959"
+    },
+    {
+      "id": "edit_164",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.88 yw=-0.16 zw=0.32 slice=0.12 breath=1.00 color=#ef4444"
+    },
+    {
+      "id": "edit_165",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.95 yw=0.15 zw=0.45 slice=0.35 breath=0.00 color=#4cc38a"
+    },
+    {
+      "id": "edit_166",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.78 yw=0.46 zw=0.58 slice=0.58 breath=0.25 color=#38bdf8"
+    },
+    {
+      "id": "edit_167",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.61 yw=0.77 zw=0.71 slice=-0.79 breath=0.50 color=#a78bfa"
+    },
+    {
+      "id": "edit_168",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.44 yw=-0.92 zw=0.84 slice=-0.56 breath=0.75 color=#f38020"
+    },
+    {
+      "id": "edit_169",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.27 yw=-0.61 zw=0.97 slice=-0.33 breath=1.00 color=#e8b959"
+    },
+    {
+      "id": "edit_170",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.10 yw=-0.30 zw=-0.90 slice=-0.10 breath=0.00 color=#ef4444"
+    },
+    {
+      "id": "edit_171",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.07 yw=0.01 zw=-0.77 slice=0.13 breath=0.25 color=#4cc38a"
+    },
+    {
+      "id": "edit_172",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.24 yw=0.32 zw=-0.64 slice=0.36 breath=0.50 color=#38bdf8"
+    },
+    {
+      "id": "edit_173",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.41 yw=0.63 zw=-0.51 slice=0.59 breath=0.75 color=#a78bfa"
+    },
+    {
+      "id": "edit_174",
+      "split": "held_out",
+      "broken": true,
+      "cosm": "scene4d #hyper mode=clifford layout_hash=0xDEAD color=#f38020"
+    },
+    {
+      "id": "edit_175",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.75 yw=-0.75 zw=-0.25 slice=-0.55 breath=0.00 color=#e8b959"
+    },
+    {
+      "id": "edit_176",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.92 yw=-0.44 zw=-0.12 slice=-0.32 breath=0.25 color=#ef4444"
+    },
+    {
+      "id": "edit_177",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.91 yw=-0.13 zw=0.01 slice=-0.09 breath=0.50 color=#4cc38a"
+    },
+    {
+      "id": "edit_178",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.74 yw=0.18 zw=0.14 slice=0.14 breath=0.75 color=#38bdf8"
+    },
+    {
+      "id": "edit_179",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.57 yw=0.49 zw=0.27 slice=0.37 breath=1.00 color=#a78bfa"
+    },
+    {
+      "id": "edit_180",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.40 yw=0.80 zw=0.40 slice=0.60 breath=0.00 color=#f38020"
+    },
+    {
+      "id": "edit_181",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.23 yw=-0.89 zw=0.53 slice=-0.77 breath=0.25 color=#e8b959"
+    },
+    {
+      "id": "edit_182",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.06 yw=-0.58 zw=0.66 slice=-0.54 breath=0.50 color=#ef4444"
+    },
+    {
+      "id": "edit_183",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.11 yw=-0.27 zw=0.79 slice=-0.31 breath=0.75 color=#4cc38a"
+    },
+    {
+      "id": "edit_184",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.28 yw=0.04 zw=0.92 slice=-0.08 breath=1.00 color=#38bdf8"
+    },
+    {
+      "id": "edit_185",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.45 yw=0.35 zw=-0.95 slice=0.15 breath=0.00 color=#a78bfa"
+    },
+    {
+      "id": "edit_186",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.62 yw=0.66 zw=-0.82 slice=0.38 breath=0.25 color=#f38020"
+    },
+    {
+      "id": "edit_187",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.79 yw=0.97 zw=-0.69 slice=0.61 breath=0.50 color=#e8b959"
+    },
+    {
+      "id": "edit_188",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.96 yw=-0.72 zw=-0.56 slice=-0.76 breath=0.75 color=#ef4444"
+    },
+    {
+      "id": "edit_189",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.87 yw=-0.41 zw=-0.43 slice=-0.53 breath=1.00 color=#4cc38a"
+    },
+    {
+      "id": "edit_190",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.70 yw=-0.10 zw=-0.30 slice=-0.30 breath=0.00 color=#38bdf8"
+    },
+    {
+      "id": "edit_191",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=-0.53 yw=0.21 zw=-0.17 slice=-0.07 breath=0.25 color=#a78bfa"
+    },
+    {
+      "id": "edit_192",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=-0.36 yw=0.52 zw=-0.04 slice=0.16 breath=0.50 color=#f38020"
+    },
+    {
+      "id": "edit_193",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=-0.19 yw=0.83 zw=0.09 slice=0.39 breath=0.75 color=#e8b959"
+    },
+    {
+      "id": "edit_194",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=-0.02 yw=-0.86 zw=0.22 slice=0.62 breath=1.00 color=#ef4444"
+    },
+    {
+      "id": "edit_195",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=hopf xw=0.15 yw=-0.55 zw=0.35 slice=-0.75 breath=0.00 color=#4cc38a"
+    },
+    {
+      "id": "edit_196",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=julia4d xw=0.32 yw=-0.24 zw=0.48 slice=-0.52 breath=0.25 color=#38bdf8"
+    },
+    {
+      "id": "edit_197",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=tesseract xw=0.49 yw=0.07 zw=0.61 slice=-0.29 breath=0.50 color=#a78bfa"
+    },
+    {
+      "id": "edit_198",
+      "split": "held_out",
+      "broken": false,
+      "cosm": "scene4d #hyper mode=clifford xw=0.66 yw=0.38 zw=0.74 slice=-0.06 breath=0.75 color=#f38020"
+    },
+    {
+      "id": "edit_199",
+      "split": "held_out",
+      "broken": true,
+      "cosm": "scene4d #hyper mode=hopf layout_hash=0xDEAD color=#e8b959"
+    }
+  ]
+}
