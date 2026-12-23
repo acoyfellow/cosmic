@@ -2472,38 +2472,57 @@ export function clientMain(C) {
       },
     };
     // every tab is a pure cosmic canvas tab that smooth-scrolls to its solveLayout() section on / (the site is one page)
+    const compactNav = W < 880;
+    const drawTabRing = (r, p, st) => {
+      if (st && (st.focus || st.hover)) {
+        ctx.save();
+        ctx.strokeStyle = st.focus ? p.brand : p.line;
+        ctx.lineWidth = st.focus ? 1.5 : 1;
+        ctx.beginPath(); ctx.roundRect(r.x + 2, r.y + 3, r.w - 4, r.h - 6, 7); ctx.stroke();
+        ctx.restore();
+      }
+    };
     const tabs = SECTIONS.map((s) => ({
       id: 'tab-' + s, grow: 1, h: 36, onTap: () => navigate(s),
-      draw(r) {
+      draw(r, st) {
         const p = P(); const on = S.section === s, label = s.toUpperCase();
-        let fs = small ? 11 : 12; ctx.font = font(fs, 500, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.letterSpacing = small ? '0.04em' : '0.1em'; ctx.fillStyle = on ? p.fg : p.mut;
-        while (fs > 8 && ctx.measureText(label).width > r.w - 4) { fs -= 0.5; ctx.font = font(fs, 500, true); }
+        drawTabRing(r, p, st);
+        let fs = compactNav ? 11 : 12; ctx.font = font(fs, 500, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.letterSpacing = compactNav ? '0.05em' : '0.1em'; ctx.fillStyle = (on || (st && st.hover)) ? p.fg : p.mut;
+        while (fs > 9.5 && ctx.measureText(label).width > r.w - 8) { fs -= 0.5; ctx.font = font(fs, 500, true); }
         ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2); ctx.letterSpacing = '0px'; ctx.textAlign = 'left';
         if (on) { ctx.fillStyle = p.brand; ctx.fillRect(r.x + r.w / 2 - 10, r.y + r.h - 4, 20, 2); }
       },
     }));
     const cosmTab = {
       id: 'tab-cosm', grow: 1, h: 36, onTap: () => { location.href = '/cosm'; },
-      draw(r) {
-        const p = P(); let fs = small ? 11 : 12; ctx.font = font(fs, 600, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.letterSpacing = small ? '0.04em' : '0.1em'; ctx.fillStyle = p.brand;
-        while (fs > 8 && ctx.measureText('COSM').width > r.w - 4) { fs -= 0.5; ctx.font = font(fs, 600, true); }
+      draw(r, st) {
+        const p = P(); drawTabRing(r, p, st);
+        let fs = compactNav ? 11 : 12; ctx.font = font(fs, 600, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.letterSpacing = compactNav ? '0.05em' : '0.1em'; ctx.fillStyle = p.brand;
+        while (fs > 9.5 && ctx.measureText('COSM').width > r.w - 8) { fs -= 0.5; ctx.font = font(fs, 600, true); }
         ctx.fillText('COSM', r.x + r.w / 2, r.y + r.h / 2); ctx.letterSpacing = '0px'; ctx.textAlign = 'left';
       },
     };
     tabs.push(cosmTab);
     const themeBtn = M.theme.tag({
       id: 'theme', w: 36, h: 36, onTap: () => setTheme(S.theme === 'dark' ? 'light' : 'dark'),
-      draw(r) {
+      draw(r, st) {
         const p = P(); const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+        if (st && (st.focus || st.hover)) {
+          ctx.save(); ctx.strokeStyle = st.focus ? p.brand : p.line; ctx.lineWidth = st.focus ? 1.5 : 1;
+          ctx.beginPath(); ctx.roundRect(r.x + 2, r.y + 4, r.w - 4, r.h - 8, 8); ctx.stroke(); ctx.restore();
+        }
         ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.strokeStyle = p.fg; ctx.lineWidth = 1.5; ctx.stroke();
         ctx.beginPath(); ctx.arc(cx, cy, 8, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fillStyle = p.fg; ctx.fill();
       },
     });
-    const nav = M.nav.tag(small
-      ? col({ id: 'nav', gap: 4 }, row({ h: 44 }, logo, { grow: 1, h: 44 }, { ...themeBtn, h: 44 }), row({ h: 36 }, ...tabs))
-      : row({ id: 'nav', h: 44, gap: 4 }, logo, { grow: 1, h: 44 }, row({ w: Math.max(400, Math.min(800, W - 260)), h: 44, pad: [4, 0, 4, 0] }, ...tabs), { ...themeBtn, h: 44 }));
+    const nav = M.nav.tag(compactNav
+      ? col({ id: 'nav', gap: 4 },
+          row({ h: 44 }, logo, { grow: 1, h: 44 }, { ...themeBtn, h: 44 }),
+          row({ h: 36, gap: 2 }, ...tabs.slice(0, 6)),
+          row({ h: 36, gap: 2 }, ...tabs.slice(6)))
+      : row({ id: 'nav', h: 44, gap: 4 }, logo, { grow: 1, h: 44 }, row({ w: Math.max(520, Math.min(820, W - 240)), h: 44, pad: [4, 0, 4, 0] }, ...tabs), { ...themeBtn, h: 44 }));
 
     const hero = row({ id: 'start', stackBelow: 820, gap: 32, align: 'start' },
       col({ grow: 1, gap: 18, pad: [small ? 8 : 40, 0, 0, 0] },
