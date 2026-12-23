@@ -258,6 +258,11 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
   let measuredH = 0;
   let measuredRadii = [16, 16, 16, 16];
   let measuredBorders = [0, 0, 0, 0];
+  let cachedGeom = null;
+  let lastStyleKey = '';
+  let scrollingUntil = 0;
+  let minFrameMs = 1000 / 30;
+  let lastPaintAt = 0;
 
   const target = opts.target || null;
 
@@ -287,7 +292,7 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
 
   function syncTarget() {
     const bleed = state.bleed;
-    const dpr = Math.min(3, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1);
+    const dpr = Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1);
     const snap = (v) => Math.round(v * dpr) / dpr;
 
     if (target && typeof target.getBoundingClientRect === 'function') {
@@ -333,11 +338,16 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
         Math.max(0, rawR[3] - (bb + bl) / 4),
       ], rw, rh);
 
-      if (canvas.style) {
-        canvas.style.width = (measuredW + bleed * 2) + 'px';
-        canvas.style.height = (measuredH + bleed * 2) + 'px';
+      const totalW = measuredW + bleed * 2;
+      const totalH = measuredH + bleed * 2;
+      const styleKey = totalW + 'x' + totalH;
+      if (canvas.style && styleKey !== lastStyleKey) {
+        lastStyleKey = styleKey;
+        canvas.style.width = totalW + 'px';
+        canvas.style.height = totalH + 'px';
       }
-      return { w: measuredW + bleed * 2, h: measuredH + bleed * 2, rx, ry, rw, rh, radii: measuredRadii, borders: measuredBorders, dpr };
+      cachedGeom = { w: totalW, h: totalH, rx, ry, rw, rh, radii: measuredRadii, borders: measuredBorders, dpr };
+      return cachedGeom;
     }
 
     const cw = Math.max(1, Math.round(canvas.clientWidth || canvas.width || 300));
@@ -348,11 +358,12 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
     const rw = Math.max(4, snap(cw - pad * 2 - 1));
     const rh = Math.max(4, snap(ch - pad * 2 - 1));
     const radii = normalizeRadii(state.radius ?? measuredRadii, rw, rh);
-    return { w: cw, h: ch, rx, ry, rw, rh, radii, borders: measuredBorders, dpr };
+    cachedGeom = { w: cw, h: ch, rx, ry, rw, rh, radii, borders: measuredBorders, dpr };
+    return cachedGeom;
   }
 
-  function resize() {
-    const g = syncTarget();
+  function resize(force = false) {
+    const g = (!force && cachedGeom) ? cachedGeom : syncTarget();
     const pw = Math.round(g.w * g.dpr);
     const ph = Math.round(g.h * g.dpr);
     if (canvas.width !== pw || canvas.height !== ph) {
@@ -604,11 +615,20 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
   function tick(now) {
     if (destroyed) return;
     if (isHidden()) { rafId = 0; return; }
-    const dt = lastT ? Math.min(0.05, Math.max(0, (now - lastT) / 1000)) : 0.016;
-    lastT = now;
-    elapsed += dt;
-    moodAge += dt;
-    paint(dt);
+    if (now >= scrollingUntil && (!lastPaintAt || now - lastPaintAt >= minFrameMs)) {
+      const dt = lastT ? Math.min(0.05, Math.max(0, (now - lastT) / 1000)) : 0.033;
+      lastT = now;
+      lastPaintAt = now;
+      elapsed += dt;
+      moodAge += dt;
+      const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+      paint(dt);
+      if (t0) {
+        const dur = performance.now() - t0;
+        if (dur > 7) minFrameMs = 1000 / 12;
+        else if (dur > 3.5) minFrameMs = 1000 / 20;
+      }
+    }
     if (!isReduced() && typeof requestAnimationFrame === 'function') {
       rafId = requestAnimationFrame(tick);
     } else {
@@ -634,6 +654,7 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
     try {
       ro = new ResizeObserver(() => {
         if (destroyed) return;
+        syncTarget();
         paint(0);
       });
       ro.observe(observeEl);
@@ -648,8 +669,12 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
       schedule();
     }
   };
+  const onScroll = () => {
+    scrollingUntil = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 140;
+  };
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('visibilitychange', onVis);
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
   }
 
   schedule();
@@ -658,6 +683,7 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
     setState(patch = {}) {
       const prevMood = state.mood;
       state = normalizeLockAuraState({ ...state, ...patch });
+      cachedGeom = null;
       if (state.mood !== prevMood) moodAge = 0;
       if (isReduced()) {
         if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
@@ -682,6 +708,7 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
       if (ro) { try { ro.disconnect(); } catch {} ro = null; }
       if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
         document.removeEventListener('visibilitychange', onVis);
+        document.removeEventListener('scroll', onScroll, true);
       }
     },
   };

@@ -73,7 +73,7 @@ test('mountLockAura applies border-box centerline inset (b/2), 4-corner radii, 3
     const target = { getBoundingClientRect: () => ({ width: 420, height: 52 }) };
     const handle = mountLockAura(cv, { mood: 'approval', theme: 'dark', cornerShape: 'squircle', reducedMotion: true }, { target });
     const g = handle.syncTarget();
-    assert.equal(g.dpr, 3);
+    assert.equal(g.dpr, 2);
     assert.equal(g.rx, 7);   // bleed(6) + bl/2(1)
     assert.equal(g.ry, 7);   // bleed(6) + bt/2(1)
     assert.equal(g.rw, 418); // 420 - (2+2)/2
