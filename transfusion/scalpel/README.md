@@ -55,6 +55,8 @@ The ABI fixes the 16-byte op size but not the ops. Scalpel uses these, 52 bytes 
 
 Modes are 0 tesseract, 1 clifford, 2 hopf, 3 julia4d, as in `src/lab/pages/fourd.js`. Props left out of the line become 0, and color becomes white. `mode` is required. Unknown, repeated or malformed props are compile errors.
 
+**Not compatible with the other tracks yet.** Heart (`src/lab/transfusion-runtime.js`) and Twin both use their own 5-op, 84-byte lists and refuse data sections. Heart's verifier rejects all 192 valid Scalpel patches: first for the data segment, and without it for the list length. The check is logged in `receipts.json`.
+
 ## Verifier
 
 `verifyPatch` runs a patch in shadow memory and a shadow table. It rejects a wrong layout hash, traps, writes outside the draw list, non-finite values, unknown ops, loops, calls, and anything that would run or write at instantiation. Pass `parity` to also require an exact draw-list hash. Without it, a corrupted but well-formed constant is accepted.
