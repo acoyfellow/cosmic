@@ -2,18 +2,56 @@ namespace cosm_native_ui
 
 @derive(Copy, Eq)
 pub enum Msg {
-    ToggleLive
-    Apply
+    ToggleWatch
+    ReloadNow
+    Poll
 }
 
-@derive(Copy)
 pub struct AppState {
-    live: bool = true
-    applied: u64 = 0u64
+    path: str
+    source: str
+    watch: bool = true
+    reloads: u64 = 0u64
 }
 
-pub fn cosm_source() -> str {
-    "col gap=14\n  h \"COSM Native GPU\"\n  m \"Requests\" \"42,810 /s\"\n  m \"P99 Latency\" \"11.4 ms\"\n  m \"Error Rate\" \"0.02 %\"\n  tgl \"Live telemetry stream\"\n  btn \"Apply config\"\n"
+pub fn read_cosm_file(path: str) -> str needs { std.sys.Fs } {
+    try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { .. } => "h \"COSM Native GPU\"\nt \"Write COSM lines to /tmp/live.cosm to hot-reload this window.\"\n",
+        std.Malformed { .. } => "h \"Invalid UTF-8\"\n"
+    }
+}
+
+pub fn strip_quotes(s: str) -> str {
+    let t = s.trim()
+    if t.len() >= 2u64 && t.byte(0u64) == 34u8 && t.byte(t.len() - 1u64) == 34u8 {
+        let inner: view str = t[1u64..(t.len() - 1u64)]
+        return inner.to_owned()
+    }
+    t
+}
+
+pub fn split_two_quoted(rest: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let n = rest.len()
+    let i: u64 = 0u64
+    while i < n {
+        while i < n && rest.byte(i) == 32u8 { i = i + 1u64 }
+        if i >= n { break }
+        if rest.byte(i) == 34u8 {
+            i = i + 1u64
+            let start = i
+            while i < n && rest.byte(i) != 34u8 { i = i + 1u64 }
+            let v: view str = rest[start..i]
+            out.push(v.to_owned())
+            if i < n { i = i + 1u64 }
+        } else {
+            let start = i
+            while i < n && rest.byte(i) != 32u8 { i = i + 1u64 }
+            let v: view str = rest[start..i]
+            out.push(v.to_owned())
+        }
+    }
+    out
 }
 
 fn draw(s: AppState, mut v: ui.View<Msg>) {
@@ -30,56 +68,85 @@ fn draw(s: AppState, mut v: ui.View<Msg>) {
     let metric_st = v.style(ui.Style { bg: .Some(bg_obs), border: .Some(line_c), border_w: 1.0, radius: 10.0 })
     let badge_st = v.style(ui.Style { bg: .Some(brand_c), color: .Some(bg_obs), radius: 999.0, font: ui.Font.sized(11.0, 0u8), pad: ui.Insets.xy(10.0, 4.0) })
     let h_st = v.style(ui.Style { color: .Some(fg_c), font: ui.Font.sized(22.0, 0u8) })
-    let sub_st = v.style(ui.Style { color: .Some(mut_c), font: ui.Font.sized(12.0, 0u8) })
-    let val_st = v.style(ui.Style { color: .Some(gold_c), font: ui.Font.sized(20.0, 0u8) })
+    let sub_st = v.style(ui.Style { color: .Some(mut_c), font: ui.Font.sized(12.5, 0u8) })
+    let val_st = v.style(ui.Style { color: .Some(gold_c), font: ui.Font.sized(19.0, 0u8) })
     let foot_st = v.style(ui.Style { color: .Some(mut_c), font: ui.Font.sized(11.0, 0u8) })
 
-    let live_lbl = if s.live { "LIVE" } else { "PAUSED" }
-    let btn_lbl = if s.applied > 0u64 { "Applied (${s.applied})" } else { "Apply config" }
+    let lines = s.source.lines()
+    let live_lbl = if s.watch { "HOT RELOAD" } else { "PAUSED" }
 
     v.col("screen", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.all(20.0), style: root_st }) { mut v =>
-        v.col("card", ui.Box { w: .Fill, gap: 16.0, pad: ui.Insets.all(20.0), style: card_st }) { mut v =>
-            v.row("hdr", ui.Box { w: .Fill, gap: 12.0 }) { mut v =>
-                v.text("title", "COSM Native GPU", h_st)
-                v.text("badge", live_lbl, badge_st)
-            }
-            v.text("sub", "Rendered directly from COSM wire syntax via Blood v0.0.19 pkg/ui (Metal / wgpu · 1.4 MB binary · zero browser)", sub_st)
-            ui.kit.divider_h(mut v, "d1", .Dark)
-
-            v.row("metrics", ui.Box { w: .Fill, gap: 12.0 }) { mut v =>
-                v.col("m1", ui.Box { w: .Fill, gap: 4.0, pad: ui.Insets.all(14.0), style: metric_st }) { mut v =>
-                    v.text("m1_l", "Requests", sub_st)
-                    v.text("m1_v", "42,810 /s", val_st)
+        v.col("card", ui.Box { w: .Fill, gap: 12.0, pad: ui.Insets.all(20.0), style: card_st }) { mut v =>
+            let i: u64 = 0u64
+            let n = lines.len()
+            while i < n {
+                let line = lines[i].trim()
+                if line.starts_with("h ") {
+                    let rest: view str = line[2u64..line.len()]
+                    v.row("hrow_${i}", ui.Box { w: .Fill, gap: 10.0 }) { mut v =>
+                        v.text("h_${i}", strip_quotes(rest.to_owned()), h_st)
+                        v.text("hb_${i}", live_lbl, badge_st)
+                    }
+                } else if line.starts_with("t ") {
+                    let rest: view str = line[2u64..line.len()]
+                    v.text("t_${i}", strip_quotes(rest.to_owned()), sub_st)
+                } else if line.starts_with("m ") {
+                    let rest: view str = line[2u64..line.len()]
+                    let parts = split_two_quoted(rest.to_owned())
+                    let lbl = if parts.len() > 0u64 { parts[0u64].clone() } else { "Metric" }
+                    let val = if parts.len() > 1u64 { parts[1u64].clone() } else { "0" }
+                    v.row("m_${i}", ui.Box { w: .Fill, gap: 12.0, pad: ui.Insets.xy(14.0, 10.0), style: metric_st }) { mut v =>
+                        v.text("ml_${i}", lbl, sub_st)
+                        v.text("mv_${i}", val, val_st)
+                    }
+                } else if line.starts_with("div") {
+                    ui.kit.divider_h(mut v, "div_${i}", .Dark)
+                } else if line.starts_with("tgl ") {
+                    let rest: view str = line[4u64..line.len()]
+                    ui.kit.switch(mut v, "tgl_${i}", strip_quotes(rest.to_owned()), s.watch, Msg.ToggleWatch, .Dark)
+                } else if line.starts_with("btn ") {
+                    let rest: view str = line[4u64..line.len()]
+                    ui.kit.button(mut v, "btn_${i}", strip_quotes(rest.to_owned()), ui.kit.ButtonStyle {}, .Dark, Msg.ReloadNow)
                 }
-                v.col("m2", ui.Box { w: .Fill, gap: 4.0, pad: ui.Insets.all(14.0), style: metric_st }) { mut v =>
-                    v.text("m2_l", "P99 Latency", sub_st)
-                    v.text("m2_v", "11.4 ms", val_st)
-                }
-                v.col("m3", ui.Box { w: .Fill, gap: 4.0, pad: ui.Insets.all(14.0), style: metric_st }) { mut v =>
-                    v.text("m3_l", "Error Rate", sub_st)
-                    v.text("m3_v", "0.02 %", val_st)
-                }
+                i = i + 1u64
             }
-
-            ui.kit.divider_h(mut v, "d2", .Dark)
-            ui.kit.switch(mut v, "live_sw", "Live telemetry stream", s.live, Msg.ToggleLive, .Dark)
-            v.row("actions", ui.Box { w: .Fill, gap: 12.0 }) { mut v =>
-                ui.kit.button(mut v, "apply_btn", btn_lbl, ui.kit.ButtonStyle {}, .Dark, Msg.Apply)
-                v.text("foot", "src: cosm_source() -> native GPU", foot_st)
-            }
+            ui.kit.divider_h(mut v, "d_foot", .Dark)
+            v.text("foot", "watching ${s.path} · reloads: ${s.reloads}", foot_st)
         }
     }
 }
 
-fn on(mut s: AppState, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
-    match move msg {
-        Msg.ToggleLive => s.live = !s.live
-        Msg.Apply => s.applied = s.applied + 1u64
-    }
-}
-
-pub fn main() -> u8 {
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Env } {
+    let args = std.os.args()
+    let path = if args.len() > 0u64 { args[0u64].clone() } else { "/tmp/live.cosm" }
+    let initial = read_cosm_file(path.clone())
     provide { ui.WindowHost } {
-        ui.app.run("COSM Native GPU", 620.0, 380.0, AppState {}, draw, on)
+        ui.app.run(
+            "COSM Live Native GPU",
+            620.0,
+            440.0,
+            AppState { path, source: initial },
+            draw,
+            { mut s, move msg, mut cmds =>
+                match move msg {
+                    Msg.ToggleWatch => {
+                        s.watch = !s.watch
+                        if s.watch { cmds.after(std.time.millis(400i64), Msg.Poll) }
+                    }
+                    Msg.ReloadNow => {
+                        let next = read_cosm_file(s.path.clone())
+                        if next != s.source { s.source = next; s.reloads = s.reloads + 1u64 }
+                        if s.watch { cmds.after(std.time.millis(400i64), Msg.Poll) }
+                    }
+                    Msg.Poll => {
+                        if s.watch {
+                            let next = read_cosm_file(s.path.clone())
+                            if next != s.source { s.source = next; s.reloads = s.reloads + 1u64 }
+                            cmds.after(std.time.millis(400i64), Msg.Poll)
+                        }
+                    }
+                }
+            },
+        )
     }
 }
