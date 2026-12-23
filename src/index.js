@@ -763,6 +763,51 @@ function b64(s) {
 // static, content-addressed-by-release assets: favicon + PNG icons never change under the same URL
 export const IMMUTABLE = { 'cache-control': 'public, max-age=31536000, immutable' };
 const PAGES = {};
+
+function renderNotFound(pathname) {
+  const safePath = String(pathname || '/').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>404 — cosmic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500&family=Google+Sans+Flex:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#141312;--card:#1b1a18;--fg:#faf9f7;--mut:#a29d97;--line:#2c2a27;--brand:#f38020;--gold:#e8b959}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);font-family:'Google Sans Flex',system-ui,sans-serif;display:grid;place-items:center;padding:24px;-webkit-font-smoothing:antialiased}
+main{width:min(520px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;display:grid;gap:14px}
+.kicker{font-family:'Google Sans Code',monospace;font-size:12px;color:var(--brand);letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--brand);box-shadow:0 0 10px var(--brand)}
+h1{margin:0;font-size:28px;letter-spacing:-.02em}
+p{margin:0;color:var(--mut);font-size:14px;line-height:1.55}
+code{font-family:'Google Sans Code',monospace;color:var(--gold);background:rgba(0,0,0,.32);padding:2px 6px;border-radius:6px;font-size:12.5px;word-break:break-all}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+a{color:var(--fg);text-decoration:none;font-size:13px;padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:#141312;transition:border-color .15s}
+a:hover{border-color:var(--brand)}
+a.pri{background:var(--brand);color:#141312;border-color:var(--brand);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker"><i class="dot"></i>404 · cosmic</div>
+  <h1>Route not found</h1>
+  <p>Nothing is mounted at <code>${safePath}</code>. Pick a live surface below:</p>
+  <nav>
+    <a class="pri" href="/">Home</a>
+    <a href="/cosm">COSM</a>
+    <a href="/intent">Intent UI</a>
+    <a href="/4d">4D Engine</a>
+    <a href="/attack">Security</a>
+    <a href="/lab">Lab</a>
+  </nav>
+</main>
+</body>
+</html>`;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -825,6 +870,17 @@ export default {
     if (ICONS[icon]) return send(b64(ICONS[icon]), 'image/png', IMMUTABLE);
     const labRes = await handleLab(request, env);
     if (labRes) return labRes;
-    return new Response('not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', ...SEC } });
+    const accept = request.headers.get('accept') || '';
+    if (accept.includes('text/html') && !/\.(js|css|json|svg|png|ico|wasm|txt|xml)$/i.test(p)) {
+      return new Response(renderNotFound(p), {
+        status: 404,
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'no-store',
+          ...SEC,
+        },
+      });
+    }
+    return new Response('not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', ...SEC } });
   },
 };
