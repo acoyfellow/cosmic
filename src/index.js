@@ -1,3 +1,4 @@
+import { COSMIC_FAVICON_SVG, COSMIC_MARK_SVG, COSMIC_WORDMARK_SVG } from './lab/pages/brand.js';
 export { TransfusionRoom } from './transfusion-room.js';
 import { expandCosmComponents, cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, cosmicApp } from './cosm.js';
 import { LOCK_AURA_MOODS, LOCK_AURA_PALETTE, clamp01, hexToRgb, rgba, normalizeRadii, offsetRectRadii, superellipsePoint, roundedRectPath, perimSample, strokePerimArc, paintLockAuraFrame, normalizeLockAuraState, mountLockAura } from './lock-aura.js';
@@ -549,7 +550,7 @@ self.addEventListener('fetch', (e) => {
 });
 `;
 
-export const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#141312"/><circle cx="32" cy="32" r="20" fill="none" stroke="#5e5a55" stroke-width="3"/><circle cx="32" cy="32" r="9" fill="#f38020"/><circle cx="46.1" cy="17.9" r="6" fill="#141312"/><circle cx="46.1" cy="17.9" r="3.8" fill="#faf9f7"/></svg>`;
+export const FAVICON = COSMIC_FAVICON_SVG;
 
 export const EMBED = `<!doctype html>
 <html lang="en">
@@ -840,7 +841,12 @@ export default {
       case '/sw.js':
         return send(SW, 'text/javascript; charset=utf-8', { 'cache-control': 'no-cache', 'service-worker-allowed': '/' });
       case '/favicon.svg':
-        return send(FAVICON, 'image/svg+xml', IMMUTABLE);
+      case '/brand/cosmic-favicon.svg':
+        return send(FAVICON, 'image/svg+xml', { 'cache-control': 'public, max-age=300' });
+      case '/brand/cosmic-mark.svg':
+        return send(COSMIC_MARK_SVG, 'image/svg+xml', { 'cache-control': 'public, max-age=300' });
+      case '/brand/cosmic-wordmark.svg':
+        return send(COSMIC_WORDMARK_SVG, 'image/svg+xml', { 'cache-control': 'public, max-age=300' });
       case '/favicon.ico':
         return Response.redirect(url.origin + '/favicon.svg', 301);
       case '/robots.txt':

@@ -1,3 +1,4 @@
+import { renderBrandPage } from './pages/brand.js';
 import { renderFourDPage } from './pages/fourd.js';
 import { renderTransfusionPage } from './pages/transfusion.js';
 import { renderHome } from './pages/home.js';
@@ -30,6 +31,8 @@ const ROUTES = {
   '/lab/attack': renderAttackPage,
   '/4d': renderFourDPage,
   '/lab/4d': renderFourDPage,
+  '/brand': renderBrandPage,
+  '/brand/': renderBrandPage,
   '/transfusion': renderTransfusionPage,
   '/lab/transfusion': renderTransfusionPage,
 };
