@@ -1,4 +1,4 @@
-import { COSMIC_FAVICON_SVG, COSMIC_MARK_SVG, COSMIC_WORDMARK_SVG } from './lab/pages/brand.js';
+import { MARKS, COSMIC_FAVICON_SVG, COSMIC_MARK_SVG, COSMIC_WORDMARK_SVG } from './lab/pages/brand.js';
 export { TransfusionRoom } from './transfusion-room.js';
 import { expandCosmComponents, cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, cosmicApp } from './cosm.js';
 import { LOCK_AURA_MOODS, LOCK_AURA_PALETTE, clamp01, hexToRgb, rgba, normalizeRadii, offsetRectRadii, superellipsePoint, roundedRectPath, perimSample, strokePerimArc, paintLockAuraFrame, normalizeLockAuraState, mountLockAura } from './lock-aura.js';
@@ -847,6 +847,14 @@ export default {
         return send(COSMIC_MARK_SVG, 'image/svg+xml', { 'cache-control': 'public, max-age=300' });
       case '/brand/cosmic-wordmark.svg':
         return send(COSMIC_WORDMARK_SVG, 'image/svg+xml', { 'cache-control': 'public, max-age=300' });
+      case '/brand/eclipse-c.svg':
+        return send(MARKS['eclipse-c'].svg, 'image/svg+xml', { 'cache-control': 'public, max-age=300' });
+      case '/brand/quasar-fold.svg':
+        return send(MARKS['quasar-fold'].svg, 'image/svg+xml', { 'cache-control': 'public, max-age=300' });
+      case '/brand/impact.svg':
+        return send(MARKS['impact'].svg, 'image/svg+xml', { 'cache-control': 'public, max-age=300' });
+      case '/brand/wormhole-shift.svg':
+        return send(MARKS['wormhole-shift'].svg, 'image/svg+xml', { 'cache-control': 'public, max-age=300' });
       case '/favicon.ico':
         return Response.redirect(url.origin + '/favicon.svg', 301);
       case '/robots.txt':
