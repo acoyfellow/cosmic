@@ -52,11 +52,16 @@ a{color:var(--brand)}
 .c-header{position:sticky;top:0;z-index:60;background:color-mix(in oklab,var(--bg) 90%,transparent);-webkit-backdrop-filter:saturate(1.2) blur(10px);backdrop-filter:saturate(1.2) blur(10px);border-bottom:1px solid var(--line)}
 .c-nav-in{max-width:1200px;margin:0 auto;padding:10px 28px;display:flex;align-items:center;gap:12px}
 .c-logo{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--fg);font-size:20px;font-weight:600;letter-spacing:-0.01em;flex-shrink:0;width:132px;height:44px}
-.c-logo svg{width:28px;height:28px;overflow:visible;flex-shrink:0}
-.c-logo .c-sat{transform-origin:14px 14px;animation:c-orbit 4.5s linear infinite}
-@keyframes c-orbit{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.c-logo .c-sat{animation:none}}
-.c-tabs{display:flex;align-items:center;flex:1;min-width:0;max-width:800px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.c-logo svg{width:28px;height:28px;overflow:visible;flex-shrink:0;border-radius:7px}
+.c-logo .wt,.c-logo .wb{transform-origin:32px 32px}
+.c-logo .wt{animation:c-wt 11.7s cubic-bezier(.45,0,.2,1) infinite}
+.c-logo .wb{animation:c-wb 11.7s cubic-bezier(.45,0,.2,1) infinite}
+.c-logo:hover .wt,.c-logo:hover .wb{animation-duration:3.4s}
+@keyframes c-wt{0%,54%{transform:rotate(0deg) translateY(0)}64%{transform:rotate(180deg) translateY(-2.4px)}74%,84%{transform:rotate(180deg) translateY(0)}96%,100%{transform:rotate(360deg) translateY(0)}}
+@keyframes c-wb{0%,54%{transform:rotate(0deg) translateY(0)}64%{transform:rotate(180deg) translateY(2.4px)}74%,84%{transform:rotate(180deg) translateY(0)}96%,100%{transform:rotate(360deg) translateY(0)}}
+@media (prefers-reduced-motion:reduce){.c-logo .wt,.c-logo .wb{animation:none}}
+.c-logo:focus-visible,.c-tabs a:focus-visible,.c-theme:focus-visible,.c-subbar a:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:7px}
+.c-tabs{display:flex;align-items:center;flex:1;min-width:0;max-width:800px;margin-left:auto;overflow-x:auto;scrollbar-width:none;scroll-padding-inline:12px;-webkit-overflow-scrolling:touch}
 .c-tabs::-webkit-scrollbar{display:none}
 .c-tabs a{flex:1 0 auto;text-align:center;padding:8px 8px 10px;text-decoration:none;font-family:var(--font-mono);font-size:12px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--mut);position:relative;white-space:nowrap;transition:color .12s}
 .c-tabs a:hover{color:var(--fg)}
@@ -67,7 +72,7 @@ a{color:var(--brand)}
 
 /* Restrained Lab sub-navigation bar */
 .c-subbar{border-bottom:1px solid var(--line);background:var(--bg)}
-.c-subbar-in{max-width:1200px;margin:0 auto;padding:8px 28px;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none}
+.c-subbar-in{max-width:1200px;margin:0 auto;padding:8px 28px;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;scroll-padding-inline:12px;-webkit-overflow-scrolling:touch}
 .c-subbar-lbl{font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:0.12em;text-transform:uppercase;color:var(--brand);margin-right:6px;white-space:nowrap}
 .c-subbar a{padding:4px 10px;border-radius:7px;font-family:var(--font-mono);font-size:11.5px;text-decoration:none;color:var(--mut);border:1px solid transparent;white-space:nowrap;transition:color .12s,border-color .12s,background .12s}
 .c-subbar a:hover{color:var(--fg);background:var(--color-kumo-tint)}
@@ -140,7 +145,8 @@ export function page({ title, path, body, css = '', scripts = [], head = '', ver
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <title>${esc(title.replace(/cosmic-lab/gi, 'cosmic'))}</title>
-<link rel="icon" href="/icon-192.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" sizes="192x192">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${FONTS_CSS}">
@@ -152,10 +158,9 @@ export function page({ title, path, body, css = '', scripts = [], head = '', ver
 <header class="c-header" data-cosm-chrome="true">
   <div class="c-nav-in">
     <a class="c-logo" href="/" aria-label="cosmic home">
-      <svg viewBox="0 0 28 28" aria-hidden="true">
-        <circle cx="14" cy="14" r="11" fill="none" stroke="var(--mut)" stroke-width="1.5"/>
-        <circle cx="14" cy="14" r="4.5" fill="var(--brand)"/>
-        <g class="c-sat"><circle cx="25" cy="14" r="2.5" fill="var(--fg)"/></g>
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="wt" d="M6 30A22 22 0 0 1 50 30H37A9 9 0 0 0 19 30Z" fill="var(--fg)"/>
+        <path class="wb" d="M58 34A22 22 0 0 1 14 34H27A9 9 0 0 0 45 34Z" fill="var(--brand)"/>
       </svg>
       <span>cosmic</span>
     </a>

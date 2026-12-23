@@ -474,6 +474,7 @@ export function renderTransfusionPage() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>Transfusion: an app rewritten while it runs</title>
 <meta name="description" content="Edit a running 4D scene. Each edit compiles to a small WebAssembly patch, is verified, and swaps in between two frames without a restart.">
 <link rel="preconnect" href="https://fonts.googleapis.com">

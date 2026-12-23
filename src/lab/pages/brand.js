@@ -10,10 +10,22 @@ export const COSMIC_MARK_STATIC_SVG = `<svg xmlns="http://www.w3.org/2000/svg" v
 export const COSMIC_MARK_ANIMATED_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <style>
     .t,.b{transform-origin:32px 32px}
-    .t{animation:ct 2.2s linear infinite}
-    .b{animation:cb 2.2s linear infinite}
-    @keyframes ct{0%{transform:rotate(0deg) translateY(0)}50%{transform:rotate(180deg) translateY(-2.5px)}100%{transform:rotate(360deg) translateY(0)}}
-    @keyframes cb{0%{transform:rotate(0deg) translateY(0)}50%{transform:rotate(180deg) translateY(2.5px)}100%{transform:rotate(360deg) translateY(0)}}
+    .t{animation:ct 11s cubic-bezier(.45,0,.2,1) infinite}
+    .b{animation:cb 11s cubic-bezier(.45,0,.2,1) infinite}
+    @keyframes ct{
+      0%,52%{transform:rotate(0deg) translate(0,0)}
+      60%{transform:rotate(12deg) translate(2px,-1.5px)}
+      74%{transform:rotate(180deg) translate(0,-2.4px)}
+      82%,90%{transform:rotate(180deg) translate(0,0)}
+      98%,100%{transform:rotate(360deg) translate(0,0)}
+    }
+    @keyframes cb{
+      0%,52%{transform:rotate(0deg) translate(0,0)}
+      60%{transform:rotate(12deg) translate(-2px,1.5px)}
+      74%{transform:rotate(180deg) translate(0,2.4px)}
+      82%,90%{transform:rotate(180deg) translate(0,0)}
+      98%,100%{transform:rotate(360deg) translate(0,0)}
+    }
     @media(prefers-reduced-motion:reduce){.t,.b{animation:none}}
   </style>
   <rect width="64" height="64" rx="14" fill="#141312"/>
@@ -122,10 +134,10 @@ h3{margin:0;font-size:15.5px;letter-spacing:-.01em}
 
 /* Wormhole Turbine Spin (#07) controllable live */
 .wh .t,.wh .b{transform-origin:32px 32px}
-.wh.spin .t{animation:wt calc(2.2s / var(--rate, 1)) linear infinite}
-.wh.spin .b{animation:wb calc(2.2s / var(--rate, 1)) linear infinite}
-@keyframes wt{0%{transform:rotate(0deg) translateY(0)}50%{transform:rotate(180deg) translateY(-2.5px)}100%{transform:rotate(360deg) translateY(0)}}
-@keyframes wb{0%{transform:rotate(0deg) translateY(0)}50%{transform:rotate(180deg) translateY(2.5px)}100%{transform:rotate(360deg) translateY(0)}}
+.wh.spin .t{animation:wt calc(11s / var(--rate, 1)) cubic-bezier(.45,0,.2,1) infinite}
+.wh.spin .b{animation:wb calc(11s / var(--rate, 1)) cubic-bezier(.45,0,.2,1) infinite}
+@keyframes wt{0%,52%{transform:rotate(0deg) translate(0,0)}60%{transform:rotate(12deg) translate(2px,-1.5px)}74%{transform:rotate(180deg) translate(0,-2.4px)}82%,90%{transform:rotate(180deg) translate(0,0)}98%,100%{transform:rotate(360deg) translate(0,0)}}
+@keyframes wb{0%,52%{transform:rotate(0deg) translate(0,0)}60%{transform:rotate(12deg) translate(-2px,1.5px)}74%{transform:rotate(180deg) translate(0,2.4px)}82%,90%{transform:rotate(180deg) translate(0,0)}98%,100%{transform:rotate(360deg) translate(0,0)}}
 @media(prefers-reduced-motion:reduce){.wh.spin .t,.wh.spin .b{animation:none}}
 
 .swatches{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}

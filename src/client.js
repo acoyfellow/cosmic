@@ -2428,9 +2428,46 @@ export function clientMain(C) {
       onTap: () => navigate('start'),
       draw(r, st) {
         const p = P(); const cx = r.x + 16, cy = r.y + r.h / 2;
-        ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.strokeStyle = p.mut; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fillStyle = p.brand; ctx.fill();
-        const a = st.t * 1.4; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 11, cy + Math.sin(a) * 11, 2.5, 0, Math.PI * 2); ctx.fillStyle = p.fg; ctx.fill();
+        // Organic, slow, playful intermittent Wormhole Shift turn (rests calmly, breathes & turns occasionally)
+        const cyc = (st.t % 11.7) / 11.7;
+        let ang = 0, sep = 0;
+        if (cyc > 0.54 && cyc < 0.74) {
+          const u = ease((cyc - 0.54) / 0.20);
+          ang = u * Math.PI;
+          sep = Math.sin(u * Math.PI) * 1.5;
+        } else if (cyc >= 0.74 && cyc < 0.86) {
+          ang = Math.PI;
+        } else if (cyc >= 0.86) {
+          const u = ease((cyc - 0.86) / 0.14);
+          ang = Math.PI + u * Math.PI;
+          sep = Math.sin(u * Math.PI) * 1.1;
+        }
+        const sc = 28 / 64;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(sc, sc);
+        ctx.rotate(ang);
+        // Top half-ring (fg)
+        ctx.beginPath();
+        ctx.arc(-4, -2 - sep, 22, Math.PI, 0, false);
+        ctx.lineTo(5, -2 - sep);
+        ctx.arc(-4, -2 - sep, 9, 0, Math.PI, true);
+        ctx.closePath();
+        ctx.fillStyle = p.fg;
+        ctx.fill();
+        // Bottom half-ring (brand amber)
+        ctx.beginPath();
+        ctx.arc(4, 2 + sep, 22, 0, Math.PI, false);
+        ctx.lineTo(-5, 2 + sep);
+        ctx.arc(4, 2 + sep, 9, Math.PI, 0, true);
+        ctx.closePath();
+        ctx.fillStyle = p.brand;
+        ctx.fill();
+        ctx.restore();
+        if (st && st.focus) {
+          ctx.strokeStyle = p.brand; ctx.lineWidth = 1.5;
+          ctx.strokeRect(r.x + 1, r.y + 4, r.w - 2, r.h - 8);
+        }
         ctx.font = font(20, 600); ctx.textBaseline = 'middle'; ctx.fillStyle = p.fg; ctx.fillText('cosmic', cx + 22, cy + 1);
       },
     };

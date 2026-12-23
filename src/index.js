@@ -773,6 +773,7 @@ function renderNotFound(pathname) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>404 — cosmic</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500&family=Google+Sans+Flex:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -794,7 +795,7 @@ a.pri{background:var(--brand);color:#141312;border-color:var(--brand);font-weigh
 </head>
 <body>
 <main>
-  <div class="kicker"><i class="dot"></i>404 · cosmic</div>
+  <div class="kicker"><svg width="20" height="20" viewBox="0 0 64 64"><path d="M6 30A22 22 0 0 1 50 30H37A9 9 0 0 0 19 30Z" fill="#faf9f7"/><path d="M58 34A22 22 0 0 1 14 34H27A9 9 0 0 0 45 34Z" fill="#f38020"/></svg>404 · cosmic</div>
   <h1>Route not found</h1>
   <p>Nothing is mounted at <code>${safePath}</code>. Pick a live surface below:</p>
   <nav>

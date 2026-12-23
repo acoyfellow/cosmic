@@ -4,6 +4,7 @@ export function renderFourDPage() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>COSM 4D — Quaternion Julia, Tesseract, Clifford S³ & Voice-Reactive WebGL2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500&family=Google+Sans+Flex:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -44,8 +45,7 @@ pre.cosm{margin:0;max-width:100%;background:rgba(0,0,0,.42);border:1px solid var
 
 <header class="top">
   <div class="pill">
-    <i class="dot"></i>
-    <strong>COSM 4D</strong>
+    <a href="/" aria-label="cosmic home" style="display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none"><svg width="20" height="20" viewBox="0 0 64 64"><path d="M6 30A22 22 0 0 1 50 30H37A9 9 0 0 0 19 30Z" fill="#faf9f7"/><path d="M58 34A22 22 0 0 1 14 34H27A9 9 0 0 0 45 34Z" fill="#f38020"/></svg><strong>COSM 4D</strong></a>
     <span>ℍ Quaternion Julia · ℝ⁴ → S³ · Voice-Reactive</span>
   </div>
   <div style="display:flex;gap:6px;pointer-events:auto">
