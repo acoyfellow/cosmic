@@ -5,6 +5,29 @@ import { createTransfusion } from '../transfusion-runtime.js';
 function transfusionClient(createTransfusion) {
   const $ = (id) => document.getElementById(id);
   const rt = createTransfusion();
+  let syncWs = null;
+  const syncId = 'web-' + Math.random().toString(36).slice(2, 7);
+  function connectSync() {
+    try {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      syncWs = new WebSocket(proto + '//' + location.host + '/transfusion/ws');
+      syncWs.onmessage = (ev) => {
+        try {
+          const m = JSON.parse(ev.data);
+          if (m && m.type === 'sync' && m.cosm && m.sender !== syncId && typeof window.__transfusionReceive === 'function') {
+            window.__transfusionReceive(m.cosm, m.rev);
+          }
+        } catch {}
+      };
+      syncWs.onclose = () => { setTimeout(connectSync, 2500); };
+    } catch {}
+  }
+  function pushSync(cosm, parity, gzipBytes) {
+    if (syncWs && syncWs.readyState === 1) {
+      try { syncWs.send(JSON.stringify({ type: 'push', cosm, parity, gzipBytes, sender: syncId })); } catch {}
+    }
+  }
+  connectSync();
   const cv = $('gl');
   const gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
   if (!gl) { $('status').textContent = 'This browser has no WebGL2, so the scene cannot be drawn.'; return; }

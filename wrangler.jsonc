@@ -20,5 +20,21 @@
   },
   "assets": {
     "directory": "./public"
-  }
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "TRANSFUSION_ROOM",
+        "class_name": "TransfusionRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "TransfusionRoom"
+      ]
+    }
+  ]
 }

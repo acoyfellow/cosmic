@@ -1,3 +1,4 @@
+export { TransfusionRoom } from './transfusion-room.js';
 import { expandCosmComponents, cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, cosmicApp } from './cosm.js';
 import { LOCK_AURA_MOODS, LOCK_AURA_PALETTE, clamp01, hexToRgb, rgba, normalizeRadii, offsetRectRadii, superellipsePoint, roundedRectPath, perimSample, strokePerimArc, paintLockAuraFrame, normalizeLockAuraState, mountLockAura } from './lock-aura.js';
 import { handleLab } from './lab/index.js';
@@ -814,6 +815,13 @@ export default {
     const p = url.pathname;
     // MCP Streamable HTTP + MCP Apps (ui://cosmic/app): POST JSON-RPC, GET discovery, OPTIONS CORS preflight
     if (p === MCP_PATH || p === MCP_PATH + '/') return handleMcp(request, ORIGIN, { allowHosts: parseEventHosts(env && env.COSMIC_EVENT_HOSTS) });
+    if (p === '/transfusion/ws' || p === '/transfusion/state' || p === '/transfusion/push') {
+      if (env && env.TRANSFUSION_ROOM) {
+        const room = env.TRANSFUSION_ROOM.get(env.TRANSFUSION_ROOM.idFromName('global'));
+        return room.fetch(request);
+      }
+      return new Response('room unavailable', { status: 503 });
+    }
     if (request.method === 'POST' && (p === '/attack/probe' || p === '/lab/attack/probe' || p === '/intent/generate')) return handleLab(request, env);
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('method not allowed', { status: 405, headers: { 'content-type': 'text/plain; charset=utf-8', allow: 'GET, HEAD', ...SEC } });
     const short = { 'cache-control': 'public, max-age=300' };
