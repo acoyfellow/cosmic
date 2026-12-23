@@ -2,5 +2,5 @@ Package {
     name: "cosm_blood"
     version: "0.1.0"
     entry: "cosm_blood.main"
-    ffi: Ffi { symbols: ["cosm_parse_count"] }
+    ffi: Ffi { symbols: ["cosm_parse_count", "cosm_to_json_wasm"] }
 }

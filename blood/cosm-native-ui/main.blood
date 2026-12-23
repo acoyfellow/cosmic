@@ -1,0 +1,54 @@
+namespace cosm_native_ui
+
+@derive(Copy, Eq)
+pub enum Msg {
+    ToggleLive
+    Apply
+}
+
+@derive(Copy)
+pub struct AppState {
+    live: bool = true
+    applied: u64 = 0u64
+}
+
+pub fn cosm_source() -> str {
+    "col gap=12\n  h \"COSM Native GPU\"\n  m \"Requests\" 42810/s\n  m \"P99 Latency\" 11.4ms\n  m \"Error Rate\" 0.02%\n  tgl \"Live telemetry stream\"\n  btn \"Apply config\"\n"
+}
+
+fn draw(s: AppState, mut v: ui.View<Msg>) {
+    let lines = cosm_source().lines()
+    let txt_st = v.style(ui.Style {})
+    v.col("root", ui.Box { gap: 10.0, pad: ui.Insets.all(20.0) }) { mut v =>
+        let i: u64 = 0u64
+        let n = lines.len()
+        while i < n {
+            let line = lines[i].trim()
+            if line.starts_with("h ") {
+                v.text("h_${i}", "COSM Native GPU (Blood pkg/ui + wgpu)", txt_st)
+                ui.kit.divider_h(mut v, "div_${i}", .Dark)
+            } else if line.starts_with("m ") {
+                v.text("m_${i}", line, txt_st)
+            } else if line.starts_with("tgl ") {
+                ui.kit.switch(mut v, "live_sw", "Live telemetry stream", s.live, Msg.ToggleLive, .Dark)
+            } else if line.starts_with("btn ") {
+                let lbl = if s.applied > 0u64 { "Applied (${s.applied})" } else { "Apply config" }
+                ui.kit.button(mut v, "apply_btn", lbl, ui.kit.ButtonStyle {}, .Dark, Msg.Apply)
+            }
+            i = i + 1u64
+        }
+    }
+}
+
+fn on(mut s: AppState, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match move msg {
+        Msg.ToggleLive => s.live = !s.live
+        Msg.Apply => s.applied = s.applied + 1u64
+    }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.app.run("COSM Native GPU", 540.0, 360.0, AppState {}, draw, on)
+    }
+}

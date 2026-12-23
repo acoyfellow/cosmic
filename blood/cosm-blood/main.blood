@@ -18,7 +18,6 @@ pub fn count_indent(line: str) -> u64 {
     i
 }
 
-// Tokenize one COSM line respecting double-quoted strings and \" escapes
 pub fn tokenize_line(trimmed: str) -> Vec<str> {
     let out: Vec<str> = []
     let n = trimmed.len()
@@ -29,7 +28,6 @@ pub fn tokenize_line(trimmed: str) -> Vec<str> {
         }
         if i >= n { break }
         if trimmed.byte(i) == 34u8 {
-            // Quoted token
             i = i + 1u64
             let buf = std.bytes.Bytes.new()
             while i < n && trimmed.byte(i) != 34u8 {
@@ -67,15 +65,37 @@ pub fn tokenize_line(trimmed: str) -> Vec<str> {
     out
 }
 
-pub fn expand_and_count(src: str) -> CosmStats {
+pub fn json_escape_into(mut b: std.bytes.Bytes, s: str) {
+    b.push_byte(34u8)
+    let n = s.len()
+    let i: u64 = 0u64
+    while i < n {
+        let c = s.byte(i)
+        if c == 34u8 {
+            b.push_str("\\\"")
+        } else if c == 92u8 {
+            b.push_str("\\\\")
+        } else if c == 10u8 {
+            b.push_str("\\n")
+        } else if c == 13u8 {
+            b.push_str("\\r")
+        } else if c == 9u8 {
+            b.push_str("\\t")
+        } else {
+            b.push_byte(c)
+        }
+        i = i + 1u64
+    }
+    b.push_byte(34u8)
+}
+
+pub fn expand_lines(src: str) -> Vec<str> {
     let defs: Map<str, Vec<str>> = Map.new()
-    let body_lines: Vec<str> = []
+    let body: Vec<str> = []
     let lines = src.lines()
     let total = lines.len()
     let idx: u64 = 0u64
-    let def_count: u64 = 0u64
 
-    // Pass 1: collect @def blocks and non-def lines
     while idx < total {
         let raw = lines[idx].clone()
         let trimmed = raw.trim()
@@ -91,28 +111,84 @@ pub fn expand_and_count(src: str) -> CosmStats {
             idx = idx + 1u64
             while idx < total {
                 let sub = lines[idx].clone()
-                let sub_t = sub.trim()
-                if sub_t.is_empty() {
-                    idx = idx + 1u64
-                    continue
-                }
-                if count_indent(sub.clone()) <= def_indent {
-                    break
-                }
+                if sub.trim().is_empty() { idx = idx + 1u64; continue }
+                if count_indent(sub.clone()) <= def_indent { break }
                 block.push(move sub)
                 idx = idx + 1u64
             }
-            if !name.is_empty() {
-                defs.insert(move name, move block)
-                def_count = def_count + 1u64
+            if !name.is_empty() { defs.insert(move name, move block) }
+        } else {
+            body.push(move raw)
+            idx = idx + 1u64
+        }
+    }
+
+    let out: Vec<str> = []
+    let stack: Vec<str> = []
+    let depths: Vec<u64> = []
+    let k = body.len()
+    while k > 0u64 {
+        k = k - 1u64
+        stack.push(body[k].clone())
+        depths.push(0u64)
+    }
+    while !stack.is_empty() {
+        let line = try { stack.pop()? } catch { std.NotFound { .. } => "" }
+        let depth = try { depths.pop()? } catch { std.NotFound { .. } => 0u64 }
+        let trimmed = line.trim()
+        if trimmed.is_empty() || trimmed.starts_with("//") { continue }
+        let toks = tokenize_line(trimmed)
+        if toks.is_empty() { continue }
+        if toks[0u64] == "@use" {
+            if depth >= 12u64 { continue }
+            if toks.len() > 1u64 && defs.contains(toks[1u64].clone()) {
+                let blk = try { defs.get(toks[1u64].clone())? } catch { std.NotFound { .. } => [] }
+                let j = blk.len()
+                while j > 0u64 {
+                    j = j - 1u64
+                    stack.push(blk[j].clone())
+                    depths.push(depth + 1u64)
+                }
             }
+            continue
+        }
+        out.push(move line)
+    }
+    out
+}
+
+pub fn expand_and_count(src: str) -> CosmStats {
+    let defs: Map<str, Vec<str>> = Map.new()
+    let body_lines: Vec<str> = []
+    let lines = src.lines()
+    let total = lines.len()
+    let idx: u64 = 0u64
+    let def_count: u64 = 0u64
+
+    while idx < total {
+        let raw = lines[idx].clone()
+        let trimmed = raw.trim()
+        if trimmed.is_empty() || trimmed.starts_with("//") { idx = idx + 1u64; continue }
+        if trimmed.starts_with("@def ") {
+            let def_indent = count_indent(raw.clone())
+            let toks = tokenize_line(trimmed)
+            let name = if toks.len() > 1u64 { toks[1u64].clone() } else { "" }
+            let block: Vec<str> = []
+            idx = idx + 1u64
+            while idx < total {
+                let sub = lines[idx].clone()
+                if sub.trim().is_empty() { idx = idx + 1u64; continue }
+                if count_indent(sub.clone()) <= def_indent { break }
+                block.push(move sub)
+                idx = idx + 1u64
+            }
+            if !name.is_empty() { defs.insert(move name, move block); def_count = def_count + 1u64 }
         } else {
             body_lines.push(move raw)
             idx = idx + 1u64
         }
     }
 
-    // Pass 2: walk lines, expand @use with cycle/depth guard (max 12), classify nodes
     let nodes: u64 = 0u64
     let containers: u64 = 0u64
     let leaves: u64 = 0u64
@@ -120,30 +196,23 @@ pub fn expand_and_count(src: str) -> CosmStats {
     let errors: u64 = 0u64
     let stack: Vec<str> = []
     let depths: Vec<u64> = []
-    let b_len = body_lines.len()
-    let k: u64 = b_len
+    let k = body_lines.len()
     while k > 0u64 {
         k = k - 1u64
         stack.push(body_lines[k].clone())
         depths.push(0u64)
     }
-
     while !stack.is_empty() {
         let line = try { stack.pop()? } catch { std.NotFound { .. } => "" }
         let depth = try { depths.pop()? } catch { std.NotFound { .. } => 0u64 }
         let trimmed = line.trim()
-        if trimmed.is_empty() || trimmed.starts_with("//") || trimmed.starts_with("|") {
-            continue
-        }
+        if trimmed.is_empty() || trimmed.starts_with("//") || trimmed.starts_with("|") { continue }
         let toks = tokenize_line(trimmed)
         if toks.is_empty() { continue }
         let head = toks[0u64].clone()
         if head == "@use" {
             uses = uses + 1u64
-            if depth >= 12u64 {
-                errors = errors + 1u64
-                continue
-            }
+            if depth >= 12u64 { errors = errors + 1u64; continue }
             if toks.len() > 1u64 {
                 let cname = toks[1u64].clone()
                 if defs.contains(cname.clone()) {
@@ -154,13 +223,10 @@ pub fn expand_and_count(src: str) -> CosmStats {
                         stack.push(blk[j].clone())
                         depths.push(depth + 1u64)
                     }
-                } else {
-                    errors = errors + 1u64
-                }
+                } else { errors = errors + 1u64 }
             }
             continue
         }
-
         nodes = nodes + 1u64
         if head == "col" || head == "row" || head == "tabs" || head == "tab" {
             containers = containers + 1u64
@@ -168,11 +234,170 @@ pub fn expand_and_count(src: str) -> CosmStats {
             leaves = leaves + 1u64
         }
     }
-
     CosmStats { nodes, containers, leaves, defs: def_count, uses, errors }
 }
 
-// Exported C/WASM ABI entrypoint: returns node count (>=0) or -1 on invalid UTF-8 / cycle error
+pub fn map_type(short: str) -> str {
+    if short == "h" { return "heading" }
+    if short == "t" { return "text" }
+    if short == "m" { return "metric" }
+    if short == "btn" { return "button" }
+    if short == "bdg" { return "badge" }
+    if short == "sl" { return "slider" }
+    if short == "spk" { return "sparkline" }
+    if short == "tgl" { return "toggle" }
+    if short == "chk" { return "checkbox" }
+    if short == "fld" { return "field" }
+    if short == "div" { return "divider" }
+    short.clone()
+}
+
+pub fn is_number_str(s: str) -> bool {
+    let n = s.len()
+    if n == 0u64 { return false }
+    let i: u64 = 0u64
+    if s.byte(0u64) == 45u8 { i = 1u64 }
+    if i >= n { return false }
+    let has_digit = false
+    let dots: u64 = 0u64
+    while i < n {
+        let c = s.byte(i)
+        if c >= 48u8 && c <= 57u8 {
+            has_digit = true
+        } else if c == 46u8 {
+            dots = dots + 1u64
+            if dots > 1u64 { return false }
+        } else {
+            return false
+        }
+        i = i + 1u64
+    }
+    has_digit
+}
+
+pub fn emit_node_props(mut b: std.bytes.Bytes, toks: Vec<str>) {
+    let ty = map_type(toks[0u64].clone())
+    b.push_str("{\"type\":")
+    json_escape_into(mut b, ty.clone())
+    let pos: u64 = 0u64
+    let i: u64 = 1u64
+    let n = toks.len()
+    while i < n {
+        let tok = toks[i].clone()
+        if tok.starts_with("#") && tok.len() > 1u64 {
+            let id_v: view str = tok[1u64..tok.len()]
+            b.push_str(",\"id\":")
+            json_escape_into(mut b, id_v.to_owned())
+        } else if tok.contains("=") {
+            let eq = try { tok.find("=")? } catch { std.NotFound { .. } => 0u64 }
+            if eq > 0u64 && eq + 1u64 <= tok.len() {
+                let kv: view str = tok[0u64..eq]
+                let vv: view str = tok[(eq + 1u64)..tok.len()]
+                let val = vv.to_owned()
+                let clean = if val.len() >= 2u64 && val.byte(0u64) == 34u8 && val.byte(val.len() - 1u64) == 34u8 {
+                    let inner: view str = val[1u64..(val.len() - 1u64)]
+                    inner.to_owned()
+                } else { val }
+                b.push_byte(44u8)
+                json_escape_into(mut b, kv.to_owned())
+                b.push_byte(58u8)
+                if clean == "true" || clean == "false" || is_number_str(clean.clone()) {
+                    b.push_str(clean)
+                } else {
+                    json_escape_into(mut b, clean)
+                }
+            }
+        } else {
+            // Positional arguments mapped by node type
+            if ty == "heading" || ty == "text" || ty == "badge" {
+                if pos == 0u64 {
+                    b.push_str(",\"text\":")
+                    json_escape_into(mut b, tok)
+                }
+            } else if ty == "metric" {
+                if pos == 0u64 {
+                    b.push_str(",\"label\":")
+                    json_escape_into(mut b, tok)
+                } else if pos == 1u64 {
+                    b.push_str(",\"value\":")
+                    if is_number_str(tok.clone()) { b.push_str(tok) } else { json_escape_into(mut b, tok) }
+                }
+            } else if pos == 0u64 {
+                b.push_str(",\"label\":")
+                json_escape_into(mut b, tok)
+            }
+            pos = pos + 1u64
+        }
+        i = i + 1u64
+    }
+}
+
+// Compile COSM wire text into valid Cosmic JSON (with full nested children[])
+pub fn cosm_to_json(src: str) -> str {
+    let lines = expand_lines(src)
+    if lines.is_empty() { return "{\"type\":\"col\",\"children\":[]}" }
+    let b = std.bytes.Bytes.new()
+    let open_indents: Vec<u64> = []
+    let open_is_container: Vec<bool> = []
+    let open_has_child: Vec<bool> = []
+
+    let i: u64 = 0u64
+    let n = lines.len()
+    while i < n {
+        let raw = lines[i].clone()
+        let trimmed = raw.trim()
+        if trimmed.is_empty() || trimmed.starts_with("//") || trimmed.starts_with("|") {
+            i = i + 1u64
+            continue
+        }
+        let ind = count_indent(raw)
+        let toks = tokenize_line(trimmed)
+        if toks.is_empty() { i = i + 1u64; continue }
+
+        // Close open ancestors at >= current indent
+        while !open_indents.is_empty() {
+            let top_ind = open_indents[open_indents.len() - 1u64]
+            if top_ind >= ind {
+                let _ = try { open_indents.pop()? } catch { std.NotFound { .. } => 0u64 }
+                let was_c = try { open_is_container.pop()? } catch { std.NotFound { .. } => false }
+                let _ = try { open_has_child.pop()? } catch { std.NotFound { .. } => false }
+                if was_c { b.push_str("]}") } else { b.push_byte(125u8) }
+            } else {
+                break
+            }
+        }
+
+        // Emit comma if parent already has a child
+        if !open_has_child.is_empty() {
+            let last = open_has_child.len() - 1u64
+            if open_has_child[last] {
+                b.push_byte(44u8)
+            } else {
+                let _ = try { std.Vec.replace(mut open_has_child, last, true)? } catch { std.NotFound { .. } => false }
+            }
+        }
+
+        let head = toks[0u64].clone()
+        let is_c = head == "col" || head == "row" || head == "tabs" || head == "tab"
+        emit_node_props(mut b, toks)
+        if is_c {
+            b.push_str(",\"children\":[")
+        }
+        open_indents.push(ind)
+        open_is_container.push(is_c)
+        open_has_child.push(false)
+        i = i + 1u64
+    }
+
+    while !open_indents.is_empty() {
+        let _ = try { open_indents.pop()? } catch { std.NotFound { .. } => 0u64 }
+        let was_c = try { open_is_container.pop()? } catch { std.NotFound { .. } => false }
+        let _ = try { open_has_child.pop()? } catch { std.NotFound { .. } => false }
+        if was_c { b.push_str("]}") } else { b.push_byte(125u8) }
+    }
+    try { b.to_str()? } catch { std.Malformed { .. } => "{}" }
+}
+
 @export("cosm_parse_count")
 pub fn cosm_parse_count(src: [u8]) -> i32 {
     let text = try { std.text.from_utf8_slice(src)? } catch { std.Malformed { .. } => { return -1i32 } }
@@ -181,21 +406,60 @@ pub fn cosm_parse_count(src: [u8]) -> i32 {
     st.nodes.to_i32()
 }
 
+// Writes compiled Cosmic JSON into caller's output buffer; returns byte length or negative error
+@export("cosm_to_json_wasm")
+pub fn cosm_to_json_wasm(src: [u8], mut out: [u8]) -> i32 {
+    let text = try { std.text.from_utf8_slice(src)? } catch { std.Malformed { .. } => { return -1i32 } }
+    let json = cosm_to_json(text)
+    let bytes = std.bytes.of_str(json)
+    let n = bytes.len()
+    if n > out.len() { return -3i32 }
+    let i: u64 = 0u64
+    while i < n {
+        out[i] = bytes[i]
+        i = i + 1u64
+    }
+    n.to_i32()
+}
+
 pub fn sample_dashboard() -> str {
     "col gap=16 pad=20\n  row gap=12\n    h \"Edge Telemetry\" size=22\n    bdg \"LIVE\" tone=good\n  row gap=12\n    m \"Requests\" 42810 unit=\"/s\" delta=14.2\n    m \"P99 Latency\" 11.4 unit=\"ms\" delta=-6.1\n    m \"Error Rate\" 0.02 unit=\"%\" delta=-0.8\n  spk \"Throughput\" data=12,18,24,29,33,41,44,42 live=true h=96\n  row gap=12\n    sl #rate \"Sample Rate\" min=1 max=100 value=25\n    btn #apply \"Apply\" variant=primary\n"
 }
 
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+pub fn main() needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    let args = std.os.args()
+    let cmd = if args.len() > 0u64 { args[0u64].clone() } else { "bench" }
+    if cmd == "parse" {
+        let src = if args.len() > 1u64 {
+            try { std.sys.Fs.read_text(args[1u64].clone())? } catch { std.sys.IoError { .. } => "", std.Malformed { .. } => "" }
+        } else {
+            sample_dashboard()
+        }
+        let j = cosm_to_json(src)
+        std.sys.Stdio.write_out(std.bytes.of_str("${j}\n"))?
+        return ()
+    }
+    if cmd == "check" {
+        let src = if args.len() > 1u64 {
+            try { std.sys.Fs.read_text(args[1u64].clone())? } catch { std.sys.IoError { .. } => "", std.Malformed { .. } => "" }
+        } else {
+            sample_dashboard()
+        }
+        let st = expand_and_count(src)
+        let msg = "ok=${st.errors == 0u64} nodes=${st.nodes} containers=${st.containers} leaves=${st.leaves} defs=${st.defs} uses=${st.uses} errors=${st.errors}\n"
+        std.sys.Stdio.write_out(std.bytes.of_str(msg))?
+        return ()
+    }
     let spec = sample_dashboard()
     let iters: u64 = 10000u64
     let acc: u64 = 0u64
     let i: u64 = 0u64
     while i < iters {
-        let st = expand_and_count(spec.clone())
-        acc = acc + st.nodes
+        let j = cosm_to_json(spec.clone())
+        acc = acc + j.len()
         i = i + 1u64
     }
-    let out = "cosm-blood: parsed ${iters}x -> total_nodes=${acc}\n"
+    let out = "cosm-blood: compiled ${iters}x to JSON -> total_bytes=${acc}\n"
     std.sys.Stdio.write_out(std.bytes.of_str(out))?
 }
 
@@ -205,6 +469,14 @@ test "parses COSM telemetry dashboard" {
     assert st.containers == 4u64
     assert st.leaves == 8u64
     assert st.errors == 0u64
+}
+
+test "compiles COSM to valid Cosmic JSON" {
+    let j = cosm_to_json(sample_dashboard())
+    assert j.starts_with("{\"type\":\"col\"")
+    assert j.contains("\"type\":\"heading\",\"text\":\"Edge Telemetry\",\"size\":22")
+    assert j.contains("\"id\":\"apply\",\"label\":\"Apply\",\"variant\":\"primary\"")
+    assert j.ends_with("]}")
 }
 
 test "expands @def and @use components" {
@@ -234,6 +506,8 @@ test "parser never panics on random COSM-like fuzz input" (seed: u64, mut random
         i = i + 1u64
     }
     let s = try { buf.to_str()? } catch { std.Malformed { .. } => "" }
-    let st = expand_and_count(s)
+    let st = expand_and_count(s.clone())
+    let j = cosm_to_json(s)
     assert st.nodes == st.containers + st.leaves
+    assert j.len() >= 2u64
 }
