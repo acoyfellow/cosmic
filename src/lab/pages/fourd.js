@@ -217,7 +217,7 @@ float mapJulia(vec3 p3, out float trap) {
 }
 
 vec3 calcNormal(vec3 p) {
-  float e = 0.0025, t;
+  float e = 0.0008, t;
   return normalize(vec3(
     mapJulia(p + vec3(e,0,0), t) - mapJulia(p - vec3(e,0,0), t),
     mapJulia(p + vec3(0,e,0), t) - mapJulia(p - vec3(0,e,0), t),
@@ -229,7 +229,8 @@ mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 
 void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
-  vec3 ro = vec3(0.0, 0.0, uWDist * 1.15);
+  float portraitBoost = uRes.x < uRes.y ? 1.38 : 1.0;
+  vec3 ro = vec3(0.0, 0.0, uWDist * 1.18 * portraitBoost);
   vec3 rd = normalize(vec3(uv, -1.65));
 
   mat2 ry = rot2(uOrbit.x + uAng4.x * 0.22);
@@ -239,13 +240,13 @@ void main() {
 
   float t = 0.0, trap = 0.0;
   bool hit = false;
-  for (int i = 0; i < 72; i++) {
+  for (int i = 0; i < 96; i++) {
     vec3 p = ro + rd * t;
-    if (dot(p, p) > 9.0 && t > 1.5) break;
+    if (dot(p, p) > 12.0 && t > 2.0) break;
     float d = mapJulia(p, trap);
-    if (d < 0.0018) { hit = true; break; }
-    t += clamp(d, 0.004, 0.25);
-    if (t > 6.5) break;
+    if (d < 0.00075) { hit = true; break; }
+    t += min(d * 0.85, 0.22);
+    if (t > 8.5) break;
   }
 
   // Deep obsidian backdrop with subtle ember halo
@@ -461,7 +462,7 @@ function loop(now) {
   document.getElementById('vu-bar').style.width = Math.round(st.audio * 100) + '%';
   document.getElementById('v-audio').textContent = Math.round(st.audio * 100) + '%';
 
-  const dpr = Math.min(devicePixelRatio || 1, st.mode === 3 ? 1.25 : 2);
+  const dpr = Math.min(devicePixelRatio || 1, st.mode === 3 ? 2.5 : 3);
   const W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   gl.viewport(0, 0, W, H);
