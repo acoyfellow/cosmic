@@ -1,5 +1,9 @@
 // Cosmic Lock Layer — Living Breathing Aura (zero-dependency Canvas2D, pointer-events: none)
-// Exact rounded-rect perimeter tracing (4 edges + 4 quarter-circle arcs + outward unit normals)
+// Precision rounded/superellipse perimeter tracing:
+// - Border-box centerline inset (b / 2) + r_center = max(0, r_outer - b / 2)
+// - Concentric parallel-offset radii (R_outer = R_inner + delta)
+// - 4 independent corner radii [tl, tr, br, bl] + 3x DPR + subpixel snapping
+// - Superellipse / Squircle curvature |x|^(2^k) + |y|^(2^k) = 1 (k=1 circular, k=2 G2 squircle)
 // Contract for my-ax: mountLockAura(canvas, initialState, opts?) -> { setState, syncTarget, destroy, getState }
 
 export const LOCK_AURA_MOODS = Object.freeze([
@@ -40,79 +44,166 @@ export function rgba(hex, a) {
   return `rgba(${r},${g},${b},${clamp01(a).toFixed(3)})`;
 }
 
-export function roundedRectPath(ctx, x, y, w, h, r) {
-  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+// Normalize scalar or 4-tuple [tl, tr, br, bl] corner radii with CSS spec proportional clamping
+export function normalizeRadii(r, w, h) {
+  const raw = Array.isArray(r)
+    ? [Number(r[0]) || 0, Number(r[1]) || 0, Number(r[2]) || 0, Number(r[3]) || 0]
+    : [Number(r) || 0, Number(r) || 0, Number(r) || 0, Number(r) || 0];
+  const pos = raw.map((v) => (Number.isFinite(v) && v > 0 ? v : 0));
+  const f = Math.min(
+    1,
+    pos[0] + pos[1] > 0 ? w / (pos[0] + pos[1]) : 1,
+    pos[1] + pos[2] > 0 ? h / (pos[1] + pos[2]) : 1,
+    pos[2] + pos[3] > 0 ? w / (pos[2] + pos[3]) : 1,
+    pos[3] + pos[0] > 0 ? h / (pos[3] + pos[0]) : 1,
+  );
+  return [pos[0] * f, pos[1] * f, pos[2] * f, pos[3] * f];
+}
+
+// Concentric parallel-offset geometry: R_outer = max(0, R_inner + delta)
+export function offsetRectRadii(x, y, w, h, radii, delta) {
+  const rr = normalizeRadii(radii, w, h);
+  const nw = Math.max(2, w + 2 * delta);
+  const nh = Math.max(2, h + 2 * delta);
+  const nr = normalizeRadii(rr.map((r) => Math.max(0, r + delta)), nw, nh);
+  return { x: x - delta, y: y - delta, w: nw, h: nh, radii: nr };
+}
+
+// Evaluate superellipse |u|^n + |v|^n = 1 (n = 2^k) in first quadrant for theta in [0, pi/2]
+// Returns { u, v, nu, nv } where (nu, nv) is the exact analytic outward unit normal
+export function superellipsePoint(theta, cornerK = 1) {
+  const k = Number.isFinite(cornerK) ? Math.max(0.25, Math.min(4, cornerK)) : 1;
+  const n = Math.pow(2, k);
+  const c = Math.max(0, Math.cos(theta));
+  const s = Math.max(0, Math.sin(theta));
+  if (Math.abs(n - 2) < 1e-6) {
+    return { u: c, v: s, nu: c, nv: s };
+  }
+  const p = 2 / n;
+  const u = Math.pow(c, p);
+  const v = Math.pow(s, p);
+  const gu = c <= 1e-9 ? 0 : Math.pow(c, 2 - p);
+  const gv = s <= 1e-9 ? 0 : Math.pow(s, 2 - p);
+  const len = Math.hypot(gu, gv) || 1;
+  return { u, v, nu: gu / len, nv: gv / len };
+}
+
+export function roundedRectPath(ctx, x, y, w, h, r, cornerK = 1) {
+  const [tl, tr, br, bl] = normalizeRadii(r, w, h);
+  const k = Number.isFinite(cornerK) ? cornerK : 1;
+  if (Math.abs(k - 1) < 1e-6) {
+    ctx.beginPath();
+    ctx.moveTo(x + tl, y);
+    ctx.lineTo(x + w - tr, y);
+    if (tr > 0) ctx.arc(x + w - tr, y + tr, tr, -Math.PI / 2, 0, false);
+    ctx.lineTo(x + w, y + h - br);
+    if (br > 0) ctx.arc(x + w - br, y + h - br, br, 0, Math.PI / 2, false);
+    ctx.lineTo(x + bl, y + h);
+    if (bl > 0) ctx.arc(x + bl, y + h - bl, bl, Math.PI / 2, Math.PI, false);
+    ctx.lineTo(x, y + tl);
+    if (tl > 0) ctx.arc(x + tl, y + tl, tl, Math.PI, Math.PI * 1.5, false);
+    ctx.closePath();
+    return;
+  }
+  // High-precision superellipse path (k != 1, e.g. k=2 G2 squircle)
+  const steps = 14;
   ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.lineTo(x + w - rr, y);
-  ctx.arc(x + w - rr, y + rr, rr, -Math.PI / 2, 0, false);
-  ctx.lineTo(x + w, y + h - rr);
-  ctx.arc(x + w - rr, y + h - rr, rr, 0, Math.PI / 2, false);
-  ctx.lineTo(x + rr, y + h);
-  ctx.arc(x + rr, y + h - rr, rr, Math.PI / 2, Math.PI, false);
-  ctx.lineTo(x, y + rr);
-  ctx.arc(x + rr, y + rr, rr, Math.PI, Math.PI * 1.5, false);
+  ctx.moveTo(x + tl, y);
+  ctx.lineTo(x + w - tr, y);
+  if (tr > 0) {
+    for (let i = 1; i <= steps; i++) {
+      const sp = superellipsePoint((Math.PI / 2) * (1 - i / steps), k);
+      ctx.lineTo(x + w - tr + sp.u * tr, y + tr - sp.v * tr);
+    }
+  }
+  ctx.lineTo(x + w, y + h - br);
+  if (br > 0) {
+    for (let i = 1; i <= steps; i++) {
+      const sp = superellipsePoint((Math.PI / 2) * (i / steps), k);
+      ctx.lineTo(x + w - br + sp.u * br, y + h - br + sp.v * br);
+    }
+  }
+  ctx.lineTo(x + bl, y + h);
+  if (bl > 0) {
+    for (let i = 1; i <= steps; i++) {
+      const sp = superellipsePoint((Math.PI / 2) * (1 - i / steps), k);
+      ctx.lineTo(x + bl - sp.u * bl, y + h - bl + sp.v * bl);
+    }
+  }
+  ctx.lineTo(x, y + tl);
+  if (tl > 0) {
+    for (let i = 1; i <= steps; i++) {
+      const sp = superellipsePoint((Math.PI / 2) * (i / steps), k);
+      ctx.lineTo(x + tl - sp.u * tl, y + tl - sp.v * tl);
+    }
+  }
   ctx.closePath();
 }
 
-// Exact rounded-rect perimeter sampler: 4 straight edges + 4 quarter-circle corner arcs
-// Returns { x, y, nx, ny } with exact outward unit normal (nx, ny)
-export function perimSample(x, y, w, h, r, t) {
-  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
-  const sw = Math.max(0, w - 2 * rr);
-  const sh = Math.max(0, h - 2 * rr);
-  const arc = 0.5 * Math.PI * rr;
-  const P = 2 * sw + 2 * sh + 4 * arc;
+// Exact 8-segment perimeter sampler: 4 edges + 4 independent circular/superellipse corner arcs
+// Returns { x, y, nx, ny } with exact analytic outward unit normal (nx, ny)
+export function perimSample(x, y, w, h, r, t, cornerK = 1) {
+  const [tl, tr, br, bl] = normalizeRadii(r, w, h);
+  const k = Number.isFinite(cornerK) ? cornerK : 1;
+  // Approximate corner arc factor for superellipse (exact pi/2 for k=1, ~1.714 for k=2 squircle)
+  const arcK = Math.abs(k - 1) < 1e-6 ? 0.5 * Math.PI : 0.5 * Math.PI + (2 - 0.5 * Math.PI) * Math.min(1, Math.max(0, (k - 1) * 0.34));
+
+  const eTop = Math.max(0, w - tl - tr);
+  const aTr = tr * arcK;
+  const eRight = Math.max(0, h - tr - br);
+  const aBr = br * arcK;
+  const eBot = Math.max(0, w - br - bl);
+  const aBl = bl * arcK;
+  const eLeft = Math.max(0, h - bl - tl);
+  const aTl = tl * arcK;
+  const P = eTop + aTr + eRight + aBr + eBot + aBl + eLeft + aTl;
   if (P <= 0) return { x, y, nx: 0, ny: -1 };
+
   let d = (((t % 1) + 1) % 1) * P;
 
   // 1. Top edge
-  if (d <= sw) return { x: x + rr + d, y, nx: 0, ny: -1 };
-  d -= sw;
-  // 2. Top-right arc (-pi/2 -> 0)
-  if (d <= arc && rr > 0) {
-    const a = -Math.PI / 2 + (d / arc) * (Math.PI / 2);
-    const ca = Math.cos(a), sa = Math.sin(a);
-    return { x: x + w - rr + ca * rr, y: y + rr + sa * rr, nx: ca, ny: sa };
+  if (d <= eTop) return { x: x + tl + d, y, nx: 0, ny: -1 };
+  d -= eTop;
+  // 2. Top-right corner (theta: pi/2 -> 0)
+  if (d <= aTr && tr > 0) {
+    const sp = superellipsePoint((Math.PI / 2) * (1 - d / aTr), k);
+    return { x: x + w - tr + sp.u * tr, y: y + tr - sp.v * tr, nx: sp.nu, ny: -sp.nv };
   }
-  d -= arc;
+  d -= aTr;
   // 3. Right edge
-  if (d <= sh) return { x: x + w, y: y + rr + d, nx: 1, ny: 0 };
-  d -= sh;
-  // 4. Bottom-right arc (0 -> pi/2)
-  if (d <= arc && rr > 0) {
-    const a = (d / arc) * (Math.PI / 2);
-    const ca = Math.cos(a), sa = Math.sin(a);
-    return { x: x + w - rr + ca * rr, y: y + h - rr + sa * rr, nx: ca, ny: sa };
+  if (d <= eRight) return { x: x + w, y: y + tr + d, nx: 1, ny: 0 };
+  d -= eRight;
+  // 4. Bottom-right corner (theta: 0 -> pi/2)
+  if (d <= aBr && br > 0) {
+    const sp = superellipsePoint((Math.PI / 2) * (d / aBr), k);
+    return { x: x + w - br + sp.u * br, y: y + h - br + sp.v * br, nx: sp.nu, ny: sp.nv };
   }
-  d -= arc;
+  d -= aBr;
   // 5. Bottom edge
-  if (d <= sw) return { x: x + w - rr - d, y: y + h, nx: 0, ny: 1 };
-  d -= sw;
-  // 6. Bottom-left arc (pi/2 -> pi)
-  if (d <= arc && rr > 0) {
-    const a = Math.PI / 2 + (d / arc) * (Math.PI / 2);
-    const ca = Math.cos(a), sa = Math.sin(a);
-    return { x: x + rr + ca * rr, y: y + h - rr + sa * rr, nx: ca, ny: sa };
+  if (d <= eBot) return { x: x + w - br - d, y: y + h, nx: 0, ny: 1 };
+  d -= eBot;
+  // 6. Bottom-left corner (theta: pi/2 -> 0)
+  if (d <= aBl && bl > 0) {
+    const sp = superellipsePoint((Math.PI / 2) * (1 - d / aBl), k);
+    return { x: x + bl - sp.u * bl, y: y + h - bl + sp.v * bl, nx: -sp.nu, ny: sp.nv };
   }
-  d -= arc;
+  d -= aBl;
   // 7. Left edge
-  if (d <= sh) return { x, y: y + h - rr - d, nx: -1, ny: 0 };
-  d -= sh;
-  // 8. Top-left arc (pi -> 3pi/2)
-  if (rr > 0) {
-    const a = Math.PI + Math.min(1, d / Math.max(arc, 1e-6)) * (Math.PI / 2);
-    const ca = Math.cos(a), sa = Math.sin(a);
-    return { x: x + rr + ca * rr, y: y + rr + sa * rr, nx: ca, ny: sa };
+  if (d <= eLeft) return { x, y: y + h - bl - d, nx: -1, ny: 0 };
+  d -= eLeft;
+  // 8. Top-left corner (theta: 0 -> pi/2)
+  if (tl > 0) {
+    const sp = superellipsePoint((Math.PI / 2) * Math.min(1, d / Math.max(aTl, 1e-6)), k);
+    return { x: x + tl - sp.u * tl, y: y + tl - sp.v * tl, nx: -sp.nu, ny: -sp.nv };
   }
   return { x, y, nx: 0, ny: -1 };
 }
 
-export function strokePerimArc(ctx, x, y, w, h, r, startT, lenT, color, lw) {
-  const steps = Math.max(18, Math.round(Math.abs(lenT) * 140));
+export function strokePerimArc(ctx, x, y, w, h, r, startT, lenT, color, lw, cornerK = 1) {
+  const steps = Math.max(18, Math.round(Math.abs(lenT) * 144));
   ctx.beginPath();
   for (let i = 0; i <= steps; i++) {
-    const pt = perimSample(x, y, w, h, r, startT + (lenT * i) / steps);
+    const pt = perimSample(x, y, w, h, r, startT + (lenT * i) / steps, cornerK);
     if (i === 0) ctx.moveTo(pt.x, pt.y);
     else ctx.lineTo(pt.x, pt.y);
   }
@@ -125,13 +216,23 @@ export function strokePerimArc(ctx, x, y, w, h, r, startT, lenT, color, lw) {
 
 export function normalizeLockAuraState(input = {}) {
   const mood = LOCK_AURA_MOODS.includes(input.mood) ? input.mood : 'idle';
+  let radius;
+  if (Array.isArray(input.radius) && input.radius.length === 4) {
+    radius = input.radius.map((v) => (Number.isFinite(v) ? Math.max(0, v) : 0));
+  } else if (Number.isFinite(input.radius)) {
+    radius = Math.max(0, input.radius);
+  }
+  const cornerK = input.cornerShape === 'squircle'
+    ? 2
+    : Number.isFinite(input.cornerK) ? Math.max(0.25, Math.min(4, input.cornerK)) : 1;
   return {
     mood,
     intensity: input.intensity == null ? 0.5 : clamp01(input.intensity),
     accent: typeof input.accent === 'string' && /^#[0-9a-fA-F]{6}$/.test(input.accent) ? input.accent : undefined,
     theme: input.theme === 'light' ? 'light' : 'dark',
     reducedMotion: Boolean(input.reducedMotion),
-    radius: Number.isFinite(input.radius) ? Math.max(0, input.radius) : undefined,
+    radius,
+    cornerK,
     bleed: Number.isFinite(input.bleed) ? Math.max(2, Math.min(24, input.bleed)) : 6,
   };
 }
@@ -155,7 +256,8 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
   let moodAge = 0;
   let measuredW = 0;
   let measuredH = 0;
-  let measuredRadius = state.radius ?? 16;
+  let measuredRadii = [16, 16, 16, 16];
+  let measuredBorders = [0, 0, 0, 0];
 
   const target = opts.target || null;
 
@@ -185,44 +287,79 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
 
   function syncTarget() {
     const bleed = state.bleed;
+    const dpr = Math.min(3, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1);
+    const snap = (v) => Math.round(v * dpr) / dpr;
+
     if (target && typeof target.getBoundingClientRect === 'function') {
       const rect = target.getBoundingClientRect();
       measuredW = Math.max(1, rect.width);
       measuredH = Math.max(1, rect.height);
-      if (state.radius == null && typeof getComputedStyle === 'function') {
+      let bt = 0, br = 0, bb = 0, bl = 0;
+      let rawR = Array.isArray(state.radius)
+        ? state.radius
+        : state.radius != null
+          ? [state.radius, state.radius, state.radius, state.radius]
+          : null;
+
+      if (typeof getComputedStyle === 'function') {
         try {
           const cs = getComputedStyle(target);
-          const parsedR = parseFloat(cs.borderTopLeftRadius || cs.borderRadius || '16');
-          measuredRadius = Number.isFinite(parsedR) ? Math.max(0, parsedR) : 16;
+          bt = parseFloat(cs.borderTopWidth || '0') || 0;
+          br = parseFloat(cs.borderRightWidth || '0') || 0;
+          bb = parseFloat(cs.borderBottomWidth || '0') || 0;
+          bl = parseFloat(cs.borderLeftWidth || '0') || 0;
+          if (!rawR) {
+            rawR = [
+              parseFloat(cs.borderTopLeftRadius || cs.borderRadius || '16') || 0,
+              parseFloat(cs.borderTopRightRadius || cs.borderRadius || '16') || 0,
+              parseFloat(cs.borderBottomRightRadius || cs.borderRadius || '16') || 0,
+              parseFloat(cs.borderBottomLeftRadius || cs.borderRadius || '16') || 0,
+            ];
+          }
         } catch {}
-      } else if (state.radius != null) {
-        measuredRadius = state.radius;
       }
+      if (!rawR) rawR = [16, 16, 16, 16];
+      measuredBorders = [bt, br, bb, bl];
+
+      // Exact border-box centerline inset: b / 2, and r_center = max(0, r_outer - b / 2)
+      const rx = snap(bleed + bl / 2);
+      const ry = snap(bleed + bt / 2);
+      const rw = Math.max(2, snap(measuredW - (bl + br) / 2));
+      const rh = Math.max(2, snap(measuredH - (bt + bb) / 2));
+      measuredRadii = normalizeRadii([
+        Math.max(0, rawR[0] - (bt + bl) / 4),
+        Math.max(0, rawR[1] - (bt + br) / 4),
+        Math.max(0, rawR[2] - (bb + br) / 4),
+        Math.max(0, rawR[3] - (bb + bl) / 4),
+      ], rw, rh);
+
       if (canvas.style) {
         canvas.style.width = (measuredW + bleed * 2) + 'px';
         canvas.style.height = (measuredH + bleed * 2) + 'px';
       }
-      return { w: measuredW + bleed * 2, h: measuredH + bleed * 2, rx: bleed, ry: bleed, rw: measuredW, rh: measuredH, r: Math.min(measuredRadius, measuredW / 2, measuredH / 2) };
+      return { w: measuredW + bleed * 2, h: measuredH + bleed * 2, rx, ry, rw, rh, radii: measuredRadii, borders: measuredBorders, dpr };
     }
+
     const cw = Math.max(1, Math.round(canvas.clientWidth || canvas.width || 300));
     const ch = Math.max(1, Math.round(canvas.clientHeight || canvas.height || 64));
     const pad = Math.min(bleed, Math.floor(Math.min(cw, ch) / 6));
-    const rw = Math.max(4, cw - pad * 2);
-    const rh = Math.max(4, ch - pad * 2);
-    const r = Math.min(state.radius ?? measuredRadius, rw / 2, rh / 2);
-    return { w: cw, h: ch, rx: pad, ry: pad, rw, rh, r };
+    const rx = snap(pad + 0.5);
+    const ry = snap(pad + 0.5);
+    const rw = Math.max(4, snap(cw - pad * 2 - 1));
+    const rh = Math.max(4, snap(ch - pad * 2 - 1));
+    const radii = normalizeRadii(state.radius ?? measuredRadii, rw, rh);
+    return { w: cw, h: ch, rx, ry, rw, rh, radii, borders: measuredBorders, dpr };
   }
 
   function resize() {
     const g = syncTarget();
-    const dpr = Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1);
-    const pw = Math.round(g.w * dpr);
-    const ph = Math.round(g.h * dpr);
+    const pw = Math.round(g.w * g.dpr);
+    const ph = Math.round(g.h * g.dpr);
     if (canvas.width !== pw || canvas.height !== ph) {
       canvas.width = pw;
       canvas.height = ph;
     }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
     return g;
   }
 
@@ -242,9 +379,9 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
   }
 
   function paintStaticHairline(g) {
-    roundedRectPath(ctx, g.rx, g.ry, g.rw, g.rh, g.r);
+    roundedRectPath(ctx, g.rx, g.ry, g.rw, g.rh, g.radii, state.cornerK);
     ctx.strokeStyle = rgba(primaryColor(), state.theme === 'light' ? 0.55 : 0.42);
-    ctx.lineWidth = 1.25;
+    ctx.lineWidth = 1;
     ctx.stroke();
   }
 
@@ -257,13 +394,14 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
       return;
     }
 
-    const { rx, ry, rw, rh, r } = g;
+    const { rx, ry, rw, rh, radii } = g;
+    const ck = state.cornerK;
     const baseHair = state.theme === 'light' ? LOCK_AURA_PALETTE.concrete : LOCK_AURA_PALETTE.walnut;
     const pri = primaryColor();
     const k = state.intensity;
 
-    // Exact 1px locked baseline border
-    roundedRectPath(ctx, rx, ry, rw, rh, r);
+    // Exact border-centerline 1px hairline
+    roundedRectPath(ctx, rx, ry, rw, rh, radii, ck);
     ctx.strokeStyle = rgba(baseHair, state.theme === 'light' ? 0.35 : 0.45);
     ctx.lineWidth = 1;
     ctx.stroke();
@@ -271,24 +409,26 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
     switch (state.mood) {
       case 'idle': {
         const b = 0.5 - 0.5 * Math.cos((elapsed / 5.5) * Math.PI * 2);
-        roundedRectPath(ctx, rx, ry, rw, rh, r);
+        roundedRectPath(ctx, rx, ry, rw, rh, radii, ck);
         ctx.strokeStyle = rgba(pri, 0.14 + 0.22 * b);
-        ctx.lineWidth = 1.25 + 0.5 * b;
+        ctx.lineWidth = 1.15 + 0.5 * b;
         ctx.stroke();
         break;
       }
       case 'thinking': {
         const t1 = (elapsed * 0.16) % 1;
         const t2 = (1 - (elapsed * 0.11) % 1) % 1;
-        strokePerimArc(ctx, rx, ry, rw, rh, r, t1, 0.14, rgba(LOCK_AURA_PALETTE.amber, 0.78), 2);
-        strokePerimArc(ctx, rx, ry, rw, rh, r, t2, 0.10, rgba(LOCK_AURA_PALETTE.ochre, 0.65), 1.6);
+        strokePerimArc(ctx, rx, ry, rw, rh, radii, t1, 0.14, rgba(LOCK_AURA_PALETTE.amber, 0.78), 2, ck);
+        const o2 = offsetRectRadii(rx, ry, rw, rh, radii, 1.25);
+        strokePerimArc(ctx, o2.x, o2.y, o2.w, o2.h, o2.radii, t2, 0.10, rgba(LOCK_AURA_PALETTE.ochre, 0.65), 1.5, ck);
         break;
       }
       case 'streaming': {
         const speed = 0.28 + 0.22 * k;
         const t0 = (elapsed * speed) % 1;
-        strokePerimArc(ctx, rx, ry, rw, rh, r, t0, 0.22, rgba(pri, 0.85), 2.2);
-        strokePerimArc(ctx, rx, ry, rw, rh, r, (t0 + 0.5) % 1, 0.10, rgba(LOCK_AURA_PALETTE.ochre, 0.48), 1.4);
+        strokePerimArc(ctx, rx, ry, rw, rh, radii, t0, 0.22, rgba(pri, 0.85), 2.2, ck);
+        const o2 = offsetRectRadii(rx, ry, rw, rh, radii, 1.0);
+        strokePerimArc(ctx, o2.x, o2.y, o2.w, o2.h, o2.radii, (t0 + 0.5) % 1, 0.10, rgba(LOCK_AURA_PALETTE.ochre, 0.48), 1.4, ck);
         break;
       }
       case 'tool': {
@@ -298,18 +438,17 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
           const dist = (active - i + ticks) % ticks;
           const a = dist === 0 ? 0.9 : dist === 1 ? 0.48 : dist === 2 ? 0.22 : 0.08;
           const col = i % 2 === 0 ? LOCK_AURA_PALETTE.olive : LOCK_AURA_PALETTE.ochre;
-          strokePerimArc(ctx, rx, ry, rw, rh, r, i / ticks, 0.035, rgba(col, a), 2.2);
+          strokePerimArc(ctx, rx, ry, rw, rh, radii, i / ticks, 0.035, rgba(col, a), 2.2, ck);
         }
         break;
       }
       case 'voice': {
-        // Exact outward unit normal membrane displacement along the rounded perimeter
         const amp = 0.8 + Math.min(state.bleed - 1.5, 3.8 * k);
         const segs = 128;
         ctx.beginPath();
         for (let i = 0; i <= segs; i++) {
           const u = i / segs;
-          const pt = perimSample(rx, ry, rw, rh, r, u);
+          const pt = perimSample(rx, ry, rw, rh, radii, u, ck);
           const wave = Math.sin(u * Math.PI * 10 + elapsed * 5.2) * amp * 0.55
             + Math.sin(u * Math.PI * 18 - elapsed * 3.1) * amp * 0.25;
           const px = pt.x + pt.nx * wave;
@@ -324,17 +463,18 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
         break;
       }
       case 'approval': {
-        // Exact curved brackets hugging top-left & bottom-right rounded corners
         const pulse = 0.45 + 0.45 * Math.sin(elapsed * 2.1);
-        const sw = Math.max(0, rw - 2 * r);
-        const sh = Math.max(0, rh - 2 * r);
-        const arc = 0.5 * Math.PI * r;
-        const P = 2 * sw + 2 * sh + 4 * arc || 1;
-        const spanT = Math.min(0.14, (arc + 20) / P);
-        const brCenter = (sw + arc + sh + arc * 0.5) / P;
-        const tlCenter = (2 * sw + 2 * sh + 3.5 * arc) / P;
-        strokePerimArc(ctx, rx, ry, rw, rh, r, tlCenter - spanT / 2, spanT, rgba(LOCK_AURA_PALETTE.ochre, pulse), 2.2);
-        strokePerimArc(ctx, rx, ry, rw, rh, r, brCenter - spanT / 2, spanT, rgba(LOCK_AURA_PALETTE.ochre, pulse), 2.2);
+        const [tl, tr, br, bl] = radii;
+        const arcK = 0.5 * Math.PI;
+        const eTop = Math.max(0, rw - tl - tr), aTr = tr * arcK, eRight = Math.max(0, rh - tr - br), aBr = br * arcK;
+        const eBot = Math.max(0, rw - br - bl), aBl = bl * arcK, eLeft = Math.max(0, rh - bl - tl), aTl = tl * arcK;
+        const P = eTop + aTr + eRight + aBr + eBot + aBl + eLeft + aTl || 1;
+        const spanBr = Math.min(0.14, (aBr + 20) / P);
+        const spanTl = Math.min(0.14, (aTl + 20) / P);
+        const brCenter = (eTop + aTr + eRight + aBr * 0.5) / P;
+        const tlCenter = (eTop + aTr + eRight + aBr + eBot + aBl + eLeft + aTl * 0.5) / P;
+        strokePerimArc(ctx, rx, ry, rw, rh, radii, tlCenter - spanTl / 2, spanTl, rgba(LOCK_AURA_PALETTE.ochre, pulse), 2.2, ck);
+        strokePerimArc(ctx, rx, ry, rw, rh, radii, brCenter - spanBr / 2, spanBr, rgba(LOCK_AURA_PALETTE.ochre, pulse), 2.2, ck);
         break;
       }
       case 'error': {
@@ -342,7 +482,7 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
         const p1 = Math.exp(-Math.pow((cyc - 0.25) / 0.11, 2));
         const p2 = Math.exp(-Math.pow((cyc - 0.58) / 0.13, 2)) * 0.72;
         const a = 0.22 + 0.62 * Math.max(p1, p2);
-        roundedRectPath(ctx, rx, ry, rw, rh, r);
+        roundedRectPath(ctx, rx, ry, rw, rh, radii, ck);
         ctx.strokeStyle = rgba(LOCK_AURA_PALETTE.crimson, a);
         ctx.lineWidth = 1.8 + 0.9 * Math.max(p1, p2);
         ctx.stroke();
@@ -352,7 +492,7 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
         const p = Math.min(1, moodAge / 1.4);
         const fade = Math.sin(p * Math.PI);
         if (fade > 0.01) {
-          strokePerimArc(ctx, rx, ry, rw, rh, r, p * 0.85, 0.24, rgba(LOCK_AURA_PALETTE.deployed, 0.82 * fade), 2.2);
+          strokePerimArc(ctx, rx, ry, rw, rh, radii, p * 0.85, 0.24, rgba(LOCK_AURA_PALETTE.deployed, 0.82 * fade), 2.2, ck);
         }
         break;
       }
@@ -368,7 +508,8 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
         ctx.fillStyle = rgba(LOCK_AURA_PALETTE.orange, 0.92);
         ctx.beginPath(); ctx.arc(sx, sy, 3.0 + dvd.flare * 4.5, 0, Math.PI * 2); ctx.fill();
         if (dvd.flare > 0.02) {
-          roundedRectPath(ctx, rx, ry, rw, rh, r);
+          const fl = offsetRectRadii(rx, ry, rw, rh, radii, 1.5);
+          roundedRectPath(ctx, fl.x, fl.y, fl.w, fl.h, fl.radii, ck);
           ctx.strokeStyle = rgba(LOCK_AURA_PALETTE.ochre, 0.65 * dvd.flare);
           ctx.lineWidth = 2; ctx.stroke();
         }
@@ -396,32 +537,34 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
         break;
       }
       case 'warp': {
-        const split = Math.sin(Math.min(1, moodAge / 1.2) * Math.PI) * 3.0;
-        roundedRectPath(ctx, rx + split, ry, Math.max(2, rw - split * 2), rh, Math.max(0, r - split * 0.5));
+        // True concentric parallel-offset split (R_outer = R_inner + delta, zero corner pinching)
+        const delta = Math.sin(Math.min(1, moodAge / 1.2) * Math.PI) * Math.min(state.bleed - 1, 3.0);
+        const outer = offsetRectRadii(rx, ry, rw, rh, radii, delta);
+        const inner = offsetRectRadii(rx, ry, rw, rh, radii, -delta * 0.5);
+        roundedRectPath(ctx, outer.x, outer.y, outer.w, outer.h, outer.radii, ck);
         ctx.strokeStyle = rgba(LOCK_AURA_PALETTE.ochre, 0.68);
         ctx.lineWidth = 1.5; ctx.stroke();
-        roundedRectPath(ctx, rx, ry + split * 0.6, rw, Math.max(2, rh - split * 1.2), Math.max(0, r - split * 0.3));
+        roundedRectPath(ctx, inner.x, inner.y, inner.w, inner.h, inner.radii, ck);
         ctx.strokeStyle = rgba(LOCK_AURA_PALETTE.amber, 0.52);
         ctx.lineWidth = 1.5; ctx.stroke();
         break;
       }
       case 'weird': {
-        // Surreal polymorph: phase-shifted double-ribbon interference, chromatic split ghosts,
-        // asymmetric normal-wave drift, and occasional brief freeze-frame stutter
         const stutter = (Math.sin(elapsed * 0.73) > 0.92) ? Math.floor(elapsed * 4) / 4 : elapsed;
         const drift = stutter * (0.19 + 0.08 * Math.sin(stutter * 0.618));
-        const amp = 1.0 + Math.min(state.bleed - 1.5, 3.2 * (0.4 + 0.6 * k));
+        const amp = 1.0 + Math.min(state.bleed - 1.5, 3.0 * (0.4 + 0.6 * k));
         const ghostColors = [
-          [LOCK_AURA_PALETTE.amber, 0.72, 1.0, 0.0],
-          [LOCK_AURA_PALETTE.ochre, 0.54, -0.7, 1.618],
-          [LOCK_AURA_PALETTE.deployed, 0.36, 0.45, 3.1415],
+          [LOCK_AURA_PALETTE.amber, 0.72, 1.0, 0.0, 0.0],
+          [LOCK_AURA_PALETTE.ochre, 0.54, -0.7, 1.618, 1.2],
+          [LOCK_AURA_PALETTE.deployed, 0.36, 0.45, 3.1415, 2.2],
         ];
         const segs = 112;
-        for (const [col, alpha, nScale, phase] of ghostColors) {
+        for (const [col, alpha, nScale, phase, dOff] of ghostColors) {
+          const og = offsetRectRadii(rx, ry, rw, rh, radii, Math.min(state.bleed - 2, dOff));
           ctx.beginPath();
           for (let i = 0; i <= segs; i++) {
             const u = i / segs;
-            const pt = perimSample(rx, ry, rw, rh, r, u);
+            const pt = perimSample(og.x, og.y, og.w, og.h, og.radii, u, ck);
             const w1 = Math.sin(u * Math.PI * 12 + stutter * 3.1 + phase);
             const w2 = Math.cos(u * Math.PI * 19 - stutter * 2.13 + phase * 1.414);
             const disp = (w1 * 0.6 + w2 * 0.4) * amp * nScale;
@@ -434,9 +577,9 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
           ctx.lineWidth = 1.35;
           ctx.stroke();
         }
-        // Counter-drifting interference ribbons
-        strokePerimArc(ctx, rx, ry, rw, rh, r, drift % 1, 0.16, rgba(pri, 0.86), 2.1);
-        strokePerimArc(ctx, rx, ry, rw, rh, r, (1 - (drift * 1.618) % 1) % 1, 0.11, rgba(LOCK_AURA_PALETTE.parchment, 0.48), 1.4);
+        strokePerimArc(ctx, rx, ry, rw, rh, radii, drift % 1, 0.16, rgba(pri, 0.86), 2.1, ck);
+        const oRib = offsetRectRadii(rx, ry, rw, rh, radii, 1.4);
+        strokePerimArc(ctx, oRib.x, oRib.y, oRib.w, oRib.h, oRib.radii, (1 - (drift * 1.618) % 1) % 1, 0.11, rgba(LOCK_AURA_PALETTE.parchment, 0.48), 1.4, ck);
         break;
       }
       case 'coffee': {
@@ -485,7 +628,6 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
     }
   }
 
-  // ResizeObserver auto-locks flush when multi-line composer grows or viewport resizes
   let ro = null;
   const observeEl = target || canvas.parentElement || canvas;
   if (typeof ResizeObserver === 'function' && observeEl) {
@@ -531,7 +673,7 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
       return g;
     },
     getState() {
-      return { ...state, radius: state.radius ?? measuredRadius, cornerHits: dvd.hits };
+      return { ...state, radii: [...measuredRadii], cornerHits: dvd.hits };
     },
     destroy() {
       destroyed = true;
