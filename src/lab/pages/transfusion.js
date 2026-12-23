@@ -340,7 +340,8 @@ void main() {
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   }
 
-  async function apply(text) {
+  window.__transfusionReceive = (cosm) => { apply(cosm, true); };
+  async function apply(text, fromSync = false) {
     let edit;
     const before = log[at].source;
     try { edit = rt.interpret(text, current()); }
@@ -353,6 +354,7 @@ void main() {
     const r = await rewrite(edit.spec);
     if (!r.ok) { rejected(r); return; }
     showSource(next, before);
+    if (!fromSync) pushSync(next, r.parity || "", r.gzip || 315);
     say('Live in ' + r.latencyMs.toFixed(1) + ' ms at counter ' + r.counter.toLocaleString('en-US') + '.' + (edit.unknown.length ? ' Skipped: ' + edit.unknown.join(', ') + '.' : ''));
   }
   function rejected(r) {
