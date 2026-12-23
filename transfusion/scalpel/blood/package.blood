@@ -1,0 +1,6 @@
+Package {
+    name: "scalpel"
+    version: "0.1.0"
+    entry: "scalpel.main"
+    ffi: Ffi { symbols: ["scalpel_emit"] }
+}

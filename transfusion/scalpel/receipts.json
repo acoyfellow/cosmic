@@ -1,0 +1,418 @@
+{
+ "track": "scalpel",
+ "runs": [
+  {
+   "at": "2026-12-23T03:05:55.781Z",
+   "baseCommit": "c4686b6eeb8071252c42cc654a0c1720499af48b",
+   "sourceSha256": {
+    "emit.mjs": "28595cb19bce486611225f2ff7641dc84a2ae84485841bbaa6b91c95b009642a",
+    "verify.mjs": "fb0f802510cbd82ecf5c111c563b9207d87839a83c5c7d1a30d7c6bce234340c",
+    "bench.mjs": "f9cce4b5c7613661278c6153679efa52a46a5e2244af13693dab7517a3c7889d",
+    "blood/main.blood": "94480a404345749bf6eb7eb5c631ed78123c4ed678066c6beb2b6c84693b44c4",
+    "blood/template.blood": "f2723951ef296df40de61b486c80486961f109c0ebde96b282486a8254b69dcc"
+   },
+   "corpusSha256": "4af2fc51d8e8e15809edb11a03de5105e201c8176d6a56d0707d3accb1b5d65c",
+   "machine": {
+    "cpu": "Apple M4 Pro",
+    "node": "v26.15.0",
+    "load1m": 9.071
+   },
+   "steps": [
+    {
+     "at": "2026-12-23T03:05:36.478Z",
+     "name": "0-baseline",
+     "note": "Straight encoding: one store per draw-list word, all four exports, ABI limits spelled out.",
+     "kept": true,
+     "vsBest": {},
+     "train": {
+      "rawBytes": {
+       "p50": 262,
+       "p95": 262
+      },
+      "gzipBytes": {
+       "p50": 250,
+       "p95": 253
+      },
+      "compileUs": {
+       "p50": 10.305,
+       "p95": 10.889
+      },
+      "validPassed": "144/144",
+      "failures": [],
+      "brokenRejected": "6/6"
+     }
+    },
+    {
+     "at": "2026-12-23T03:05:40.883Z",
+     "name": "1-strip-apply",
+     "note": "ABI rule 2 allows apply() or render_drawlist. Drop apply(), its type and its table.set.",
+     "kept": true,
+     "vsBest": {
+      "rawBytes.p50": "-8.0%",
+      "rawBytes.p95": "-8.0%",
+      "gzipBytes.p50": "-6.8%",
+      "gzipBytes.p95": "-6.7%",
+      "compileUs.p50": "-7.9%",
+      "compileUs.p95": "-6.5%"
+     },
+     "train": {
+      "rawBytes": {
+       "p50": 241,
+       "p95": 241
+      },
+      "gzipBytes": {
+       "p50": 233,
+       "p95": 236
+      },
+      "compileUs": {
+       "p50": 9.488,
+       "p95": 10.185
+      },
+      "validPassed": "144/144",
+      "failures": [],
+      "brokenRejected": "6/6"
+     }
+    },
+    {
+     "at": "2026-12-23T03:05:44.605Z",
+     "name": "2-passive-data",
+     "note": "Replace 12 stores with one passive segment and memory.init. Passive, so instantiation writes nothing.",
+     "kept": true,
+     "vsBest": {
+      "rawBytes.p50": "-17.8%",
+      "rawBytes.p95": "-17.8%",
+      "gzipBytes.p50": "-13.3%",
+      "gzipBytes.p95": "-13.6%",
+      "compileUs.p50": "-15.2%",
+      "compileUs.p95": "-17.3%"
+     },
+     "train": {
+      "rawBytes": {
+       "p50": 198,
+       "p95": 198
+      },
+      "gzipBytes": {
+       "p50": 202,
+       "p95": 204
+      },
+      "compileUs": {
+       "p50": 8.047,
+       "p95": 8.427
+      },
+      "validPassed": "144/144",
+      "failures": [],
+      "brokenRejected": "6/6"
+     }
+    },
+    {
+     "at": "2026-12-23T03:05:48.485Z",
+     "name": "3-section-packing",
+     "note": "Drop import maximums (host limits still satisfy them) and try all 6 function/export orders for gzip.",
+     "kept": false,
+     "vsBest": {
+      "rawBytes.p50": "-0.5%",
+      "rawBytes.p95": "-0.5%",
+      "gzipBytes.p50": "-2.0%",
+      "gzipBytes.p95": "-2.0%",
+      "compileUs.p50": "+1.8%",
+      "compileUs.p95": "+2.9%"
+     },
+     "train": {
+      "rawBytes": {
+       "p50": 197,
+       "p95": 197
+      },
+      "gzipBytes": {
+       "p50": 198,
+       "p95": 200
+      },
+      "compileUs": {
+       "p50": 8.189,
+       "p95": 8.67
+      },
+      "validPassed": "144/144",
+      "failures": [],
+      "brokenRejected": "6/6"
+     },
+     "search": [
+      {
+       "order": [
+        "render_drawlist",
+        "slot_id",
+        "layout_hash"
+       ],
+       "limits": false,
+       "gzipP50": 198
+      },
+      {
+       "order": [
+        "slot_id",
+        "layout_hash",
+        "render_drawlist"
+       ],
+       "limits": false,
+       "gzipP50": 200
+      },
+      {
+       "order": [
+        "slot_id",
+        "render_drawlist",
+        "layout_hash"
+       ],
+       "limits": false,
+       "gzipP50": 200
+      },
+      {
+       "order": [
+        "layout_hash",
+        "slot_id",
+        "render_drawlist"
+       ],
+       "limits": false,
+       "gzipP50": 200
+      },
+      {
+       "order": [
+        "render_drawlist",
+        "layout_hash",
+        "slot_id"
+       ],
+       "limits": false,
+       "gzipP50": 200
+      },
+      {
+       "order": [
+        "layout_hash",
+        "render_drawlist",
+        "slot_id"
+       ],
+       "limits": false,
+       "gzipP50": 201
+      }
+     ]
+    },
+    {
+     "at": "2026-12-23T03:05:50.874Z",
+     "name": "4-wasm-opt-Oz",
+     "note": "Run Binaryen -Oz over the output. Time includes process start.",
+     "kept": false,
+     "vsBest": {
+      "rawBytes.p50": "-6.6%",
+      "rawBytes.p95": "-6.6%",
+      "gzipBytes.p50": "-5.9%",
+      "gzipBytes.p95": "-5.9%",
+      "compileUs.p50": "+189081.3%",
+      "compileUs.p95": "+203426.9%"
+     },
+     "train": {
+      "rawBytes": {
+       "p50": 185,
+       "p95": 185
+      },
+      "gzipBytes": {
+       "p50": 190,
+       "p95": 192
+      },
+      "compileUs": {
+       "p50": 15223.417,
+       "p95": 17151.208
+      },
+      "validPassed": "0/144",
+      "failures": [
+       "bad_imports: env.mem:memory"
+      ],
+      "brokenRejected": "0/6"
+     },
+     "wasmOpt": "wasm-opt version 134"
+    },
+    {
+     "at": "2026-12-23T03:05:51.148Z",
+     "name": "5-template-emit",
+     "note": "Fill holes in a prebuilt module and parse in one scan. The template also carries pass 3, which was too small to keep alone. Bytes equal the builder on all 200 edits.",
+     "kept": true,
+     "vsBest": {
+      "rawBytes.p50": "-0.5%",
+      "rawBytes.p95": "-0.5%",
+      "gzipBytes.p50": "-2.0%",
+      "gzipBytes.p95": "-2.0%",
+      "compileUs.p50": "-96.0%",
+      "compileUs.p95": "-95.6%"
+     },
+     "train": {
+      "rawBytes": {
+       "p50": 197,
+       "p95": 197
+      },
+      "gzipBytes": {
+       "p50": 198,
+       "p95": 200
+      },
+      "compileUs": {
+       "p50": 0.325,
+       "p95": 0.371
+      },
+      "validPassed": "144/144",
+      "failures": [],
+      "brokenRejected": "6/6"
+     }
+    },
+    {
+     "at": "2026-12-23T03:05:51.397Z",
+     "name": "6-blood-wasm",
+     "note": "Blood v0.0.19 --release --opt z emitter in V8. Bytes equal JS on all 200 edits.",
+     "kept": "comparison only",
+     "vsBest": {
+      "rawBytes.p50": "0.0%",
+      "rawBytes.p95": "0.0%",
+      "gzipBytes.p50": "0.0%",
+      "gzipBytes.p95": "0.0%",
+      "compileUs.p50": "-19.7%",
+      "compileUs.p95": "-12.1%"
+     },
+     "train": {
+      "rawBytes": {
+       "p50": 197,
+       "p95": 197
+      },
+      "gzipBytes": {
+       "p50": 198,
+       "p95": 200
+      },
+      "compileUs": {
+       "p50": 0.261,
+       "p95": 0.326
+      },
+      "validPassed": "144/144",
+      "failures": [],
+      "brokenRejected": "6/6"
+     },
+     "byteParity": "200/200",
+     "compilerWasm": {
+      "rawBytes": 6957,
+      "gzipBytes": 3309
+     }
+    },
+    {
+     "at": "2026-12-23T03:05:52.009Z",
+     "name": "7-blood-native",
+     "note": "Same Blood source as an ARM64 binary. Bytes equal JS on all 200 edits. Excludes process start.",
+     "kept": "comparison only",
+     "vsBest": {
+      "rawBytes.p50": "0.0%",
+      "rawBytes.p95": "0.0%",
+      "gzipBytes.p50": "0.0%",
+      "gzipBytes.p95": "0.0%",
+      "compileUs.p50": "-75.4%",
+      "compileUs.p95": "-67.7%"
+     },
+     "train": {
+      "rawBytes": {
+       "p50": 197,
+       "p95": 197
+      },
+      "gzipBytes": {
+       "p50": 198,
+       "p95": 200
+      },
+      "compileUs": {
+       "p50": 0.08,
+       "p95": 0.12
+      },
+      "validPassed": "144/144",
+      "failures": [],
+      "brokenRejected": "6/6"
+     },
+     "byteParity": "200/200"
+    }
+   ],
+   "final": {
+    "train": {
+     "rawBytes": {
+      "p50": 197,
+      "p95": 197
+     },
+     "gzipBytes": {
+      "p50": 198,
+      "p95": 200
+     },
+     "compileUs": {
+      "p50": 0.312,
+      "p95": 0.369
+     },
+     "validPassed": "144/144",
+     "failures": [],
+     "brokenRejected": "6/6"
+    },
+    "heldOut": {
+     "rawBytes": {
+      "p50": 197,
+      "p95": 197
+     },
+     "gzipBytes": {
+      "p50": 198,
+      "p95": 200
+     },
+     "compileUs": {
+      "p50": 0.309,
+      "p95": 0.488
+     },
+     "validPassed": "48/48",
+     "failures": [],
+     "brokenRejected": "2/2"
+    },
+    "all": {
+     "rawBytes": {
+      "p50": 197,
+      "p95": 197
+     },
+     "gzipBytes": {
+      "p50": 198,
+      "p95": 200
+     },
+     "compileUs": {
+      "p50": 0.317,
+      "p95": 0.454
+     },
+     "validPassed": "192/192",
+     "failures": [],
+     "brokenRejected": "8/8"
+    },
+    "baselineHeldOut": {
+     "rawBytes": {
+      "p50": 262,
+      "p95": 262
+     },
+     "gzipBytes": {
+      "p50": 250,
+      "p95": 253
+     },
+     "compileUs": {
+      "p50": 10.28,
+      "p95": 11.502
+     },
+     "validPassed": "48/48",
+     "failures": [],
+     "brokenRejected": "2/2"
+    },
+    "coldFirstCompileUs": {
+     "p50": 106.958,
+     "p95": 133.125
+    },
+    "v8ModuleCompileUs": {
+     "p50": 1.625,
+     "p95": 3.417
+    },
+    "verifyUs": {
+     "p50": 755.375,
+     "p95": 1125
+    }
+   },
+   "samples": {
+    "editOrder": "corpus order, edit_000 to edit_199",
+    "rawBytes": [197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197,197],
+    "gzipBytes": [189,199,199,198,200,195,199,198,199,198,196,199,199,198,198,196,201,197,200,199,197,199,199,198,178,192,197,198,198,198,196,199,199,199,198,196,201,197,197,199,197,199,199,198,200,196,199,198,199,176,187,200,198,198,198,197,200,197,200,200,194,199,199,198,199,194,199,198,199,198,196,200,199,199,179,191,200,197,200,199,193,199,199,198,201,196,199,198,199,198,192,199,199,198,198,197,200,197,201,181,186,198,196,198,200,195,199,198,198,198,196,199,198,199,196,196,200,197,201,200,197,198,199,198,181,188,197,198,199,198,199,200,199,199,198,198,200,197,200,199,197,198,199,198,201,196,199,198,199,177,191,199,199,198,198,197,199,198,200,200,196,199,199,198,200,193,197,198,199,199,196,199,198,198,178,191,201,197,198,199,196,198,199,198,200,194,199,198,199,199,196,199,198,198,198,196,201,197,200,179],
+    "compileUs": [0.314,0.333,0.368,0.373,0.436,0.368,0.323,0.321,0.463,0.343,0.32,0.319,0.295,0.29,0.292,0.28,0.289,0.333,0.326,0.313,0.332,0.319,0.324,0.31,0.251,0.312,0.324,0.313,0.34,0.31,0.326,0.306,0.314,0.309,0.311,0.283,0.302,0.313,0.317,0.328,0.275,0.294,0.29,0.288,0.285,0.304,0.308,0.301,0.309,0.27,0.319,0.32,0.328,0.318,0.277,0.296,0.301,0.323,0.298,0.321,0.368,0.371,0.454,0.361,0.38,0.454,0.378,0.342,0.314,0.303,0.294,0.328,0.334,0.319,0.231,0.337,0.32,0.31,0.319,0.306,0.316,0.325,0.333,0.335,0.314,0.334,0.319,0.31,0.32,0.299,0.299,0.323,0.322,0.361,0.33,0.326,0.333,0.341,0.305,0.24,0.32,0.321,0.278,0.311,0.32,0.312,0.346,0.295,0.305,0.301,0.298,0.301,0.334,0.317,0.316,0.309,0.312,0.305,0.308,0.316,0.493,0.494,0.497,0.382,0.315,0.464,0.476,0.334,0.339,0.33,0.33,0.32,0.323,0.296,0.313,0.308,0.328,0.275,0.296,0.29,0.299,0.293,0.308,0.318,0.324,0.332,0.322,0.291,0.299,0.241,0.295,0.282,0.311,0.303,0.307,0.305,0.333,0.329,0.323,0.319,0.32,0.32,0.324,0.326,0.335,0.334,0.316,0.31,0.313,0.312,0.336,0.331,0.348,0.346,0.265,0.288,0.324,0.314,0.314,0.336,0.46,0.487,0.392,0.492,0.39,0.377,0.378,0.317,0.339,0.315,0.343,0.315,0.307,0.303,0.298,0.297,0.301,0.307,0.304,0.243]
+   }
+  }
+ ]
+}

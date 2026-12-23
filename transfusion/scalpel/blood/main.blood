@@ -1,0 +1,207 @@
+namespace scalpel
+
+// Same grammar and same output bytes as emitPatch() in ../emit.mjs. Allocates nothing.
+
+fn word_end(src: [u8], from: u64) -> u64 {
+    let i = from
+    while i < src.len() && src[i] != 32u8 { i = i + 1 }
+    i
+}
+
+fn starts(src: [u8], at: u64, key: [u8]) -> bool {
+    if at + key.len() > src.len() { return false }
+    for i in 0..key.len() {
+        if src[at + i] != key[i] { return false }
+    }
+    true
+}
+
+fn is_word(c: u8) -> bool {
+    (c >= 48u8 && c <= 57u8) || (c >= 97u8 && c <= 122u8) || (c >= 65u8 && c <= 90u8) || c == 95u8 || c == 45u8
+}
+
+fn put_u32(mut out: [u8], at: u64, v: u32) {
+    out[at] = (v & 255).to_u8()
+    out[at + 1] = ((v >> 8) & 255).to_u8()
+    out[at + 2] = ((v >> 16) & 255).to_u8()
+    out[at + 3] = ((v >> 24) & 255).to_u8()
+}
+
+fn put_f32(mut out: [u8], at: u64, v: f64) {
+    put_u32(mut out, at, v.to_f32().to_bits())
+}
+
+// -?\d{1,9}(\.\d{1,6})? over the whole range, or false.
+fn put_number(src: [u8], from: u64, end: u64, mut out: [u8], at: u64) -> bool {
+    let i = from
+    let neg = i < end && src[i] == 45u8
+    if neg { i = i + 1 }
+    let v: u64 = 0
+    let d: u64 = 0
+    while i < end && src[i] >= 48u8 && src[i] <= 57u8 && d < 10 {
+        v = v * 10 + (src[i] - 48u8).to_u64()
+        d = d + 1
+        i = i + 1
+    }
+    if d < 1 || d > 9 { return false }
+    let x = v.to_f64()
+    if i < end && src[i] == 46u8 {
+        i = i + 1
+        d = 0
+        let p: u64 = 1
+        while i < end && src[i] >= 48u8 && src[i] <= 57u8 && d < 7 {
+            v = v * 10 + (src[i] - 48u8).to_u64()
+            p = p * 10
+            d = d + 1
+            i = i + 1
+        }
+        if d < 1 || d > 6 { return false }
+        x = v.to_f64() / p.to_f64()
+    }
+    if i != end { return false }
+    put_f32(mut out, at, if neg { -x } else { x })
+    true
+}
+
+// 1 to 8 hex digits over the whole range, or -1.
+fn hex(src: [u8], from: u64, end: u64) -> i64 {
+    if end <= from || end - from > 8 { return -1 }
+    let v: i64 = 0
+    for i in from..end {
+        let c = src[i]
+        let h = if c >= 48u8 && c <= 57u8 { c - 48u8 } else if c >= 97u8 && c <= 102u8 { c - 87u8 } else if c >= 65u8 && c <= 70u8 { c - 55u8 } else { return -1 }
+        v = v * 16 + h.to_i64()
+    }
+    v
+}
+
+fn mode_id(src: [u8], from: u64, end: u64) -> i64 {
+    let n = end - from
+    if n == 9 && starts(src, from, b"tesseract") { return 0 }
+    if n == 8 && starts(src, from, b"clifford") { return 1 }
+    if n == 4 && starts(src, from, b"hopf") { return 2 }
+    if n == 7 && starts(src, from, b"julia4d") { return 3 }
+    -1
+}
+
+// Writes the patch into `out` and returns its length, or a negative error:
+// -1 not a scene4d line, -2 bad, unknown or duplicate prop, -3 missing mode, -4 output buffer too small.
+@export("scalpel_emit")
+pub fn scalpel_emit(src: [u8], mut out: [u8]) -> i32 {
+    if out.len() < PATCH_LEN { return -4 }
+    let i: u64 = 0
+    let n = src.len()
+    while i < n && src[i] == 32u8 { i = i + 1 }
+    let end = word_end(src, i)
+    if end - i != 7 || !starts(src, i, b"scene4d") { return -1 }
+    i = end
+    std.slice.copy_bytes(mut out[0..PATCH_LEN], TEMPLATE)
+    let seen: u32 = 0
+    let color: i64 = 16777215
+    let hash: u32 = 0x5452414e
+    loop {
+        while i < n && src[i] == 32u8 { i = i + 1 }
+        if i >= n { break }
+        end = word_end(src, i)
+        let bit: u32 = 0
+        let ok = false
+        if src[i] == 35u8 {
+            bit = 1
+            ok = end > i + 1
+            for k in i + 1..end { if !is_word(src[k]) { ok = false } }
+        } else if starts(src, i, b"xw=") {
+            bit = 2
+            ok = put_number(src, i + 3, end, mut out, AT_XW)
+        } else if starts(src, i, b"yw=") {
+            bit = 4
+            ok = put_number(src, i + 3, end, mut out, AT_YW)
+        } else if starts(src, i, b"zw=") {
+            bit = 8
+            ok = put_number(src, i + 3, end, mut out, AT_ZW)
+        } else if starts(src, i, b"slice=") {
+            bit = 16
+            ok = put_number(src, i + 6, end, mut out, AT_SLICE)
+        } else if starts(src, i, b"breath=") {
+            bit = 32
+            ok = put_number(src, i + 7, end, mut out, AT_BREATH)
+        } else if starts(src, i, b"mode=") {
+            bit = 64
+            let m = mode_id(src, i + 5, end)
+            ok = m >= 0
+            put_f32(mut out, AT_MODE, m.to_f64())
+        } else if starts(src, i, b"color=#") {
+            bit = 128
+            color = hex(src, i + 7, end)
+            ok = color >= 0 && end - i == 13
+        } else if starts(src, i, b"layout_hash=0x") {
+            bit = 256
+            let h = hex(src, i + 14, end)
+            ok = h >= 0
+            if ok { hash = h.to_u32() }
+        }
+        if !ok || (seen & bit) != 0 { return -2 }
+        seen = seen | bit
+        i = end
+    }
+    if (seen & 64) == 0 { return -3 }
+    put_f32(mut out, AT_COLOR, color.to_f64())
+    // Five-byte signed LEB128: the last byte carries bits 28..31 sign-extended to 7 bits.
+    out[AT_HASH] = ((hash & 127) | 128).to_u8()
+    out[AT_HASH + 1] = (((hash >> 7) & 127) | 128).to_u8()
+    out[AT_HASH + 2] = (((hash >> 14) & 127) | 128).to_u8()
+    out[AT_HASH + 3] = (((hash >> 21) & 127) | 128).to_u8()
+    let top = hash >> 28
+    out[AT_HASH + 4] = (if top >= 8 { top | 112 } else { top }).to_u8()
+    PATCH_LEN.to_i32()
+}
+
+// Native benchmark and parity tool: reads COSM lines from a file, times each, prints `<ns> <hex>` per line.
+pub fn main() needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Clock } fails { std.sys.IoError, std.Malformed } {
+    let args = std.os.args()
+    if args.len() < 2 {
+        std.sys.Stdio.write_out(std.bytes.of_str("usage: scalpel LINES.txt ITERATIONS\n"))?
+        return ()
+    }
+    let text = std.sys.Fs.read_text(args[0].clone())?
+    let iters = std.num.parse_u64(args[1]) ?? 1
+    let out: [u8; 256] = [0; 256]
+    let report = std.bytes.Bytes.new()
+    for line in text.split("\n") {
+        if line.len() == 0 { continue }
+        let src = std.bytes.of_str(line)
+        let n: i32 = 0
+        let t0 = std.sys.Clock.now()
+        for _ in 0..iters { n = scalpel_emit(src, mut out) }
+        let dt = std.sys.Clock.now() - t0
+        report.push_str("${dt} ")
+        if n < 0 { report.push_str("${n}") } else {
+            for k in 0..n.to_u64() {
+                report.push_byte(b"0123456789abcdef"[(out[k] >> 4).to_u64()])
+                report.push_byte(b"0123456789abcdef"[(out[k] & 15).to_u64()])
+            }
+        }
+        report.push_byte(10u8)
+    }
+    std.sys.Stdio.write_out(report)?
+}
+
+test "emits a wasm header and rejects bad props" {
+    let out: [u8; 256] = [0; 256]
+    let good = scalpel_emit(b"scene4d #hyper mode=hopf xw=-0.49 color=#4cc38a", mut out)
+    assert good == PATCH_LEN.to_i32()
+    assert out[1] == 97u8 && out[2] == 115u8 && out[3] == 109u8
+    assert scalpel_emit(b"col gap=1", mut out) == -1
+    assert scalpel_emit(b"scene4d mode=hopf xw=1e9", mut out) == -2
+    assert scalpel_emit(b"scene4d mode=hopf mode=hopf", mut out) == -2
+    assert scalpel_emit(b"scene4d xw=1", mut out) == -3
+}
+
+test "never traps on scrambled COSM" (seed: u64, mut random: std.Tape) {
+    let parts = ["scene4d", " ", "mode=", "hopf", "julia4d", "xw=", "slice=", "-", "0.25", "99999999999", ".", "color=#", "f38020", "layout_hash=0x", "ffffffff", "#", "="]
+    let buf = std.bytes.Bytes.new()
+    buf.push_str("scene4d mode=hopf ")
+    for _ in 0..random.pick(24) { buf.push_str(parts[random.pick(parts.len())].clone()) }
+    let out: [u8; 256] = [0; 256]
+    let n = scalpel_emit(buf, mut out)
+    assert n == PATCH_LEN.to_i32() || (n < 0 && n >= -3)
+}
