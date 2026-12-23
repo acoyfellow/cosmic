@@ -5,6 +5,7 @@ pub enum Msg {
     ToggleWatch
     ReloadNow
     Poll
+    Tick
 }
 
 pub struct AppState {
@@ -12,6 +13,23 @@ pub struct AppState {
     source: str
     watch: bool = true
     reloads: u64 = 0u64
+    patch_path: str = ""
+    patch_bytes: Vec<u8> = []
+    patch_note: str = "no patch"
+    host: twin.Host
+    frame: Vec<u8>
+}
+
+// Offers the patch file to the running host when its bytes change. Each new file is a new rev.
+fn poll_patch(mut s: AppState) needs { std.sys.Fs } {
+    if s.patch_path.is_empty() { return () }
+    let next = try { std.sys.Fs.read(s.patch_path)? } catch { std.sys.IoError { .. } => { return () } }
+    if next == s.patch_bytes { return () }
+    let rev = s.host.get(twin.OFF_REV).wrapping_add(1u32)
+    let verdict = s.host.offer(rev, next)
+    s.patch_note = verdict.name()
+    s.patch_bytes = move next
+    s.frame = s.host.frame()
 }
 
 pub fn read_cosm_file(path: str) -> str needs { std.sys.Fs } {
@@ -111,42 +129,69 @@ fn draw(s: AppState, mut v: ui.View<Msg>) {
                 i = i + 1u64
             }
             ui.kit.divider_h(mut v, "d_foot", .Dark)
+            if !s.patch_path.is_empty() {
+                let hash = twin.parity_hash(s.frame)
+                let short: view str = hash[0u64..16u64]
+                v.row("twin", ui.Box { w: .Fill, gap: 12.0, pad: ui.Insets.xy(14.0, 10.0), style: metric_st }) { mut v =>
+                    v.text("twin_c", "counter ${s.host.counter()}", val_st)
+                    v.text("twin_v", "patch ${s.patch_note} · ${(s.frame.len() - 4u64) / 16u64} ops · ${short}", sub_st)
+                }
+                ui.kit.button(mut v, "twin_t", "Count", ui.kit.ButtonStyle {}, .Dark, Msg.Tick)
+            }
             v.text("foot", "watching ${s.path} · reloads: ${s.reloads}", foot_st)
         }
     }
 }
 
+// Headless parity run: `cosm-native-ui --twin trace.txt out.txt`. No window is opened.
+fn run_twin(from_path: str, to_path: str) -> u8 needs { std.sys.Fs } {
+    let trace = try { std.sys.Fs.read(from_path)? } catch { std.sys.IoError { .. } => { return 2u8 } }
+    let out = twin.replay_trace(trace)
+    try { std.sys.Fs.write(to_path, std.bytes.Bytes.into_vec(move out))? } catch { std.sys.IoError { .. } => { return 2u8 } }
+    0u8
+}
+
+// cosm-native-ui [live.cosm] [patch.wasm]
 pub fn main() -> u8 needs { std.sys.Fs, std.sys.Env } {
     let args = std.os.args()
+    if args.len() == 3u64 && args[0u64] == "--twin" { return run_twin(args[1u64], args[2u64]) }
+    let patch_path = if args.len() > 1u64 { args[1u64].clone() } else { "" }
+    let host = twin.Host.new()
+    host.set(twin.OFF_COUNTER, 4812u32)
+    let frame = host.frame()
     let path = if args.len() > 0u64 { args[0u64].clone() } else { "/tmp/live.cosm" }
     let initial = read_cosm_file(path.clone())
+    let state = AppState { path, source: initial, patch_path, host, frame }
+    poll_patch(mut state)
     provide { ui.WindowHost } {
-        ui.app.run(
-            "COSM Live Native GPU",
-            620.0,
-            440.0,
-            AppState { path, source: initial },
-            draw,
-            { mut s, move msg, mut cmds =>
+        let r = ui.app.Runner.open<ui.app.Main, Msg>()
+        defer r.close()
+        let opened = false
+        while r.next(
+            mut state,
+            { s, mut sh =>
+                sh.window(ui.app.MAIN, "COSM Live Native GPU", 620.0, 440.0)
+                if s.watch { sh.every("poll", std.time.millis(400i64), Msg.Poll) }
+            },
+            { _, s, mut v => draw(s, mut v) },
+            { mut s, move msg, mut _ =>
                 match move msg {
-                    Msg.ToggleWatch => {
-                        s.watch = !s.watch
-                        if s.watch { cmds.after(std.time.millis(400i64), Msg.Poll) }
-                    }
-                    Msg.ReloadNow => {
+                    Msg.ToggleWatch => { s.watch = !s.watch }
+                    Msg.ReloadNow | Msg.Poll => {
                         let next = read_cosm_file(s.path.clone())
                         if next != s.source { s.source = next; s.reloads = s.reloads + 1u64 }
-                        if s.watch { cmds.after(std.time.millis(400i64), Msg.Poll) }
+                        poll_patch(mut s)
                     }
-                    Msg.Poll => {
-                        if s.watch {
-                            let next = read_cosm_file(s.path.clone())
-                            if next != s.source { s.source = next; s.reloads = s.reloads + 1u64 }
-                            cmds.after(std.time.millis(400i64), Msg.Poll)
-                        }
+                    Msg.Tick => {
+                        s.host.tick(1u32)
+                        s.frame = s.host.frame()
                     }
                 }
             },
-        )
+        ) {
+            if !opened && !r.is_open(ui.app.MAIN) { return 2u8 }
+            opened = true
+        }
     }
+    0u8
 }

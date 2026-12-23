@@ -1,0 +1,715 @@
+// Transfusion ABI v1, native side.
+//
+// Decodes, validates and interprets the same .wasm patch bytes the browser runs, so parity is a
+// property of the patch and not of two hand-written renderers. Patches run against scratch memory
+// and every store is undone, so no patch can reach live state. See transfusion/twin/README.md.
+namespace cosm_native_ui.twin
+
+pub const LAYOUT_HASH: u32 = 0x5452414eu32
+pub const MEM_BYTES: u64 = 131072u64
+pub const OUT_BASE: u64 = 4096u64
+pub const OUT_BYTES: u64 = 8192u64
+pub const TABLE_SLOTS: u32 = 16u32
+pub const OFF_COUNTER: u64 = 4u64
+pub const OFF_REV: u64 = 32u64
+
+const T_I32: u8 = 0x7fu8
+const T_F32: u8 = 0x7du8
+
+@derive(Copy, Eq)
+pub enum Verdict {
+    Accepted
+    Stale
+    Static
+    Layout
+    Slot
+    Trap
+    StateWrite
+    Shape
+    Nan
+}
+
+pub fn Verdict.name(v: Verdict) -> str {
+    match v {
+        Verdict.Accepted => "accepted",
+        Verdict.Stale => "stale",
+        Verdict.Static => "static",
+        Verdict.Layout => "layout",
+        Verdict.Slot => "slot",
+        Verdict.Trap => "trap",
+        Verdict.StateWrite => "state_write",
+        Verdict.Shape => "shape",
+        Verdict.Nan => "nan",
+    }
+}
+
+@derive(Copy)
+pub struct Trapped { at: u64 }
+
+@derive(Copy)
+pub struct Op { code: u8, imm: u32 }
+
+@derive(Copy)
+pub struct Store { addr: u64, old: u32 }
+
+pub struct FnType { params: Vec<u8>, results: Vec<u8> }
+pub struct Body { arity: u64, locals: u64, ops: Vec<Op> }
+pub struct Patch { layout_fn: Body, slot_fn: Body, render_fn: Body, data: Vec<Vec<u8>> }
+pub struct Run { verdict: Verdict, bytes: Vec<u8> }
+
+// ---- decoding ----
+
+fn take(b: [u8], mut pos: u64, end: u64) -> u8 fails { std.Malformed } {
+    if pos >= end { fail std.Malformed { at: pos } }
+    let v = b[pos]
+    pos = pos + 1u64
+    v
+}
+
+pub fn leb_u32(b: [u8], mut pos: u64, end: u64) -> u32 fails { std.Malformed } {
+    let r: u32 = 0u32
+    let shift: u32 = 0u32
+    while shift < 35u32 {
+        let c = take(b, mut pos, end)?.to_u32()
+        if shift == 28u32 && (c & 0xf0u32) != 0u32 { fail std.Malformed { at: pos } }
+        r = r | ((c & 0x7fu32) << shift)
+        if (c & 0x80u32) == 0u32 { return r }
+        shift = shift + 7u32
+    }
+    fail std.Malformed { at: pos }
+}
+
+pub fn leb_i32(b: [u8], mut pos: u64, end: u64) -> u32 fails { std.Malformed } {
+    let r: u32 = 0u32
+    let shift: u32 = 0u32
+    while shift < 35u32 {
+        let c = take(b, mut pos, end)?.to_u32()
+        if shift == 28u32 {
+            let top = c & 0xf8u32
+            if top != 0u32 && top != 0x78u32 { fail std.Malformed { at: pos } }
+        }
+        r = r | ((c & 0x7fu32) << shift)
+        if (c & 0x80u32) == 0u32 {
+            if shift < 28u32 && (c & 0x40u32) != 0u32 { r = r | (0xffffffffu32 << (shift + 7u32)) }
+            return r
+        }
+        shift = shift + 7u32
+    }
+    fail std.Malformed { at: pos }
+}
+
+fn name_is(b: [u8], at: u64, n: u64, want: str) -> bool {
+    if n != want.len() { return false }
+    let i: u64 = 0u64
+    while i < n {
+        if b[at + i] != want.byte(i) { return false }
+        i = i + 1u64
+    }
+    true
+}
+
+// Returns (start, len) of an ASCII name.
+fn read_name(b: [u8], mut pos: u64, end: u64) -> (u64, u64) fails { std.Malformed } {
+    let n = leb_u32(b, mut pos, end)?.to_u64()
+    if n > 64u64 || pos + n > end { fail std.Malformed { at: pos } }
+    let start = pos
+    let i: u64 = 0u64
+    while i < n {
+        if b[start + i] >= 128u8 { fail std.Malformed { at: pos } }
+        i = i + 1u64
+    }
+    pos = pos + n
+    (start, n)
+}
+
+fn read_types(b: [u8], mut pos: u64, end: u64) -> Vec<u8> fails { std.Malformed } {
+    let n = leb_u32(b, mut pos, end)?.to_u64()
+    if n > 16u64 { fail std.Malformed { at: pos } }
+    let out: Vec<u8> = []
+    let i: u64 = 0u64
+    while i < n {
+        let t = take(b, mut pos, end)?
+        if t != T_I32 && t != T_F32 { fail std.Malformed { at: pos } }
+        out.push(t)
+        i = i + 1u64
+    }
+    out
+}
+
+// ---- validation: straight-line typed operand stack ----
+
+struct Checker { stack: Vec<u8>, dead: bool }
+
+fn need(mut c: Checker, t: u8) fails { std.Malformed } {
+    if c.stack.is_empty() {
+        if c.dead { return () }
+        fail std.Malformed { at: 0u64 }
+    }
+    let got = c.stack[c.stack.len() - 1u64]
+    if t != 0u8 && got != t { fail std.Malformed { at: 0u64 } }
+    c.stack.truncate(c.stack.len() - 1u64)
+}
+
+fn kill(mut c: Checker) { c.stack.clear(); c.dead = true }
+
+fn read_body(b: [u8], mut pos: u64, end: u64, ty: FnType, segments: u32) -> Body fails { std.Malformed } {
+    let slots: Vec<u8> = ty.params.clone()
+    let groups = leb_u32(b, mut pos, end)?.to_u64()
+    let g: u64 = 0u64
+    while g < groups {
+        let n = leb_u32(b, mut pos, end)?.to_u64()
+        let t = take(b, mut pos, end)?
+        if t != T_I32 && t != T_F32 { fail std.Malformed { at: pos } }
+        if slots.len() + n > 64u64 { fail std.Malformed { at: pos } }
+        let i: u64 = 0u64
+        while i < n { slots.push(t); i = i + 1u64 }
+        g = g + 1u64
+    }
+    let c = Checker { stack: [], dead: false }
+    let ops: Vec<Op> = []
+    loop {
+        let code = take(b, mut pos, end)?
+        let imm: u32 = 0u32
+        if code == 0x0bu8 {
+            if ty.results.len() == 1u64 { need(mut c, ty.results[0u64])? }
+            if !c.stack.is_empty() || pos != end { fail std.Malformed { at: pos } }
+            break
+        } else if code == 0x00u8 {
+            kill(mut c)
+        } else if code == 0x01u8 {
+        } else if code == 0x0fu8 {
+            if ty.results.len() == 1u64 { need(mut c, ty.results[0u64])? }
+            kill(mut c)
+        } else if code == 0x1au8 {
+            need(mut c, 0u8)?
+        } else if code >= 0x20u8 && code <= 0x22u8 {
+            imm = leb_u32(b, mut pos, end)?
+            if imm.to_u64() >= slots.len() { fail std.Malformed { at: pos } }
+            let t = slots[imm.to_u64()]
+            if code != 0x20u8 { need(mut c, t)? }
+            if code != 0x21u8 { c.stack.push(t) }
+        } else if code == 0x28u8 || code == 0x2au8 || code == 0x36u8 || code == 0x38u8 {
+            if leb_u32(b, mut pos, end)? > 2u32 { fail std.Malformed { at: pos } }
+            imm = leb_u32(b, mut pos, end)?
+            let t = if code == 0x28u8 || code == 0x36u8 { T_I32 } else { T_F32 }
+            if code >= 0x36u8 { need(mut c, t)? }
+            need(mut c, T_I32)?
+            if code < 0x36u8 { c.stack.push(t) }
+        } else if code == 0x41u8 {
+            imm = leb_i32(b, mut pos, end)?
+            c.stack.push(T_I32)
+        } else if code == 0x43u8 {
+            if pos + 4u64 > end { fail std.Malformed { at: pos } }
+            imm = std.bytes.load_u32_le(b, pos)
+            pos = pos + 4u64
+            c.stack.push(T_F32)
+        } else if code == 0x45u8 {
+            need(mut c, T_I32)?
+            c.stack.push(T_I32)
+        } else if (code >= 0x6au8 && code <= 0x6cu8) || (code >= 0x70u8 && code <= 0x76u8) {
+            need(mut c, T_I32)?
+            need(mut c, T_I32)?
+            c.stack.push(T_I32)
+        } else if code == 0x8bu8 || code == 0x8cu8 {
+            need(mut c, T_F32)?
+            c.stack.push(T_F32)
+        } else if code >= 0x92u8 && code <= 0x95u8 {
+            need(mut c, T_F32)?
+            need(mut c, T_F32)?
+            c.stack.push(T_F32)
+        } else if code == 0xb2u8 || code == 0xb3u8 || code == 0xbeu8 {
+            need(mut c, T_I32)?
+            c.stack.push(T_F32)
+        } else if code == 0xfcu8 {
+            // memory.init, the only prefixed op in the profile
+            if leb_u32(b, mut pos, end)? != 8u32 { fail std.Malformed { at: pos } }
+            imm = leb_u32(b, mut pos, end)?
+            if imm >= segments || take(b, mut pos, end)? != 0u8 { fail std.Malformed { at: pos } }
+            need(mut c, T_I32)?
+            need(mut c, T_I32)?
+            need(mut c, T_I32)?
+        } else {
+            fail std.Malformed { at: pos }
+        }
+        ops.push(Op { code, imm })
+    }
+    Body { arity: ty.params.len(), locals: slots.len(), ops }
+}
+
+fn is_sig(t: FnType, params: u64) -> bool {
+    if t.params.len() != params || t.results.len() != 1u64 || t.results[0u64] != T_I32 { return false }
+    let i: u64 = 0u64
+    while i < params {
+        if t.params[i] != T_I32 { return false }
+        i = i + 1u64
+    }
+    true
+}
+
+fn read_imports(b: [u8], mut pos: u64, end: u64) fails { std.Malformed } {
+    let n = leb_u32(b, mut pos, end)?
+    let has_mem = false
+    let has_tbl = false
+    let i: u32 = 0u32
+    while i < n {
+        let (ms, ml) = read_name(b, mut pos, end)?
+        let (fs, fl) = read_name(b, mut pos, end)?
+        if !name_is(b, ms, ml, "env") { fail std.Malformed { at: pos } }
+        let kind = take(b, mut pos, end)?
+        if kind == 2u8 && name_is(b, fs, fl, "mem") && !has_mem {
+            has_mem = true
+            let flags = take(b, mut pos, end)?
+            if flags > 1u8 { fail std.Malformed { at: pos } }
+            if leb_u32(b, mut pos, end)? > 2u32 { fail std.Malformed { at: pos } }
+            if flags == 1u8 {
+                let max = leb_u32(b, mut pos, end)?
+                if max < 16u32 || max > 65536u32 { fail std.Malformed { at: pos } }
+            }
+        } else if kind == 1u8 && name_is(b, fs, fl, "tbl") && !has_tbl {
+            has_tbl = true
+            if take(b, mut pos, end)? != 0x70u8 { fail std.Malformed { at: pos } }
+            // env.tbl has no maximum, so an import that declares one cannot link.
+            if take(b, mut pos, end)? != 0u8 { fail std.Malformed { at: pos } }
+            if leb_u32(b, mut pos, end)? > TABLE_SLOTS { fail std.Malformed { at: pos } }
+        } else {
+            fail std.Malformed { at: pos }
+        }
+        i = i + 1u32
+    }
+    if !has_mem || !has_tbl { fail std.Malformed { at: pos } }
+}
+
+// Section order: the data count section (12) sits before code (10). 0 means not in the profile.
+fn section_rank(id: u8) -> u8 {
+    if id == 12u8 { return 8u8 }
+    if id == 10u8 { return 9u8 }
+    if id == 11u8 { return 10u8 }
+    if id <= 3u8 || id == 7u8 { return id }
+    0u8
+}
+
+// Passive segments only: an active one would write at instantiation.
+fn read_data(b: [u8], mut pos: u64, end: u64) -> Vec<Vec<u8>> fails { std.Malformed } {
+    let n = leb_u32(b, mut pos, end)?
+    if n > 16u32 { fail std.Malformed { at: pos } }
+    let out: Vec<Vec<u8>> = []
+    let i: u32 = 0u32
+    while i < n {
+        if take(b, mut pos, end)? != 1u8 { fail std.Malformed { at: pos } }
+        let len = leb_u32(b, mut pos, end)?.to_u64()
+        if pos + len > end { fail std.Malformed { at: pos } }
+        out.push(b[pos..(pos + len)].to_vec())
+        pos = pos + len
+        i = i + 1u32
+    }
+    out
+}
+
+pub fn decode(b: [u8]) -> Patch fails { std.Malformed } {
+    let end = b.len()
+    if end < 8u64 { fail std.Malformed { at: 0u64 } }
+    if std.bytes.load_u32_le(b, 0u64) != 0x6d736100u32 || std.bytes.load_u32_le(b, 4u64) != 1u32 {
+        fail std.Malformed { at: 0u64 }
+    }
+    let pos: u64 = 8u64
+    let last: u8 = 0u8
+    let imported = false
+    let segments: Option<u32> = .None
+    let data: Vec<Vec<u8>> = []
+    let types: Vec<FnType> = []
+    let funcs: Vec<u64> = []
+    let bodies: Vec<Body> = []
+    let names: Vec<(u64, u64)> = []
+    let i_layout: Option<u64> = .None
+    let i_slot: Option<u64> = .None
+    let i_render: Option<u64> = .None
+    while pos < end {
+        let id = take(b, mut pos, end)?
+        let size = leb_u32(b, mut pos, end)?.to_u64()
+        let rank = section_rank(id)
+        if rank <= last || pos + size > end { fail std.Malformed { at: pos } }
+        last = rank
+        let stop = pos + size
+        if id == 1u8 {
+            let n = leb_u32(b, mut pos, stop)?
+            let i: u32 = 0u32
+            while i < n {
+                if take(b, mut pos, stop)? != 0x60u8 { fail std.Malformed { at: pos } }
+                let params = read_types(b, mut pos, stop)?
+                let results = read_types(b, mut pos, stop)?
+                if results.len() > 1u64 { fail std.Malformed { at: pos } }
+                types.push(FnType { params, results })
+                i = i + 1u32
+            }
+        } else if id == 2u8 {
+            read_imports(b, mut pos, stop)?
+            imported = true
+        } else if id == 3u8 {
+            let n = leb_u32(b, mut pos, stop)?
+            let i: u32 = 0u32
+            while i < n {
+                let t = leb_u32(b, mut pos, stop)?.to_u64()
+                if t >= types.len() { fail std.Malformed { at: pos } }
+                funcs.push(t)
+                i = i + 1u32
+            }
+        } else if id == 7u8 {
+            let n = leb_u32(b, mut pos, stop)?
+            let i: u32 = 0u32
+            while i < n {
+                let (s, l) = read_name(b, mut pos, stop)?
+                let kind = take(b, mut pos, stop)?
+                let f = leb_u32(b, mut pos, stop)?.to_u64()
+                if kind != 0u8 || f >= funcs.len() { fail std.Malformed { at: pos } }
+                let k: u64 = 0u64
+                while k < names.len() {
+                    let (ps, pl) = names[k]
+                    if pl == l && b[ps..(ps + pl)] == b[s..(s + l)] { fail std.Malformed { at: pos } }
+                    k = k + 1u64
+                }
+                names.push((s, l))
+                let arity = if name_is(b, s, l, "render_drawlist") { 2u64 } else { 0u64 }
+                if arity == 2u64 {
+                    i_render = .Some(f)
+                } else if name_is(b, s, l, "layout_hash") {
+                    i_layout = .Some(f)
+                } else if name_is(b, s, l, "slot_id") {
+                    i_slot = .Some(f)
+                } else {
+                    i = i + 1u32
+                    continue
+                }
+                if !is_sig(types[funcs[f]], arity) { fail std.Malformed { at: pos } }
+                i = i + 1u32
+            }
+        } else if id == 10u8 {
+            let n = leb_u32(b, mut pos, stop)?.to_u64()
+            if n != funcs.len() { fail std.Malformed { at: pos } }
+            let i: u64 = 0u64
+            while i < n {
+                let len = leb_u32(b, mut pos, stop)?.to_u64()
+                if pos + len > stop { fail std.Malformed { at: pos } }
+                let body_end = pos + len
+                bodies.push(read_body(b, mut pos, body_end, types[funcs[i]], segments ?? 0u32)?)
+                i = i + 1u64
+            }
+        } else if id == 12u8 {
+            segments = .Some(leb_u32(b, mut pos, stop)?)
+        } else {
+            data = read_data(b, mut pos, stop)?
+        }
+        if pos != stop { fail std.Malformed { at: pos } }
+    }
+    if !imported || bodies.len() != funcs.len() { fail std.Malformed { at: pos } }
+    if segments is .Some(n) && n.to_u64() != data.len() { fail std.Malformed { at: pos } }
+    let .Some(l) = i_layout else { fail std.Malformed { at: pos } }
+    let .Some(s) = i_slot else { fail std.Malformed { at: pos } }
+    let .Some(r) = i_render else { fail std.Malformed { at: pos } }
+    Patch { layout_fn: bodies[l].clone(), slot_fn: bodies[s].clone(), render_fn: bodies[r].clone(), data }
+}
+
+// ---- execution ----
+
+fn pop(mut st: Vec<u32>) -> u32 {
+    let n = st.len() - 1u64
+    let v = st[n]
+    st.truncate(n)
+    v
+}
+
+fn address(base: u32, offset: u32) -> u64 fails { Trapped } {
+    let ea = base.to_u64() + offset.to_u64()
+    if ea + 4u64 > MEM_BYTES { fail Trapped { at: ea } }
+    ea
+}
+
+fn exec(body: Body, data: Vec<Vec<u8>>, args: [u32], mut mem: Vec<u8>, mut undo: Vec<Store>) -> u32 fails { Trapped } {
+    let locals: Vec<u32> = []
+    let i: u64 = 0u64
+    while i < body.locals {
+        locals.push(if i < body.arity { args[i] } else { 0u32 })
+        i = i + 1u64
+    }
+    let st: Vec<u32> = []
+    let pc: u64 = 0u64
+    let n = body.ops.len()
+    while pc < n {
+        let op = body.ops[pc]
+        let c = op.code
+        pc = pc + 1u64
+        if c == 0x00u8 { fail Trapped { at: pc } }
+        if c == 0x01u8 { continue }
+        if c == 0x0fu8 { break }
+        if c == 0x1au8 {
+            let _ = pop(mut st)
+        } else if c == 0x20u8 {
+            st.push(locals[op.imm.to_u64()])
+        } else if c == 0x21u8 {
+            let v = pop(mut st)
+            locals[op.imm.to_u64()] = v
+        } else if c == 0x22u8 {
+            locals[op.imm.to_u64()] = st[st.len() - 1u64]
+        } else if c == 0x28u8 || c == 0x2au8 {
+            let ea = address(pop(mut st), op.imm)?
+            st.push(std.bytes.load_u32_le(mem, ea))
+        } else if c == 0x36u8 || c == 0x38u8 {
+            let v = pop(mut st)
+            let ea = address(pop(mut st), op.imm)?
+            undo.push(Store { addr: ea, old: std.bytes.load_u32_le(mem, ea) })
+            put_u32(mut mem, ea, v)
+        } else if c == 0x41u8 || c == 0x43u8 {
+            st.push(op.imm)
+        } else if c == 0x45u8 {
+            st.push(if pop(mut st) == 0u32 { 1u32 } else { 0u32 })
+        } else if c == 0x8bu8 {
+            st.push(pop(mut st) & 0x7fffffffu32)
+        } else if c == 0x8cu8 {
+            st.push(pop(mut st) ^ 0x80000000u32)
+        } else if c == 0xb2u8 {
+            st.push(pop(mut st).cast_signed().to_f32().to_bits())
+        } else if c == 0xb3u8 {
+            st.push(pop(mut st).to_f32().to_bits())
+        } else if c == 0xbeu8 {
+            continue
+        } else if c == 0xfcu8 {
+            let len = pop(mut st).to_u64()
+            let src = pop(mut st).to_u64()
+            let dst = pop(mut st).to_u64()
+            let seg = data[op.imm.to_u64()].view_of()
+            if src + len > seg.len() || dst + len > MEM_BYTES { fail Trapped { at: dst } }
+            let k: u64 = 0u64
+            while k < len {
+                let word = std.num.min(dst + k, MEM_BYTES - 4u64)
+                undo.push(Store { addr: word, old: std.bytes.load_u32_le(mem, word) })
+                mem[dst + k] = seg[src + k]
+                k = k + 1u64
+            }
+        } else {
+            let y = pop(mut st)
+            let x = pop(mut st)
+            if c == 0x70u8 && y == 0u32 { fail Trapped { at: pc } }
+            st.push(binary(c, x, y))
+        }
+    }
+    if st.is_empty() { return 0u32 }
+    pop(mut st)
+}
+
+fn binary(c: u8, x: u32, y: u32) -> u32 {
+    if c == 0x6au8 { return x.wrapping_add(y) }
+    if c == 0x6bu8 { return x.wrapping_sub(y) }
+    if c == 0x6cu8 { return x.wrapping_mul(y) }
+    if c == 0x70u8 { return x % y }
+    if c == 0x71u8 { return x & y }
+    if c == 0x72u8 { return x | y }
+    if c == 0x73u8 { return x ^ y }
+    if c == 0x74u8 { return x << (y & 31u32) }
+    if c == 0x76u8 { return x >> (y & 31u32) }
+    if c == 0x75u8 {
+        let n = y & 31u32
+        let r = x >> n
+        if (x & 0x80000000u32) == 0u32 || n == 0u32 { return r }
+        return r | (0xffffffffu32 << (32u32 - n))
+    }
+    let a = std.f32.from_bits(x)
+    let b = std.f32.from_bits(y)
+    if c == 0x92u8 { return (a + b).to_bits() }
+    if c == 0x93u8 { return (a - b).to_bits() }
+    if c == 0x94u8 { return (a * b).to_bits() }
+    (a / b).to_bits()
+}
+
+pub fn put_u32(mut mem: Vec<u8>, at: u64, v: u32) {
+    mem[at] = (v & 0xffu32).to_u8()
+    mem[at + 1u64] = ((v >> 8u32) & 0xffu32).to_u8()
+    mem[at + 2u64] = ((v >> 16u32) & 0xffu32).to_u8()
+    mem[at + 3u64] = (v >> 24u32).to_u8()
+}
+
+// True when any byte outside the draw-list buffer differs from its value before the run.
+fn wrote_outside(mem: Vec<u8>, undo: Vec<Store>) -> bool {
+    let i: u64 = 0u64
+    while i < undo.len() {
+        let k: u64 = 0u64
+        while k < 4u64 {
+            let at = undo[i].addr + k
+            if at < OUT_BASE || at >= OUT_BASE + OUT_BYTES {
+                // The oldest store covering this byte holds the value it had before the run.
+                let j: u64 = 0u64
+                while j <= i {
+                    let s = undo[j]
+                    if at >= s.addr && at < s.addr + 4u64 {
+                        let shift = ((at - s.addr) * 8u64).to_u32()
+                        if mem[at].to_u32() != ((s.old >> shift) & 0xffu32) { return true }
+                        break
+                    }
+                    j = j + 1u64
+                }
+            }
+            k = k + 1u64
+        }
+        i = i + 1u64
+    }
+    false
+}
+
+fn attempt(p: Patch, mut mem: Vec<u8>, mut undo: Vec<Store>) -> Run fails { Trapped } {
+    let none: [u32; 0] = []
+    if exec(p.layout_fn, p.data, none, mut mem, mut undo)? != LAYOUT_HASH { return Run { verdict: .Layout, bytes: [] } }
+    // Slot 0 is the only slot ABI v1 assigns to render_drawlist.
+    if exec(p.slot_fn, p.data, none, mut mem, mut undo)? != 0u32 { return Run { verdict: .Slot, bytes: [] } }
+    let args: [u32; 2] = [0u32, OUT_BASE.to_u32()]
+    let len = exec(p.render_fn, p.data, args, mut mem, mut undo)?.to_u64()
+    if wrote_outside(mem, undo) { return Run { verdict: .StateWrite, bytes: [] } }
+    let count = std.bytes.load_u32_le(mem, OUT_BASE).to_u64()
+    if len > OUT_BYTES || len != 4u64 + count * 16u64 { return Run { verdict: .Shape, bytes: [] } }
+    let at = OUT_BASE + 4u64
+    while at < OUT_BASE + len {
+        let f: u64 = 4u64
+        while f < 16u64 {
+            if (std.bytes.load_u32_le(mem, at + f) & 0x7fffffffu32) > 0x7f800000u32 { return Run { verdict: .Nan, bytes: [] } }
+            f = f + 4u64
+        }
+        at = at + 16u64
+    }
+    Run { verdict: .Accepted, bytes: mem.slice(OUT_BASE, OUT_BASE + len) }
+}
+
+// Runs the whole verifier gate against current state and leaves memory exactly as it found it.
+pub fn replay(p: Patch, mut mem: Vec<u8>) -> Run {
+    let undo: Vec<Store> = []
+    let out = try { attempt(p, mut mem, mut undo)? } catch { Trapped { .. } => Run { verdict: .Trap, bytes: [] } }
+    let i = undo.len()
+    while i > 0u64 {
+        i = i - 1u64
+        put_u32(mut mem, undo[i].addr, undo[i].old)
+    }
+    out
+}
+
+// ---- host ----
+
+pub struct Host {
+    mem: Vec<u8>
+    active: Option<Patch>
+    previous: Option<Patch>
+    faults: u64 = 0u64
+}
+
+pub fn Host.new() -> Host {
+    let mem: Vec<u8> = Vec.filled(MEM_BYTES, 0u8)
+    put_u32(mut mem, 0u64, LAYOUT_HASH)
+    Host { mem, active: .None, previous: .None }
+}
+
+pub fn Host.get(h: Host, off: u64) -> u32 { std.bytes.load_u32_le(h.mem, off) }
+pub fn Host.set(mut h: Host, off: u64, v: u32) { put_u32(mut h.mem, off, v) }
+pub fn Host.counter(h: Host) -> u32 { h.get(OFF_COUNTER) }
+pub fn Host.tick(mut h: Host, n: u32) {
+    let next = h.counter().wrapping_add(n)
+    h.set(OFF_COUNTER, next)
+}
+
+// Offers one patch. Anything but .Accepted leaves the slot, the rev and all state untouched.
+pub fn Host.offer(mut h: Host, rev: u32, bytes: [u8]) -> Verdict {
+    if rev <= h.get(OFF_REV) { return .Stale }
+    let p = try { decode(bytes)? } catch { std.Malformed { .. } => { return .Static } }
+    let run = replay(p, mut h.mem)
+    if run.verdict != Verdict.Accepted { return run.verdict }
+    h.previous = std.mem.replace(mut h.active, .Some(move p))
+    h.set(OFF_REV, rev)
+    .Accepted
+}
+
+// Renders current state. A patch that passed the gate but fails on later state is rolled back to
+// the previous slot; with no previous slot the frame is an empty draw list.
+pub fn Host.frame(mut h: Host) -> Vec<u8> {
+    let tries: u64 = 0u64
+    while tries < 2u64 {
+        let run = if h.active is .Some(p) { replay(p, mut h.mem) } else { break }
+        if run.verdict == Verdict.Accepted { return run.bytes }
+        h.active = std.mem.replace(mut h.previous, .None)
+        h.faults = h.faults + 1u64
+        tries = tries + 1u64
+    }
+    [0u8, 0u8, 0u8, 0u8]
+}
+
+pub fn parity_hash(frame: [u8]) -> str {
+    let d = std.crypto.sha256(frame)
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0u64
+    while i < 32u64 {
+        push_hex_byte(mut out, d[i])
+        i = i + 1u64
+    }
+    try { out.to_str()? } catch { std.Malformed { .. } => "" }
+}
+
+fn push_hex_byte(mut out: std.bytes.Bytes, v: u8) {
+    let digits = "0123456789abcdef"
+    out.push_byte(digits.byte((v >> 4u8).to_u64()))
+    out.push_byte(digits.byte((v & 15u8).to_u64()))
+}
+
+// ---- trace replay (headless parity runs) ----
+
+fn nibble(c: u8) -> u8 {
+    if c >= 97u8 { return c - 87u8 }
+    c - 48u8
+}
+
+fn hex_bytes(s: [u8], from: u64, to: u64) -> Vec<u8> {
+    let out: Vec<u8> = []
+    let i = from
+    while i + 1u64 < to {
+        out.push((nibble(s[i]) << 4u8) | nibble(s[i + 1u64]))
+        i = i + 2u64
+    }
+    out
+}
+
+// One command per line, all numbers as 8 lowercase hex digits (big-endian):
+//   N                 new host
+//   S <off> <value>   set a state word
+//   T <n>             add n to the counter
+//   P <rev> <wasm>    offer a patch
+// Every line answers "<verdict> <counter> <rev> <faults> <sha256 of the frame>".
+pub fn replay_trace(src: [u8]) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.new()
+    let h = Host.new()
+    let pos: u64 = 0u64
+    let n = src.len()
+    while pos < n {
+        let e = pos
+        while e < n && src[e] != 10u8 { e = e + 1u64 }
+        let cmd = src[pos]
+        let verdict = "-"
+        if cmd == 78u8 {
+            h = Host.new()
+        } else {
+            let a = hex_u32(src, pos + 2u64)
+            if cmd == 83u8 {
+                h.set(a.to_u64(), hex_u32(src, pos + 11u64))
+            } else if cmd == 84u8 {
+                h.tick(a)
+            } else {
+                verdict = h.offer(a, hex_bytes(src, pos + 11u64, e)).name()
+            }
+        }
+        let hash = parity_hash(h.frame())
+        out.push_str("${verdict} ${h.counter()} ${h.get(OFF_REV)} ${h.faults} ${hash}\n")
+        pos = e + 1u64
+    }
+    out
+}
+
+fn hex_u32(s: [u8], at: u64) -> u32 {
+    let r: u32 = 0u32
+    let i: u64 = 0u64
+    while i < 8u64 {
+        r = (r << 4u32) | nibble(s[at + i]).to_u32()
+        i = i + 1u64
+    }
+    r
+}

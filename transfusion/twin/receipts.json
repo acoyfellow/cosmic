@@ -1,0 +1,624 @@
+{
+  "parity": {
+    "seed 1": {
+      "pass": true,
+      "cases": 10000,
+      "seed": 1,
+      "events": 154634,
+      "parityMismatches": 0,
+      "lostStateRegressions": 0,
+      "brokenPatches": {
+        "offered": 13341,
+        "rejected": 13341,
+        "staleFirst": 1681,
+        "byKind": {
+          "oob_store": {
+            "offered": 307,
+            "rejected": 307,
+            "staleFirst": 40
+          },
+          "layout_random": {
+            "offered": 344,
+            "rejected": 344,
+            "staleFirst": 44
+          },
+          "type_error": {
+            "offered": 350,
+            "rejected": 350,
+            "staleFirst": 41
+          },
+          "corpus_layout_dead_twin": {
+            "offered": 770,
+            "rejected": 770,
+            "staleFirst": 129
+          },
+          "missing_layout": {
+            "offered": 321,
+            "rejected": 321,
+            "staleFirst": 39
+          },
+          "data_segment": {
+            "offered": 318,
+            "rejected": 318,
+            "staleFirst": 41
+          },
+          "wrong_slot": {
+            "offered": 290,
+            "rejected": 290,
+            "staleFirst": 35
+          },
+          "over_buffer": {
+            "offered": 316,
+            "rejected": 316,
+            "staleFirst": 31
+          },
+          "rem_by_zero": {
+            "offered": 325,
+            "rejected": 325,
+            "staleFirst": 30
+          },
+          "oob_load": {
+            "offered": 313,
+            "rejected": 313,
+            "staleFirst": 28
+          },
+          "nan_computed": {
+            "offered": 349,
+            "rejected": 349,
+            "staleFirst": 39
+          },
+          "write_past_buffer": {
+            "offered": 316,
+            "rejected": 316,
+            "staleFirst": 34
+          },
+          "data_init_oob": {
+            "offered": 343,
+            "rejected": 343,
+            "staleFirst": 36
+          },
+          "layout_off_by_one": {
+            "offered": 320,
+            "rejected": 320,
+            "staleFirst": 40
+          },
+          "huge_op_count": {
+            "offered": 298,
+            "rejected": 298,
+            "staleFirst": 36
+          },
+          "unreachable": {
+            "offered": 325,
+            "rejected": 325,
+            "staleFirst": 39
+          },
+          "no_table_import": {
+            "offered": 340,
+            "rejected": 340,
+            "staleFirst": 57
+          },
+          "trailing_junk": {
+            "offered": 323,
+            "rejected": 323,
+            "staleFirst": 55
+          },
+          "corpus_layout_dead_heart": {
+            "offered": 854,
+            "rejected": 854,
+            "staleFirst": 153
+          },
+          "nan_inf_minus_inf": {
+            "offered": 320,
+            "rejected": 320,
+            "staleFirst": 35
+          },
+          "layout_wipe": {
+            "offered": 333,
+            "rejected": 333,
+            "staleFirst": 45
+          },
+          "infinite_loop": {
+            "offered": 336,
+            "rejected": 336,
+            "staleFirst": 37
+          },
+          "short_length": {
+            "offered": 303,
+            "rejected": 303,
+            "staleFirst": 37
+          },
+          "corpus_layout_dead_scalpel": {
+            "offered": 708,
+            "rejected": 708,
+            "staleFirst": 114
+          },
+          "nan_const": {
+            "offered": 310,
+            "rejected": 310,
+            "staleFirst": 27
+          },
+          "stack_leftover": {
+            "offered": 327,
+            "rejected": 327,
+            "staleFirst": 42
+          },
+          "data_count_mismatch": {
+            "offered": 349,
+            "rejected": 349,
+            "staleFirst": 37
+          },
+          "counter_wipe": {
+            "offered": 351,
+            "rejected": 351,
+            "staleFirst": 40
+          },
+          "bad_magic": {
+            "offered": 325,
+            "rejected": 325,
+            "staleFirst": 44
+          },
+          "data_init_state": {
+            "offered": 318,
+            "rejected": 318,
+            "staleFirst": 41
+          },
+          "memory_too_big": {
+            "offered": 338,
+            "rejected": 338,
+            "staleFirst": 37
+          },
+          "memory_grow": {
+            "offered": 285,
+            "rejected": 285,
+            "staleFirst": 33
+          },
+          "layout_dead": {
+            "offered": 338,
+            "rejected": 338,
+            "staleFirst": 41
+          },
+          "missing_render": {
+            "offered": 319,
+            "rejected": 319,
+            "staleFirst": 42
+          },
+          "foreign_import": {
+            "offered": 323,
+            "rejected": 323,
+            "staleFirst": 28
+          },
+          "truncated": {
+            "offered": 312,
+            "rejected": 312,
+            "staleFirst": 32
+          },
+          "negative_length": {
+            "offered": 324,
+            "rejected": 324,
+            "staleFirst": 22
+          }
+        }
+      },
+      "oracle": {
+        "failures": 0,
+        "framesChecked": 143297,
+        "convergenceChecks": 2000,
+        "rollbacks": 176
+      },
+      "hosts": {
+        "node": {
+          "version": "v26.15.0",
+          "ms": 20629
+        },
+        "native": {
+          "linesCompared": 154634,
+          "mismatches": 0,
+          "ms": 303
+        },
+        "chrome": {
+          "linesCompared": 154634,
+          "mismatches": 0,
+          "ms": 17872,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+        }
+      },
+      "sabotageMismatches": {
+        "accepts_any_layout": 1178,
+        "accepts_stale_revs": 3757,
+        "loses_counter_on_swap": 11164
+      },
+      "bloodFuzz": {
+        "cases": 1000,
+        "corpus": 102,
+        "edges": 1391
+      },
+      "counts": {
+        "cases_sequence": 4000,
+        "verdict_accepted": 34305,
+        "accepted_clean_scalpel": 10518,
+        "accepted_clean_heart": 10588,
+        "verdict_trap": 1525,
+        "accepted_clean_twin": 10545,
+        "verdict_layout": 2821,
+        "verdict_static": 7244,
+        "cases_out_of_order": 2000,
+        "verdict_stale": 7454,
+        "cases_broken": 2000,
+        "verdict_slot": 256,
+        "verdict_shape": 1126,
+        "cases_late": 1000,
+        "accepted_late_nan": 815,
+        "accepted_late_trap": 794,
+        "cases_mutated": 1000,
+        "verdict_nan": 964,
+        "verdict_state_write": 1237,
+        "accepted_late_state_write": 787
+      },
+      "emitters": [
+        "twin",
+        "scalpel",
+        "heart"
+      ],
+      "corpusSha256": "4af2fc51d8e8e15809edb11a03de5105e201c8176d6a56d0707d3accb1b5d65c",
+      "corpusEditsUsed": 200,
+      "sourceSha256": {
+        "twin/host.mjs": "e5a527627db440a55e4fe2a9e0777556c36e5f9bdfc79669f60ac4c4834d70b7",
+        "twin/patches.mjs": "4a0153b6ca2d8211533aab05c90fb81b3f58e23408b4f310c01779051daac0e4",
+        "scalpel/emit.mjs": "34c4877e2141a4718b4451c434d6fe32822e8239d7e8984c42a732159f5cccdf",
+        "../src/lab/transfusion-runtime.js": "e2db1a5fd9a0a81ae46dfd263a2c2f115d97e8e0cc2360afde18aa97b9a28e73",
+        "../blood/cosm-native-ui/twin.blood": "4610f35e2a048e55507dd3c3694e27b88d4e9ad69620b6b8c5382baf96278c93",
+        "../blood/cosm-native-ui/main.blood": "2741dbb1f0a9efdc97ff75050c994f3f9a22b53fc22fa48323132c663843060d",
+        "../blood/cosm-native-ui/twin_tests.blood": "8a608afbd9a9a5d27d0bf3749c21e08d4929d6542b79d971ce6d2f6062daf2ce"
+      },
+      "traceSha256": "6fe19128aa90183f7a14e5ae3acde2b30ab139d5ec5f567cf37857682155dc5f",
+      "nodeOutputSha256": "1093204083673ad9e431fc7f2346790214d2eda7d49e3601db5d1aa79b8b2def",
+      "nativeOutputSha256": "1093204083673ad9e431fc7f2346790214d2eda7d49e3601db5d1aa79b8b2def",
+      "blood": "blood 0.0.19 (#54f5e63e, store vintage #c0ae8ad1)"
+    },
+    "seed 2": {
+      "pass": true,
+      "cases": 20000,
+      "seed": 2,
+      "events": 309270,
+      "parityMismatches": 0,
+      "lostStateRegressions": 0,
+      "brokenPatches": {
+        "offered": 26683,
+        "rejected": 26683,
+        "staleFirst": 3515,
+        "byKind": {
+          "short_length": {
+            "offered": 671,
+            "rejected": 671,
+            "staleFirst": 81
+          },
+          "huge_op_count": {
+            "offered": 624,
+            "rejected": 624,
+            "staleFirst": 90
+          },
+          "corpus_layout_dead_heart": {
+            "offered": 1575,
+            "rejected": 1575,
+            "staleFirst": 254
+          },
+          "oob_load": {
+            "offered": 631,
+            "rejected": 631,
+            "staleFirst": 75
+          },
+          "foreign_import": {
+            "offered": 630,
+            "rejected": 630,
+            "staleFirst": 83
+          },
+          "layout_dead": {
+            "offered": 670,
+            "rejected": 670,
+            "staleFirst": 80
+          },
+          "data_init_state": {
+            "offered": 641,
+            "rejected": 641,
+            "staleFirst": 80
+          },
+          "negative_length": {
+            "offered": 638,
+            "rejected": 638,
+            "staleFirst": 70
+          },
+          "nan_computed": {
+            "offered": 626,
+            "rejected": 626,
+            "staleFirst": 74
+          },
+          "type_error": {
+            "offered": 684,
+            "rejected": 684,
+            "staleFirst": 89
+          },
+          "rem_by_zero": {
+            "offered": 687,
+            "rejected": 687,
+            "staleFirst": 92
+          },
+          "layout_random": {
+            "offered": 660,
+            "rejected": 660,
+            "staleFirst": 89
+          },
+          "over_buffer": {
+            "offered": 648,
+            "rejected": 648,
+            "staleFirst": 72
+          },
+          "counter_wipe": {
+            "offered": 617,
+            "rejected": 617,
+            "staleFirst": 91
+          },
+          "unreachable": {
+            "offered": 655,
+            "rejected": 655,
+            "staleFirst": 84
+          },
+          "corpus_layout_dead_scalpel": {
+            "offered": 1570,
+            "rejected": 1570,
+            "staleFirst": 286
+          },
+          "corpus_layout_dead_twin": {
+            "offered": 1497,
+            "rejected": 1497,
+            "staleFirst": 261
+          },
+          "stack_leftover": {
+            "offered": 692,
+            "rejected": 692,
+            "staleFirst": 90
+          },
+          "trailing_junk": {
+            "offered": 666,
+            "rejected": 666,
+            "staleFirst": 70
+          },
+          "data_count_mismatch": {
+            "offered": 595,
+            "rejected": 595,
+            "staleFirst": 89
+          },
+          "write_past_buffer": {
+            "offered": 659,
+            "rejected": 659,
+            "staleFirst": 86
+          },
+          "nan_inf_minus_inf": {
+            "offered": 605,
+            "rejected": 605,
+            "staleFirst": 79
+          },
+          "no_table_import": {
+            "offered": 627,
+            "rejected": 627,
+            "staleFirst": 60
+          },
+          "truncated": {
+            "offered": 661,
+            "rejected": 661,
+            "staleFirst": 89
+          },
+          "memory_grow": {
+            "offered": 676,
+            "rejected": 676,
+            "staleFirst": 85
+          },
+          "missing_render": {
+            "offered": 641,
+            "rejected": 641,
+            "staleFirst": 70
+          },
+          "oob_store": {
+            "offered": 612,
+            "rejected": 612,
+            "staleFirst": 63
+          },
+          "bad_magic": {
+            "offered": 621,
+            "rejected": 621,
+            "staleFirst": 73
+          },
+          "infinite_loop": {
+            "offered": 634,
+            "rejected": 634,
+            "staleFirst": 66
+          },
+          "layout_wipe": {
+            "offered": 675,
+            "rejected": 675,
+            "staleFirst": 105
+          },
+          "wrong_slot": {
+            "offered": 644,
+            "rejected": 644,
+            "staleFirst": 80
+          },
+          "missing_layout": {
+            "offered": 651,
+            "rejected": 651,
+            "staleFirst": 79
+          },
+          "data_init_oob": {
+            "offered": 686,
+            "rejected": 686,
+            "staleFirst": 84
+          },
+          "data_segment": {
+            "offered": 622,
+            "rejected": 622,
+            "staleFirst": 66
+          },
+          "layout_off_by_one": {
+            "offered": 663,
+            "rejected": 663,
+            "staleFirst": 67
+          },
+          "memory_too_big": {
+            "offered": 684,
+            "rejected": 684,
+            "staleFirst": 93
+          },
+          "nan_const": {
+            "offered": 645,
+            "rejected": 645,
+            "staleFirst": 70
+          }
+        }
+      },
+      "oracle": {
+        "failures": 0,
+        "framesChecked": 286120,
+        "convergenceChecks": 4000,
+        "rollbacks": 420
+      },
+      "hosts": {
+        "node": {
+          "version": "v26.15.0",
+          "ms": 43380
+        },
+        "native": {
+          "linesCompared": 309270,
+          "mismatches": 0,
+          "ms": 569
+        },
+        "chrome": {
+          "linesCompared": 309270,
+          "mismatches": 0,
+          "ms": 39834,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+        }
+      },
+      "sabotageMismatches": {
+        "accepts_any_layout": 1054,
+        "accepts_stale_revs": 3774,
+        "loses_counter_on_swap": 11304
+      },
+      "bloodFuzz": null,
+      "counts": {
+        "cases_sequence": 8000,
+        "verdict_accepted": 68913,
+        "accepted_clean_scalpel": 21136,
+        "verdict_shape": 2297,
+        "accepted_clean_heart": 21047,
+        "accepted_clean_twin": 21328,
+        "verdict_layout": 5618,
+        "verdict_trap": 3073,
+        "cases_out_of_order": 4000,
+        "verdict_stale": 14877,
+        "cases_broken": 4000,
+        "verdict_static": 14401,
+        "verdict_state_write": 2390,
+        "verdict_nan": 1831,
+        "cases_late": 2000,
+        "cases_mutated": 2000,
+        "accepted_late_state_write": 1651,
+        "accepted_late_nan": 1594,
+        "accepted_late_trap": 1636,
+        "verdict_slot": 571
+      },
+      "emitters": [
+        "twin",
+        "scalpel",
+        "heart"
+      ],
+      "corpusSha256": "4af2fc51d8e8e15809edb11a03de5105e201c8176d6a56d0707d3accb1b5d65c",
+      "corpusEditsUsed": 200,
+      "sourceSha256": {
+        "twin/host.mjs": "e5a527627db440a55e4fe2a9e0777556c36e5f9bdfc79669f60ac4c4834d70b7",
+        "twin/patches.mjs": "4a0153b6ca2d8211533aab05c90fb81b3f58e23408b4f310c01779051daac0e4",
+        "scalpel/emit.mjs": "34c4877e2141a4718b4451c434d6fe32822e8239d7e8984c42a732159f5cccdf",
+        "../src/lab/transfusion-runtime.js": "e2db1a5fd9a0a81ae46dfd263a2c2f115d97e8e0cc2360afde18aa97b9a28e73",
+        "../blood/cosm-native-ui/twin.blood": "4610f35e2a048e55507dd3c3694e27b88d4e9ad69620b6b8c5382baf96278c93",
+        "../blood/cosm-native-ui/main.blood": "2741dbb1f0a9efdc97ff75050c994f3f9a22b53fc22fa48323132c663843060d",
+        "../blood/cosm-native-ui/twin_tests.blood": "8a608afbd9a9a5d27d0bf3749c21e08d4929d6542b79d971ce6d2f6062daf2ce"
+      },
+      "traceSha256": "5fc0aa621d0fa48ec2d98ea0672c76698196ae3972bacb251e9ffdf702e93a6e",
+      "nodeOutputSha256": "9bab3140dea0357d69e331fb30a6488f10dd8baba277f70ef5416340bb57a433",
+      "nativeOutputSha256": "9bab3140dea0357d69e331fb30a6488f10dd8baba277f70ef5416340bb57a433",
+      "blood": "blood 0.0.19 (#54f5e63e, store vintage #c0ae8ad1)"
+    }
+  },
+  "bloodFuzz": {
+    "command": "blood test --fuzz N -k 'twin fuzz' (BLOOD_TEST_TIMEOUT_MS raised for the long runs)",
+    "baseline": {
+      "candidates": 200,
+      "corpus": 28,
+      "edges": 821,
+      "note": "first target, byte mutation only"
+    },
+    "final": [
+      {
+        "candidates": 200,
+        "corpus": 34,
+        "edges": 1115
+      },
+      {
+        "candidates": 1000,
+        "corpus": 102,
+        "edges": 1391
+      },
+      {
+        "candidates": 4000,
+        "corpus": 167,
+        "edges": 1472
+      },
+      {
+        "candidates": 16000,
+        "corpus": 203,
+        "edges": 1532
+      }
+    ],
+    "control": {
+      "note": "same generators with the host removed: edges that belong to the test and std code, not to twin.blood",
+      "runs": [
+        {
+          "candidates": 200,
+          "edges": 263
+        },
+        {
+          "candidates": 1000,
+          "edges": 314
+        },
+        {
+          "candidates": 4000,
+          "edges": 318
+        }
+      ]
+    }
+  },
+  "window": {
+    "method": "launched the built app, swapped patch files under it, read the window by OCR",
+    "results": [
+      {
+        "patch": "scalpel julia4d",
+        "verdict": "accepted",
+        "counter": 4812,
+        "ops": 5,
+        "hash": "cb26d6b72d5b505f"
+      },
+      {
+        "patch": "scalpel hopf",
+        "verdict": "accepted",
+        "counter": 4812,
+        "ops": 5,
+        "hash": "8e6b4ff3471df5dc"
+      },
+      {
+        "patch": "layout_hash=0xdead",
+        "verdict": "layout",
+        "counter": 4812,
+        "ops": 5,
+        "hash": "8e6b4ff3471df5dc"
+      }
+    ]
+  }
+}
