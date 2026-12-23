@@ -1,7 +1,7 @@
 import { MARKS, COSMIC_FAVICON_SVG, COSMIC_MARK_SVG, COSMIC_WORDMARK_SVG } from './lab/pages/brand.js';
 export { TransfusionRoom } from './transfusion-room.js';
 import { expandCosmComponents, cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, cosmicApp } from './cosm.js';
-import { LOCK_AURA_MOODS, LOCK_AURA_PALETTE, clamp01, hexToRgb, rgba, normalizeRadii, offsetRectRadii, superellipsePoint, roundedRectPath, perimSample, strokePerimArc, paintLockAuraFrame, normalizeLockAuraState, mountLockAura } from './lock-aura.js';
+import { LOCK_AURA_MOODS, LOCK_AURA_PALETTE, clamp01, hexToRgb, rgba, normalizeRadii, offsetRectRadii, superellipsePoint, roundedRectPath, createPerimSampler, createPerimSampler, perimSample, strokePerimArc, paintLockAuraFrame, normalizeLockAuraState, mountLockAura } from './lock-aura.js';
 import { handleLab } from './lab/index.js';
 import { embedWcJS, embedKumoCSS } from './embed-wc.js';
 // cosmic — Cloudflare Worker serving the self-rendered cosmic site, PWA shell and indexing files.
