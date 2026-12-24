@@ -768,7 +768,9 @@ export function clientMain(C) {
 
   // ---------- 2-way sr-only ARIA mirror ----------
   const mName = $('m-name'), mMsg = $('m-message'), mLimit = $('m-limit'), mStatus = $('m-status'), mNotes = $('m-notes');
+  let toldSection = null;
   function syncMirror() {
+    if (toldSection !== S.section) { toldSection = S.section; dispatchEvent(new CustomEvent('cosmic:section', { detail: S.section })); }
     if (document.activeElement !== mName && mName.value !== S.form.name) mName.value = S.form.name;
     if (document.activeElement !== mMsg && mMsg.value !== S.form.message) mMsg.value = S.form.message;
     if (String(mLimit.value) !== String(S.limit)) mLimit.value = S.limit;
@@ -2423,107 +2425,6 @@ export function clientMain(C) {
   function build(W) {
     S.w = W;
     const small = W < 640;
-    const logo = {
-      id: 'logo', w: 132, h: 44, live: true,
-      onTap: () => navigate('start'),
-      draw(r, st) {
-        const p = P(); const cx = r.x + 16, cy = r.y + r.h / 2;
-        // Organic, slow, playful intermittent Wormhole Shift turn (rests calmly, breathes & turns occasionally)
-        const cyc = (st.t % 11.7) / 11.7;
-        let ang = 0, sep = 0;
-        if (cyc > 0.54 && cyc < 0.74) {
-          const u = ease((cyc - 0.54) / 0.20);
-          ang = u * Math.PI;
-          sep = Math.sin(u * Math.PI) * 1.5;
-        } else if (cyc >= 0.74 && cyc < 0.86) {
-          ang = Math.PI;
-        } else if (cyc >= 0.86) {
-          const u = ease((cyc - 0.86) / 0.14);
-          ang = Math.PI + u * Math.PI;
-          sep = Math.sin(u * Math.PI) * 1.1;
-        }
-        const sc = 28 / 64;
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.scale(sc, sc);
-        ctx.rotate(ang);
-        // Top half-ring (fg)
-        ctx.beginPath();
-        ctx.arc(-4, -2 - sep, 22, Math.PI, 0, false);
-        ctx.lineTo(5, -2 - sep);
-        ctx.arc(-4, -2 - sep, 9, 0, Math.PI, true);
-        ctx.closePath();
-        ctx.fillStyle = p.fg;
-        ctx.fill();
-        // Bottom half-ring (brand amber)
-        ctx.beginPath();
-        ctx.arc(4, 2 + sep, 22, 0, Math.PI, false);
-        ctx.lineTo(-5, 2 + sep);
-        ctx.arc(4, 2 + sep, 9, Math.PI, 0, true);
-        ctx.closePath();
-        ctx.fillStyle = p.brand;
-        ctx.fill();
-        ctx.restore();
-        if (st && st.focus) {
-          ctx.strokeStyle = p.brand; ctx.lineWidth = 1.5;
-          ctx.strokeRect(r.x + 1, r.y + 4, r.w - 2, r.h - 8);
-        }
-        ctx.font = font(20, 600); ctx.textBaseline = 'middle'; ctx.fillStyle = p.fg; ctx.fillText('cosmic', cx + 22, cy + 1);
-      },
-    };
-    // every tab is a pure cosmic canvas tab that smooth-scrolls to its solveLayout() section on / (the site is one page)
-    const compactNav = W < 880;
-    const drawTabRing = (r, p, st) => {
-      if (st && (st.focus || st.hover)) {
-        ctx.save();
-        ctx.strokeStyle = st.focus ? p.brand : p.line;
-        ctx.lineWidth = st.focus ? 1.5 : 1;
-        ctx.beginPath(); ctx.roundRect(r.x + 2, r.y + 3, r.w - 4, r.h - 6, 7); ctx.stroke();
-        ctx.restore();
-      }
-    };
-    const tabs = SECTIONS.map((s) => ({
-      id: 'tab-' + s, grow: 1, h: 36, onTap: () => navigate(s),
-      draw(r, st) {
-        const p = P(); const on = S.section === s, label = s.toUpperCase();
-        drawTabRing(r, p, st);
-        let fs = compactNav ? 11 : 12; ctx.font = font(fs, 500, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.letterSpacing = compactNav ? '0.05em' : '0.1em'; ctx.fillStyle = (on || (st && st.hover)) ? p.fg : p.mut;
-        while (fs > 9.5 && ctx.measureText(label).width > r.w - 8) { fs -= 0.5; ctx.font = font(fs, 500, true); }
-        ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2); ctx.letterSpacing = '0px'; ctx.textAlign = 'left';
-        if (on) { ctx.fillStyle = p.brand; ctx.fillRect(r.x + r.w / 2 - 10, r.y + r.h - 4, 20, 2); }
-      },
-    }));
-    const cosmTab = {
-      id: 'tab-cosm', grow: 1, h: 36, onTap: () => { location.href = '/cosm'; },
-      draw(r, st) {
-        const p = P(); drawTabRing(r, p, st);
-        let fs = compactNav ? 11 : 12; ctx.font = font(fs, 600, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.letterSpacing = compactNav ? '0.05em' : '0.1em'; ctx.fillStyle = p.brand;
-        while (fs > 9.5 && ctx.measureText('COSM').width > r.w - 8) { fs -= 0.5; ctx.font = font(fs, 600, true); }
-        ctx.fillText('COSM', r.x + r.w / 2, r.y + r.h / 2); ctx.letterSpacing = '0px'; ctx.textAlign = 'left';
-      },
-    };
-    tabs.push(cosmTab);
-    const themeBtn = M.theme.tag({
-      id: 'theme', w: 36, h: 36, onTap: () => setTheme(S.theme === 'dark' ? 'light' : 'dark'),
-      draw(r, st) {
-        const p = P(); const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
-        if (st && (st.focus || st.hover)) {
-          ctx.save(); ctx.strokeStyle = st.focus ? p.brand : p.line; ctx.lineWidth = st.focus ? 1.5 : 1;
-          ctx.beginPath(); ctx.roundRect(r.x + 2, r.y + 4, r.w - 4, r.h - 8, 8); ctx.stroke(); ctx.restore();
-        }
-        ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.strokeStyle = p.fg; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.beginPath(); ctx.arc(cx, cy, 8, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fillStyle = p.fg; ctx.fill();
-      },
-    });
-    const nav = M.nav.tag(compactNav
-      ? col({ id: 'nav', gap: 4 },
-          row({ h: 44 }, logo, { grow: 1, h: 44 }, { ...themeBtn, h: 44 }),
-          row({ h: 36, gap: 2 }, ...tabs.slice(0, 6)),
-          row({ h: 36, gap: 2 }, ...tabs.slice(6)))
-      : row({ id: 'nav', h: 44, gap: 4 }, logo, { grow: 1, h: 44 }, row({ w: Math.max(520, Math.min(820, W - 240)), h: 44, pad: [4, 0, 4, 0] }, ...tabs), { ...themeBtn, h: 44 }));
-
     const hero = row({ id: 'start', stackBelow: 820, gap: 32, align: 'start' },
       col({ grow: 1, gap: 18, pad: [small ? 8 : 40, 0, 0, 0] },
         text('hero-eyebrow', C.hero.eyebrow, 12, 500, 'brand', { mono: true, track: '0.12em' }),
@@ -2574,7 +2475,7 @@ export function clientMain(C) {
         draw(r) { ctx.font = font(12, 500, true); ctx.fillStyle = P().brand; ctx.textBaseline = 'top'; ctx.textAlign = small ? 'left' : 'right'; ctx.fillText('github.com/acoyfellow/cosmic ↗', small ? r.x : r.x + r.w, r.y + 2); ctx.textAlign = 'left'; } });
 
     const pad = small ? 18 : 28;
-    return col({ gap: small ? 64 : 96, pad: [S.safe.t + 12, pad + S.safe.r, S.safe.b + 48, pad + S.safe.l] }, nav, hero, demo, docs, sink, board, buildEval(W, small), buildSlides(W, small), build3D(W, small), buildCost(W, small), buildLab(W, small), footer);
+    return col({ gap: small ? 64 : 96, pad: [S.safe.t + 20, pad + S.safe.r, S.safe.b + 48, pad + S.safe.l] }, hero, demo, docs, sink, board, buildEval(W, small), buildSlides(W, small), build3D(W, small), buildCost(W, small), buildLab(W, small), footer);
   }
   function relayout(W) {
     const cs = getComputedStyle(probe);
@@ -2805,6 +2706,7 @@ export function clientMain(C) {
   const hashSection = () => { let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* malformed */ } const ALIAS = { hero: 'start', 'showcase-bench': 'slides', 'showcase-kit': 'sink', 'showcase-3d': '3d' }; const id = ALIAS[h] || h; return SECTIONS.includes(id) ? id : null; };
   S.pendingNav = hashSection();
   addEventListener('hashchange', () => { const id = hashSection(); if (id) { S.pendingNav = null; navigate(id); } });
+  if ($('lab-theme')) $('lab-theme').addEventListener('click', () => setTheme(S.theme === 'dark' ? 'light' : 'dark'));
   S.pendingUntil = performance.now() + 2500;
   ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((ev) => addEventListener(ev, () => { S.pendingNav = null; }, { passive: true, capture: true }));
   syntaxBench();

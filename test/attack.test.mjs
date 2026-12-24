@@ -17,7 +17,7 @@ describe('/attack live security proof page', () => {
     assert.ok(html.includes('Attack cosmic'));
     assert.ok(html.includes('POST /attack/probe'));
     assert.ok(html.includes('data-cosm-chrome="true"'), 'must use unified COSM-compiled shell chrome');
-    for (const lbl of ['START', 'LAB', 'Overview', 'COSM', 'Attack', 'Benchmarks']) assert.ok(html.includes('>' + lbl + '<'), 'missing chrome nav label: ' + lbl);
+    for (const lbl of ['Overview', '4D', 'SnapBench', 'cloudterm', 'COSM', 'Attack', 'Benchmarks']) assert.ok(html.includes('>' + lbl + '<'), 'missing chrome nav label: ' + lbl);
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
     assert.ok(scripts.length >= 2, 'must include theme + common + page scripts');
     for (const m of scripts) new Function(m[1]);

@@ -21,6 +21,7 @@
     "icons": "node scripts/build-icons.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
+    "test:nav": "node test/flex-nav.e2e.mjs",
     "test:e2e": "node test/e2e.mjs",
     "bench": "bun bench/token-bench.mjs",
     "eval": "bun bench/eval-suite.mjs",

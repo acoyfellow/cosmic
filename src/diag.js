@@ -84,7 +84,7 @@ export function diagMain() {
     // the sr-only ARIA mirror, the SSR LCP twin behind #c and this badge are the only exemptions
     const htmlChrome = [];
     document.querySelectorAll('h1,h2,h3,h4,button,table,section,article,.card,.showcase,#showcase,[data-showcase]').forEach((el) => {
-      if (htmlChrome.length >= 20 || el.closest('#mirror,#ssr-lcp,#cosmic-diag')) return;
+      if (htmlChrome.length >= 20 || el.closest('#mirror,#ssr-lcp,#cosmic-diag,[data-fx]')) return;
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility !== 'visible' || Number(cs.opacity) === 0 || !visibleRect(el)) return;
       htmlChrome.push(label(el));

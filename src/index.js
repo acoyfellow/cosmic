@@ -3,6 +3,7 @@ export { TransfusionRoom } from './transfusion-room.js';
 import { expandCosmComponents, cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, cosmicApp } from './cosm.js';
 import { LOCK_AURA_MOODS, LOCK_AURA_PALETTE, clamp01, hexToRgb, rgba, normalizeRadii, offsetRectRadii, superellipsePoint, roundedRectPath, createPerimSampler, perimSample, strokePerimArc, paintLockAuraFrame, normalizeLockAuraState, mountLockAura } from './lock-aura.js';
 import { handleLab } from './lab/index.js';
+import { FLEX_CSS, FLEX_INIT, FLEX_JS, flexNav } from './flex-nav.js';
 import { embedWcJS, embedKumoCSS } from './embed-wc.js';
 // cosmic — Cloudflare Worker serving the self-rendered cosmic site, PWA shell and indexing files.
 import { row, col, solveLayout, drawTextWrap, parseInline, layoutRich, drawRich, createCosmic, tokenize, drawCode, syntaxTheme, defineModule, compileScene, ariaHTML, ariaMount, ariaSync, createTileCache, projectRect, createPromoter } from './cosmic.js';
@@ -259,7 +260,7 @@ export function renderPage() {
 <link rel="stylesheet" href="${FONTS_CSS}" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="${FONTS_CSS}"></noscript>
 <script type="application/ld+json">${jsonScript(ld)}</script>
-<script>document.documentElement.classList.add('js');</script>
+<script>document.documentElement.classList.add('js');${FLEX_INIT}</script>
 <script defer src="${clientPath()}"></script>
 <style>
 :root{--bg:#141312;--fg:#faf9f7;--mut:#a29d97;--brand:#f38020;color-scheme:dark light}
@@ -271,12 +272,12 @@ html,body{margin:0;background:var(--bg);color:var(--fg);font-family:"Google Sans
 body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .js body{padding:0}
 #c{display:none}
-.js #c{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:pan-y;-webkit-tap-highlight-color:transparent;outline:none}
-#spacer{width:1px;pointer-events:none}
+.js #c{display:block;position:fixed;left:var(--fx-l);top:var(--fx-t);width:calc(100% - var(--fx-l));height:calc(100% - var(--fx-t));touch-action:pan-y;-webkit-tap-highlight-color:transparent;outline:none}
+#spacer{width:1px;margin-top:var(--fx-t);pointer-events:none}
 .promo{display:none}
-.js .promo{display:block;position:fixed;left:0;top:0;width:1px;height:1px;margin:0;box-sizing:border-box;font:400 16px/22px "Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;font-size:16px;padding:0 10px;border:2px solid var(--brand);border-radius:12px;background:var(--bg);color:var(--fg);caret-color:var(--brand);outline:none;resize:none;-webkit-appearance:none;appearance:none;visibility:hidden;transform:translate3d(-9999px,0,0);will-change:transform;z-index:2}
+.js .promo{display:block;position:fixed;left:var(--fx-l);top:var(--fx-t);width:1px;height:1px;margin:0;box-sizing:border-box;font:400 16px/22px "Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;font-size:16px;padding:0 10px;border:2px solid var(--brand);border-radius:12px;background:var(--bg);color:var(--fg);caret-color:var(--brand);outline:none;resize:none;-webkit-appearance:none;appearance:none;visibility:hidden;transform:translate3d(-9999px,0,0);will-change:transform;z-index:2}
 .js textarea.promo{padding:10px;overflow:auto}
-#safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#safe{position:fixed;visibility:hidden;pointer-events:none;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0}
 .sr-only,.js #mirror{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}
 .js #mirror:focus-within{position:fixed!important;left:12px;right:12px;bottom:12px;width:auto;height:auto;clip:auto;clip-path:none;white-space:normal;overflow:auto;max-height:50vh;padding:16px;margin:0;background:var(--bg);border:1px solid var(--brand);border-radius:12px;z-index:10}
 #mirror{max-width:760px;margin:0 auto;padding:24px;line-height:1.55}
@@ -284,13 +285,13 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
 #mirror pre{font-family:"Google Sans Code",ui-monospace,monospace;font-size:13px;overflow:auto;padding:12px;border:1px solid #2c2a27;border-radius:10px}
 #mirror input,#mirror textarea,#mirror button{font:inherit;font-size:16px}
 #ssr-lcp{display:none}
-.js #ssr-lcp{display:block;position:absolute;left:0;right:0;top:0;z-index:0;max-width:1200px;margin:0 auto;padding:192px 28px 0;pointer-events:none;-webkit-user-select:none;user-select:none}
+.js #ssr-lcp{display:block;position:absolute;left:var(--fx-l);right:0;top:var(--fx-t);z-index:0;max-width:1200px;margin:0 auto;padding:60px 28px 0;pointer-events:none;-webkit-user-select:none;user-select:none}
 #ssr-lcp .ssr-eyebrow{margin:0 0 18px;font:500 12px/17px "Google Sans Code",ui-monospace,monospace;letter-spacing:.12em;color:var(--brand)}
 #ssr-lcp .ssr-title{margin:0 0 18px;font:600 84px/84px "Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;color:var(--fg)}
 #ssr-lcp .ssr-tagline{margin:0;max-width:560px;font:400 22px/32px "Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;color:var(--mut)}
-@media (max-width:639px){#ssr-lcp{padding:168px 18px 0}#ssr-lcp .ssr-title{font-size:56px;line-height:56px}#ssr-lcp .ssr-tagline{font-size:19px;line-height:28px}}
+@media (max-width:639px),(min-width:680px) and (max-width:699px){#ssr-lcp{padding:28px 18px 0}#ssr-lcp .ssr-title{font-size:56px;line-height:56px}#ssr-lcp .ssr-tagline{font-size:19px;line-height:28px}}
 #sel-layer{display:none}
-.js #sel-layer{display:block;position:absolute;left:0;top:0;width:100%;height:0;overflow:visible;z-index:1;pointer-events:none}
+.js #sel-layer{display:block;position:absolute;left:var(--fx-l);top:var(--fx-t);width:calc(100% - var(--fx-l));height:0;overflow:clip visible;z-index:1;pointer-events:none}
 #sel-layer .sel{position:absolute;margin:0;padding:0;color:transparent;-webkit-text-fill-color:transparent;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;cursor:text;pointer-events:none;-webkit-tap-highlight-color:transparent;white-space:pre;overflow:visible}
 #sel-layer.live .sel{pointer-events:auto}
 #sel-layer .ln{display:block;white-space:pre}
@@ -301,18 +302,19 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
 #sel-layer ::selection{background:rgba(243,128,32,0.35);color:transparent}
 #sel-layer::selection{background:rgba(243,128,32,0.35)}
 #portal-clip{display:none}
-.js #portal-clip{display:block;position:fixed;inset:0;pointer-events:none;z-index:1;visibility:hidden}
+.js #portal-clip{display:block;position:fixed;inset:var(--fx-t) 0 0 var(--fx-l);pointer-events:none;z-index:1;visibility:hidden}
 #portal{position:absolute;left:0;top:0;width:380px;height:230px;transform-origin:0 0;will-change:transform;pointer-events:none;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--brand)}
 #portal iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
 @media (prefers-reduced-motion:reduce){#portal{will-change:auto}}
 #gl3d-portal{display:none}
-.js #gl3d-portal{display:block;position:fixed;left:0;top:0;width:1px;height:1px;margin:0;z-index:1;visibility:hidden;transform:translate3d(-9999px,0,0);transform-origin:0 0;will-change:transform;border-radius:10px;background:#141312;touch-action:pan-y;cursor:grab;outline:none;-webkit-tap-highlight-color:transparent}
+.js #gl3d-portal{display:block;position:fixed;left:var(--fx-l);top:var(--fx-t);width:1px;height:1px;margin:0;z-index:1;visibility:hidden;transform:translate3d(-9999px,0,0);transform-origin:0 0;will-change:transform;border-radius:10px;background:#141312;touch-action:pan-y;cursor:grab;outline:none;-webkit-tap-highlight-color:transparent}
 .js #gl3d-portal:active{cursor:grabbing}
-${DIAG_CSS}
+${FLEX_CSS}${DIAG_CSS}
 </style>
 ${DIAG_SCRIPT}
 </head>
 <body>
+${flexNav({ path: '/', theme: true })}
 <section id="ssr-lcp" aria-hidden="true"><p class="ssr-eyebrow">${esc(C.hero.eyebrow)}</p><p class="ssr-title">${esc(C.hero.title)}</p><p class="ssr-tagline">${esc(C.hero.tagline)}</p></section>
 <canvas id="c" aria-hidden="true"></canvas>
 <div id="sel-layer" aria-hidden="true"></div>
@@ -401,6 +403,7 @@ ${DIAG_SCRIPT}
   </section>
   <footer><p>${esc(C.footer)} · <a href="${REPO}">github.com/acoyfellow/cosmic</a></p></footer>
 </main>
+<script>${FLEX_JS}</script>
 <!-- cosmic-xray-bar -->
 <style>
   #cx-bar{position:fixed;right:14px;bottom:14px;z-index:9999;display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:rgba(20,19,18,.94);border:1px solid #35322e;box-shadow:0 10px 28px rgba(0,0,0,.45);backdrop-filter:blur(10px);font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif}
@@ -610,6 +613,7 @@ const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${ORIGIN}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
   <url><loc>${ORIGIN}/cosm</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>${ORIGIN}/snapbench</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${ORIGIN}/drag-filter</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${ORIGIN}/realm</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${ORIGIN}/llms.txt</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
@@ -745,7 +749,7 @@ export function status() {
   };
 }
 
-const DOC_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'";
+const DOC_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'self'; base-uri 'self'";
 const SEC = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
   'x-content-type-options': 'nosniff',

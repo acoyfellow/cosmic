@@ -1,3 +1,5 @@
+import { FLEX_CSS, FLEX_INIT, FLEX_JS, flexNav } from '../../flex-nav.js';
+
 export function renderFourDPage() {
   return `<!doctype html>
 <html lang="en">
@@ -12,14 +14,14 @@ export function renderFourDPage() {
 :root{--bg:#141312;--card:rgba(24,23,21,.86);--fg:#faf9f7;--mut:#a29d97;--line:rgba(255,244,230,.11);--brand:#f38020;--gold:#e8b959;--good:#4cc38a}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:'Google Sans Flex',system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
-canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:grab}
+canvas{position:fixed;left:var(--fx-l);top:var(--fx-t);width:calc(100% - var(--fx-l));height:calc(100% - var(--fx-t));display:block;cursor:grab}
 canvas:active{cursor:grabbing}
-.top{position:fixed;top:14px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none;z-index:10}
+.top{position:fixed;top:calc(var(--fx-t) + 12px);left:calc(var(--fx-l) + 16px);right:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none;z-index:10}
 .pill{display:flex;align-items:center;gap:10px;pointer-events:auto;background:var(--card);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:999px;padding:7px 14px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand);box-shadow:0 0 12px var(--brand)}
 .pill strong{font-size:14px;letter-spacing:-.01em}
 .pill span{font-size:11px;color:var(--mut);font-family:'Google Sans Code',monospace}
-.hud{position:fixed;top:60px;right:12px;left:auto;width:min(330px,calc(100vw - 24px));max-height:calc(100vh - 108px);overflow-y:auto;overflow-x:hidden;background:var(--card);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:11px;z-index:10;transition:opacity .2s,transform .2s}
+.hud{position:fixed;top:calc(var(--fx-t) + 60px);right:12px;left:auto;width:min(330px,calc(100vw - 24px));max-height:calc(100dvh - var(--fx-t) - 116px);overflow-y:auto;overflow-x:hidden;background:var(--card);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:11px;z-index:10;transition:opacity .2s,transform .2s}
 .hud>*{min-width:0;max-width:100%}
 .hud.hidden{opacity:0;transform:translateY(-8px);pointer-events:none}
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(0,0,0,.38);padding:3px;border-radius:10px;border:1px solid var(--line)}
@@ -35,17 +37,20 @@ input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
 .vu{height:5px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
 .vu i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--brand),var(--gold));transition:width 60ms linear}
 pre.cosm{margin:0;max-width:100%;background:rgba(0,0,0,.42);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-family:'Google Sans Code',monospace;font-size:10.5px;line-height:1.45;color:#e7dfd5;white-space:pre-wrap;word-break:break-word;overflow-x:auto}
-.stats{position:fixed;bottom:16px;left:16px;background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-family:'Google Sans Code',monospace;font-size:11.5px;color:var(--gold);z-index:10;display:flex;gap:12px}
+.stats{position:fixed;bottom:16px;left:calc(var(--fx-l) + 16px);background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-family:'Google Sans Code',monospace;font-size:11.5px;color:var(--gold);z-index:10;display:flex;gap:12px}
 .stats span.m{color:var(--mut)}
-@media (max-width:600px){.pill span{display:none}.top{top:10px;left:10px;right:10px}.hud{left:12px;right:12px;width:auto}.stats{bottom:10px;left:10px;right:10px;justify-content:space-between;font-size:10.5px;padding:5px 11px}}
-</style>
+@media (max-width:1139px){.pill span{display:none}}
+@media (max-width:600px){.top{top:calc(var(--fx-t) + 10px);left:10px;right:10px}.hud{left:12px;right:12px;width:auto}.stats{bottom:10px;left:10px;right:10px;justify-content:space-between;font-size:10.5px;padding:5px 11px}}
+${FLEX_CSS}</style>
+<script>${FLEX_INIT}</script>
 </head>
 <body>
+${flexNav({ path: '/4d' })}
 <canvas id="gl"></canvas>
 
 <header class="top">
   <div class="pill">
-    <a href="/" aria-label="cosmic home" style="display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none"><svg width="20" height="20" viewBox="0 0 64 64"><path d="M6 30A22 22 0 0 1 50 30H37A9 9 0 0 0 19 30Z" fill="#faf9f7"/><path d="M58 34A22 22 0 0 1 14 34H27A9 9 0 0 0 45 34Z" fill="#f38020"/></svg><strong>COSM 4D</strong></a>
+    <strong>COSM 4D</strong>
     <span>ℍ Quaternion Julia · ℝ⁴ → S³ · Voice-Reactive</span>
   </div>
   <div style="display:flex;gap:6px;pointer-events:auto">
@@ -106,6 +111,7 @@ pre.cosm{margin:0;max-width:100%;background:rgba(0,0,0,.42);border:1px solid var
   </div>
 </aside>
 
+<script>${FLEX_JS}</script>
 <script>
 const cv = document.getElementById('gl');
 const gl = cv.getContext('webgl2', { antialias: true, alpha: false });

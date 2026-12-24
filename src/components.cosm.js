@@ -12,8 +12,26 @@ export const COSM_COMPONENTS = {
   link "COST" href=/#cost
   link "LAB" href=/#lab`,
 
+  'site-routes': `row #routes
+  link "Overview" href=/
+  link "4D" href=/4d
+  link "Transfusion" href=/transfusion
+  link "SnapBench" href=/snapbench
+  link "MCP" href=/mcp hint=JSON
+  link "Parser" href=/cosm2-parser.js hint=JS`,
+
+  // Every site in the family links to the next one, in this order
+  'site-ring': `row #ring
+  link "cosm" href=https://cosm.customer0.dev hint="Front Door"
+  link "cosm-ui" href=https://cosm-ui.customer0.dev hint="Blood Engine"
+  link "cosmic" href=https://cosmic.customer0.dev hint="Chat / MCP"
+  link "cloudterm" href=https://cloudterm.customer0.dev hint=Terminal
+  link "Story" href=https://coey.dev/cosm hint=coey.dev
+  link "Spore" href=https://spore.customer0.dev/acoyfellow/cosmic hint=Source
+  link "GitHub" href=https://github.com/acoyfellow/cosmic hint=Source`,
+
   'lab-subbar': `row #lab-nav
-  link "Overview" href=/lab
+  link "Lab" href=/lab
   link "COSM" href=/cosm
   link "Attack" href=/attack
   link "Hybrid Portal" href=/hybrid

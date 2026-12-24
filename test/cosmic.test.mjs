@@ -1187,8 +1187,7 @@ describe('nav: 10 pure cosmic canvas tabs', () => {
   test('START → LAB in SECTIONS (client + worker), all smooth-scroll in-page', async () => {
     expect(HOME_SECTIONS).toEqual(['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost', 'lab']);
     expect(CLIENT_SRC).toContain("const SECTIONS = ['start', 'demo', 'docs', 'sink', 'board', 'eval', 'slides', '3d', 'cost', 'lab'];");
-    expect(CLIENT_SRC).toContain('const tabs = SECTIONS.map((s) => ({');
-    expect(CLIENT_SRC).toContain("onTap: () => navigate(s),");
+    expect(CLIENT_SRC).toContain("dispatchEvent(new CustomEvent('cosmic:section', { detail: S.section }))");
     expect(CLIENT_SRC).not.toMatch(/LINKS = \{|#showcase-/);
     expect(CLIENT_SRC).toContain("const h = id === 'start' ? '' : '#' + id;");
     // legacy #showcase-* links land on their canvas successors
@@ -1199,7 +1198,7 @@ describe('nav: 10 pure cosmic canvas tabs', () => {
     expect(html).not.toMatch(/>\s*HERO\s*<\/(button|a)>/);
   });
   test('SLIDES and 3D are solveLayout() sections in buildLayout()', () => {
-    expect(CLIENT_SRC).toContain('nav, hero, demo, docs, sink, board, buildEval(W, small), buildSlides(W, small), build3D(W, small), buildCost(W, small), buildLab(W, small), footer);');
+    expect(CLIENT_SRC).toContain('hero, demo, docs, sink, board, buildEval(W, small), buildSlides(W, small), build3D(W, small), buildCost(W, small), buildLab(W, small), footer);');
     expect(CLIENT_SRC).toContain("return col({ id: 'slides', gap: 24 },");
     expect(CLIENT_SRC).toContain("return col({ id: '3d', gap: 24 },");
     expect(CLIENT_SRC).toContain("heading('07', 'slides', C.slides.title, C.slides.body)");

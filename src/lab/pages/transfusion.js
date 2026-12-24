@@ -1,3 +1,4 @@
+import { FLEX_CSS, FLEX_INIT, FLEX_JS, flexNav } from '../../flex-nav.js';
 import { createTransfusion } from '../transfusion-runtime.js';
 
 /* global document, window, requestAnimationFrame */
@@ -199,14 +200,14 @@ void main() {
   const waiting = [];
 
   function measure() {
-    const wide = innerWidth > 820;
+    const wide = innerWidth >= 980;
     const cap = Math.min(devicePixelRatio || 1, 2.5) * scale;
     W = Math.round(innerWidth * cap); H = Math.round(innerHeight * cap);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     if (wide) view = { x: Math.min(0.3, 400 / innerWidth), y: 0.06, fit: 1 };
     else {
       const top = $('head').getBoundingClientRect().bottom, bottom = $('dock').getBoundingClientRect().top;
-      const mid = (top + bottom) / 2, room = Math.max(120, bottom - top);
+      const mid = (top + bottom) / 2 - cv.getBoundingClientRect().top, room = Math.max(120, bottom - top);
       view = { x: 0, y: 1 - 2 * mid / innerHeight, fit: Math.min(0.95, room / innerWidth * 1.05) };
     }
   }
@@ -483,9 +484,9 @@ export function renderTransfusionPage() {
 :root{color-scheme:dark;--bg:#141312;--fg:#faf9f7;--mut:#b3aca4;--line:rgba(255,244,230,.2);--field:rgba(20,19,18,.72);--brand:#f38020;--bad:#ff8a80;--mono:'Google Sans Code',ui-monospace,monospace}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:400 15px/1.45 'Google Sans Flex',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;display:block;cursor:grab;touch-action:none}
+canvas{position:fixed;left:var(--fx-l);top:var(--fx-t);width:calc(100% - var(--fx-l));height:calc(100lvh - var(--fx-t));display:block;cursor:grab;touch-action:none}
 canvas:active{cursor:grabbing}
-main{position:fixed;inset:0;height:100dvh;pointer-events:none;display:grid;grid-template:auto 1fr auto / 380px 1fr;padding:32px 36px 28px;gap:24px 48px}
+main{position:fixed;inset:var(--fx-t) 0 auto var(--fx-l);height:calc(100dvh - var(--fx-t));pointer-events:none;display:grid;grid-template:auto 1fr auto / 380px 1fr;padding:32px 36px 28px;gap:24px 48px}
 main :is(button,input,form,.source){pointer-events:auto}
 h1{margin:0;font-size:clamp(30px,3vw,44px);line-height:1.08;font-weight:500;letter-spacing:-.025em;text-wrap:balance}
 h1 b{font-weight:500;color:var(--brand);font-variant-numeric:tabular-nums}
@@ -518,15 +519,15 @@ form button:hover{background:#ff9640;border-color:#ff9640}
 #scrub{grid-column:1/-1;width:100%;height:28px;margin:0;accent-color:var(--brand);cursor:pointer}
 #scrub:disabled{opacity:.45;cursor:default}
 #time .row{grid-column:1/-1;justify-content:flex-end}
-#stamp{position:fixed;left:calc(50% + min(15vw,200px));top:47%;transform:translate(-50%,-50%);max-width:min(440px,calc(100vw - 32px));padding:14px 24px;text-align:center;pointer-events:none;visibility:hidden;background:rgba(20,19,18,.88);border:2px solid var(--bad);border-radius:8px}
+#stamp{position:fixed;left:calc(50% + var(--fx-l) / 2 + min(15vw,200px));top:47%;transform:translate(-50%,-50%);max-width:min(440px,calc(100vw - 32px));padding:14px 24px;text-align:center;pointer-events:none;visibility:hidden;background:rgba(20,19,18,.88);border:2px solid var(--bad);border-radius:8px}
 #stamp strong{display:block;font-size:clamp(34px,4vw,56px);line-height:1.1;font-weight:600;color:var(--bad)}
 #stamp span{font-size:14px}
 #stamp.on{animation:stamp 1.9s cubic-bezier(.2,.8,.2,1) both}
 @keyframes stamp{0%{visibility:visible;opacity:0;scale:1.12}8%,78%{visibility:visible;opacity:1;scale:1}100%{visibility:hidden;opacity:0;scale:1}}
 @media (prefers-reduced-motion:reduce){#stamp.on{animation-name:hold}@keyframes hold{0%,99%{visibility:visible}100%{visibility:hidden}}}
-@media (min-width:821px) and (max-height:720px){main{padding:20px 28px;gap:12px 40px}h1{font-size:28px}.count{margin-top:8px}#dock{gap:10px}}
-@media (max-width:820px){
-main{display:flex;flex-direction:column;gap:0;padding:max(16px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))}
+@media (min-width:980px) and (max-height:720px){main{padding:20px 28px;gap:12px 40px}h1{font-size:28px}.count{margin-top:8px}#dock{gap:10px}}
+@media (max-width:979px){
+main{display:flex;flex-direction:column;gap:0;padding:14px 16px max(12px,env(safe-area-inset-bottom))}
 h1{font-size:25px}.count{margin-top:6px;font-size:14px}
 #dock{margin-top:auto;gap:9px}
 #data{order:2;justify-self:stretch;grid-template-columns:repeat(3,1fr);gap:7px 12px;font-size:12.5px;margin-top:9px}
@@ -536,11 +537,13 @@ h1{font-size:25px}.count{margin-top:6px;font-size:14px}
 #status{font-size:13.5px}
 #dock .row,#time .row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px;justify-content:flex-start}
 #dock .row>*,#time .row>*{flex:none}
-#stamp{left:50%;top:34%}
+#stamp{left:calc(50% + var(--fx-l) / 2);top:34%}
 }
-</style>
+${FLEX_CSS}</style>
+<script>${FLEX_INIT}</script>
 </head>
 <body>
+${flexNav({ path: '/transfusion' })}
 <canvas id="gl" aria-label="A four-dimensional shape, rotating. Drag to turn it through the fourth dimension."></canvas>
 <main>
   <header id="head">
@@ -583,6 +586,7 @@ h1{font-size:25px}.count{margin-top:6px;font-size:14px}
 <div id="stamp" aria-hidden="true"><strong>REJECTED</strong><span id="why"></span></div>
 <script>
 var __name = (f) => f;
+${FLEX_JS}
 (${transfusionClient.toString()})(${createTransfusion.toString()});
 </script>
 </body>
