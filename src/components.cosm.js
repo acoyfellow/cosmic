@@ -34,6 +34,7 @@ export const COSM_COMPONENTS = {
   link "Lab" href=/lab
   link "COSM" href=/cosm
   link "Attack" href=/attack
+  link "Reflex" href=/reflex
   link "Hybrid Portal" href=/hybrid
   link "Kumo DOM" href=/kumo
   link "Intent UI" href=/intent

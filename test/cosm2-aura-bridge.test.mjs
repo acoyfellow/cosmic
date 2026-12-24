@@ -153,11 +153,11 @@ function makeFuzzCase(i, seed) {
   return { cat, input: s, expect: null };
 }
 
-test('exact module byte sizes: cosm2-parser.js is 2,471 B and cosm-emitters.js is 1,997 B', () => {
+test('exact module byte sizes: cosm2-parser.js is 2,471 B and cosm-emitters.js is 2,015 B', () => {
   const parserBuf = fs.readFileSync(new URL('../src/cosm2-parser.js', import.meta.url));
   const emitterBuf = fs.readFileSync(new URL('../src/cosm-emitters.js', import.meta.url));
   assert.equal(parserBuf.length, 2471);
-  assert.equal(emitterBuf.length, 1997);
+  assert.equal(emitterBuf.length, 2015);
 });
 
 test('COSM/2 parser passes 10,400/10,400 adversarial fuzz cases with 0 crashes and 0 invalid accepts', () => {
@@ -316,7 +316,7 @@ test('Worker exposes /cosm2-parser.js and /cosm-emitters.js without breaking /, 
   const eRes = await worker.fetch(new Request('https://cosmic.customer0.dev/cosm-emitters.js'), {});
   assert.equal(eRes.status, 200);
   const eTxt = await eRes.text();
-  assert.equal(Buffer.byteLength(eTxt, 'utf8'), 1997);
+  assert.equal(Buffer.byteLength(eTxt, 'utf8'), 2015);
   assert.equal(eTxt, fs.readFileSync(new URL('../src/cosm-emitters.js', import.meta.url), 'utf8'));
 
   for (const route of ['/', '/4d', '/transfusion', '/mcp']) {

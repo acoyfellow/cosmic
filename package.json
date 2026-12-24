@@ -9,7 +9,8 @@
     "./lock-aura": "./src/lock-aura.js",
     "./cosm2-parser": "./src/cosm2-parser.js",
     "./cosm-emitters": "./src/cosm-emitters.js",
-    "./cosm-aura-bridge": "./src/cosm-aura-bridge.js"
+    "./cosm-aura-bridge": "./src/cosm-aura-bridge.js",
+    "./cosm-reflex": "./src/cosm-reflex.js"
   },
   "files": [
     "src/cosmic.js",
@@ -18,6 +19,7 @@
   ],
   "scripts": {
     "test": "bun test",
+    "build:reflex": "npx -y -p terser node scripts/build-reflex.mjs",
     "icons": "node scripts/build-icons.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
