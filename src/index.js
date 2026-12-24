@@ -847,7 +847,7 @@ export default {
         return send(SW, 'text/javascript; charset=utf-8', { 'cache-control': 'no-cache', 'service-worker-allowed': '/' });
       case '/favicon.svg':
       case '/brand/cosmic-favicon.svg':
-        return send(FAVICON, 'image/svg+xml', { 'cache-control': 'public, max-age=300' });
+        return send(FAVICON, 'image/svg+xml', p === '/favicon.svg' ? IMMUTABLE : short);
       case '/brand/cosmic-mark.svg':
         return send(COSMIC_MARK_SVG, 'image/svg+xml', { 'cache-control': 'public, max-age=300' });
       case '/brand/cosmic-wordmark.svg':
