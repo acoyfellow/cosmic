@@ -1,0 +1,33 @@
+name: prove-gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+jobs:
+  prove-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check prove receipt & key
+        id: check
+        env:
+          PROVE_PUBKEY: ${{ secrets.PROVE_PUBLIC_KEY_PEM }}
+        run: |
+          if [ -f ".prove/receipt.json" ] && [ -n "$PROVE_PUBKEY" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping offline Ed25519 prove-gate: commit .prove/receipt.json and set PROVE_PUBLIC_KEY_PEM secret to enforce admission."
+          fi
+
+      - name: Verify prove.receipt.v1 offline
+        if: steps.check.outputs.enabled == 'true'
+        uses: acoyfellow/prove@main
+        with:
+          receipt-path: .prove/receipt.json
+          public-key-pem: ${{ secrets.PROVE_PUBLIC_KEY_PEM }}
+          max-age-secs: "86400"
+          reject-challenged: "true"
