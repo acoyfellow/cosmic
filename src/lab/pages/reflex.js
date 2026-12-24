@@ -19,7 +19,7 @@ import { createCosmAuraBridge } from '/cosm-aura-bridge.js';
 import { createPerimSampler } from '/lock-aura.js';
 
 const PRESETS = ${JSON.stringify(REFLEX_PRESETS).replace(/</g, '\\u003c')};
-const REST = { hue: 28, intensity: 0.4, tempo: 0.8, bleed: 0.25 };
+const REST = { hue: 28, intensity: 0.4, tempo: 0.8, bleed: 6 };
 const RUNS = 200;
 const $ = (id) => document.getElementById(id);
 const input = $('rx-in'), card = $('rx-card'), stage = $('rx-stage'), canvas = $('rx-aura');
@@ -67,6 +67,7 @@ function run(value) {
   $('rx-lat').textContent = us < 1000 ? us.toFixed(1) + ' µs' : (us / 1000).toFixed(2) + ' ms';
   $('rx-patch').textContent = x.patch || 'none';
   $('rx-bytes').textContent = (x.patch ? new TextEncoder().encode(x.patch).length : 0) + ' B';
+  $('rx-scores').textContent = ['safe', 'drift', 'hostile'].map((k) => k + ' ' + x.scores[k].toFixed(2)).join(' · ');
   stage.dataset.kind = x.kind;
   stage.dataset.verdict = verdict.toLowerCase();
   kick();
@@ -91,11 +92,11 @@ function paint(now) {
   ctx.setTransform(box.dpr, 0, 0, box.dpr, 0, 0);
   ctx.clearRect(0, 0, box.w, box.h);
   ctx.lineCap = 'round';
-  const reach = 4 + cur.bleed * 26;
+  const reach = cur.bleed;
   for (let i = 0; i < box.n; i++) {
     const u = i / box.n, p = box.at(u);
     const wave = 0.5 + 0.5 * Math.sin(u * Math.PI * 6 - phase * 2.4) * Math.cos(u * Math.PI * 4 + phase * 1.3);
-    const len = reach * (0.35 + 0.65 * wave);
+    const len = 2 + reach * (0.35 + 0.65 * wave);
     ctx.strokeStyle = 'hsl(' + cur.hue + ' 82% 56% / ' + (cur.intensity * (0.25 + 0.7 * wave)).toFixed(3) + ')';
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(p.x + p.nx * 2, p.y + p.ny * 2); ctx.lineTo(p.x + p.nx * len, p.y + p.ny * len); ctx.stroke();
@@ -196,10 +197,11 @@ ${flexNav({ path: '/reflex', theme: true })}
 <div><dt>Result</dt><dd id="rx-verdict" role="status">–</dd></div>
 <div><dt>Found</dt><dd id="rx-kind">–</dd></div>
 <div><dt>Check time</dt><dd><span id="rx-lat">–</span><small>mean of 200 runs, this device</small></dd></div>
-<div><dt>Model cost</dt><dd>$0.00<small>0 tokens, no model call</small></dd></div>
+<div><dt>Model cost</dt><dd>$0.00<small>0 tokens, no AI call</small></dd></div>
+<div class="rx-wide"><dt>Wording score</dt><dd id="rx-scores">–</dd></div>
 <div class="rx-wide"><dt>Aura patch, <span id="rx-bytes">0 B</span></dt><dd id="rx-patch">–</dd></div>
 </dl>
-<p class="rx-note">These are pattern rules, so they can miss a new attack or flag a harmless button. A receipt is recognised by its shape; its signature is not checked here. Source: <a href="/cosm-reflex.js">cosm-reflex.js</a>.</p>
+<p class="rx-note">Fixed rules decide what is blocked, so they can miss a new attack or flag a harmless button. The wording score comes from a small trained classifier. It is a hint and never blocks anything. A receipt is recognised by its shape; its signature is not checked here. Source: <a href="/cosm-reflex.js">cosm-reflex.js</a>.</p>
 </main>
 <script>${FLEX_JS}</script>
 <script type="module">${CLIENT}</script>

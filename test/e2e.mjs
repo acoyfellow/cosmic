@@ -51,7 +51,7 @@ async function runProfile(browser, prof) {
         const gl = document.getElementById('gl3d-portal');
         for (const fx of [0.1, 0.5, 0.9]) for (const fy of [0.15, 0.5, 0.85]) {
           const el = document.elementFromPoint(innerWidth * fx, innerHeight * fy);
-          if (el && !(el.id === 'c' || el === gl || el.closest('#sel-layer,#portal-clip,.promo,#cosmic-diag,[data-fx]'))) leaks.push((el.id || el.tagName) + '@' + fx + ',' + fy);
+          if (el && !(el.id === 'c' || el === gl || el.closest('#sel-layer,#portal-clip,.promo,#cosmic-diag,[data-fx],#cx-bar,#cx-drawer'))) leaks.push((el.id || el.tagName) + '@' + fx + ',' + fy);
         }
         const c = window.__cosmic, e3 = c && c.e3d, sl = c && c.slides;
         d.dogfood = { leaks, html: d.htmlChrome.length, gl: gl ? getComputedStyle(gl).visibility : 'missing', e3d: e3 ? { renderer: e3.renderer, drawCalls: e3.drawCalls, instances: e3.instances, visible: e3.viewport.visible } : null, slides: sl ? { movement: sl.movement, frames: sl.frames } : null, race: c && c.race ? { frames: c.race.frames, t: c.race.t, speed: c.race.speed, tokens: c.race.lanes.map((l) => l.tokens) } : null };

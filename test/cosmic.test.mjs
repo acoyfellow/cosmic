@@ -955,7 +955,9 @@ describe('flip 4: damage-tracked idle sleep', () => {
     const src = CLIENT_SRC;
     expect(src).toContain("'IDLE · 0 FPS'");
     expect(src).toContain("'ACTIVE · '");
-    for (const live of ["id: 'logo', w: 132, h: 44, live: true", "id: 'orbit', grow: 1", "id: 'limiter', grow: 3", "id: 'sink-wall', gap: 12, pad: small ? 10 : 16, live: true", "id: 'eval-wall', gap: 12, pad: small ? 10 : 16, live: true"]) expect(src).toContain(live);
+    for (const live of ["id: 'orbit', grow: 1", "id: 'limiter', grow: 3", "id: 'sink-wall', gap: 12, pad: small ? 10 : 16, live: true", "id: 'eval-wall', gap: 12, pad: small ? 10 : 16, live: true"]) expect(src).toContain(live);
+    // the logo lives in the DOM site nav: a live canvas twin would keep the render loop awake forever
+    expect(src).not.toContain("id: 'logo'");
     expect(src).toMatch(/function idle\(st\)[\s\S]*S\.liveRects[\s\S]*return true;/);
     expect(src).toContain("app.wake('api')");
     expect(src).toContain('?sleep=0'.replace('?', '[?&]').slice(0, 0) + "sleep=0");
@@ -1116,7 +1118,10 @@ import { createField, fieldStep, mat4Persp, mat4LookAt, mat4Mul, projectPoint, e
 
 const bodyOf = (html) => html.slice(html.indexOf('<body'), html.indexOf('</body>'));
 // everything in <body> that is not the sr-only ARIA mirror, the SSR LCP twin or a script
-const visibleDom = (html) => bodyOf(html).replace(/<main id="mirror"[\s\S]*?<\/main>/, '').replace(/<section id="ssr-lcp"[\s\S]*?<\/section>/, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
+// the site nav is shared DOM chrome on every page (test/flex-nav.test.mjs owns it) and the surface inspector is a
+// DOM tool by design; only those two marked blocks are exempt
+const FLEX_NAV = /<!--flex-nav-->[\s\S]*?<!--\/flex-nav-->/g, INSPECTOR = /<!-- cosmic-xray-bar -->[\s\S]*?<\/aside>/g;
+const visibleDom = (html) => bodyOf(html).replace(FLEX_NAV, '').replace(INSPECTOR, '').replace(/<main id="mirror"[\s\S]*?<\/main>/, '').replace(/<section id="ssr-lcp"[\s\S]*?<\/section>/, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
 
 describe('one page: old standalone routes are clean 301s to canvas sections', () => {
   test('/bench, /kitchen-sink, /3d, /eval 301 to /#slides, /#sink, /#3d, /#eval', async () => {
@@ -1147,7 +1152,14 @@ describe('100% dogfood: / has zero visible HTML showcase chrome', () => {
   test('no #showcase sections, cards, headings, buttons or tables outside the sr-only mirror', async () => {
     const html = await (await get('/')).text();
     for (const n of ['id="showcase', 'data-showcase=', 'class="showcase', 'id="bench-run"', 'id="stage3d"', 'id="hud3d"', 'id="tbl-canvas"', 'class="modes3d"', 'class="grid2"']) expect(html).not.toContain(n);
+    // exactly one of each exempt block, and neither can smuggle page content past this gate
+    for (const re of [FLEX_NAV, INSPECTOR]) {
+      const blocks = html.match(re);
+      expect(blocks.length).toBe(1);
+      expect(blocks[0]).not.toMatch(/<(h[1-6]|table|section|article|form|canvas|iframe|input|textarea)[\s>]/);
+    }
     const vis = visibleDom(html);
+    expect(vis).not.toContain('data-fx');
     expect(vis).not.toMatch(/<(h[1-6]|button|table|section|article|form|ul|ol)[\s>]/);
     expect(vis).not.toMatch(/class="[^"]*\bcard\b/);
     // what is left is the canvas, its layers and the portals that track solveLayout() rects
@@ -1361,7 +1373,7 @@ describe('layout footguns + live diagnostics', () => {
   test('__cosmicDiag reports visible HTML chrome (dogfood gate) and still exempts the mirror + SSR LCP', async () => {
     const DS = readFileSync(new URL('../src/diag.js', import.meta.url), 'utf8');
     expect(DS).toContain('htmlChrome');
-    expect(DS).toContain("el.closest('#mirror,#ssr-lcp,#cosmic-diag')");
+    expect(DS).toContain("el.closest('#mirror,#ssr-lcp,#cosmic-diag,[data-fx],#cx-bar,#cx-drawer')");
     expect(DS).toContain('htmlChrome.length === 0');
     expect(DS).not.toContain('__cosmicShowcase');
   });
@@ -2025,23 +2037,23 @@ describe('cosmic_emit_event: MCP Events (SEP-3415) webhook + SSRF guard', () => 
 });
 
 // ---------------------------------------------------------------- COST: measured agent cost receipts on <canvas id="c"> ----------------------------------------------------------------
-describe('COST: 4.75× cheaper for agents to draw (pure cosmic canvas)', () => {
-  test('real claude-opus-5-5 receipts with consistent ratios', () => {
+describe('COST: 8.2× fewer tokens for agents to draw (pure cosmic canvas)', () => {
+  test('real claude-opus-5-6 receipts with consistent ratios', () => {
     const c = CONTENT.cost;
-    expect(c.title).toBe('MCP App token cost');
-    expect(c.body).toBe('Measured on claude-opus-5-5 with the same prompt (an edge rate-limiter with 3 metrics, live waveform, slider, and 2,400-node swarm): cosmic_render JSON spec vs raw HTML, CSS, and JS.');
-    expect(c.model).toBe('claude-opus-5-5');
-    expect([c.a, c.b]).toEqual(['cosmic_render', 'Raw HTML+CSS+JS']);
+    expect(c.title).toBe('COSM wire token cost');
+    expect(c.body).toBe('Measured on claude-opus-5-6 (thinking=off, 0-shot, avg across 3 UI tasks): COSM agent wire (compiles losslessly to Cosmic JSON) vs raw HTML, CSS, and JS. Full 4-format benchmark at /cosm.');
+    expect(c.model).toBe('claude-opus-5-6');
+    expect([c.a, c.b]).toEqual(['COSM wire', 'Raw HTML+CSS+JS']);
     const by = Object.fromEntries(c.metrics.map((m) => [m.key, m]));
     expect(Object.keys(by)).toEqual(['tokens', 'latency', 'cost', 'payload']);
-    expect(by.tokens).toMatchObject({ a: 1128, b: 5363, fa: '1,128', fb: '5,363', win: '4.75× fewer' });
-    expect(by.latency).toMatchObject({ a: 10.9, b: 41.0, fa: '10.9 s', fb: '41.0 s', win: '3.76× faster' });
-    expect(by.cost).toMatchObject({ a: 0.023, b: 0.107, fa: '$0.023', fb: '$0.107', win: '79% cheaper' });
-    expect(by.payload).toMatchObject({ a: 2.38, b: 7.42, fa: '2.38 KB', fb: '7.42 KB', win: '3.1× smaller' });
-    expect((by.tokens.b / by.tokens.a).toFixed(2)).toBe('4.75');
-    expect((by.latency.b / by.latency.a).toFixed(2)).toBe('3.76');
-    expect(Math.round((1 - by.cost.a / by.cost.b) * 100)).toBe(79);
-    expect((by.payload.b / by.payload.a).toFixed(1)).toBe('3.1');
+    expect(by.tokens).toMatchObject({ a: 269, b: 2204, fa: '269', fb: '2,204', win: '8.2× fewer' });
+    expect(by.latency).toMatchObject({ a: 4.12, b: 15.59, fa: '4.12 s', fb: '15.59 s', win: '3.78× faster' });
+    expect(by.cost).toMatchObject({ a: 0.0067, b: 0.0551, fa: '$0.0067', fb: '$0.0551', win: '88% cheaper' });
+    expect(by.payload).toMatchObject({ a: 0.474, b: 4.976, fa: '474 B', fb: '4.98 KB', win: '10.5× smaller' });
+    expect((by.tokens.b / by.tokens.a).toFixed(1)).toBe('8.2');
+    expect((by.latency.b / by.latency.a).toFixed(2)).toBe('3.78');
+    expect(Math.round((1 - by.cost.a / by.cost.b) * 100)).toBe(88);
+    expect((by.payload.b / by.payload.a).toFixed(1)).toBe('10.5');
     expect(c.mcp).toBe('https://cosmic.customer0.dev/mcp');
     expect([c.tool, c.uri]).toEqual(['cosmic_render', 'ui://cosmic/app']);
   });
@@ -2056,23 +2068,23 @@ describe('COST: 4.75× cheaper for agents to draw (pure cosmic canvas)', () => {
     expect(CLIENT_SRC).toContain('RACE.t = Math.min(RACE_TEND, RACE.t + dt * RACE.speed);');
     expect(CLIENT_SRC).toContain('RACE.speed = v === 1 || v === 3 ? v : RACE.speed === 3 ? 1 : 3;');
     expect(CLIENT_SRC).toContain("tok: m[0][k], T: m[1][k], usd: m[2][k]");
-    // odometers, finish-line shockwave + booted live app, crimson wait counter, 4.75× taller stack
+    // odometers, finish-line shockwave + booted live app, crimson wait counter, taller raw stack
     for (const n of ["'TOKENS'", "'ELAPSED (s)'", "'COST'", "'WAITING… +'", "s WASTED'", "'× TALLER'", "'LIVE · RATE LIMITER · 60 FPS'", "const RACE_RED = '#ef4444';", 'raceShock(', 'raceLive(ax, ay, aw, ah - ph - 6, now, now - RACE.shockA, p)'])
       expect(CLIENT_SRC).toContain(n);
     // zero per-frame allocation for particles: preallocated typed arrays
     expect(CLIENT_SRC).toContain('px: new Float32Array(RACE_N), py: new Float32Array(RACE_N), vy: new Float32Array(RACE_N), life: new Float32Array(RACE_N)');
   });
-  test('race maths: 1,128 tok · 10.9 s · $0.023 vs 5,363 tok · 41.0 s · $0.107; left lane finishes while right is 26% done', () => {
+  test('race maths: 269 tok · 4.12 s · $0.0067 vs 2,204 tok · 15.59 s · $0.0551; left lane finishes while right is 26% done', () => {
     const m = CONTENT.cost.metrics;
-    expect([m[0].fa, m[1].fa, m[2].fa]).toEqual(['1,128', '10.9 s', '$0.023']);
-    expect([m[0].fb, m[1].fb, m[2].fb]).toEqual(['5,363', '41.0 s', '$0.107']);
+    expect([m[0].fa, m[1].fa, m[2].fa]).toEqual(['269', '4.12 s', '$0.0067']);
+    expect([m[0].fb, m[1].fb, m[2].fb]).toEqual(['2,204', '15.59 s', '$0.0551']);
     expect(Math.floor((m[1].a / m[1].b) * 100)).toBe(26);
-    expect((m[1].b - m[1].a).toFixed(1)).toBe('30.1');
-    expect((m[1].b / 3).toFixed(1)).toBe('13.7');
-    expect((m[0].b / m[0].a).toFixed(2)).toBe('4.75');
+    expect((m[1].b - m[1].a).toFixed(1)).toBe('11.5');
+    expect((m[1].b / 3).toFixed(1)).toBe('5.2');
+    expect((m[0].b / m[0].a).toFixed(1)).toBe('8.2');
     const fmtTok = (n) => (n >= 1000 ? Math.floor(n / 1000) + ',' + String(n % 1000).padStart(3, '0') : String(n));
     expect(CLIENT_SRC).toContain("const fmtTok = (n) => (n >= 1000 ? Math.floor(n / 1000) + ',' + String(n % 1000).padStart(3, '0') : String(n));");
-    expect([fmtTok(1128), fmtTok(5363), fmtTok(1005), fmtTok(42)]).toEqual(['1,128', '5,363', '1,005', '42']);
+    expect([fmtTok(269), fmtTok(2204), fmtTok(1005), fmtTok(42)]).toEqual(['269', '2,204', '1,005', '42']);
   });
   test('canvas race controls: REPLAY RACE, 3× FAST / 1× REAL TIME, COPY MCP URL + summary strip', () => {
     expect(CLIENT_SRC).toContain("button('cost-replay', 'REPLAY RACE', { ...bo, primary: true, onTap: () => raceReplay() })");
@@ -2097,19 +2109,22 @@ describe('COST: 4.75× cheaper for agents to draw (pure cosmic canvas)', () => {
     expect(html).toContain('id="m-cost-copy"');
     expect(html).toContain('id="m-cost-replay"');
     expect(html).toContain('data-tool="cosmic_cost_speed"');
-    expect(html).toContain('1,128 tokens at 10.9 s ($0.023)');
-    expect(html).toContain('5,363 tokens at 41.0 s ($0.107), +30.1 s wasted');
+    expect(html).toContain('269 tokens at 4.12 s ($0.0067)');
+    expect(html).toContain('2,204 tokens at 15.59 s ($0.0551), +11.5 s wasted');
     expect(html).toContain('data-arg="cost">COST</button>');
     for (const k of ['tokens', 'latency', 'cost', 'payload']) expect(html).toContain(`data-cost-metric="${k}"`);
-    expect(html).toContain('Output tokens: cosmic_render 1,128 vs Raw HTML+CSS+JS 5,363 (4.75× fewer)');
-    expect(html).toContain('<a href="https://cosmic.customer0.dev/mcp">https://cosmic.customer0.dev/mcp</a>');
-    expect(visibleDom(html)).not.toMatch(/4\.75×|COPY MCP URL|<button|<h2/);
+    expect(html).toContain('Output tokens: COSM wire 269 vs Raw HTML+CSS+JS 2,204 (8.2× fewer)');
+    expect(html).toContain('<a href="https://cosmic.customer0.dev/mcp">cosmic MCP Apps endpoint</a>');
+    expect(visibleDom(html)).not.toMatch(/8\.2×|COPY MCP URL|<button|<h2/);
     const st = await (await get('/status.json')).json();
-    expect(st.cost).toMatchObject({ url: 'https://cosmic.customer0.dev/#cost', model: 'claude-opus-5-5', mcp: 'https://cosmic.customer0.dev/mcp' });
-    expect(st.cost.race).toMatchObject({ api: 'window.__cosmic.race', speeds: [3, 1], defaultSpeed: 3, durationS: { fast: 13.7, real: 41.0 }, finishS: { cosmic_render: 10.9, raw: 41.0 } });
+    expect(st.cost).toMatchObject({ url: 'https://cosmic.customer0.dev/#cost', model: 'claude-opus-5-6', mcp: 'https://cosmic.customer0.dev/mcp' });
+    expect(st.cost.race).toMatchObject({ api: 'window.__cosmic.race', speeds: [3, 1], defaultSpeed: 3, durationS: { fast: 5.2, real: 15.59 }, finishS: { cosmic_render: 4.12, raw: 15.59 } });
     const llms = await (await get('/llms.txt')).text();
-    for (const n of ['## COST section (https://cosmic.customer0.dev/#cost)', 'MCP App token cost', 'OUTPUT TOKENS: cosmic_render 1,128 vs Raw HTML+CSS+JS 5,363 (4.75× fewer)', 'LATENCY: cosmic_render 10.9 s vs Raw HTML+CSS+JS 41.0 s (3.76× faster)', 'OUTPUT COST: cosmic_render $0.023 vs Raw HTML+CSS+JS $0.107 (79% cheaper)', 'PAYLOAD: cosmic_render 2.38 KB JSON vs Raw HTML+CSS+JS 7.42 KB raw HTML/CSS/JS (3.1× smaller)', 'cosmic_copy_mcp_url', 'cosmic_cost_replay', 'cosmic_cost_speed', 'REPLAY RACE, 3× FAST / 1× REAL TIME and COPY MCP URL are canvas buttons.']) expect(llms).toContain(n);
+    for (const n of ['## COST section (https://cosmic.customer0.dev/#cost)', 'COSM wire token cost', 'OUTPUT TOKENS: COSM wire 269 vs Raw HTML+CSS+JS 2,204 (8.2× fewer)', 'LATENCY: COSM wire 4.12 s vs Raw HTML+CSS+JS 15.59 s (3.78× faster)', 'OUTPUT COST: COSM wire $0.0067 vs Raw HTML+CSS+JS $0.0551 (88% cheaper)', 'PAYLOAD: COSM wire 474 B COSM vs Raw HTML+CSS+JS 4.98 KB raw HTML/CSS/JS (10.5× smaller)', 'cosmic_copy_mcp_url', 'cosmic_cost_replay', 'cosmic_cost_speed', 'REPLAY RACE, 3× FAST / 1× REAL TIME and COPY MCP URL are canvas buttons.']) expect(llms).toContain(n);
     expect(llms).not.toContain('\\n- OUTPUT');
+    // every surface quotes the current receipts: none may keep the numbers of the retired benchmark
+    for (const [name, body] of Object.entries({ html, llms, status: JSON.stringify(st), client: CLIENT_SRC, tools: JSON.stringify(SCENE.tools) }))
+      expect({ name, stale: body.match(/\b(1,?128|5,?363)\b|10\.9 s|41\.0 s|30\.1 ?s|\$0\.023|\$0\.107|4\.75×|claude-opus-5-5/g) }).toEqual({ name, stale: null });
   });
 });
 

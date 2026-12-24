@@ -1763,16 +1763,16 @@ export function clientMain(C) {
           mod('portal', 'IFRAME PORTAL', { grow: 1, h: tall, onTap: tapPortal }, bodyPortal)))));
   }
 
-  // ---------- COST: live animated token-streaming race, cosmic_render vs raw HTML+CSS+JS (100% Canvas2D) ----------
-  // The real measured claude-opus-5-5 receipts drive a simulation: each lane streams its exact token count over its
-  // exact latency (10.9 s vs 41.0 s) in simulated time. Default 3× FAST (≈13.7 s race) or 1× REAL TIME (the full 41 s).
+  // ---------- COST: live animated token-streaming race, COSM wire vs raw HTML+CSS+JS (100% Canvas2D) ----------
+  // The measured receipts in C.cost drive a simulation: each lane streams its exact token count over its
+  // exact latency in simulated time. Default 3× FAST or 1× REAL TIME.
   // Sparks, code lines, swarm and waveform live in preallocated typed arrays: the hot loop allocates no objects.
   const COST = { copiedAt: -10, copies: 0 };
   const RACE_N = 120, RACE_SW = 84, RACE_LINES = 64, RACE_WAVE = 72, RACE_HOLD = 4.5;
   const RACE_RED = '#ef4444';
   const RL = [0, 1].map((i) => {
     const m = C.cost.metrics, k = i ? 'b' : 'a';
-    return { name: i ? C.cost.b : C.cost.a, label: i ? 'Raw HTML + CSS + JS' : 'cosmic_render', tok: m[0][k], T: m[1][k], usd: m[2][k], kb: m[3][k],
+    return { name: i ? C.cost.b : C.cost.a, label: i ? 'Raw HTML + CSS + JS' : C.cost.a, tok: m[0][k], T: m[1][k], usd: m[2][k], kb: m[3][k],
       sub: (i ? m[3].fb + ' ' + m[3].nb : m[3].fa + ' ' + m[3].na), lines: Math.round((m[3][k] * 1024) / 40) };
   });
   const RACE_TEND = RL[1].T;
@@ -1808,7 +1808,7 @@ export function clientMain(C) {
     return {
       t: +t.toFixed(2), speed: RACE.speed, mode: RACE.speed === 3 ? '3× FAST' : '1× REAL TIME', durationS: +(RACE_TEND / RACE.speed).toFixed(1),
       frames: RACE.frames, replays: RACE.replays, loops: RACE.loops, wasted: +Math.max(0, t - RL[0].T).toFixed(1),
-      lanes: RL.map((l) => { const f = Math.min(1, t / l.T); return { name: l.name, tokens: Math.round(l.tok * f), elapsed: +Math.min(t, l.T).toFixed(1), cost: +(l.usd * f).toFixed(3), progress: +f.toFixed(3), done: f >= 1 }; }),
+      lanes: RL.map((l) => { const f = Math.min(1, t / l.T); return { name: l.name, tokens: Math.round(l.tok * f), elapsed: +Math.min(t, l.T).toFixed(1), cost: +(l.usd * f).toFixed(4), progress: +f.toFixed(3), done: f >= 1 }; }),
       rect: RACE.box.on ? { ...RACE.box } : null,
     };
   }
@@ -1930,7 +1930,7 @@ export function clientMain(C) {
     ctx.fillStyle = p.mut; fitText(l.sub + (small ? '' : i ? ' · hand-written' : ' · declarative spec'), ix, y + (small ? 30 : 36), iw, small ? 10 : 11, 500, true);
     // live odometers: TOKENS · ELAPSED (s) · COST
     const oy = y + (small ? 48 : 60), ela = Math.min(RACE.t, l.T), usd = l.usd * f;
-    const vTok = fmtTok(tok), vEla = ela.toFixed(1), vUsd = '$' + usd.toFixed(3), vc = done ? (i ? RACE_RED : p.brand) : p.fg;
+    const vTok = fmtTok(tok), vEla = ela.toFixed(1), vUsd = '$' + usd.toFixed(4), vc = done ? (i ? RACE_RED : p.brand) : p.fg;
     let odH;
     if (small) {
       odH = 3 * 17;
@@ -1970,7 +1970,7 @@ export function clientMain(C) {
       ctx.globalAlpha = 1; ctx.fillStyle = i ? (f > 0.5 ? RACE_RED : p.fg) : '#ffd2a8'; ctx.fillRect(L.px[k] - 1, L.py[k] - 1, 2, 2 + Math.min(6, L.vy[k] * 0.02));
     }
     ctx.globalAlpha = 1;
-    // token pile: brick rows, same tokens-per-pixel in both lanes (so the raw stack ends 4.75× taller)
+    // token pile: brick rows, same tokens-per-pixel in both lanes (so stack heights compare directly)
     if (ph > 0.5) {
       ctx.fillStyle = heat; ctx.fillRect(ax, pt, aw, ph);
       ctx.beginPath();
@@ -1980,7 +1980,7 @@ export function clientMain(C) {
       if (pt - ay > 16) fitText(vTok + ' tok' + (i && done ? ' · ' + (RL[1].tok / RL[0].tok).toFixed(2) + '× TALLER' : ''), ax + aw - 6, pt - 3, aw - 12, small ? 9 : 11, 600, true);
       ctx.textAlign = 'left';
     }
-    // shared-scale target line (where the 5,363-token raw stack will top out)
+    // shared-scale target line (where the raw stack will top out)
     ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(ax, ay + ah - pileMax); ctx.lineTo(ax + aw, ay + ah - pileMax); ctx.strokeStyle = p.mut; ctx.globalAlpha = 0.5; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     ctx.restore();
     // finish-line shockwaves (clipped to the lane)

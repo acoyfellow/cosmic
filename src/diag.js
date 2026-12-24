@@ -81,10 +81,11 @@ export function diagMain() {
     });
     const all = errors.slice();
     // 100% dogfood: no visible HTML layout chrome (cards, headings, buttons, tables, sections) may paint on screen;
-    // the sr-only ARIA mirror, the SSR LCP twin behind #c and this badge are the only exemptions
+    // the sr-only ARIA mirror, the SSR LCP twin behind #c, the site nav ([data-fx]), the
+    // surface inspector (#cx-*) and this badge are the only exemptions
     const htmlChrome = [];
     document.querySelectorAll('h1,h2,h3,h4,button,table,section,article,.card,.showcase,#showcase,[data-showcase]').forEach((el) => {
-      if (htmlChrome.length >= 20 || el.closest('#mirror,#ssr-lcp,#cosmic-diag,[data-fx]')) return;
+      if (htmlChrome.length >= 20 || el.closest('#mirror,#ssr-lcp,#cosmic-diag,[data-fx],#cx-bar,#cx-drawer')) return;
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility !== 'visible' || Number(cs.opacity) === 0 || !visibleRect(el)) return;
       htmlChrome.push(label(el));
