@@ -44,5 +44,37 @@ for (const [width, height] of [[390, 844], [1280, 900]]) {
   assert.equal(await page.getAttribute('html', 'data-theme'), 'light');
   assert.deepEqual(errors, []);
 }
+// The real mountLockAura, on its worker path and its main-thread path, driven by the real reflex bridge
+{
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route('**/__aura', (r) => r.fulfill({ contentType: 'text/html', body: '<canvas id=a width=300 height=80></canvas><canvas id=b width=300 height=80></canvas>' }));
+  await page.goto(BASE + '/__aura');
+  const out = await page.evaluate(async () => {
+    const { mountLockAura } = await import('/lock-aura.js');
+    const { createCosmAuraBridge } = await import('/cosm-aura-bridge.js');
+    const res = [];
+    for (const [id, offscreen] of [['a', true], ['b', false]]) {
+      const cv = document.getElementById(id), lock = mountLockAura(cv, { mood: 'thinking' }, { offscreen });
+      const bridge = createCosmAuraBridge({ reflex: true, onUpdate: (s) => lock.setState(s) });
+      for (const [rev, wire] of [[1, 'b #x "Delete all"'], [1, 'm Backpressure 0.9'], [2, 'c[m Verdict VERIFIED;m Defects 5/5]']]) {
+        bridge.applySync({ rev, wire });
+        await new Promise((r) => setTimeout(r, 400));
+        const t = new OffscreenCanvas(cv.width, cv.height).getContext('2d'); t.drawImage(cv, 0, 0);
+        const d = t.getImageData(0, 0, cv.width, cv.height).data;
+        // Hue of the most saturated opaque pixel
+        let best = 0, hue = null;
+        for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 120) continue; const [r, g, b] = [d[i], d[i + 1], d[i + 2]], x = Math.max(r, g, b), c = x - Math.min(r, g, b); if (c > best) { best = c; hue = ((x === r ? (g - b) / c : x === g ? 2 + (b - r) / c : 4 + (r - g) / c) * 60 + 360) % 360; } }
+        res.push({ worker: lock.getState().offscreen, want: lock.getState().hue, tempo: lock.getState().tempo, hue: hue && Math.round(hue) });
+      }
+    }
+    return res;
+  });
+  console.log(JSON.stringify(out));
+  assert.deepEqual(out.map((o) => o.worker), [true, true, true, false, false, false]);
+  for (const o of out) assert.ok(o.hue !== null && Math.abs(o.hue - o.want) <= 15, JSON.stringify(o));
+  assert.deepEqual(errors, []);
+}
 await browser.close();
 console.log('reflex e2e: ok');

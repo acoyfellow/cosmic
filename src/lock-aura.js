@@ -243,7 +243,24 @@ export function strokePerimArc(ctx, x, y, w, h, r, startT, lenT, color, lw, corn
 }
 
 // Pure frame renderer shared identically between Web Worker (OffscreenCanvas) and main-thread fallback
+// state.hue (degrees) re-tints the mood palette; each role keeps its own lightness and a small hue offset. Neutrals stay put.
+export function tintPalette(PAL, hue) {
+  const hex = (dh, s, l) => {
+    const h = (((hue + dh) % 360) + 360) % 360, a = s * Math.min(l, 1 - l);
+    const ch = (n) => {
+      const k = (n + h / 30) % 12;
+      return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0');
+    };
+    return '#' + ch(0) + ch(8) + ch(4);
+  };
+  return { ...PAL, amber: hex(0, 0.8, 0.46), ochre: hex(12, 0.75, 0.54), orange: hex(0, 0.9, 0.54), safety: hex(-6, 0.9, 0.46), olive: hex(6, 0.6, 0.42), deployed: hex(0, 0.6, 0.46), crimson: hex(-4, 0.8, 0.46) };
+}
+
 export function paintLockAuraFrame(ctx, g, state, sim, dt, PAL) {
+  if (Number.isFinite(state.hue)) {
+    if (!sim.tint || sim.tint.hue !== state.hue) sim.tint = { hue: state.hue, pal: tintPalette(PAL, state.hue) };
+    PAL = sim.tint.pal;
+  }
   const { w, h, rx, ry, rw, rh, radii, dpr } = g;
   const pw = Math.max(1, Math.round(w * dpr));
   const ph = Math.max(1, Math.round(h * dpr));
@@ -466,18 +483,16 @@ export function normalizeLockAuraState(input = {}) {
     cornerK,
     bleed: Math.max(2, Math.min(24, rawBleed)),
   };
-  if (cv) {
-    const rawHue = input.hue != null ? Number(input.hue) : (cv.hue != null ? Number(cv.hue) : NaN);
-    if (Number.isFinite(rawHue)) out.hue = ((rawHue % 360) + 360) % 360;
-    const rawTempo = input.tempo != null ? Number(input.tempo) : (cv.tempo != null ? Number(cv.tempo) : NaN);
-    if (Number.isFinite(rawTempo)) out.tempo = Math.max(0.1, Math.min(4, rawTempo));
-    out.cosm = input.cosm;
-  }
+  // Optional: hue in degrees (unset = mood palette), tempo as a speed multiplier (unset = 1)
+  const hue = input.hue ?? cv?.hue, tempo = input.tempo ?? cv?.tempo;
+  if (hue != null && Number.isFinite(Number(hue))) out.hue = ((Number(hue) % 360) + 360) % 360;
+  if (tempo != null && Number.isFinite(Number(tempo))) out.tempo = Math.max(0.25, Math.min(4, Number(tempo)));
+  if (cv) out.cosm = input.cosm;
   return out;
 }
 
-function buildWorkerSource() {
-  const helpers = [clamp01, hexToRgb, rgba, normalizeRadii, offsetRectRadii, superellipsePoint, roundedRectPath, createPerimSampler, perimSample, strokePerimArc, paintLockAuraFrame].map((f) => f.toString()).join('\n');
+export function buildWorkerSource() {
+  const helpers = [clamp01, hexToRgb, rgba, normalizeRadii, offsetRectRadii, superellipsePoint, roundedRectPath, createPerimSampler, perimSample, strokePerimArc, tintPalette, paintLockAuraFrame].map((f) => f.toString()).join('\n');
   return `const PAL = ${JSON.stringify(LOCK_AURA_PALETTE)};\n${helpers}\n
 let ctx = null, geom = null, state = null, hidden = false, rafId = 0, lastT = 0, lastPaint = 0, minFrameMs = 1000 / 60, goodSince = 0;
 const sim = {
@@ -489,7 +504,7 @@ const sim = {
 function loop(now) {
   if (hidden || !ctx || !geom || !state) { rafId = 0; return; }
   if (!lastPaint || now - lastPaint >= minFrameMs - 2) {
-    const dt = lastT ? Math.min(0.05, Math.max(0, (now - lastT) / 1000)) : 1 / 60;
+    const dt = (lastT ? Math.min(0.05, Math.max(0, (now - lastT) / 1000)) : 1 / 60) * (state.tempo || 1);
     lastT = now; lastPaint = now; sim.elapsed += dt; sim.moodAge += dt;
     let shouldPaint = true;
     if (!sim.forcePaint) {
@@ -564,7 +579,9 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
     canvas.style.pointerEvents = 'none';
   }
 
-  let state = normalizeLockAuraState(initialState);
+  // Keep what the caller passed: normalizing our own output would pin old cosm values over new ones
+  let raw = { ...initialState };
+  let state = normalizeLockAuraState(raw);
   let destroyed = false;
   let measuredW = 0, measuredH = 0;
   let measuredRadii = [16, 16, 16, 16];
@@ -656,8 +673,8 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
   ) {
     try {
       const g0 = syncTarget();
-      const offscreen = canvas.transferControlToOffscreen();
       workerUrl = URL.createObjectURL(new Blob([buildWorkerSource()], { type: 'application/javascript' }));
+      const offscreen = canvas.transferControlToOffscreen();
       worker = new Worker(workerUrl);
       worker.postMessage({ t: 'init', canvas: offscreen, geom: g0, state: { ...state, reducedMotion: isReduced() }, hidden: isHidden() }, [offscreen]);
       offscreenMode = true;
@@ -685,7 +702,7 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
   function tickMain(now) {
     if (destroyed || isHidden()) { rafId = 0; return; }
     if (!lastPaintAt || now - lastPaintAt >= minFrameMs - 2) {
-      const dt = lastT ? Math.min(0.05, Math.max(0, (now - lastT) / 1000)) : 1 / 60;
+      const dt = (lastT ? Math.min(0.05, Math.max(0, (now - lastT) / 1000)) : 1 / 60) * (state.tempo || 1);
       lastT = now; lastPaintAt = now; sim.elapsed += dt; sim.moodAge += dt;
       let shouldPaint = true;
       if (!sim.forcePaint) {
@@ -786,7 +803,9 @@ export function mountLockAura(canvas, initialState = {}, opts = {}) {
   return {
     setState(patch = {}) {
       const prevMood = state.mood;
-      state = normalizeLockAuraState({ ...state, ...patch });
+      if (patch.cornerK != null && patch.cornerShape == null) delete raw.cornerShape;
+      raw = { ...raw, ...patch };
+      state = normalizeLockAuraState(raw);
       if (state.mood !== prevMood) sim.moodAge = 0;
       sim.settled = false;
       sim.forcePaint = true;
