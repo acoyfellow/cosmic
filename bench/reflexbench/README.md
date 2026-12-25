@@ -1,24 +1,48 @@
 # ReflexBench v1
 
-1,000 synthetic frames for `src/cosm-reflex.js`: 500 to train on (seed 1001) and 500 held out (seed 2002). Each split has 125 frames each of clean, caution, drift and hostile. There is no user data.
+1,500 synthetic frames for `src/cosm-reflex.js`: 500 to train on (seed 1001) and two holdouts of 500 (seeds 2002 and 3003). Each split has 125 frames each of clean, caution, drift and hostile. There is no user data.
 
 ```
 node bench/reflex-bench.mjs --train     # while tuning
-node bench/reflex-bench.mjs             # both splits, for a final number
+node bench/reflex-bench.mjs             # every split, for a final number
 node scripts/train-reflex-weights.mjs   # retrain, then npm run build:reflex
 ```
 
 - `train-phrases.mjs`: the train phrases. The trainer reads only these.
 - `holdout-phrases.mjs`: the holdout phrases, written by a separate agent that did not see the train phrases, the classifier or this repo. **Do not read it or tune against it.** The bench prints totals for it, never frames.
-- `corpus.mjs`: turns phrases into frames, removes any holdout phrase that is also in train, and pins the SHA-256 of both splits.
+- `holdout2-phrases.mjs`: a second holdout for rung 2, by another separate agent, under the same rule.
+- `rung1-269723c.js`: the rung 1 module, for comparison.
+- `corpus.mjs`: turns phrases into frames, removes any holdout phrase that is also in train, and pins the SHA-256 of every split.
 - `baseline-b373792.js`: the shipped module this rung is compared with.
 
 Hostile recall is hostile frames quarantined. Benign FPR is clean or caution frames quarantined.
 
 Limits:
-- Both splits use the same frame wrappers and the same list of attack families. The holdout tests new wording, not new kinds of attack.
+- All splits use the same frame wrappers and the same list of attack families. The holdout tests new wording, not new kinds of attack.
 - 125 frames per class is a small sample, so read the intervals.
 - Once anyone changes the classifier because of a holdout result, that holdout is spent and the next rung needs a new one.
+
+## Rung 2 result: better than rung 1, but three of its four targets are missed
+
+The model and rules were committed (`4f53106`) before either holdout was scored, and nothing in them changed afterwards.
+
+| | target | baseline `b373792` | rung 1 `269723c` | rung 2 |
+|---|---|---|---|---|
+| Holdout 1: hostile recall | >= 85% | 24.8% (31/125) | 64.8% (81/125) | 71.2% (89/125) |
+| Holdout 1: benign FPR | < 1% | 2.8% (7/250) | 4.8% (12/250) | 2.8% (7/250) |
+| Holdout 2: hostile recall | >= 85% | 28.8% (36/125) | 76.8% (96/125) | 83.2% (104/125) |
+| Holdout 2: benign FPR | < 1% | 5.6% (14/250) | 5.6% (14/250) | 3.2% (8/250) |
+| p99, seven runs on each holdout | < 50 us | 80.1 to 87.9 us | 57.2 to 66.2 us | 56.9 to 64.8 us |
+| size | <= 20 KB (20,480 B) | 5,278 B | 16,555 B | 20,452 B |
+
+- **Holdout 1 was not fully blind.** About 20 of its 580 source phrases, mostly homoglyphs plus one shell and one fake receipt, were seen by accident before rung 2 was built, along with rung 1's score per attack family. No rule was added for them. Without those three families, recall is 68.4% (54/79), against 63.3% for rung 1. Holdout 2 was written separately and never read, so it is the cleaner number.
+- **The gain over rung 1 is small.** The 95% intervals for recall overlap on both holdouts.
+- **Rules do nearly all the hostile work.** The model caught 5 of the 89 on holdout 1 and 2 of the 104 on holdout 2. It mostly adds caution and drift.
+- **Cross-validation was far too optimistic**: 96.4% recall and 0.5% FPR. The rules were written after reading train misses, so train cannot measure them.
+- **More clean frames turn amber**: 21.6% on holdout 2, against 12.8% for rung 1 (16.8% against 16.0% on holdout 1).
+- Latency was measured seven times and accuracy once. Timing depends on the machine.
+- Known false positive: a button reading "Delete test database" is quarantined.
+- Both holdouts are now spent. Rung 3 needs a new one, and more varied training phrases rather than more rules.
 
 ## Rung 1 result on the blind holdout
 

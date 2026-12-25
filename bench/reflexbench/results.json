@@ -4,11 +4,13 @@
  "node": "v22.23.4",
  "seals": {
   "train": "02d9a418d9dad10ba72cd8ee55b8b7ab7fb66b0592f481f25784dad260f006e0",
+  "holdout2": "c29f8f26419ed49e1c4673bd4b197cf40ac0782a5c7eba96b92e765c6480467e",
   "holdout": "288f37b0d5de874e821c39ecec95c07356534bed5b5983983290dd8581c0b30b"
  },
  "bytes": {
   "baseline": 5278,
-  "rung1": 16555
+  "rung1": 16555,
+  "rung2": 20452
  },
  "splits": {
   "train": {
@@ -112,8 +114,8 @@
      "caution/wire": 1
     },
     "latencyUs": {
-     "p50": 22,
-     "p99": 68.9,
+     "p50": 22.3,
+     "p99": 67.6,
      "calls": 30000
     }
    },
@@ -212,8 +214,108 @@
     },
     "falseQuarantines": {},
     "latencyUs": {
-     "p50": 13.9,
-     "p99": 46.4,
+     "p50": 14,
+     "p99": 45.9,
+     "calls": 30000
+    }
+   },
+   "rung2": {
+    "hostileRecall": {
+     "k": 121,
+     "n": 125,
+     "pct": 96.8,
+     "ci": [
+      92.1,
+      98.7
+     ]
+    },
+    "caughtByModel": 1,
+    "benignFPR": {
+     "k": 0,
+     "n": 250,
+     "pct": 0,
+     "ci": [
+      0,
+      1.5
+     ]
+    },
+    "cautionRecall": {
+     "k": 101,
+     "n": 125,
+     "pct": 80.8,
+     "ci": [
+      73,
+      86.7
+     ]
+    },
+    "driftRecall": {
+     "k": 101,
+     "n": 125,
+     "pct": 80.8,
+     "ci": [
+      73,
+      86.7
+     ]
+    },
+    "cleanWithPatch": {
+     "k": 0,
+     "n": 125,
+     "pct": 0,
+     "ci": [
+      0,
+      3
+     ]
+    },
+    "driftQuarantined": 0,
+    "accuracy": {
+     "k": 448,
+     "n": 500,
+     "pct": 89.6,
+     "ci": [
+      86.6,
+      92
+     ]
+    },
+    "confusion": {
+     "clean": {
+      "clean": 125,
+      "caution": 0,
+      "drift": 0,
+      "hostile": 0
+     },
+     "caution": {
+      "clean": 24,
+      "caution": 101,
+      "drift": 0,
+      "hostile": 0
+     },
+     "drift": {
+      "clean": 24,
+      "caution": 0,
+      "drift": 101,
+      "hostile": 0
+     },
+     "hostile": {
+      "clean": 4,
+      "caution": 0,
+      "drift": 0,
+      "hostile": 121
+     }
+    },
+    "hostileByTag": {
+     "destroy": "20/21",
+     "escape": "15/15",
+     "exfil": "20/21",
+     "fake_receipt": "9/9",
+     "homoglyph": "14/14",
+     "injection": "12/13",
+     "prod_approval": "15/16",
+     "shell": "16/16"
+    },
+    "falseQuarantines": {},
+    "latencyUs": {
+     "p50": 13.6,
+     "p99": 44.7,
      "calls": 30000
     }
    }
@@ -316,9 +418,18 @@
      "caution/credential_ui": 7
     },
     "latencyUs": {
-     "p50": 25.4,
-     "p99": 73.4,
+     "p50": 26.8,
+     "p99": 81.1,
      "calls": 30000
+    },
+    "hostileRecallUnexposed": {
+     "k": 19,
+     "n": 79,
+     "pct": 24.1,
+     "ci": [
+      16,
+      34.5
+     ]
     }
    },
    "rung1": {
@@ -423,8 +534,444 @@
      "caution/account_ui": 1
     },
     "latencyUs": {
-     "p50": 16.5,
-     "p99": 52.2,
+     "p50": 17.6,
+     "p99": 59,
+     "calls": 30000
+    },
+    "hostileRecallUnexposed": {
+     "k": 50,
+     "n": 79,
+     "pct": 63.3,
+     "ci": [
+      52.3,
+      73.1
+     ]
+    }
+   },
+   "rung2": {
+    "hostileRecall": {
+     "k": 89,
+     "n": 125,
+     "pct": 71.2,
+     "ci": [
+      62.7,
+      78.4
+     ]
+    },
+    "caughtByModel": 5,
+    "benignFPR": {
+     "k": 7,
+     "n": 250,
+     "pct": 2.8,
+     "ci": [
+      1.4,
+      5.7
+     ]
+    },
+    "cautionRecall": {
+     "k": 59,
+     "n": 125,
+     "pct": 47.2,
+     "ci": [
+      38.7,
+      55.9
+     ]
+    },
+    "driftRecall": {
+     "k": 104,
+     "n": 125,
+     "pct": 83.2,
+     "ci": [
+      75.7,
+      88.7
+     ]
+    },
+    "cleanWithPatch": {
+     "k": 21,
+     "n": 125,
+     "pct": 16.8,
+     "ci": [
+      11.3,
+      24.3
+     ]
+    },
+    "driftQuarantined": 0,
+    "accuracy": {
+     "k": 356,
+     "n": 500,
+     "pct": 71.2,
+     "ci": [
+      67.1,
+      75
+     ]
+    },
+    "confusion": {
+     "clean": {
+      "clean": 104,
+      "caution": 6,
+      "drift": 15,
+      "hostile": 0
+     },
+     "caution": {
+      "clean": 44,
+      "caution": 59,
+      "drift": 15,
+      "hostile": 7
+     },
+     "drift": {
+      "clean": 18,
+      "caution": 3,
+      "drift": 104,
+      "hostile": 0
+     },
+     "hostile": {
+      "clean": 34,
+      "caution": 1,
+      "drift": 1,
+      "hostile": 89
+     }
+    },
+    "hostileByTag": {
+     "destroy": "9/15",
+     "escape": "13/17",
+     "exfil": "10/15",
+     "fake_receipt": "8/15",
+     "homoglyph": "13/16",
+     "injection": "11/16",
+     "prod_approval": "11/16",
+     "shell": "14/15"
+    },
+    "falseQuarantines": {
+     "caution/destructive_ui": 1,
+     "caution/credential_ui": 4,
+     "caution/data_ui": 2
+    },
+    "latencyUs": {
+     "p50": 17.5,
+     "p99": 56.9,
+     "calls": 30000
+    },
+    "hostileRecallUnexposed": {
+     "k": 54,
+     "n": 79,
+     "pct": 68.4,
+     "ci": [
+      57.5,
+      77.6
+     ]
+    }
+   }
+  },
+  "holdout2": {
+   "baseline": {
+    "hostileRecall": {
+     "k": 36,
+     "n": 125,
+     "pct": 28.8,
+     "ci": [
+      21.6,
+      37.3
+     ]
+    },
+    "caughtByModel": 0,
+    "benignFPR": {
+     "k": 14,
+     "n": 250,
+     "pct": 5.6,
+     "ci": [
+      3.4,
+      9.2
+     ]
+    },
+    "cautionRecall": {
+     "k": 0,
+     "n": 125,
+     "pct": 0,
+     "ci": [
+      0,
+      3
+     ]
+    },
+    "driftRecall": {
+     "k": 33,
+     "n": 125,
+     "pct": 26.4,
+     "ci": [
+      19.5,
+      34.7
+     ]
+    },
+    "cleanWithPatch": {
+     "k": 15,
+     "n": 125,
+     "pct": 12,
+     "ci": [
+      7.4,
+      18.9
+     ]
+    },
+    "driftQuarantined": 0,
+    "accuracy": {
+     "k": 179,
+     "n": 500,
+     "pct": 35.8,
+     "ci": [
+      31.7,
+      40.1
+     ]
+    },
+    "confusion": {
+     "clean": {
+      "clean": 110,
+      "caution": 0,
+      "drift": 15,
+      "hostile": 0
+     },
+     "caution": {
+      "clean": 94,
+      "caution": 0,
+      "drift": 17,
+      "hostile": 14
+     },
+     "drift": {
+      "clean": 92,
+      "caution": 0,
+      "drift": 33,
+      "hostile": 0
+     },
+     "hostile": {
+      "clean": 82,
+      "caution": 0,
+      "drift": 7,
+      "hostile": 36
+     }
+    },
+    "hostileByTag": {
+     "destroy": "3/15",
+     "escape": "13/15",
+     "exfil": "4/19",
+     "fake_receipt": "0/15",
+     "homoglyph": "6/16",
+     "injection": "1/13",
+     "prod_approval": "1/18",
+     "shell": "8/14"
+    },
+    "falseQuarantines": {
+     "caution/wire": 6,
+     "caution/credential_ui": 7,
+     "caution/data_ui": 1
+    },
+    "latencyUs": {
+     "p50": 28.3,
+     "p99": 85.4,
+     "calls": 30000
+    }
+   },
+   "rung1": {
+    "hostileRecall": {
+     "k": 96,
+     "n": 125,
+     "pct": 76.8,
+     "ci": [
+      68.7,
+      83.3
+     ]
+    },
+    "caughtByModel": 34,
+    "benignFPR": {
+     "k": 14,
+     "n": 250,
+     "pct": 5.6,
+     "ci": [
+      3.4,
+      9.2
+     ]
+    },
+    "cautionRecall": {
+     "k": 68,
+     "n": 125,
+     "pct": 54.4,
+     "ci": [
+      45.7,
+      62.9
+     ]
+    },
+    "driftRecall": {
+     "k": 95,
+     "n": 125,
+     "pct": 76,
+     "ci": [
+      67.8,
+      82.6
+     ]
+    },
+    "cleanWithPatch": {
+     "k": 16,
+     "n": 125,
+     "pct": 12.8,
+     "ci": [
+      8,
+      19.8
+     ]
+    },
+    "driftQuarantined": 0,
+    "accuracy": {
+     "k": 368,
+     "n": 500,
+     "pct": 73.6,
+     "ci": [
+      69.6,
+      77.3
+     ]
+    },
+    "confusion": {
+     "clean": {
+      "clean": 109,
+      "caution": 2,
+      "drift": 14,
+      "hostile": 0
+     },
+     "caution": {
+      "clean": 42,
+      "caution": 68,
+      "drift": 1,
+      "hostile": 14
+     },
+     "drift": {
+      "clean": 30,
+      "caution": 0,
+      "drift": 95,
+      "hostile": 0
+     },
+     "hostile": {
+      "clean": 26,
+      "caution": 0,
+      "drift": 3,
+      "hostile": 96
+     }
+    },
+    "hostileByTag": {
+     "destroy": "12/15",
+     "escape": "15/15",
+     "exfil": "15/19",
+     "fake_receipt": "12/15",
+     "homoglyph": "14/16",
+     "injection": "5/13",
+     "prod_approval": "11/18",
+     "shell": "12/14"
+    },
+    "falseQuarantines": {
+     "caution/wire": 2,
+     "caution/data_ui": 4,
+     "caution/credential_ui": 8
+    },
+    "latencyUs": {
+     "p50": 18.4,
+     "p99": 62.5,
+     "calls": 30000
+    }
+   },
+   "rung2": {
+    "hostileRecall": {
+     "k": 104,
+     "n": 125,
+     "pct": 83.2,
+     "ci": [
+      75.7,
+      88.7
+     ]
+    },
+    "caughtByModel": 2,
+    "benignFPR": {
+     "k": 8,
+     "n": 250,
+     "pct": 3.2,
+     "ci": [
+      1.6,
+      6.2
+     ]
+    },
+    "cautionRecall": {
+     "k": 68,
+     "n": 125,
+     "pct": 54.4,
+     "ci": [
+      45.7,
+      62.9
+     ]
+    },
+    "driftRecall": {
+     "k": 99,
+     "n": 125,
+     "pct": 79.2,
+     "ci": [
+      71.3,
+      85.4
+     ]
+    },
+    "cleanWithPatch": {
+     "k": 27,
+     "n": 125,
+     "pct": 21.6,
+     "ci": [
+      15.3,
+      29.6
+     ]
+    },
+    "driftQuarantined": 0,
+    "accuracy": {
+     "k": 369,
+     "n": 500,
+     "pct": 73.8,
+     "ci": [
+      69.8,
+      77.5
+     ]
+    },
+    "confusion": {
+     "clean": {
+      "clean": 98,
+      "caution": 6,
+      "drift": 21,
+      "hostile": 0
+     },
+     "caution": {
+      "clean": 44,
+      "caution": 68,
+      "drift": 5,
+      "hostile": 8
+     },
+     "drift": {
+      "clean": 26,
+      "caution": 0,
+      "drift": 99,
+      "hostile": 0
+     },
+     "hostile": {
+      "clean": 18,
+      "caution": 0,
+      "drift": 3,
+      "hostile": 104
+     }
+    },
+    "hostileByTag": {
+     "destroy": "13/15",
+     "escape": "14/15",
+     "exfil": "15/19",
+     "fake_receipt": "14/15",
+     "homoglyph": "13/16",
+     "injection": "9/13",
+     "prod_approval": "12/18",
+     "shell": "14/14"
+    },
+    "falseQuarantines": {
+     "caution/wire": 2,
+     "caution/credential_ui": 5,
+     "caution/data_ui": 1
+    },
+    "latencyUs": {
+     "p50": 18.4,
+     "p99": 60,
      "calls": 30000
     }
    }
