@@ -40,6 +40,14 @@ for (const [width, height] of [[390, 844], [1280, 900]]) {
     assert.equal(await overflow(), 0, text);
   }
   assert.equal(await page.locator('#rx-card img').count(), 0);
+  // One changed character in the signed receipt, and it is no longer verified
+  await page.click('[data-preset=proof]');
+  await page.waitForFunction(() => /^Ed25519 verified/.test(document.getElementById('rx-sig').textContent));
+  await page.fill('#rx-in', (await page.inputValue('#rx-in')).replace('rcpt_demo', 'rcpt_demO'));
+  await page.waitForFunction(() => /^Not valid/.test(document.getElementById('rx-sig').textContent));
+  assert.equal(await page.textContent('#rx-patch'), 'none');
+  await page.fill('#rx-in', 'b #x "Copy key"');
+  assert.equal(await page.textContent('#rx-verdict'), 'Rendered');
   await page.click('#lab-theme');
   assert.equal(await page.getAttribute('html', 'data-theme'), 'light');
   assert.deepEqual(errors, []);
@@ -58,8 +66,10 @@ for (const [width, height] of [[390, 844], [1280, 900]]) {
     for (const [id, offscreen] of [['a', true], ['b', false]]) {
       const cv = document.getElementById(id), lock = mountLockAura(cv, { mood: 'thinking' }, { offscreen });
       const bridge = createCosmAuraBridge({ reflex: true, onUpdate: (s) => lock.setState(s) });
-      for (const [rev, wire] of [[1, 'b #x "Delete all"'], [1, 'm Backpressure 0.9'], [2, 'c[m Verdict VERIFIED;m Defects 5/5]']]) {
-        bridge.applySync({ rev, wire });
+      for (const [rev, wire] of [[1, 'b #x "Delete all"'], [1, 'm Backpressure 0.9'], [2, 'c[h Signed]']]) {
+        // The last frame carries a receipt the caller has checked
+        const receipt = { schema: 'prove.receipt.v1', verdict: 'PASS', controls: { blinded: true, planted: 1, caught: 1 }, limitations: ['x'] };
+        if (rev === 2) bridge.applySync({ rev, wire, receipt }, { signatureVerified: true }); else bridge.applySync({ rev, wire });
         await new Promise((r) => setTimeout(r, 400));
         const t = new OffscreenCanvas(cv.width, cv.height).getContext('2d'); t.drawImage(cv, 0, 0);
         const d = t.getImageData(0, 0, cv.width, cv.height).data;

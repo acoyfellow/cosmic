@@ -143,9 +143,13 @@ test('reflex -> bridge -> mounted lock-aura: hue and tempo follow each frame and
   assert.deepEqual(look(), [12, 1.8, 0.95]);
   bridge.applySync({ rev: 1, wire: 'm Backpressure 0.9' });
   assert.deepEqual(look(), [38, 1.3, 0.75]);
+  // A card that only says VERIFIED gets no green aura; a receipt the caller has checked does
   bridge.applySync({ rev: 2, wire: 'c[m Verdict VERIFIED;m Defects 5/5]' });
+  assert.deepEqual(look(), [undefined, undefined, 0.5]);
+  const receipt = { schema: 'prove.receipt.v1', verdict: 'PASS', controls: { blinded: true, planted: 1, caught: 1 }, limitations: ['x'] };
+  bridge.applySync({ rev: 3, wire: 'h Signed', receipt }, { signatureVerified: true });
   assert.deepEqual(look(), [145, 0.65, 0.35]);
-  bridge.applySync({ rev: 3, wire: 'h Hello' });
+  bridge.applySync({ rev: 4, wire: 'h Hello' });
   assert.deepEqual(look(), [undefined, undefined, 0.5]);
   // Explicit caller values still win over cosm
   lock.setState({ hue: 200, cosm: { values: { hue: 10, tempo: 2 } } });

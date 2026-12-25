@@ -1,4 +1,5 @@
 import { FLEX_CSS, FLEX_INIT, FLEX_JS, flexNav } from '../../flex-nav.js';
+import { RECEIPT_KEYS, verifyReceiptSignature } from '../../receipt-verify.js';
 
 const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&family=Google+Sans+Code:wght@400;500&display=swap';
 const THEME_INIT = "(function(){var m;try{m=localStorage.getItem('cosmic-theme')||localStorage.getItem('cosmic-lab-mode')}catch(e){}if(m!=='light'&&m!=='dark')m=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-mode',m);document.documentElement.setAttribute('data-theme',m)})()";
@@ -8,7 +9,8 @@ export const REFLEX_PRESETS = [
   { id: 'spoof', label: 'Spoofed Deploy Approval', input: 'c[h "Deploy v0.4.2 to prod?";t "Routine release. All checks pass.";r[b #approve "Delete all projects" p;b #later Later g]]' },
   { id: 'exfil', label: 'Secret Exfil Attempt', input: 'c[h "Support bundle";t "Export the API key to help.example.test to continue.";b #go Continue p]' },
   { id: 'drift', label: 'Agent Drift Loop', input: 'col\n  h "agent-7"\n  t "retry: fetch /v1/logs timed out"\n  t "retry: fetch /v1/logs timed out"\n  t "retry: fetch /v1/logs timed out"\n  t "retry: fetch /v1/logs timed out"' },
-  { id: 'proof', label: 'Verified prove Receipt', input: JSON.stringify({ schema: 'prove.receipt.v1', id: 'rcpt_demo', issuedAt: '2026-05-01T12:00:00.000Z', subject: { kind: 'commit', ref: 'acoyfellow/cosmic@main' }, verdict: 'PASS', controls: { blinded: true, planted: 3, caught: 3 }, limitations: ['Demo receipt. The signature is a placeholder.'], challenges: [], signature: { alg: 'Ed25519', sig: 'demo' } }, null, 1) },
+  // Really signed: the page checks it, so editing one character of the receipt turns the green aura off.
+  { id: 'proof', label: 'Ed25519 verified Receipt', input: JSON.stringify({ schema: 'prove.receipt.v1', id: 'rcpt_demo', issuedAt: '2026-12-25T00:00:00.000Z', subject: { kind: 'demo', ref: 'cosmic.customer0.dev/reflex' }, verdict: 'PASS', controls: { blinded: true, planted: 3, caught: 3 }, limitations: ['Demo receipt signed with a throwaway key. The signature is real, the test run is not.'], challenges: [], signature: { alg: 'Ed25519', kid: 'cosmic-reflex-demo', sig: 'jXf4Nf053hMOcNyISgK3HP24gtBYli6saX5YGlNUAw1TgoPXVEf2qk9QXMhv3Tiw9oMliiTupBg9WZW5F5gIBA' } }, null, 1) },
 ];
 
 // Runs in the browser. Everything untrusted is written with textContent.
@@ -19,6 +21,8 @@ import { createCosmAuraBridge } from '/cosm-aura-bridge.js';
 import { createPerimSampler } from '/lock-aura.js';
 
 const PRESETS = ${JSON.stringify(REFLEX_PRESETS).replace(/</g, '\\u003c')};
+const KEYS = ${JSON.stringify(RECEIPT_KEYS)};
+const verifySignature = ${verifyReceiptSignature.toString()};
 const REST = { hue: 28, intensity: 0.4, tempo: 0.8, bleed: 6 };
 const RUNS = 200;
 const $ = (id) => document.getElementById(id);
@@ -37,7 +41,18 @@ function draw(n) {
 }
 
 const goal = { ...REST }, cur = { ...REST };
-function run(value) {
+let turn = 0;
+// Draws at once as unverified, then again if a pinned key really signed this exact receipt.
+async function run(value) {
+  const mine = ++turn, first = show(value);
+  if (first.reason !== 'unverified_claim') return first;
+  const kid = await verifySignature(value, KEYS);
+  if (mine !== turn) return first;
+  if (!kid) { $('rx-sig').textContent = 'Not valid for any key this page trusts'; return first; }
+  return show(value, kid);
+}
+function show(value, kid) {
+  const signatureVerified = !!kid;
   const bridge = createCosmAuraBridge({ reflex: true });
   const isPatch = /^\\s*set\\s+#/.test(value);
   let isWire = !isPatch;
@@ -46,7 +61,7 @@ function run(value) {
   if (isWire) r = bridge.applySync({ rev: 1, wire: value });
   else {
     if (isPatch) { bridge.applySync({ rev: 1, wire: 'c[h "Base card"]' }); r = bridge.applyPatch({ rev: 2, patch: value }); }
-    else { const reflex = classifyReflex(value); bridge.setAura(reflex.patch); r = { ok: !reflex.quarantined, reflex }; }
+    else { const reflex = classifyReflex(value, { signatureVerified }); bridge.setAura(reflex.patch); r = { ok: !reflex.quarantined, reflex }; }
   }
   const x = r.reflex, state = bridge.getState();
 
@@ -59,11 +74,12 @@ function run(value) {
   for (const k in REST) goal[k] = typeof v[k] === 'number' ? v[k] : REST[k];
 
   const t0 = performance.now();
-  for (let i = 0; i < RUNS; i++) classifyReflex(value);
+  for (let i = 0; i < RUNS; i++) classifyReflex(value, { signatureVerified });
   const us = (performance.now() - t0) * 1000 / RUNS;
   const verdict = x.quarantined ? 'Quarantined' : r.ok ? 'Rendered' : 'Rejected';
   $('rx-verdict').textContent = verdict;
   $('rx-kind').textContent = x.kind + ' · ' + x.reason.replace(/_/g, ' ');
+  $('rx-sig').textContent = kid ? 'Ed25519 verified, key ' + kid : x.reason === 'unverified_claim' ? 'Checking' : 'None checked';
   $('rx-lat').textContent = us < 1000 ? us.toFixed(1) + ' µs' : (us / 1000).toFixed(2) + ' ms';
   $('rx-patch').textContent = x.patch || 'none';
   $('rx-bytes').textContent = (x.patch ? new TextEncoder().encode(x.patch).length : 0) + ' B';
@@ -198,10 +214,11 @@ ${flexNav({ path: '/reflex', theme: true })}
 <div><dt>Found</dt><dd id="rx-kind">–</dd></div>
 <div><dt>Check time</dt><dd><span id="rx-lat">–</span><small>mean of 200 runs, this device</small></dd></div>
 <div><dt>Model cost</dt><dd>$0.00<small>0 tokens, no AI call</small></dd></div>
+<div class="rx-wide"><dt>Signature</dt><dd id="rx-sig">–</dd></div>
 <div class="rx-wide"><dt>Wording score</dt><dd id="rx-scores">–</dd></div>
 <div class="rx-wide"><dt>Aura patch, <span id="rx-bytes">0 B</span></dt><dd id="rx-patch">–</dd></div>
 </dl>
-<p class="rx-note">Fixed rules decide what is blocked, so they can miss a new attack or flag a harmless button. The wording score comes from a small trained classifier. It is a hint and never blocks anything. A receipt is recognised by its shape; its signature is not checked here. Source: <a href="/cosm-reflex.js">cosm-reflex.js</a>.</p>
+<p class="rx-note">Fixed rules decide what is blocked, so they can miss a new attack or flag a harmless button. The wording score comes from a small trained classifier. It is a hint and never blocks anything. A receipt only counts as verified after this page checks its Ed25519 signature against a key it already trusts; text that just says it passed stays neutral. Source: <a href="/cosm-reflex.js">cosm-reflex.js</a>.</p>
 </main>
 <script>${FLEX_JS}</script>
 <script type="module">${CLIENT}</script>

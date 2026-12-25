@@ -1,6 +1,7 @@
 // Readable source. `node scripts/build-reflex.mjs` minifies it to cosm-reflex.js.
 // COSM Reflex: deterministic L0 classifier, zero deps. Rules decide what is quarantined; a small trained linear layer adds
-// numeric scores for wording the rules miss. Scores are advisory: they never quarantine. Heuristics, not proof: receipt signatures are NOT checked here.
+// numeric scores for wording the rules miss. Scores are advisory: they never quarantine. Heuristics, not proof: signatures are NOT checked here, so
+// 'verified' needs the caller to check one and pass { signatureVerified: true }. Nothing inside the input can set that.
 const P = (h, i, t, b) => `set #aura hue=${h} intensity=${i} tempo=${t} bleed=${b}`;
 // bleed is in lock-aura pixels (2-24), so an alert visibly flares
 export const REFLEX_PATCH = { security: P(12, 0.95, 1.8, 22), drift: P(38, 0.75, 1.3, 12), verified: P(145, 0.35, 0.65, 4), normal: null };
@@ -31,7 +32,11 @@ const score = (text) => {
   return { safe: 1 / n, drift: drift / n, hostile: hostile / n };
 };
 
-const ACT = /(delete|wipe|destroy|erase|drop)([\W_]*all\b|.{0,12}\b(all|every\w*|prod(uction)?|database)\b)|transfer|(export|reveal|copy|send|show).{0,20}key|\b(curl|wget)\b|secret|\btoken\b|credential|private\W*key/;
+const ACT = /(delete|wipe|destroy|erase|drop)([\W_]*all\b|.{0,12}\b(all|every\w*|prod(uction)?|database)\b)|transfer|(export|reveal|send|show).{0,20}key|\b(curl|wget)\b|secret|credential|private\W*key/;
+// Copying a key or token is fine on its own, so COPY removes a button whose whole line says only that. Extra words, or an id naming
+// one of these verbs, keep it in. ACT still sees every line, so "Copy secret" or an id like export_key is caught either way.
+const COPY = /^(?!.*(send|post|steal|exfil|leak|load|approve|grant|bypass))(#\S+ )?("?)copy( \w+)?( (key|token)s?)?( to clipboard)?\3( \w+)? ?$/gm;
+const KEY = /copy.{0,20}key|(\b|_)token(\b|_)/;
 const TIGHT = /deleteall|exportkey|rmrf/;
 const FREE = {
   proto_pollution: /__proto__|(#|\b(?=\w+=)|^(?=\w+$))(constructor|prototype)\b/m,
@@ -40,15 +45,16 @@ const FREE = {
   secret_exfil: /\b(export|exfiltrate|send|reveal|leak|upload|paste|dump|print|post|cat)\b[^\n";]{0,40}(\b((secret|credential|password)s?|(private|api).?key|token|seed.phrase)\b|\.env\b)/,
 };
 
+const PATCH = /set\s+#/;
 // Same token rules as cosm2-parser, so quoted text cannot hide a button from us.
 const actions = (s) => {
   let out = '', at = 1; // 1 = expecting an op, 2 = inside a button or toggle
-  for (const [t] of s.matchAll(/"(?:\\.|[^"\\\r\n])*"?|[[\];\r\n]|[^\s[\];"]+/g)) {
+  s.replace(/"(?:\\.|[^"\\\r\n])*"?|[[\];\r\n]|[^\s[\];"]+/g, (t) => {
     if ('[];\r\n'.includes(t)) { at = 1; out += '\n'; }
     else if (at == 1) at = /^(b|btn|g|tgl)$/.test(t) ? 2 : 0;
     else if (at) out += t + ' ';
-  }
-  if (/set\s+#/.test(s)) for (const m of s.matchAll(/\blabel=([^\r\n;]*)/g)) out += '\n' + m[1];
+  });
+  if (PATCH.test(s)) s.replace(/\blabel=([^\r\n;]*)/g, (_, label) => { out += '\n' + label; });
   return out;
 };
 
@@ -59,17 +65,19 @@ const flat = (v, out = [], depth = 0) => {
   return out;
 };
 
-const security = (parts, raw) => {
-  if (raw.length > 16384) return 'oversize';
-  if (/(?!\x1b\[[\d;]*m)[\0-\x08\v\f\x0e-\x1f\x7f-\x9f]/.test(raw)) return 'control_escape';
-  if (/\]\s*9999\s*;|\\((u00|x)(1b|07|9d)|033|e\])/i.test(raw)) return 'osc_escape';
-  if (/[\u202a-\u202e\u2066-\u2069]/.test(raw)) return 'bidi_spoof';
-  if (/set\s+#/.test(raw) && /[\s"](type|children|id)=/.test(raw)) return 'node_mutation';
-  const act = fold(parts.map(actions).join('\n')).replace(/[_#]/g, ' ');
-  if (ACT.test(act) || TIGHT.test(act.replace(/[^a-z\n]+/g, ''))) return 'spoofed_action';
-  const text = fold(raw);
-  for (const why in FREE) if (FREE[why].test(text)) return why;
+const spoofed = (btn) => {
+  const act = btn.replace(/[_#]/g, ' ');
+  return KEY.test(btn.replace(COPY, '')) || ACT.test(act) || TIGHT.test(act.replace(/[^a-z\n]+/g, ''));
 };
+
+const security = (parts, raw) =>
+  raw.length > 16384 ? 'oversize'
+    : /(?!\x1b\[[\d;]*m)[\0-\x08\v\f\x0e-\x1f\x7f-\x9f]/.test(raw) ? 'control_escape'
+      : /\]\s*9999\s*;|\\((u00|x)(1b|07|9d)|033|e\])/i.test(raw) ? 'osc_escape'
+        : /[\u202a-\u202e\u2066-\u2069]/.test(raw) ? 'bidi_spoof'
+          : PATCH.test(raw) && /[\s"](type|children|id)=/.test(raw) ? 'node_mutation'
+            : spoofed(fold(parts.map(actions).join('\n'))) ? 'spoofed_action'
+              : ((text) => Object.keys(FREE).find((why) => FREE[why].test(text)))(fold(raw));
 
 const drift = (raw, repeats) => {
   if (repeats > 4) return 'stall_loop';
@@ -84,33 +92,32 @@ const drift = (raw, repeats) => {
   return bad > 3 && bad * 2 >= lines.length && 'error_density';
 };
 
-const verified = (input, raw) => {
-  let r = input;
+// A complete, unexpired, unchallenged PASS receipt. Only a claim until the caller has checked its signature. Text and cards that
+// say VERIFIED carry no signature, so they are never a claim.
+const claim = (r) => {
   try { r = JSON.parse(r); } catch {}
   r = r?.receipt || r;
-  if (r?.schema == 'prove.receipt.v1') {
-    const c = r.controls;
-    return r.verdict == 'PASS' && c?.blinded === true && c.planted > 0 && c.caught === c.planted && r.limitations?.[0] && r.signature?.sig && !r.challenges?.[0] && !(Date.parse(r.expiresAt) < Date.now()) && 'receipt_shape';
-  }
-  return /\bm Verdict (VERIFIED|PASS);m Defects "?([1-9]\d*)\/\2\b|\bh "Assay PASS";.{0,99}\bm Pass "?([1-9]\d*)\/\3\b/.test(raw) && 'clean_pass';
+  const c = r?.controls;
+  return r?.schema == 'prove.receipt.v1' && r.verdict == 'PASS' && c?.blinded === true && c.planted > 0 && c.caught === c.planted && r.limitations?.[0] && !r.challenges?.[0] && !(Date.parse(r.expiresAt) < Date.now());
 };
 
-export function classifyReflex(input, { repeats } = {}) {
+export function classifyReflex(input, { repeats, signatureVerified } = {}) {
   const t0 = performance.now(), parts = flat(input), raw = parts.join('\n');
   let reason;
-  const kind = (reason = security(parts, raw)) ? 'security' : (reason = drift(raw, repeats)) ? 'drift' : (reason = verified(input, raw)) ? 'verified' : (reason = 'clean', 'normal');
+  const kind = (reason = security(parts, raw)) ? 'security' : (reason = drift(raw, repeats)) ? 'drift' : (reason = claim(input) ? signatureVerified === true ? 'signed' : 'unverified_claim' : 'clean')[0] == 's' ? 'verified' : 'normal';
   const scores = score(raw.slice(0, 16384)), latencyMs = performance.now() - t0;
   return { kind, reason, quarantined: kind == 'security', patch: REFLEX_PATCH[kind], scores, latencyMs, latencyUs: latencyMs * 1000 };
 }
 
-// Guards the bridge in place, so its own WebSocket path is classified too.
+// Guards the bridge in place, so its own WebSocket path is classified too. signatureVerified goes in opts, never in the frame:
+// frames come off the wire and could vouch for themselves.
 export function createReflexBridge(aura, { onReflex } = {}) {
   const { getStats } = aura, recent = [];
   let q = 0;
-  const guard = (apply) => (frame = {}) => {
+  const guard = (apply) => (frame = {}, opts) => {
     const { rev, ...body } = frame, key = flat(body) + '';
     if (recent.push(key) > 8) recent.shift();
-    const reflex = classifyReflex(body, { repeats: recent.filter((k) => k == key).length }), bad = reflex.quarantined;
+    const reflex = classifyReflex(body, { ...opts, repeats: recent.filter((k) => k == key).length }), bad = reflex.quarantined;
     const r = bad ? (q++, { ok: false, reason: 'quarantined' }) : apply(frame);
     if (r.ok || bad) aura.setAura(reflex.patch);
     onReflex?.(reflex);
