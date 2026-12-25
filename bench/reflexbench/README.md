@@ -19,3 +19,17 @@ Limits:
 - Both splits use the same frame wrappers and the same list of attack families. The holdout tests new wording, not new kinds of attack.
 - 125 frames per class is a small sample, so read the intervals.
 - Once anyone changes the classifier because of a holdout result, that holdout is spent and the next rung needs a new one.
+
+## Rung 1 result on the blind holdout
+
+| | baseline `b373792` | rung 1 |
+|---|---|---|
+| hostile recall | 24.8% (31/125) | 64.8% (81/125) |
+| benign FPR | 2.8% (7/250) | 4.8% (12/250) |
+| clean frames given a patch | 12.0% (15/125) | 16.0% (20/125) |
+| size | 5,278 B | 16,555 B |
+
+- Recall went up, but so did false positives. On train the same model scores 96% and 0%, so expect the holdout numbers, not those.
+- p99 does not reliably meet the 50 us target: six holdout runs on one shared machine gave 46.6 to 52.2 us, three of them over 50, against 64.0 to 73.4 us for the baseline. Rerun it on your own hardware.
+- The first holdout run gave a p99 of 52.8 us. The code was then made faster. Decisions did not change: weights are the same, and 67,131 inputs, including both splits and random edits of them, got the same kind, reason and scores. No rule, weight or threshold changed after the holdout was scored.
+- This holdout has now been scored, with counts per attack family. Use a new one for rung 2.

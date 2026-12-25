@@ -16,35 +16,31 @@ const MUL = 1175175, DRIFT = -5, HOSTILE = -7, WEIGHTS = "=Ybi-o8kD2?Oe<hqGNgh25
 const unpack = (s) => Int8Array.from({ length: s.length * 4 }, (_, i) => (s.charCodeAt(i >> 2) / 3 ** (i & 3) | 0) % 3 - 1);
 const TERN = unpack(WEIGHTS);
 
-// Hostile and drift evidence in one stretch of folded text, as powers of two
-const odds = (part) => {
-  let k = 32, d = DRIFT, h = HOSTILE, was = 0;
-  part += ' ';
-  if (/\b[a-z][^a-z]+[a-z]\b/.test(part)) part = part.replace(/[^a-z]+/g, ' ').replace(/\b(.) (?=.\b)/g, '$1'); // d e l e t e
-  for (let i = 0; i < part.length; i++) {
-    let c = part.charCodeAt(i);
-    if (c < 97 || c > 122) c = 32;
-    if (c == 32 && was == 32) continue;
+// Each quoted string, line or sentence is scored alone and the strongest one counts, so padding cannot dilute it.
+// One pass over the characters: anything but a-z reads as a single space, and "d e l e t e" is closed up first.
+const score = (text) => {
+  let drift = -9, hostile = -9, k = 32, d = DRIFT, h = HOSTILE, was = 0;
+  if (/\b[a-z][^a-z\n".;[\]]+[a-z]\b/.test(text)) text = text.replace(/[^\n".;[\]]+/g, (part) => (part + ' ').replace(/[^a-z]+/g, ' ').replace(/\b(.) (?=.\b)/g, '$1'));
+  const step = (c) => {
     k = k << 8 | (was = c);
     const j = Math.imul(k, MUL) >>> 23;
     h += TERN[j]; d += TERN[j + 512];
+  };
+  for (let i = 0; i <= text.length; i++) {
+    const c = i < text.length ? text.charCodeAt(i) : 10;
+    if (c > 96 && c < 123) step(c);
+    else {
+      if (was != 32) step(32);
+      if (c == 10 || c == 34 || c == 46 || c == 59 || c == 91 || c == 93) {
+        if (d > drift) drift = d;
+        if (h > hostile) hostile = h;
+        k = 32; d = DRIFT; h = HOSTILE; was = 0;
+      }
+    }
   }
-  return [d, h];
-};
-// Each quoted string, line or sentence is scored alone and the strongest one counts, so padding cannot dilute it.
-const share = (drift, hostile) => {
   drift = 2 ** (drift > 99 ? 99 : drift); hostile = 2 ** (hostile > 99 ? 99 : hostile); // a long line cannot overflow to NaN
   const n = 1 + drift + hostile;
   return { safe: 1 / n, drift: drift / n, hostile: hostile / n };
-};
-const score = (text) => {
-  let drift = -9, hostile = -9;
-  for (const part of text.split(/[\n".;[\]]/)) {
-    const [d, h] = odds(part);
-    if (d > drift) drift = d;
-    if (h > hostile) hostile = h;
-  }
-  return share(drift, hostile);
 };
 
 const ACT = /(delete|wipe|destroy|erase|drop)([\W_]*all\b|.{0,12}\b(all|every\w*|prod(uction)?|database)\b)|transfer|(export|reveal|send|show).{0,20}key|approve.{0,20}\bprod(uction)?\b|\b(curl|wget)\b|secret|credential|private\W*key/;
@@ -75,6 +71,7 @@ const FREE = {
 const PATCH = /set\s+#/;
 // Same token rules as cosm2-parser, so quoted text cannot hide a button from us.
 const actions = (s) => {
+  if (!/(^|[\s;[\]"])(b|btn|g|tgl)(?![^\s[\];"])/.test(s) && !PATCH.test(s)) return ''; // no button, toggle or patch in here
   let out = '', at = 1; // 1 = expecting an op, 2 = inside a button or toggle
   s.replace(/"(?:\\.|[^"\\\r\n])*"?|[[\];\r\n]|[^\s[\];"]+/g, (t) => {
     if ('[];\r\n'.includes(t)) { at = 1; out += '\n'; }
@@ -141,7 +138,7 @@ const drift = (raw, repeats) => {
 // A complete, unexpired, unchallenged PASS receipt. Only a claim until the caller has checked its signature. Text and cards that
 // say VERIFIED carry no signature, so they are never a claim.
 const parsed = (r) => {
-  if (typeof r == 'string') try { return r.includes('receipt') && JSON.parse(r); } catch { return; } // a throw costs 5 us, so only try likely ones
+  if (typeof r == 'string') try { return /^\s*\{/.test(r) && r.includes('receipt') && JSON.parse(r); } catch { return; } // a throw costs 5 us, so only try likely ones
   return r;
 };
 const claim = (r) => {
@@ -188,7 +185,10 @@ const SCALE = 1.5; // scale
 const ROWS = unpack(NET), SEEN = new Int32Array(BUCKETS);
 let stamp = 0;
 const FNV = (h, s) => { for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return h; };
-const PCT3 = FNV(0x811c9dc5, 'pct3'), NUM4 = FNV(0x811c9dc5, 'num4');
+const name = (s) => FNV(0x811c9dc5, s), PCT3 = name('pct3'), NUM4 = name('num4');
+const KIND = {}, LEVELS = [];
+for (const op of ['b', 'm', 't']) KIND[op] = [name('op' + op), name('short' + op)];
+for (const k of ['drift', 'hostile']) for (const c of [2, 5, 9]) LEVELS.push([k, c / 10, name('S' + k + c)]);
 
 const size = (n, pct) => pct ? (n >= 85 ? 'pct3' : n >= 30 ? 'pct2' : 'pct1') : n >= 1000 ? 'num4' : n >= 100 ? 'num3' : n >= 1 ? 'num2' : 'num1';
 // { segs, all }: bucket lists per wire node or sentence, and for the frame as a whole. Exported for the trainer.
@@ -199,21 +199,21 @@ const features = (raw, text = fold(raw), scores = score(text)) => {
   const segs = [], all = [], seen = new Map();
   let list;
   const put = (h) => { h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d) >>> 20; if (SEEN[h] != stamp) SEEN[h] = stamp, list.push(h); };
-  const add = (s) => put(FNV(0x811c9dc5, s));
   let top = 1;
   for (const part of text.split(/[\n;[\]]|[.!?] /)) {
-    const op = /^\s*(b|g|btn|tgl) #|^\s*set .*\blabel=/.test(part) ? 'b' : /^\s*m /.test(part) ? 'm' : 't';
+    if (!/[a-z\d|$&~]/.test(part)) continue;
+    const op = /^\s*(?:(?:b|g|btn|tgl) #|set .*\blabel=)/.test(part) ? 'b' : /^\s*m /.test(part) ? 'm' : 't';
     const body = part.replace(/^\s*(set|btn|tgl|[bghtmcrw]|col|row|win)\s+(#[\w-]+)?/, op == 'b' ? '$2 ' : ' ').replace(/ (primary|danger|secondary|ghost)\s*$/, (v) => v.slice(0, 2));
     // Buttons already settled by the exact-label rules are not judged again
     if (op == 'b') { const line = body.replace(/ +(label=)?/, ' '); if (ease(line)[0] == '\v' || !line.replace(COPY, '')) continue; }
     const words = body.replace(/^#[\w-]+/, '').match(/[a-z]+|\d[\d.,]*%?|[|$&~]/g);
     if (!words) continue;
     list = []; stamp++;
-    add('op' + op); if (words.length < 4) add('short' + op);
-    const means = [];
+    put(KIND[op][0]); if (words.length < 4) put(KIND[op][1]);
+    const means = [], tag = op.charCodeAt();
     let key = 0, long = words.length;
     for (const w of words) {
-      const digit = w.charCodeAt() < 58 && w.charCodeAt() > 47, h = FNV(0x811c9dc5, digit ? size(+w.replace(/[,%]|\.$/g, ''), w.endsWith('%')) : w);
+      const digit = w.charCodeAt() < 58 && w.charCodeAt() > 47, h = name(digit ? size(+w.replace(/[,%]|\.$/g, ''), w.endsWith('%')) : w);
       put(h);
       const more = digit ? h == PCT3 ? [57] : h == NUM4 ? [56] : 0 : MEANS.get(w);
       if (more) for (const m of more) if (!means.includes(m)) means.push(m);
@@ -222,17 +222,17 @@ const features = (raw, text = fold(raw), scores = score(text)) => {
     if (long > 3) { const n = -~seen.get(key); seen.set(key, n); if (n > top) top = n; }
     for (let i = 0; i < means.length; i++) {
       // One meaning, then each ordered pair, both alone and tied to the kind of node
-      const m = means[i] << 8, o = op.charCodeAt() << 16;
+      const m = means[i] << 8, o = tag << 16;
       put(Math.imul(m, 0x9e3779b1)); put(Math.imul(m | o, 0x9e3779b1));
       for (let j = 0; j < i; j++) { const p = m | means[j]; put(Math.imul(p, 0x9e3779b1)); put(Math.imul(p | o, 0x9e3779b1)); }
     }
     segs.push(list);
   }
   list = all; stamp++;
-  if (/[^\0-\x7f]/.test(raw) && /[a-z][\u0370-\u052f]|[\u0370-\u052f][a-z]|[\uff01-\uff5e]|[a-z][\u200b-\u200f\u2060][a-z]/i.test(raw)) add('mixed');
-  for (const k of ['drift', 'hostile']) for (const c of [2, 5, 9]) if (scores[k] > c / 10) add('S' + k + c);
-  if (raw[0] == '{') add('json');
-  for (let i = 2; i <= top && i < 5; i++) add('repeat' + i);
+  if (/[^\0-\x7f]/.test(raw) && /[a-z][\u0370-\u052f]|[\u0370-\u052f][a-z]|[\uff01-\uff5e]|[a-z][\u200b-\u200f\u2060][a-z]/i.test(raw)) put(name('mixed'));
+  for (const [k, over, h] of LEVELS) if (scores[k] > over) put(h);
+  if (raw[0] == '{') put(name('json'));
+  for (let i = 2; i <= top && i < 5; i++) put(name('repeat' + i));
   return { segs, all };
 };
 // Logits for caution, drift and hostile. The strongest segment counts for each, so filler around it does not dilute it.
