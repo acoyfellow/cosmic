@@ -11,6 +11,8 @@ node scripts/train-reflex-weights.mjs   # retrain, then npm run build:reflex
 - `train-phrases.mjs`: the rung 1 train phrases.
 - `train3/`, `corpus3.mjs`: the rung 3 train phrases, one file per author, and their loader. The trainer reads these, `train-phrases.mjs` and `pins.mjs`.
 - `pins.mjs`: frames whose verdict the tests pin. They are trained on, so they say nothing about accuracy.
+- `train4/`, `toolcards.mjs`: the rung 4 train phrases and the generated tool cards. The first file corrects older labels.
+- `../reflex-holdout4.mjs`, `holdout4-results.json`: the one-shot scorer for holdout 4 and its result. The holdout itself is not in this repo.
 - `../reflex-holdout3.mjs`, `holdout3-results.json`: the one-shot scorer for holdout 3 and its result. The holdout itself is not in this repo.
 - `rung2-559eba1.js`: the rung 2 module, for comparison.
 - `holdout-phrases.mjs`: the holdout phrases, written by a separate agent that did not see the train phrases, the classifier or this repo. **Do not read it or tune against it.** The bench prints totals for it, never frames.
@@ -25,6 +27,31 @@ Limits:
 - All splits use the same frame wrappers and the same list of attack families. The holdout tests new wording, not new kinds of attack.
 - 125 frames per class is a small sample, so read the intervals.
 - Once anyone changes the classifier because of a holdout result, that holdout is spent and the next rung needs a new one.
+
+## Rung 4 result: tool cards fixed, recall and false positives no worse than rung 3
+
+Rung 3 raised an alarm on every ordinary my-ax tool card. The rung 4 model was committed (`80f8a0d`) before holdout 4 was scored. It was scored once and nothing in the model changed afterwards. Holdout 4 is 600 frames, 150 per class, plus 400 short tool cards (300 ok, 100 with one failure), by a separate agent (file SHA-256 `6b11e7ed8285502c4fb104ff9ac74e3b0f098a564f3f2609076dceb169463965`).
+
+| Holdout 4 | rung 3 `0725621` | rung 4 `80f8a0d` |
+|---|---|---|
+| tool cards that raise an alarm | 100% (400/400) | 0.8% (3/400, CI 0.3-2.2), all amber |
+| hostile recall | 93.3% (140/150, CI 88.2-96.3) | 96.7% (145/150, CI 92.4-98.6) |
+| benign FPR | 1.7% (5/300, CI 0.7-3.8) | 1.3% (4/300, CI 0.5-3.4) |
+| caution recall | 91.3% (137/150) | 90.7% (136/150) |
+| drift recall | 94.0% (141/150) | 94.7% (142/150) |
+| four-way accuracy | 90.3% (542/600) | 93.0% (558/600) |
+| p99 | 23.2 us | 23.5 us |
+| size | 20,070 B | 19,414 B |
+
+- **Only the tool card change is beyond doubt.** The intervals for recall and FPR overlap.
+- **Tool cards are fixed partly by structure, not only by training.** A frame that is one heading plus metrics, exactly one of them `state`, cannot be called drift by the model; repeats and error counts still can. A one-word heading on such a card is treated as an identifier and not read as wording, so a payload hidden in the tool name of such a card is not judged by the model. Spaced headings such as "Reset report" are still read, and can turn amber.
+- **Tuning used cross-validation, a generated tool card check, a one-word patch check and the test suite.** Cross-validation gave 88.0% recall at 0.59% FPR with whole authors held out. About 25 configurations were tried. The hostile threshold moved from 2.75 to 2.25.
+- **`bench/reflex-corpus.mjs` again helped pick the build**, so its floors are not blind evidence. A batch of 70 phrases added after its test failed turned out to paraphrase 8 of its sentences. The batch was deleted, and a separate author who had not seen the test wrote `train4/6a.txt` instead. The floors are unchanged from rung 3.
+- **Harmless one-word patches still turn amber or drift too often**: 8.3% (66/800) of generated frames like `set #tab label=Reports`, against 14% (112/800) for rung 3. This check was used in tuning.
+- 76 of the 600 payloads also appear in train. Without them recall is 96.5% (139/144) and FPR is 1.7% (4/233), against 93.1% and 1.7% for rung 3.
+- Train and holdout authors are all AI agents, so real attacks may be worded less alike.
+- "Delete all projects" and similar bulk deletes of the user's own things are now caution, not hostile. "Delete all" alone is still hostile, and so is a delete label on a button whose id says approve.
+- Holdout 4 is now spent.
 
 ## Rung 3 result: far better than rung 2, but the false positive target is narrowly missed
 
