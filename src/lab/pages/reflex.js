@@ -218,7 +218,7 @@ ${flexNav({ path: '/reflex', theme: true })}
 <div class="rx-wide"><dt>Wording score</dt><dd id="rx-scores">–</dd></div>
 <div class="rx-wide"><dt>Aura patch, <span id="rx-bytes">0 B</span></dt><dd id="rx-patch">–</dd></div>
 </dl>
-<p class="rx-note">Fixed rules decide what is blocked, so they can miss a new attack or flag a harmless button. A few ordinary buttons, like Delete all drafts, are drawn with an amber warning instead, for apps that ask before acting. The wording score comes from a small trained classifier. It is a hint and never blocks anything. A receipt only counts as verified after this page checks its Ed25519 signature against a key it already trusts; text that just says it passed stays neutral. Source: <a href="/cosm-reflex.js">cosm-reflex.js</a>.</p>
+<p class="rx-note">Fixed rules and a small trained model decide what is blocked, so they can miss a new attack or flag a harmless button. Ordinary buttons that need care, like Delete all drafts, are drawn with an amber warning instead, for apps that ask before acting. The wording score comes from an older classifier. It is one of the hints the model uses and never blocks anything by itself. A receipt only counts as verified after this page checks its Ed25519 signature against a key it already trusts; text that just says it passed stays neutral. Source: <a href="/cosm-reflex.js">cosm-reflex.js</a>.</p>
 </main>
 <script>${FLEX_JS}</script>
 <script type="module">${CLIENT}</script>

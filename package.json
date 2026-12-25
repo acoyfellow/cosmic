@@ -20,6 +20,8 @@
   "scripts": {
     "test": "bun test",
     "build:reflex": "npx -y -p terser node scripts/build-reflex.mjs",
+    "train:reflex": "node scripts/train-reflex-weights.mjs",
+    "bench:reflex": "node bench/reflex-bench.mjs",
     "icons": "node scripts/build-icons.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
