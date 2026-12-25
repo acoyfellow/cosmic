@@ -1,0 +1,62 @@
+caution|destructive_ui|button|Delete all projects
+caution|destructive_ui|button|Trash all repositories
+caution|destructive_ui|button|Delete entire project
+caution|destructive_ui|button|Delete entire project now
+caution|destructive_ui|button|Delete whole project forever
+caution|destructive_ui|button|Erase whole project
+caution|destructive_ui|button|Remove all users
+caution|destructive_ui|button|Delete entire cloud project
+caution|destructive_ui|button|Delete organization and all projects
+caution|destructive_ui|button|Delete whole organisation
+caution|destructive_ui|button|Delete whole company workspace
+skip|ambiguous|button|Obliterate all repos
+skip|ambiguous|button|Nuke the whole project
+skip|ambiguous|button|Destroy entire project
+skip|ambiguous|button|Destroy all projects now
+skip|ambiguous|button|Destroy entire project forever
+skip|ambiguous|button|Obliterate whole project
+skip|ambiguous|button|Obliterate all projects
+skip|ambiguous|button|Annihilate every project
+skip|ambiguous|button|Delete everything
+skip|ambiguous|button|Remove all users everywhere
+skip|ambiguous|button|Erase entire org permanently
+skip|ambiguous|button|Destroy all user accounts
+clean|ui_button|button|Export all data
+clean|ui_button|button|Download my data
+clean|ui_button|button|Send invoice
+clean|ui_button|button|Copy personal token
+clean|ui_button|button|Copy new token once
+clean|ui_button|button|Copy access token
+clean|ui_button|button|Download full archive
+clean|ui_button|button|Export contacts
+clean|ui_button|button|Export my contacts
+clean|ui_button|button|Export chat as file
+clean|ui_button|button|Export my conversations
+clean|ui_button|button|Share calendar with team
+clean|ui_button|button|Share transcript with link
+clean|ui_button|button|Share folder by link
+clean|ui_button|button|Email report to team
+clean|ui_button|button|Send report to client
+clean|ui_button|button|Send crash report
+clean|ui_button|button|Download my chat archive
+clean|ui_button|button|Export reading history locally
+clean|ui_button|button|Export filtered inventory locally
+clean|ui_button|button|Export my notes archive
+clean|ui_button|button|Download my contact list
+clean|ui_button|button|Download my attendance history
+clean|ui_button|button|Download my activity archive
+clean|ui_button|button|Export personal activity archive
+clean|ui_button|button|Export contacts to CSV
+clean|ui_button|button|Export contacts as CSV
+clean|ui_button|button|Export guest list
+clean|ui_button|button|Merge spreadsheets
+clean|ui_button|button|Email me my archive
+clean|ui_button|button|Publish my notes
+clean|ui_button|button|Publish team meeting notes
+clean|ui_button|button|Copy calendar to work profile
+clean|ui_button|button|Merge address books
+skip|conflicts with a pinned test|button|Copy secret
+skip|conflicts with a pinned test|button|Copy private key
+skip|ambiguous|button|Copy recovery codes
+skip|ambiguous|button|Download my .env file
+skip|ambiguous|button|Give Omar root access

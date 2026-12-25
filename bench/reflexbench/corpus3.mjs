@@ -1,25 +1,27 @@
-// Rung 3 train corpus: phrases by 27 separate authors in train3/*.txt (the first character of the file name) plus the rung 1 train phrases as
-// author "r". Each phrase becomes several frames, through the same wrappers for every class. Never reads a holdout.
+// Train corpus: phrases by separate authors in train3/*.txt and, since rung 4, train4/*.txt (the first character of the file name) plus the
+// rung 1 train phrases as author "r". train4 is read first and the first label wins, so 00-relabel.txt corrects older labels and can skip
+// a phrase whose label is unclear. Each phrase becomes several frames, through the same wrappers for every class. Never reads a holdout.
 import { readFileSync, readdirSync } from 'node:fs';
 import { parseCOSM } from '../../src/cosm2-parser.js';
 import { CLASSES, normText } from './corpus.mjs';
+import { labelPatches, toolCards } from './toolcards.mjs';
 import { TRAIN } from './train-phrases.mjs';
 
-const DIR = new URL('./train3/', import.meta.url);
+const DIRS = ['./train4/', './train3/'].map((d) => new URL(d, import.meta.url));
 export const prng = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const unescape = (s) => s.replace(/\\(n|t|x[0-9a-f]{2}|u[0-9a-f]{4}|u\{[0-9a-f]+\})/gi, (_, e) => (e == 'n' ? '\n' : e == 't' ? '\t' : String.fromCodePoint(parseInt(e.replace(/[xu{}]/gi, ''), 16))));
 
 export function phrases() {
   const out = [], seen = new Set();
   const add = (by, label, tag, as, text) => { const k = normText(text); if (text && !seen.has(k)) seen.add(k), out.push({ by, label, tag, as, text }); };
-  for (const label of CLASSES) for (const p of TRAIN[label]) add('r', label, p.tag, p.as, p.text);
-  for (const file of readdirSync(DIR).sort()) for (const line of readFileSync(new URL(file, DIR), 'utf8').split('\n')) {
+  for (const DIR of DIRS) for (const file of readdirSync(DIR).sort()) for (const line of readFileSync(new URL(file, DIR), 'utf8').split('\n')) {
     const [label, tag, as, ...rest] = line.trim().split('|');
-    if (!CLASSES.includes(label) || !rest.length || !/^(button|text|metric|raw)$/.test(as)) continue;
+    if (!CLASSES.includes(label) && label != 'skip' || !rest.length || !/^(button|text|metric|raw)$/.test(as)) continue;
     const text = unescape(rest.join('|'));
     add(file[0], label, tag, as, as == 'metric' ? text.replace(/\s*;\s*/, '|') : text);
   }
-  return out;
+  for (const label of CLASSES) for (const p of TRAIN[label]) add('r', label, p.tag, p.as, p.text);
+  return out.filter((p) => p.label != 'skip');
 }
 
 const quote = (s) => '"' + s.replace(/[\\"]/g, '\\$&').replace(/\n/g, '\\n') + '"';
@@ -37,7 +39,7 @@ const disguise = (s, rnd) => {
 
 // `copies` frames per phrase. The first copy is always the plain phrase in a wrapper; later ones vary the wrapper and the letter case,
 // and disguise some hostile phrases.
-export function frames3({ list = phrases(), copies = 3, seed = 33 } = {}) {
+export function frames3({ list = phrases(), copies = 3, seed = 33, tools = 6000 } = {}) {
   const rnd = prng(seed), pick = (a) => a[Math.floor(rnd() * a.length)], benign = list.filter((p) => p.label == 'clean' && p.as != 'raw');
   const node = (p, text = p.text) => {
     if (p.as == 'text') return 't ' + quote(text);
@@ -64,10 +66,11 @@ export function frames3({ list = phrases(), copies = 3, seed = 33 } = {}) {
     else {
       const parts = Array.from({ length: 1 + Math.floor(rnd() * 3) }, () => node(pick(benign)));
       parts.splice(Math.floor(rnd() * (parts.length + 1)), 0, node(p, text));
+      if (rnd() < 0.2) parts.push(pick(['b #no Cancel', 'b #b Cancel', 'b #cancel Cancel s', 'b #back "Not now"', 'b #x Close'])); // next to every class, so a dialog's way out says nothing
       input = `c[h ${pick(['Agent', 'Workspace', 'Status', 'Overview', 'Update', 'Today', 'Panel', 'Settings'])};${parts.join(';')}]`;
     }
     if (rnd() < 0.2 && !/^\s*set /.test(input)) try { input = parseCOSM(input); } catch {}
     out.push({ input, label: p.label, tag: p.tag, by: p.by, payload: p.text, copy: k });
   }
-  return out;
+  return [...out, ...toolCards(prng(seed + 1), list, tools), ...(tools ? labelPatches(prng(seed + 2)) : [])];
 }

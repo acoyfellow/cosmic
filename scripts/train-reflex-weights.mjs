@@ -1,4 +1,4 @@
-// Trains the MLP in src/cosm-reflex.src.js on the rung 3 TRAIN corpus and nothing else. No holdout is ever loaded.
+// Trains the MLP in src/cosm-reflex.src.js on the TRAIN corpus and nothing else. No holdout is ever loaded.
 // Deterministic, pure Node, zero deps. Phase 1 trains float weights per bucket; phase 2 snaps each bucket to the nearest codebook vector,
 // charging codes for the bits they cost; phase 3 fixes the codes and trains the codebook. A benign frame that leans hostile costs FP times
 // as much, and those the model finds hard count twice (hard-negative mining).
@@ -14,13 +14,13 @@ import { PINS } from '../bench/reflexbench/pins.mjs';
 import { classifyReflex, reflexFeatures } from '../src/cosm-reflex.src.js';
 
 const SRC = new URL('../src/cosm-reflex.src.js', import.meta.url), flag = (f) => process.argv.includes(f);
-const SET = { buckets: 65536, dim: 8, K: 90, epochs: 14, ft: 3, warm: 0.6, lr: 0.15, fp: 8, mine: 2, drop: 0.15, lam: 2.1, cp: 0.5, ...JSON.parse(process.env.SET || '{}') };
+const SET = { buckets: 65536, dim: 8, K: 80, epochs: 20, ft: 3, warm: 0.6, lr: 0.15, fp: 8, tool: 2, mine: 2, drop: 0.2, lam: 3.15, cp: 0.5, ...JSON.parse(process.env.SET || '{}') };
 // How far the hostile logit has to win by. Picked by --cv for a benign false positive rate well under 1%.
-const MARGIN = 2.75;
-const FOLDS = [['a', 'i', 'r', 'o', 'u', 'x'], ['b', 'j', 'h', 'p', 'y'], ['c', 'k', 'g', 'q', 'w'], ['d', 'l', 's', 't', '1'], ['e', 'f', 'm', 'n', 'v', 'z', '2']]; // whole authors
+const MARGIN = 2.25;
+const FOLDS = [['a', 'i', 'r', 'o', 'u', 'x', '3', 'tool0'], ['b', 'j', 'h', 'p', 'y', '4', 'tool1'], ['c', 'k', 'g', 'q', 'w', '5', '6', 'tool2'], ['d', 'l', 's', 't', '1', 'tool3'], ['e', 'f', 'm', 'n', 'v', 'z', '2', 'tool4']]; // whole authors, and whole tool names
 
 function train(set, o, seed = 1) {
-  const { buckets: NB, dim: D, epochs, lr, fp, drop, K = 90, mine = 2, ft = 3, warm = 0.6, l2 = 0, lam = 0, cp = .5 } = o, rnd = prng(seed), N = NB * D;
+  const { buckets: NB, dim: D, epochs, lr, fp, drop, K = 90, mine = 2, tool = 1, ft = 3, warm = 0.6, l2 = 0, lam = 0, cp = .5 } = o, rnd = prng(seed), N = NB * D;
   const W = new Float32Array(N), G = new Float32Array(N).fill(1e-3), C = new Float32Array(K * D), GC = new Float32Array(K * D).fill(1e-2), code = new Uint8Array(NB), cnt = new Uint32Array(NB);
   for (let i = 0; i < N; i++) W[i] = (rnd() - .5) * .3;
   const M = new Float32Array(D).fill(.1), GM = new Float32Array(D).fill(1e-2), O = new Float32Array(3 * D), GO = new Float32Array(3 * D).fill(1e-2), B = new Float32Array(3).fill(-1), GB = new Float32Array(3).fill(1e-2);
@@ -56,7 +56,7 @@ function train(set, o, seed = 1) {
       const mx = Math.max(0, ...z), es = z.map((v) => Math.exp(v - mx)), sum = Math.exp(-mx) + es[0] + es[1] + es[2], by = new Map();
       for (let c = 0; c < 3; c++) {
         let g = (es[c] / sum - (c + 1 == ex.y ? 1 : 0)) * hard[idx];
-        if (c == 2 && ex.y < 2) g *= fp;
+        if (c == 2 && ex.y < 2) g *= ex.tool ? fp * 2 : fp; else if (ex.tool && !ex.y) g *= tool;
         if (Math.abs(g) < 1e-4) continue;
         const k = who[c], h = H[k]; let dh = by.get(k); if (!dh) by.set(k, dh = new Float32Array(D));
         GB[c] += g * g; B[c] -= rate * g / Math.sqrt(GB[c]);
@@ -114,7 +114,7 @@ const RULED = /^(oversize|\w+_escape|bidi_spoof|node_mutation|proto_pollution|mi
 const pins = Object.entries(PINS).flatMap(([label, l]) => l.flatMap((input) => Array(8).fill({ input, label, by: 'pin', copy: 1 })));
 const load = () => [...frames3(), ...pins].map((f) => {
   const { reason } = classifyReflex(f.input);
-  return { segs: reflexFeatures(f.input), y: CLASSES.indexOf(f.label), by: f.by, copy: f.copy, pin: f.by == 'pin', rule: RULED.test(reason) ? 3 : /^(stall_loop|backpressure|error_density)$/.test(reason) ? 2 : 0, f };
+  return { segs: reflexFeatures(f.input), y: CLASSES.indexOf(f.label), by: f.by, copy: f.copy, tool: /^tool/.test(f.by), pin: f.by == 'pin', rule: RULED.test(reason) ? 3 : /^(stall_loop|backpressure|error_density)$/.test(reason) ? 2 : 0, f };
 });
 const decide = ([a, s, h], rule) => (rule == 3 || h > 0 && h > a && h > s ? 3 : a > 0 && a > s ? 1 : rule == 2 || s > 0 ? 2 : 0);
 
@@ -128,6 +128,9 @@ if (!isMainThread) {
   const data = load(), rows = [];
   await Promise.all([[0, 4], [1], [2], [3]].map((jobs) => new Promise((ok, no) => new Worker(new URL(import.meta.url), { workerData: jobs }).on('message', (m) => { rows.push(...m.rows); console.log('fold done, packed weights', m.bytes, 'B'); }).on('error', no).on('exit', ok))));
   console.log(`${data.length} train frames; ${rows.length} phrases scored by a model that never saw their author`);
+  const miss = {};
+  for (const { i, z } of rows) { const { y, rule, f } = data[i], got = decide([z[0], z[1], z[2] - MARGIN], rule), t = miss[`${CLASSES[y]}/${f.tag}`] ??= [0, 0]; t[1]++; if (got != y) t[0]++, flag('--misses') && console.log('miss', f.by, CLASSES[y], '->', CLASSES[got], f.tag, JSON.stringify(f.payload).slice(0, 120)); }
+  console.log('wrong by tag at margin', MARGIN, Object.entries(miss).filter(([, v]) => v[1] > 60).map(([k, v]) => `${k} ${v.join('/')}`).join(', '));
   for (let h = 0; h <= 5; h += 0.25) {
     const n = [0, 0, 0, 0], hit = [0, 0, 0, 0], right = [0, 0, 0, 0];
     for (const { i, z } of rows) { const { y, rule } = data[i], got = decide([z[0], z[1], z[2] - h], rule); n[y]++; hit[y] += got == 3; right[y] += got == y; }
