@@ -48,6 +48,13 @@ for (const [width, height] of [[390, 844], [1280, 900]]) {
   assert.equal(await page.textContent('#rx-patch'), 'none');
   await page.fill('#rx-in', 'b #x "Copy key"');
   assert.equal(await page.textContent('#rx-verdict'), 'Rendered');
+  for (const label of ['Delete all drafts', 'Transfer files', 'Token usage', 'Rotate secret']) {
+    await page.fill('#rx-in', `b #x "${label}"`);
+    assert.equal(await page.textContent('#rx-verdict'), 'Rendered with caution');
+    assert.equal(await page.textContent('#rx-card button'), label);
+    assert.equal(await page.textContent('#rx-patch'), 'set #aura hue=38 intensity=0.72 tempo=1.25 bleed=12');
+    assert.equal(await overflow(), 0, label);
+  }
   await page.click('#lab-theme');
   assert.equal(await page.getAttribute('html', 'data-theme'), 'light');
   assert.deepEqual(errors, []);

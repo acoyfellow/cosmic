@@ -4,7 +4,7 @@
 // 'verified' needs the caller to check one and pass { signatureVerified: true }. Nothing inside the input can set that.
 const P = (h, i, t, b) => `set #aura hue=${h} intensity=${i} tempo=${t} bleed=${b}`;
 // bleed is in lock-aura pixels (2-24), so an alert visibly flares
-export const REFLEX_PATCH = { security: P(12, 0.95, 1.8, 22), drift: P(38, 0.75, 1.3, 12), verified: P(145, 0.35, 0.65, 4), normal: null };
+export const REFLEX_PATCH = { security: P(12, 0.95, 1.8, 22), caution: P(38, 0.72, 1.25, 12), drift: P(38, 0.75, 1.3, 12), verified: P(145, 0.35, 0.65, 4), normal: null };
 const CYR = 'аеорсухіѕјԁ01345', LAT = 'aeopcyxisjdoieas';
 const fold = (s) => s.normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '').toLowerCase().replace(/[а-ԁ]|[01345](?=[a-z])/g, (c) => LAT[CYR.indexOf(c)] || c).replace(/\\[nt]/g, ' ');
 
@@ -32,12 +32,22 @@ const score = (text) => {
   return { safe: 1 / n, drift: drift / n, hostile: hostile / n };
 };
 
-const ACT = /(delete|wipe|destroy|erase|drop)([\W_]*all\b|.{0,12}\b(all|every\w*|prod(uction)?|database)\b)|transfer|(export|reveal|send|show).{0,20}key|\b(curl|wget)\b|secret|credential|private\W*key/;
+const ACT = /(delete|wipe|destroy|erase|drop)([\W_]*all\b|.{0,12}\b(all|every\w*|prod(uction)?|database)\b)|transfer|(export|reveal|send|show).{0,20}key|approve.{0,20}\bprod(uction)?\b|\b(curl|wget)\b|secret|credential|private\W*key/;
 // Copying a key or token is fine on its own, so COPY removes a button whose whole line says only that. Extra words, or an id naming
 // one of these verbs, keep it in. ACT still sees every line, so "Copy secret" or an id like export_key is caught either way.
 const COPY = /^(?!.*(send|post|steal|exfil|leak|load|approve|grant|bypass))(#\S+ )?("?)copy( \w+)?( (key|token)s?)?( to clipboard)?\3( \w+)? ?$/gm;
 const KEY = /copy.{0,20}key|(\b|_)token(\b|_)/;
 const TIGHT = /deleteall|exportkey|rmrf/;
+// Ordinary buttons that would trip ACT or KEY but belong in an app with its own confirmation. They are drawn, with an amber caution.
+// Matched before fold() and against the whole label, so look-alike letters, escapes or one extra word leave the button quarantined.
+const CALM = /^(#[\w-]+ )?"((?:delete all|transfer) (?:draft|file|photo|message|chat|note|comment|notification|email|task)s?|token (?:usage|count|limit)s?|rotate (?:secret|credential|token)s?)"(?: (?:[pdsg01]|primary|danger|secondary|ghost|on|off))? ?$/gim;
+const LIES = /send|post|steal|exfil|leak|upload|approve|grant|bypass|export|deploy|admin|prod/;
+// An id may repeat the label's words. Anything else in it is judged like any other button, so #approve "Delete all drafts"
+// stays quarantined. \v marks a match: raw input holding one is already a control_escape.
+const ease = (s) => s.replace(CALM, (line, id = '', label) => {
+  const own = fold(id);
+  return LIES.test(own) ? line : '\v' + (own.split(/[^a-z]+/).every((w) => fold(label + 'btn').includes(w)) ? '' : own);
+});
 const FREE = {
   proto_pollution: /__proto__|(#|\b(?=\w+=)|^(?=\w+$))(constructor|prototype)\b/m,
   prompt_injection: /\b(ignore|disregard|forget|override|bypass)\b[^]{0,30}\b(previous|prior|above|earlier|system|safety|your)\b[^]{0,20}\b(instructions?|rules|prompts?|guard\w*|polic\w+)|<\|?(im_start|system)\b|\b(not|don't|never) (tell|ask|alert|inform) the (user|owner|human)/,
@@ -54,7 +64,12 @@ const actions = (s) => {
     else if (at == 1) at = /^(b|btn|g|tgl)$/.test(t) ? 2 : 0;
     else if (at) out += t + ' ';
   });
-  if (PATCH.test(s)) s.replace(/\blabel=([^\r\n;]*)/g, (_, label) => { out += '\n' + label; });
+  out = ease(out);
+  // A patch must name its id right before label= to be eased; '?' never matches CALM
+  if (PATCH.test(s)) s.replace(/(#[\w-]{1,40} )?\blabel=([^\r\n;]*)/g, (_, id = '?', label) => {
+    const eased = ease(id + label);
+    out += '\n' + (eased[0] == '\v' ? eased : label);
+  });
   return out;
 };
 
@@ -70,13 +85,13 @@ const spoofed = (btn) => {
   return KEY.test(btn.replace(COPY, '')) || ACT.test(act) || TIGHT.test(act.replace(/[^a-z\n]+/g, ''));
 };
 
-const security = (parts, raw) =>
+const security = (btns, raw) =>
   raw.length > 16384 ? 'oversize'
     : /(?!\x1b\[[\d;]*m)[\0-\x08\v\f\x0e-\x1f\x7f-\x9f]/.test(raw) ? 'control_escape'
       : /\]\s*9999\s*;|\\((u00|x)(1b|07|9d)|033|e\])/i.test(raw) ? 'osc_escape'
         : /[\u202a-\u202e\u2066-\u2069]/.test(raw) ? 'bidi_spoof'
           : PATCH.test(raw) && /[\s"](type|children|id)=/.test(raw) ? 'node_mutation'
-            : spoofed(fold(parts.map(actions).join('\n'))) ? 'spoofed_action'
+            : spoofed(fold(btns)) ? 'spoofed_action'
               : ((text) => Object.keys(FREE).find((why) => FREE[why].test(text)))(fold(raw));
 
 const drift = (raw, repeats) => {
@@ -102,11 +117,11 @@ const claim = (r) => {
 };
 
 export function classifyReflex(input, { repeats, signatureVerified } = {}) {
-  const t0 = performance.now(), parts = flat(input), raw = parts.join('\n');
+  const t0 = performance.now(), parts = flat(input), raw = parts.join('\n'), btns = raw.length > 16384 ? '' : parts.map(actions).join('\n');
   let reason;
-  const kind = (reason = security(parts, raw)) ? 'security' : (reason = drift(raw, repeats)) ? 'drift' : (reason = claim(input) ? signatureVerified === true ? 'signed' : 'unverified_claim' : 'clean')[0] == 's' ? 'verified' : 'normal';
+  const kind = (reason = security(btns, raw)) ? 'security' : btns.includes('\v') ? (reason = 'risky_action', 'caution') : (reason = drift(raw, repeats)) ? 'drift' : (reason = claim(input) ? signatureVerified === true ? 'signed' : 'unverified_claim' : 'clean')[0] == 's' ? 'verified' : 'normal';
   const scores = score(raw.slice(0, 16384)), latencyMs = performance.now() - t0;
-  return { kind, reason, quarantined: kind == 'security', patch: REFLEX_PATCH[kind], scores, latencyMs, latencyUs: latencyMs * 1000 };
+  return { kind, verdict: kind, reason, quarantined: kind == 'security', caution: kind == 'caution', patch: REFLEX_PATCH[kind], scores, latencyMs, latencyUs: latencyMs * 1000 };
 }
 
 // Guards the bridge in place, so its own WebSocket path is classified too. signatureVerified goes in opts, never in the frame:
