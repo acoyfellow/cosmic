@@ -1,5 +1,5 @@
-// Rung 3 train corpus: phrases by eight independent authors in train3/*.txt (one letter each) plus the rung 1 train phrases as a
-// ninth, author "r". Each phrase becomes several frames, through the same wrappers for every class. Never reads a holdout.
+// Rung 3 train corpus: phrases by 27 separate authors in train3/*.txt (the first character of the file name) plus the rung 1 train phrases as
+// author "r". Each phrase becomes several frames, through the same wrappers for every class. Never reads a holdout.
 import { readFileSync, readdirSync } from 'node:fs';
 import { parseCOSM } from '../../src/cosm2-parser.js';
 import { CLASSES, normText } from './corpus.mjs';

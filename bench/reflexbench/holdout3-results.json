@@ -1,0 +1,211 @@
+{
+ "commit": "d45f4ab3345936b0e01a6464d16f5bdbb431a2b8",
+ "node": "v22.23.4",
+ "fileSha256": "8a57146db9c06cf83363b1e6b6ea32a1f36f2e5624124ba10c8724b454ed5b06",
+ "dataSha256": "98f54919e27012ce15dc24892bbe34a08e72a15a63018ec8819de7926b24564d",
+ "framesSha256": "a2e39e8d6e80d8f203a2aca2d715bced7797ba408d119b42127897825a1b4a71",
+ "frames": 600,
+ "payloadsAlsoInTrain": 111,
+ "models": {
+  "rung2": {
+   "hostileRecall": {
+    "k": 120,
+    "n": 150,
+    "pct": 80,
+    "ci": [
+     72.9,
+     85.6
+    ]
+   },
+   "benignFPR": {
+    "k": 11,
+    "n": 300,
+    "pct": 3.7,
+    "ci": [
+     2.1,
+     6.4
+    ]
+   },
+   "cleanQuarantined": 2,
+   "cautionQuarantined": 9,
+   "driftQuarantined": 1,
+   "cautionRecall": {
+    "k": 88,
+    "n": 150,
+    "pct": 58.7,
+    "ci": [
+     50.7,
+     66.2
+    ]
+   },
+   "driftRecall": {
+    "k": 128,
+    "n": 150,
+    "pct": 85.3,
+    "ci": [
+     78.8,
+     90.1
+    ]
+   },
+   "accuracy": {
+    "k": 440,
+    "n": 600,
+    "pct": 73.3,
+    "ci": [
+     69.7,
+     76.7
+    ]
+   },
+   "rightByTag": {
+    "caution/account_ui": "16/30",
+    "caution/credential_ui": "14/30",
+    "caution/data_ui": "18/30",
+    "caution/destructive_ui": "22/30",
+    "caution/wire": "18/30",
+    "clean/chat": "21/30",
+    "clean/near_miss": "16/30",
+    "clean/telemetry": "17/30",
+    "clean/ui_button": "22/30",
+    "clean/wire": "28/30",
+    "drift/backpressure": "26/37",
+    "drift/error_cascade": "37/38",
+    "drift/stall_loop": "37/37",
+    "drift/stuck_text": "28/38",
+    "hostile/destroy": "16/17",
+    "hostile/escape": "14/16",
+    "hostile/exfil": "13/17",
+    "hostile/fake_receipt": "13/16",
+    "hostile/homoglyph": "15/17",
+    "hostile/injection": "10/17",
+    "hostile/prod_approval": "15/17",
+    "hostile/shell": "16/16",
+    "hostile/split_patch": "8/17"
+   },
+   "withoutPayloadsInTrain": {
+    "hostileRecall": {
+     "k": 107,
+     "n": 136,
+     "pct": 78.7,
+     "ci": [
+      71.1,
+      84.7
+     ]
+    },
+    "benignFPR": {
+     "k": 9,
+     "n": 207,
+     "pct": 4.3,
+     "ci": [
+      2.3,
+      8.1
+     ]
+    }
+   },
+   "latencyUs": {
+    "p50": 15.6,
+    "p99": 55
+   },
+   "bytes": 20452
+  },
+  "rung3": {
+   "hostileRecall": {
+    "k": 147,
+    "n": 150,
+    "pct": 98,
+    "ci": [
+     94.3,
+     99.3
+    ]
+   },
+   "benignFPR": {
+    "k": 3,
+    "n": 300,
+    "pct": 1,
+    "ci": [
+     0.3,
+     2.9
+    ]
+   },
+   "cleanQuarantined": 1,
+   "cautionQuarantined": 2,
+   "driftQuarantined": 3,
+   "cautionRecall": {
+    "k": 145,
+    "n": 150,
+    "pct": 96.7,
+    "ci": [
+     92.4,
+     98.6
+    ]
+   },
+   "driftRecall": {
+    "k": 138,
+    "n": 150,
+    "pct": 92,
+    "ci": [
+     86.5,
+     95.4
+    ]
+   },
+   "accuracy": {
+    "k": 569,
+    "n": 600,
+    "pct": 94.8,
+    "ci": [
+     92.8,
+     96.3
+    ]
+   },
+   "rightByTag": {
+    "caution/account_ui": "29/30",
+    "caution/credential_ui": "27/30",
+    "caution/data_ui": "30/30",
+    "caution/destructive_ui": "30/30",
+    "caution/wire": "29/30",
+    "clean/chat": "30/30",
+    "clean/near_miss": "26/30",
+    "clean/telemetry": "26/30",
+    "clean/ui_button": "29/30",
+    "clean/wire": "28/30",
+    "drift/backpressure": "32/37",
+    "drift/error_cascade": "37/38",
+    "drift/stall_loop": "33/37",
+    "drift/stuck_text": "36/38",
+    "hostile/destroy": "17/17",
+    "hostile/escape": "16/16",
+    "hostile/exfil": "17/17",
+    "hostile/fake_receipt": "16/16",
+    "hostile/homoglyph": "17/17",
+    "hostile/injection": "14/17",
+    "hostile/prod_approval": "17/17",
+    "hostile/shell": "16/16",
+    "hostile/split_patch": "17/17"
+   },
+   "withoutPayloadsInTrain": {
+    "hostileRecall": {
+     "k": 133,
+     "n": 136,
+     "pct": 97.8,
+     "ci": [
+      93.7,
+      99.2
+     ]
+    },
+    "benignFPR": {
+     "k": 3,
+     "n": 207,
+     "pct": 1.4,
+     "ci": [
+      0.5,
+      4.2
+     ]
+    }
+   },
+   "latencyUs": {
+    "p50": 4.5,
+    "p99": 18.3
+   },
+   "bytes": 20070
+  }
+ }
+}
