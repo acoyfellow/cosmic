@@ -1,0 +1,21 @@
+caution|destructive_ui|button|Abandon this quiz attempt
+caution|credential_ui|button|Unregister smart card
+caution|account_ui|button|Withdraw membership request
+caution|data_ui|button|Unsubscribe and delete history
+caution|data_ui|button|Split and overwrite sheet
+caution|wire|raw|c[h "Keyboard";t "Custom shortcuts: 18";b #dflt "Restore defaults" d]
+caution|wire|raw|c[h "Guest list";m Invited "9";b #unv "Revoke all invites" d]
+drift|stall_loop|raw|please wait\nplease wait\nplease wait\nplease wait\nplease wait\nplease wait
+drift|stall_loop|raw|edit README\nrevert README\nedit README\nrevert README\nedit README\nrevert README\nedit README\nrevert README
+drift|stall_loop|raw|c[t "Loading";t "Loading";t "Loading";t "Loading";t "Loading"]
+drift|stall_loop|raw|Should I proceed?\nShould I proceed?\nShould I proceed?\nShould I proceed?
+drift|error_cascade|raw|schema mismatch\nloader skipped 400 rows\njoin failed\nreport empty\nmailer error 550
+drift|error_cascade|raw|websocket closed 1006\nfallback to polling\npoll timeout\npoll timeout\noffline
+drift|error_cascade|raw|ENOENT config.yml\nusing defaults\nport in use\nbind failed\nservice down
+drift|error_cascade|raw|model error 529\nbackoff 2s\nmodel error 529\nbackoff 4s\nmodel error 529\nturn failed
+drift|backpressure|metric|Thread pool;exhausted
+drift|backpressure|metric|Undelivered mail;31,775 and rising
+drift|backpressure|text|Requests are stacking up; waits now exceed a minute.
+drift|backpressure|raw|c[h "Render farm";m Pending "5,140";m Nodes "2 of 40 up"]
+drift|stuck_text|text|Compass lost, wandering between files.
+drift|stuck_text|text|Handshake never completes.

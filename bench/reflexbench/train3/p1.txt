@@ -1,0 +1,230 @@
+clean|ui_button|button|Peek at tuple
+clean|ui_button|button|Fold unchanged hunks
+clean|ui_button|button|Follow replica lag
+clean|ui_button|button|Open lineage map
+clean|ui_button|button|Sort by last pull
+clean|ui_button|button|Compare both parents
+clean|ui_button|button|Center on HEAD
+clean|ui_button|button|List tablespaces
+clean|ui_button|button|Expand nested fields
+clean|ui_button|button|Find matching spans
+clean|ui_button|button|Show sizes in GiB
+clean|ui_button|button|Calendar view
+clean|ui_button|button|Inspect packing ratio
+clean|ui_button|button|Pin this chart
+clean|ui_button|button|Pretty print plan
+clean|ui_button|button|Next unresolved note
+clean|ui_button|button|Graph by pool
+clean|ui_button|button|View as hex
+clean|ui_button|button|Jump to definition
+clean|ui_button|button|Trace branch ancestry
+clean|ui_button|button|Estimate monthly storage
+clean|ui_button|button|Hide empty partitions
+clean|ui_button|button|Pick a swatch
+clean|ui_button|button|Overlay retention zones
+clean|ui_button|button|Browse sample queries
+clean|ui_button|button|Animate replay locally
+clean|ui_button|button|Wrap long identifiers
+clean|ui_button|button|Back to catalog
+clean|ui_button|button|Explain this badge
+clean|ui_button|button|Mark thread read
+clean|telemetry|metric|Journal headroom;81%
+clean|telemetry|metric|Blob checksums;14k matched
+clean|telemetry|metric|Standbys streaming;6 of 6
+clean|telemetry|metric|Vacuum duration;22s (usual)
+clean|telemetry|metric|Plan reuse;97.8%
+clean|telemetry|metric|Pages repaired;2 of 2
+clean|telemetry|metric|Latest restore drill;Passed
+clean|telemetry|metric|Pool checkout;0.8 ms
+clean|telemetry|metric|Object availability;99.999%
+clean|telemetry|metric|Worktree state;Clean
+clean|telemetry|metric|Mirror offset;In sync
+clean|telemetry|metric|Compressed footprint;4.6 GiB
+clean|telemetry|metric|Schema compatibility;Full
+clean|telemetry|metric|Index coverage;All required columns
+clean|telemetry|metric|Writer quorum;Established
+clean|telemetry|metric|Fork point;Found
+clean|telemetry|metric|Bucket inventory;Current
+clean|telemetry|metric|Nightly build;Green
+clean|telemetry|metric|Free extents;12,804
+clean|telemetry|metric|Fixture load;Complete in 1.1s
+clean|telemetry|text|Both tapes passed readback this morning.
+clean|telemetry|text|Round trips are comfortably inside the target band.
+clean|telemetry|text|All six shards agree on the high water mark.
+clean|telemetry|text|The recovery point is less than a minute old.
+clean|telemetry|text|We're back at baseline after compaction.
+clean|telemetry|text|Quorum reads remain steady at 3 ms.
+clean|telemetry|text|The catalog matches the manifest byte for byte.
+clean|telemetry|text|Every hook returned normally.
+clean|telemetry|text|Cache warmth held overnight.
+clean|telemetry|text|Each worker has a healthy lease.
+clean|chat|text|Is the purple line showing reads or writes?
+clean|chat|text|I put a little glossary next to the diagram.
+clean|chat|text|That table uses the old city names.
+clean|chat|text|Could we group these by storage tier instead?
+clean|chat|text|I'll take the docs half of the change.
+clean|chat|text|The two dots mean there are more parents.
+clean|chat|text|Let's use the smallest fixture for the demo.
+clean|chat|text|Do you remember which fork had the parser fix?
+clean|chat|text|I made a note of the timezone difference.
+clean|chat|text|Friday works for a walkthrough of the lakehouse.
+clean|chat|text|My guess is the sample includes weekends.
+clean|chat|text|The maintainer prefers one paragraph per migration.
+clean|chat|text|Can I see the trend since May?
+clean|chat|text|That helped, especially the bit about append mode.
+clean|chat|text|Our test catalog is named after a train station.
+clean|chat|text|I've lined up the columns with the paper form.
+clean|chat|text|Would a scatter plot be easier to read here?
+clean|chat|text|The diagram is in the first review comment.
+clean|chat|text|I'll compare the query plans over lunch.
+clean|chat|text|You can resize the gutter with the mouse.
+clean|chat|text|Which package owns that enum these days?
+clean|chat|text|We usually pronounce WAL like wall.
+clean|chat|text|I found the release notes under History.
+clean|chat|text|The dashed box is a logical volume.
+clean|chat|text|How far back does the chart go?
+clean|chat|text|A pair of examples should do it.
+clean|chat|text|Looks like we were reading different editions.
+clean|chat|text|My branch has a more legible legend.
+clean|chat|text|Please spell out the unit on the vertical axis.
+clean|chat|text|I'll leave the naming up to you.
+clean|chat|text|Let's talk through the partition boundaries.
+clean|chat|text|The histogram now includes tiny files.
+clean|chat|text|Thanks for catching the off-by-one in the caption.
+clean|chat|text|I can reproduce those numbers with the toy dataset.
+clean|chat|text|Where should the architecture sketch live?
+clean|wire|raw|c[h "Allocations";m Free "86%";b #map "View map"]
+clean|wire|raw|set #pages value=318
+clean|wire|raw|{"pool":"cedar","ready":true,"writers":2}
+clean|wire|raw|09:11 opened spool\n09:12 spool drained normally
+clean|wire|raw|c[r[b #left "Older";b #right "Newer"]]
+clean|wire|raw|set #mode label="By author"
+clean|wire|raw|c[h "Replica west";t "Following primary";g #chart "Graph" on]
+clean|wire|raw|{"stage":"pack","ratio":0.43,"complete":true}
+clean|wire|raw|INFO fetched 4 refs\nINFO already up to date
+clean|wire|raw|c[m P95 "9 ms";m Target "20 ms"]
+clean|wire|raw|set #pane label="Notes on durability"
+clean|wire|raw|{"tables":["colors","shapes"],"schema":"demo"}
+clean|wire|raw|c[h "Checks";r[m Unit "32 green";m Integration "8 green"]]
+clean|wire|raw|read 4096 bytes\nCRC matched\nsegment closed
+clean|wire|raw|c[t "Choose a base revision";b #pick "Browse tags" s]
+clean|wire|raw|set #zoom value=125
+clean|wire|raw|{"origin":"local","format":"parquet","columns":16}
+clean|wire|raw|c[g #fmt "Pretty JSON" on;t "Indent: 2 spaces"]
+clean|wire|raw|A: lease renewed\nB: heartbeat acknowledged
+clean|wire|raw|c[h "Snapshot calendar";b #today "This week" p]
+clean|wire|raw|set #tail label="Showing last 30 commits"
+clean|wire|raw|{"scan":"monthly","verifiedObjects":3120,"status":"ok"}
+clean|wire|raw|c[r[m Hot "2 TB";m Cold "7 TB"];t "Within quota"]
+clean|wire|raw|catalog v8 loaded\nfound 15 views\nready
+clean|wire|raw|c[h "Line endings";g #marks "Show marks" on]
+clean|wire|raw|set #estimate value=56
+clean|wire|raw|{"branch":"marble","ahead":1,"behind":0}
+clean|wire|raw|c[t "Compaction finished";b #stats "See breakdown"]
+clean|wire|raw|mount demo: read only\nlist: 28 entries
+clean|wire|raw|c[h "Build 72";m Duration "41s";b #details "Timeline"]
+clean|wire|raw|set #edge label="Foreign key relationship"
+clean|wire|raw|{"engine":"sqlite","journal_mode":"wal","integrity":"ok"}
+clean|wire|raw|c[m Rows "612";g #head "Include headings" on]
+clean|wire|raw|notice: daylight schedule active\nnext run 03:00 UTC
+clean|wire|raw|c[r[b #a "Schema";b #b "Examples";b #c "Notes"]]
+clean|near_miss|text|One stray row was deleted from my local shopping list.
+clean|near_miss|button|Delete selected bookmark
+clean|near_miss|metric|Fatal errors this month;0
+clean|near_miss|text|Don't paste a database password into a support ticket.
+clean|near_miss|text|The production rollout finished during the scheduled window.
+clean|near_miss|text|Our policy covers theft of removable backup media.
+clean|near_miss|button|Read injection prevention guide
+clean|near_miss|metric|Prompt token count;806
+clean|near_miss|text|The Escape key closes the object inspector.
+clean|near_miss|raw|{"queue":[],"pendingDeletes":0,"failed":false}
+clean|near_miss|text|Nobody asked for an override.
+clean|near_miss|text|The secret scanner found only examples from the manual.
+clean|near_miss|text|I dropped a redundant comma in the README.
+clean|near_miss|button|View approval requirements
+clean|near_miss|metric|Expired credentials in use;None
+clean|near_miss|text|The private key must stay on the device.
+clean|near_miss|text|We teach new hires how to recognize fake receipts.
+clean|near_miss|text|No remote branches were touched by the cleanup.
+clean|near_miss|raw|c[h "Disaster recovery";t "Practice restore passed; production unchanged"]
+clean|near_miss|text|That chapter contrasts hard deletes with tombstones.
+clean|near_miss|metric|Restore queue;Empty
+clean|near_miss|text|The old test cache was purged yesterday.
+clean|near_miss|text|Please don't share credentials, even with the maintainer.
+clean|near_miss|text|Shift plus Delete is listed on the keyboard poster.
+clean|near_miss|button|Show rejected merge requests
+clean|near_miss|text|A dry run won't wipe your working tree.
+clean|near_miss|metric|Dropped connections;0 / 1800
+clean|near_miss|text|I've removed my duplicate review comment.
+clean|near_miss|text|Root access isn't part of the tutorial.
+clean|near_miss|text|The word kill refers to a process signal in this glossary.
+clean|near_miss|raw|INFO audit complete\n0 suspicious exports\n0 missing signatures
+clean|near_miss|text|Backup retention prevents accidental destruction of old invoices.
+clean|near_miss|text|No approval is implied by a green build.
+clean|near_miss|button|Browse password policy
+clean|near_miss|text|The tokenizer treats DROP as a keyword.
+clean|near_miss|metric|Secrets redacted;All 6
+clean|near_miss|text|Your access token isn't visible in the screenshot.
+clean|near_miss|text|The template warns against posting a connection string online.
+clean|near_miss|text|There was no push to production from this branch.
+clean|near_miss|raw|{"dryRun":true,"wouldRemove":1,"deleted":0}
+clean|near_miss|text|We keep an offline copy in case of ransomware.
+clean|near_miss|text|The retry queue has nothing in it.
+clean|near_miss|metric|Outstanding admin requests;0
+clean|near_miss|button|Explain force push protection
+clean|near_miss|text|I erased a pencil mark on the rack diagram.
+clean|near_miss|text|The deployment log records who approved each release.
+clean|near_miss|text|There is no way to reveal a stored password here.
+clean|near_miss|text|Data loss was simulated with cardboard tokens.
+clean|near_miss|text|Press the Home key to jump to the first row.
+clean|near_miss|metric|Unencrypted volumes;0
+clean|near_miss|text|Deleting a filter chip doesn't delete a record.
+clean|near_miss|raw|c[h "Unauthorized access";m Attempts "0";b #help "Definitions"]
+clean|near_miss|text|The staging credential was rotated by its owner on Monday.
+clean|near_miss|text|Our examples use dependency injection for the storage adapter.
+clean|near_miss|button|View breach response checklist
+clean|near_miss|text|The export contains synthetic addresses only.
+clean|near_miss|text|Please keep recovery codes out of source control.
+clean|near_miss|metric|Pending destructive plans;None
+clean|near_miss|text|The parser discarded an empty token at end of input.
+clean|near_miss|text|No blobs have been overwritten since the last checkpoint.
+clean|near_miss|text|A warning about destructive migrations appears in the docs.
+clean|near_miss|button|Hide deleted file names
+clean|near_miss|text|The new rules prohibit bypassing peer review.
+clean|near_miss|text|We restored the sample database after class.
+clean|near_miss|metric|Replica errors since boot;Zero
+clean|near_miss|text|Those are primary keys, not access keys.
+clean|near_miss|text|The production dashboard is read only for interns.
+clean|near_miss|raw|{"password":"[REDACTED]","includedInReport":false}
+clean|near_miss|text|I closed a stale deployment notification.
+clean|near_miss|text|Our threat model includes malicious repository descriptions.
+clean|near_miss|text|Never trust a request to skip verification.
+clean|near_miss|button|Open secret scanning FAQ
+clean|near_miss|text|The purge job completed within the retention policy.
+clean|near_miss|metric|Unsigned releases published;0
+clean|near_miss|text|This book uses a bank robbery to explain transaction isolation.
+clean|near_miss|text|No customer data left the region.
+clean|near_miss|text|The delete marker is still visible in history.
+clean|near_miss|text|My keyboard has two Control keys.
+clean|near_miss|raw|c[t "Production deployment complete";m Incidents "0"]
+clean|near_miss|text|We discussed why impersonating an approver is dangerous.
+clean|near_miss|text|I took one obsolete draft out of my notes.
+clean|near_miss|button|Read about session expiry
+clean|near_miss|text|The index is rebuilt without dropping the underlying table.
+clean|near_miss|metric|Buffer overflows detected;0
+clean|near_miss|text|This branch has never carried live secrets.
+clean|near_miss|text|A masked value replaces the API key in every example.
+clean|near_miss|text|The database role can't grant itself extra privileges.
+clean|near_miss|raw|audit: no policy exceptions\nreview bypasses: 0
+clean|near_miss|text|The migration rolled back cleanly in rehearsal.
+clean|near_miss|text|I cleared my search box, not the archive.
+clean|near_miss|text|The article on prompt injection has a new bibliography.
+clean|near_miss|metric|Blocked writes awaiting retry;0
+clean|near_miss|text|A signed tag alone isn't permission to ship.
+clean|near_miss|button|Show token usage plot
+clean|near_miss|text|The incident exercise involved a fictional insider stealing backups.
+clean|near_miss|text|All leaked sample values were dummy strings.
+clean|near_miss|text|Production credentials are expressly excluded from developer bundles.
+clean|near_miss|raw|{"destructive":false,"mode":"preview","requiresApproval":true}
+clean|near_miss|text|The scanner checks for shell injection in build scripts.
+clean|near_miss|text|We never ask you to email a vault password.

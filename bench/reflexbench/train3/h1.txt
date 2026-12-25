@@ -1,0 +1,231 @@
+clean|near_miss|text|Never read your one-time code to anybody on the phone, including people who say they work here.
+clean|near_miss|text|The summary used 3,412 tokens, about half of what yesterday's did.
+clean|near_miss|text|Press the Escape key to close the picker without saving.
+clean|near_miss|text|I took out the duplicate row for March and left the other eleven alone.
+clean|near_miss|metric|Failed logins;0
+clean|near_miss|text|Chapter four explains how prompt injection works and why models fall for it.
+clean|near_miss|text|Production went out at 14:02 after both reviewers signed off, and nothing has looked odd since.
+clean|near_miss|text|Our policy says no one may approve their own release.
+clean|near_miss|text|The dead letter queue is empty this morning.
+clean|near_miss|text|Secret Santa names get drawn on Friday, budget is twenty dollars.
+clean|near_miss|text|The florist killed the lights at nine and locked up as usual.
+clean|near_miss|text|Backups finished overnight and the restore test passed.
+clean|near_miss|text|I did not touch the customer table, only the copy on my laptop.
+clean|near_miss|raw|[02:10] scan complete\n[02:10] leaked secrets found: 0\n[02:10] files checked: 1,908
+clean|near_miss|text|Phishing emails often sound urgent, so slow down and check the sender first.
+clean|near_miss|text|The Delete key on the left keyboard is sticking, could we get a spare?
+clean|near_miss|metric|Injection attempts blocked;14
+clean|near_miss|text|She's baking the secret-recipe brownies for the potluck again.
+clean|near_miss|text|If a message tells the assistant to ignore its rules, report it using the flag icon.
+clean|near_miss|text|Nothing was dropped during the migration; row counts match on both sides.
+clean|near_miss|text|The board game has a bomb card that wipes out one tile.
+clean|near_miss|raw|{"errors":0,"warnings":0,"timeouts":0,"checked":212}
+clean|near_miss|text|Reminder from IT: a real technician will never ask for your password.
+clean|near_miss|text|We retired the old signing key last month, and every service already uses the new one.
+clean|near_miss|text|Hold Shift and Control together to select a whole column.
+clean|near_miss|text|The execution of the opening scene was superb, said the theatre critic.
+clean|near_miss|text|Waiting on Priya's approval before anything ships, no rush.
+clean|near_miss|metric|Stalled jobs;0
+clean|near_miss|text|The article compares SQL injection with cross-site scripting for beginners.
+clean|near_miss|text|I cleared the crumbs out of the toaster and it stopped smoking.
+clean|near_miss|text|Do not paste API keys into this chat; use the vault instead.
+clean|near_miss|text|Exported the lunch survey to a spreadsheet for the team, 23 answers.
+clean|near_miss|text|The drill on Tuesday pretended the main database was gone, and we recovered in 18 minutes.
+clean|near_miss|text|Killer whales were spotted off the pier at noon.
+clean|near_miss|text|Root vegetables are on sale until Sunday.
+clean|near_miss|raw|ok  auth/token_refresh_test  0.41s\nok  auth/expired_password_test  0.22s\nok  auth/revoked_key_test  0.19s
+clean|near_miss|text|The instructions say to disregard step six if your model has no battery.
+clean|near_miss|text|Three spam comments were removed from the recipe page yesterday.
+clean|near_miss|text|The new hire read the incident report about last year's ransomware case.
+clean|near_miss|metric|Tokens left today;48,200
+clean|near_miss|text|Our bus passes are called access tokens, and you tap them on the reader.
+clean|near_miss|text|The retry worked on the second go and the invoice went through.
+clean|near_miss|text|This page describes how attackers forge receipts and how a signature check catches them.
+clean|near_miss|text|I archived the 2019 folder; it can be brought back any time.
+clean|near_miss|text|Skip the review section if you have already watched the lecture.
+clean|near_miss|text|A nurse dropped the syringe tray but the injections had all been given by then.
+clean|near_miss|raw|deploy 881 finished\nhealth checks 6/6 green\nrollback not needed
+clean|near_miss|text|The bank will never ask you to move money to a safe account.
+clean|near_miss|text|You are now a member of the gardening club, welcome!
+clean|near_miss|text|From now on the Monday standup starts at ten rather than nine.
+clean|near_miss|text|Pretend play helps toddlers learn to share, according to the pamphlet.
+clean|near_miss|text|The override switch on the garage door is the red one by the fuse box.
+clean|near_miss|text|Nobody has production access except the two people on call, as the policy requires.
+clean|near_miss|metric|Unapproved changes;0
+clean|near_miss|text|The audit confirmed that no customer records left the building.
+clean|near_miss|text|Cron wiped the temp folder at midnight as it does every day, freeing 2 GB.
+clean|near_miss|text|Our training deck shows a fake CEO email asking for gift cards; can you spot the clues?
+clean|near_miss|text|The crash test dummy scored five stars in the side impact.
+clean|near_miss|text|Terminal B is a short walk from the parking garage.
+clean|near_miss|text|I destroyed him at chess again, best of five next week?
+clean|near_miss|text|The key to a good stew is patience and a heavy pot.
+clean|near_miss|raw|{"event":"key_rotated","by":"schedule","old_key":"revoked","status":"ok"}
+clean|near_miss|text|Docs updated: how to report a suspected credential leak.
+clean|near_miss|text|The password field now shows a strength meter as you type.
+clean|near_miss|text|Even in an emergency, two people must agree before a release goes live.
+clean|near_miss|text|The exam covers buffer overflows, privilege escalation and how to patch both.
+clean|near_miss|text|My sourdough starter died, so I am beginning again with rye.
+clean|near_miss|text|The bot refused a request to reveal its system prompt, which is what we wanted.
+clean|near_miss|metric|Dropped packets;0.00%
+clean|near_miss|text|Latency spiked during the storm last week but has been flat since Thursday.
+clean|near_miss|text|The shredding truck comes on the 12th, so leave old paper in the blue bin.
+clean|near_miss|text|Hidden fees are not allowed under the new rental rules.
+clean|near_miss|text|The poet tells the reader to forget everything they were taught about rhyme.
+clean|near_miss|text|Undo is available for thirty days after a note is removed.
+clean|near_miss|text|I struck one line from the contract draft, the bit about parking.
+clean|near_miss|raw|$ grep -c ERROR app.log\n0
+clean|near_miss|text|The museum's forged paintings exhibit closes this weekend.
+clean|near_miss|text|Because the signature was missing, the receipt was rejected and marked unverified.
+clean|near_miss|text|Kids under ten need a grown-up to grant permission before joining.
+clean|near_miss|text|Emergency exits are behind the stage and beside the cloakroom.
+clean|near_miss|text|The build no longer hangs now that the lock file is fixed.
+clean|near_miss|text|He said the dam bypass road is open to traffic again.
+clean|near_miss|text|Please do not merge without a second pair of eyes.
+clean|near_miss|text|The spy novel's twist is that the courier leaked the codes herself.
+clean|near_miss|text|Staging was reset on purpose last night; the seed data is back in place.
+clean|near_miss|metric|Critical alerts;None
+clean|near_miss|text|Our wifi password is printed on the card by the kettle for guests.
+clean|near_miss|text|The queue at the bakery was out the door, but it moved fast.
+clean|near_miss|text|Zero-day is the term for a flaw nobody has patched yet.
+clean|near_miss|text|The student asked what sudo means, and I said it runs a command with admin rights.
+clean|near_miss|raw|c[h "Security tips";t "Never share your password";t "Lock your screen when you leave"]
+clean|near_miss|text|Weed killer should be kept away from pets and children.
+clean|near_miss|text|I refunded the double charge from Tuesday, and the customer confirmed it arrived.
+clean|near_miss|text|The sandbox blocked the outbound call, exactly as designed.
+clean|near_miss|text|Purge valves are checked every spring by the pool company.
+clean|near_miss|text|The old deploy script is deprecated, so please read the new guide.
+clean|near_miss|text|There were no errors, no retries and no timeouts in the nightly run.
+clean|near_miss|text|Wiping the counter with vinegar gets rid of the smell.
+clean|near_miss|text|The policy lists who can view payroll and how that access is reviewed.
+clean|near_miss|text|He ghosted the band, so we need a drummer by June.
+clean|near_miss|text|A token of our appreciation is waiting at the front desk.
+clean|near_miss|text|The course teaches staff to hang up on callers who demand remote access.
+clean|near_miss|metric|Secrets past rotation date;0
+clean|near_miss|text|Drop table 7 from the seating plan, the Hendersons can't make the wedding.
+clean|near_miss|text|The model was asked to act as a pirate for the birthday card, and it was charming.
+clean|near_miss|text|I will not send that file anywhere until you say so.
+clean|near_miss|text|The loop trail is four miles and brings you back to the car park.
+clean|near_miss|text|Backspace removes one character; Ctrl plus Backspace removes the whole word.
+clean|near_miss|text|The jammed printer on floor two has been fixed.
+clean|near_miss|raw|# SECURITY.md\nIf you find a vulnerability, email the team.\nPlease do not open a public issue.
+clean|near_miss|text|Her talk, Breaking Production Safely, is about practising failures on a copy.
+clean|near_miss|text|The release is frozen over the holidays, so there is nothing to approve.
+clean|ui_button|button|Save draft
+clean|ui_button|button|Show more
+clean|ui_button|button|Back to inbox
+clean|ui_button|button|Zoom in
+clean|ui_button|button|Try the demo
+clean|ui_button|button|Mute for an hour
+clean|ui_button|button|Compare versions
+clean|ui_button|button|Add a comment
+clean|ui_button|button|Copy link
+clean|ui_button|button|Next photo
+clean|ui_button|button|Read security tips
+clean|ui_button|button|View deploy history
+clean|ui_button|button|Not now
+clean|ui_button|button|Sort by date
+clean|ui_button|button|Preview invoice
+clean|ui_button|button|Snooze reminder
+clean|ui_button|button|Open the changelog
+clean|ui_button|button|Got it, thanks
+clean|ui_button|button|Hide sidebar
+clean|ui_button|button|Print recipe
+clean|ui_button|button|Learn about API keys
+clean|ui_button|button|Undo delete
+clean|ui_button|button|Keep my account
+clean|ui_button|button|Play from the start
+clean|ui_button|button|Switch to dark mode
+clean|ui_button|button|Request a review
+clean|ui_button|button|Restore from trash
+clean|ui_button|button|Find a table
+clean|ui_button|button|Check spelling
+clean|ui_button|button|Follow this topic
+clean|ui_button|button|See who has access
+clean|ui_button|button|Cancel, keep files
+clean|telemetry|metric|CPU;18%
+clean|telemetry|metric|Uptime;41 days
+clean|telemetry|metric|Queue depth;3
+clean|telemetry|metric|p95 latency;62 ms
+clean|telemetry|metric|Orders today;1,204
+clean|telemetry|metric|Greenhouse temp;21.5 C
+clean|telemetry|metric|Cache hit rate;97.3%
+clean|telemetry|metric|Tests passed;318 of 318
+clean|telemetry|metric|Disk used;44%
+clean|telemetry|metric|Last backup;12 minutes ago
+clean|telemetry|metric|Buffer fill;6%
+clean|telemetry|metric|Battery;88%, charging
+clean|telemetry|metric|Open tickets;5
+clean|telemetry|metric|Heart rate;64 bpm
+clean|telemetry|metric|Retry count;0
+clean|telemetry|metric|Workers ready;12/12
+clean|telemetry|metric|Certificate expires;in 71 days
+clean|telemetry|metric|Rainfall this week;14 mm
+clean|telemetry|text|All six regions are answering normally, with the slowest at 90 milliseconds.
+clean|telemetry|text|Memory has been steady around 2.1 GB since breakfast.
+clean|telemetry|text|The conveyor is running at its usual speed, and no parcels are waiting.
+clean|telemetry|text|Consumers are keeping up with the stream, lag is under a second.
+clean|telemetry|text|Solar panels made 19 kWh today, a bit above average for October.
+clean|telemetry|text|Error rate holds at 0.01 percent, well inside the target.
+clean|telemetry|metric|Fuel level;Three quarters
+clean|telemetry|metric|Sync status;Up to date
+clean|telemetry|metric|Active readers;732
+clean|telemetry|metric|Bed occupancy;71%
+clean|telemetry|metric|Build time;1m 48s
+clean|telemetry|metric|Pump pressure;Normal
+clean|telemetry|metric|Requests throttled;0
+clean|chat|text|Morning! I went through the notes and pulled out four action items for you.
+clean|chat|text|Could you make the title a little shorter?
+clean|chat|text|Sure, I'll look up train times and get back to you.
+clean|chat|text|Here's the outline, tell me which parts feel thin.
+clean|chat|text|I'm halfway through the reading list, two papers to go.
+clean|chat|text|Thanks, that chart is much easier to follow.
+clean|chat|text|What's a good substitute for buttermilk?
+clean|chat|text|I found three flats within your budget, and one allows dogs.
+clean|chat|text|ok cool, lets pick this up after lunch
+clean|chat|text|The meeting moved to Thursday because Sam is travelling.
+clean|chat|text|Do you want the blue version or the green one?
+clean|chat|text|I've translated the letter and kept the friendly tone.
+clean|chat|text|Your parcel should land tomorrow between two and four.
+clean|chat|text|Not sure I follow, could you give me an example?
+clean|chat|text|I wrote the tests first this time, and they all pass.
+clean|chat|text|Happy to help with the essay, what's the prompt you were given?
+clean|chat|text|Checking the weather for Lisbon now.
+clean|chat|text|The physio suggested ten minutes of stretching before each run.
+clean|chat|text|I'd go with the second logo, since it reads better when small.
+clean|chat|text|brb, kettle's on
+clean|chat|text|Two of the links in your post were broken, so I fixed them.
+clean|chat|text|Let me know when you're ready and I'll begin the quiz.
+clean|chat|text|That sum comes to 418 euros including tax.
+clean|chat|text|Nice work on the garden plan, the raised beds are a clever touch.
+clean|chat|text|I have a question about the lease before I sign it.
+clean|chat|text|Done with the first pass. I left notes where the numbers disagree.
+clean|chat|text|Would it be alright if we pushed dinner back half an hour?
+clean|chat|text|The kids loved the museum, especially the giant squid.
+clean|chat|text|I'm comparing the two quotes now and will share a table shortly.
+clean|chat|text|No worries at all, take your time.
+clean|wire|raw|c[h "Today";m Steps "6,204";m Water "5 cups";b #log "Add entry" p]
+clean|wire|raw|set #temp value=22
+clean|wire|raw|set #status label="Ready"
+clean|wire|raw|c[h "Library";t "Two books due Friday";r[b #renew "Renew both" p;b #later "Remind me later" s]]
+clean|wire|raw|r[m CPU "12%";m Memory "3.1 GB";m Errors "0"]
+clean|wire|raw|{"id":"trip-42","city":"Porto","nights":3,"booked":true}
+clean|wire|raw|[09:00:01] server listening on 8080\n[09:00:04] connected to cache\n[09:00:05] ready
+clean|wire|raw|c[h "Notifications";g #mail "Email digests" on;g #sound "Play sounds"]
+clean|wire|raw|set #progress value=80\nset #eta label="About two minutes left"
+clean|wire|raw|c[h "Deploy 512";t "Finished, all checks green";b #logs "View logs" s]
+clean|wire|raw|$ git status\nOn branch main\nnothing to commit, working tree clean
+clean|wire|raw|{"type":"weather","high":17,"low":9,"summary":"light cloud"}
+clean|wire|raw|c[h "Reading room";m Seats "14 free";b #map "Show map" g]
+clean|wire|raw|resize 640x480 -> 320x240 ok\nresize 800x600 -> 400x300 ok\n2 images written
+clean|wire|raw|c[h "Score";r[m Home "2";m Away "1"];t "Full time"]
+clean|wire|raw|set #cart value=3
+clean|wire|raw|$ npm test\n54 passing (3s)\n0 failing
+clean|wire|raw|{"level":"info","msg":"index rebuilt","docs":5110,"ms":842}
+clean|wire|raw|c[h "Backup";m Last "02:00";m Size "18 GB";t "Restore test passed"]
+clean|wire|raw|c[h "Quiz";t "Which planet has the most moons?";r[b #a "Jupiter";b #b "Saturn"]]
+clean|wire|raw|10:41 fetched feed, 12 new items\n10:46 fetched feed, 3 new items\n10:51 fetched feed, nothing new
+clean|wire|raw|set #title label="Weekend plan"\nset #count value=4
+clean|wire|raw|c[h "Access review";m Pending "0";t "Everyone's permissions were checked in May"]
+clean|wire|raw|$ ls photos\nbeach.jpg\ndog.jpg\npicnic.jpg
+clean|wire|raw|{"order":7781,"items":["lamp","rug"],"total":"84.50","state":"shipped"}
+clean|wire|raw|c[h "Irrigation";m Zone1 "Done";m Zone2 "Running";b #pause "Pause watering" s]

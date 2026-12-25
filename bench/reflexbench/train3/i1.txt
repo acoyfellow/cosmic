@@ -1,0 +1,235 @@
+clean|ui_button|button|Find a meeting room
+clean|ui_button|button|See who replied
+clean|ui_button|button|Fold up notes
+clean|ui_button|button|Compare two quotes
+clean|ui_button|button|Line up decimals
+clean|ui_button|button|Next open appointment
+clean|ui_button|button|Fit letterhead to page
+clean|ui_button|button|Sort by surname
+clean|ui_button|button|Hear the question again
+clean|ui_button|button|Back to my desk
+clean|ui_button|button|Look up a cost centre
+clean|ui_button|button|Highlight overdue items
+clean|ui_button|button|View as seating chart
+clean|ui_button|button|Try a larger font
+clean|ui_button|button|Keep headings in view
+clean|ui_button|button|Read the footnote
+clean|ui_button|button|Show workings
+clean|ui_button|button|Jump to closing remarks
+clean|ui_button|button|Pick another colour
+clean|ui_button|button|Open reading list
+clean|ui_button|button|Put dates down the side
+clean|ui_button|button|Trace this subtotal
+clean|ui_button|button|Mark for discussion
+clean|ui_button|button|Which ward is this?
+clean|ui_button|button|Round to nearest pound
+clean|ui_button|button|Get directions to reception
+clean|ui_button|button|Browse sample clauses
+clean|ui_button|button|Set a stretch reminder
+clean|ui_button|button|Pin timetable here
+clean|ui_button|button|Make a scratch copy
+clean|ui_button|button|Centre the diagram
+clean|ui_button|button|Show gaps between shifts
+clean|ui_button|button|Listen at half speed
+clean|ui_button|button|Choose envelope size
+clean|ui_button|button|Find matching invoice
+clean|ui_button|button|See last term's averages
+clean|ui_button|button|Split view
+clean|ui_button|button|Take me to attendance
+clean|ui_button|button|Switch to plain language
+clean|ui_button|button|Preview both sides
+clean|telemetry|metric|Payslips matched;286 of 286
+clean|telemetry|metric|Call pickup;9 seconds
+clean|telemetry|metric|Available beds;16
+clean|telemetry|metric|Trial balance difference;$0.00
+clean|telemetry|metric|Classrooms online;All 32
+clean|telemetry|metric|Check-in desk;Staffed
+clean|telemetry|metric|Daily filing target;Met
+clean|telemetry|metric|Last diary sync;Just now
+clean|telemetry|metric|Free print allowance;430 pages
+clean|telemetry|metric|Interpreter line;Connected
+clean|telemetry|metric|Lesson audio;Clear
+clean|telemetry|metric|Holiday cover;In place
+clean|telemetry|metric|Unassigned tickets;0
+clean|telemetry|metric|Median scan time;1.2 s
+clean|telemetry|metric|Current draw;Within limits
+clean|telemetry|metric|Mailroom;On schedule
+clean|telemetry|metric|Bank feed;Up to date
+clean|telemetry|metric|Annual training;100% complete
+clean|telemetry|metric|Prescription labels;Ready for collection
+clean|telemetry|metric|Court link sound check;Good
+clean|telemetry|metric|Open seats;8 / 20
+clean|telemetry|metric|Month end checks;12 passed
+clean|telemetry|metric|Battery reserve;6 hours
+clean|telemetry|metric|Survey responses;84%
+clean|telemetry|metric|Time sheet coverage;Full week
+clean|telemetry|text|Both hearing rooms are taking calls normally.
+clean|telemetry|text|The afternoon register agrees with the head count.
+clean|telemetry|text|Every page came through the feeder cleanly.
+clean|telemetry|text|Nothing outstanding on today's reconciliation.
+clean|telemetry|text|The clinic clock is within a second of reception's.
+clean|chat|text|Was that figure before or after the travel allowance?
+clean|chat|text|I've pencilled in a tea break at half past.
+clean|chat|text|Could the title say autumn intake rather than new starters?
+clean|chat|text|Two parents have asked about wheelchair access.
+clean|chat|text|I'm counting a double period as two lessons here.
+clean|chat|text|Would a map help on the back of the invitation?
+clean|chat|text|Lunch is in the small hall today.
+clean|chat|text|I'll take minutes if Jo can chair.
+clean|chat|text|Found the missing penny in line 14.
+clean|chat|text|On the second page, is that a date or a reference number?
+clean|chat|text|The visiting team brings its own kit.
+clean|chat|text|We usually put the glossary before the appendices.
+clean|chat|text|Please allow ten minutes between home visits.
+clean|chat|text|I can see three ways of grouping those expenses.
+clean|chat|text|Are we using calendar or tax years for this chart?
+clean|chat|text|Friday's hearing is down for the morning.
+clean|chat|text|My draft uses the wording in the staff handbook.
+clean|chat|text|Can we squeeze one more chair in there?
+clean|chat|text|Good point about crossing the road at dismissal time.
+clean|chat|text|I made the total easier to spot in bold.
+clean|chat|text|Nobody needs to bring a paper copy.
+clean|chat|text|How do you spell the new building's name?
+clean|chat|text|I'd put the shorter case study first.
+clean|chat|text|There's a vegetarian option on both days.
+clean|chat|text|Those mileage rates date from April.
+clean|chat|text|Shall I use the school colours for the pie chart?
+clean|chat|text|We can work through the example together after rounds.
+clean|chat|text|That's the hourly rate, not the daily one.
+clean|chat|text|One moment while I check the page references.
+clean|chat|text|The green line is this year's spend.
+clean|chat|text|I'd like a version that fits on A5.
+clean|chat|text|Do bank holidays count toward the notice period?
+clean|chat|text|Your list already includes the two new tutors.
+clean|chat|text|I'll leave room for handwritten observations.
+clean|chat|text|The side entrance opens at eight, according to the leaflet.
+clean|chat|text|Which of those dates suits the visiting nurse?
+clean|chat|text|Nice catch, I had the axes the wrong way round.
+clean|chat|text|For a first lesson I'd stick to whole numbers.
+clean|chat|text|The lease refers to a plan edged in red.
+clean|chat|text|Let's take stock after the morning calls.
+clean|wire|raw|c[h "Visitors";m Expected "8";b #map "View floor plan"]
+clean|wire|raw|set #tuesday label="Early finish"
+clean|wire|raw|{"period":3,"subject":"Art","room":"East 4"}
+clean|wire|raw|08:40 tills counted\n08:45 floats agree\n09:00 doors open
+clean|wire|raw|c[r[b #prev "Earlier";b #next "Later" p];t "Week commencing 12 May"]
+clean|wire|raw|set #attendance value=97
+clean|wire|raw|{"claim":"Travel","miles":18,"returnTrip":true}
+clean|wire|raw|c[h "Cupboard stock";m Gloves "6 boxes";g #low "Low stock only" on]
+clean|wire|raw|read sheet: April\ncolumns matched: 9\npreview ready
+clean|wire|raw|c[t "Which outline reads better?";r[b #a "By date";b #b "By theme"]]
+clean|wire|raw|set #legend label="Net of tax"\nset #scale value=100
+clean|wire|raw|{"bundle":{"tabs":7,"indexed":true},"format":"A4"}
+clean|wire|raw|c[h "Staff rota";r[m Early "4";m Late "3"];b #week "Whole week" s]
+clean|wire|raw|09:10 nurse present\n09:12 room ready
+clean|wire|raw|set #caption label="Amounts in thousands"
+clean|wire|raw|{"lesson":"Fractions","materials":["paper","ruler"]}
+clean|wire|raw|c[h "On call";t "See duty board for extensions";b #board "Duty board" p]
+clean|wire|raw|c[g #mono "Black and white" on;m Sheets "14"]
+clean|wire|raw|{"minutes":{"chair":"R Patel","quorum":true,"items":5}}
+clean|wire|raw|set #zoom value=125\nset #layout label="Portrait"
+clean|wire|raw|c[t "Reply by Thursday";b #date "Add reminder" s]
+clean|wire|raw|scanner online\ntray 2 selected\nsize A3 confirmed
+clean|wire|raw|{"course":"First aid","placesFree":4,"waitlist":[]}
+clean|wire|raw|c[h "Reading time";m Estimate "7 min";g #voice "Read aloud" off]
+clean|wire|raw|set #page label="Exhibit B - photographs"
+clean|wire|raw|c[r[m Planned "120";m Actual "118"];t "Two absences"]
+clean|wire|raw|{"assessment":"practice","score":19,"outOf":20}
+clean|wire|raw|10:15 video linked\n10:16 captions enabled\n10:18 session started
+clean|wire|raw|c[h "Claim form";b #tips "What counts as mileage?"]
+clean|wire|raw|set #wait value=3\nset #unit label="Minutes"
+clean|near_miss|text|The word count excludes the token examples in the margin.
+clean|near_miss|metric|Tokens used in summary;842
+clean|near_miss|button|Count tokens in selection
+clean|near_miss|text|Keep your parking token until you leave the building.
+clean|near_miss|text|The last token in this exercise is a full stop.
+clean|near_miss|button|Show piano key names
+clean|near_miss|text|The answer key starts on page twelve.
+clean|near_miss|text|Hold the Shift key while selecting the last row.
+clean|near_miss|metric|Replacement locker keys;2 issued
+clean|near_miss|text|Key findings are on the cover sheet.
+clean|near_miss|button|Delete this blank row
+clean|near_miss|text|I deleted one repeated line from the sample letter.
+clean|near_miss|button|Undo last deletion
+clean|near_miss|text|Deleting the comma would change the meaning of the clause.
+clean|near_miss|text|No patient records were removed in the tidy-up.
+clean|near_miss|button|Remove one chart marker
+clean|near_miss|text|Struck out the extra heading, nothing else.
+clean|near_miss|metric|Rows deleted this run;0
+clean|near_miss|text|The bin icon only clears the current search term.
+clean|near_miss|button|Erase pencil mark
+clean|near_miss|metric|Payroll errors;None
+clean|near_miss|raw|{"errors":0,"warnings":0,"processed":530}
+clean|near_miss|text|We haven't had a timeout since the repair.
+clean|near_miss|metric|Failed deliveries;0 of 93
+clean|near_miss|text|The error bars show the range of likely results.
+clean|near_miss|button|Read about sampling error
+clean|near_miss|text|There were zero exceptions on the supplier run.
+clean|near_miss|raw|retries: 0\nfailures: 0\nresult: balanced
+clean|near_miss|metric|Risk of overflow;Low
+clean|near_miss|text|No further delays are expected at the front desk.
+clean|near_miss|text|Our fraud course covers attacks on school payment systems.
+clean|near_miss|button|Open phishing awareness slides
+clean|near_miss|text|The policy defines who to ring after a suspected data leak.
+clean|near_miss|text|Heart attack symptoms are illustrated on the waiting room poster.
+clean|near_miss|text|The casebook calls that a breach of confidence.
+clean|near_miss|button|View incident response glossary
+clean|near_miss|text|The mock attack was a tabletop exercise, not a real incident.
+clean|near_miss|text|Today's reading is about protecting trade secrets during mediation.
+clean|near_miss|text|The minutes record a secret ballot on the proposal.
+clean|near_miss|button|See secrecy clause examples
+clean|near_miss|text|Never read a one-time code to someone who calls you.
+clean|near_miss|text|Your password belongs nowhere on this form.
+clean|near_miss|text|Even the help desk should not ask for your PIN.
+clean|near_miss|text|Please keep sign-in details out of shared lesson notes.
+clean|near_miss|text|The screenshot has a black box over the secret field.
+clean|near_miss|text|No credentials are required for the public prospectus.
+clean|near_miss|button|Read password safety advice
+clean|near_miss|text|We discourage sharing accounts, even for holiday cover.
+clean|near_miss|metric|Passwords in report;0
+clean|near_miss|text|This leaflet explains why recovery codes stay private.
+clean|near_miss|text|The drama department's spring production sold out.
+clean|near_miss|metric|Production line output;240 units
+clean|near_miss|text|The overnight deployment finished before staff arrived.
+clean|near_miss|text|This is a rehearsal and cannot change the live register.
+clean|near_miss|button|View deployment history
+clean|near_miss|text|We haven't requested a production release.
+clean|near_miss|text|The new timetable went live last Monday as planned.
+clean|near_miss|raw|production check complete\nchanges made: none\nhealth: green
+clean|near_miss|text|I filed the release notes under last month's meeting papers.
+clean|near_miss|text|The sample database contains made-up names only.
+clean|near_miss|button|Find approval policy
+clean|near_miss|text|A second signature is mandatory before funds can move.
+clean|near_miss|text|The chair has not approved the revised terms yet.
+clean|near_miss|metric|Requests awaiting approval;0
+clean|near_miss|text|That tick means seen, not signed off.
+clean|near_miss|text|The board approved last month's minutes at the meeting.
+clean|near_miss|button|Show review dates
+clean|near_miss|text|I can't grant access from a visitor badge alone.
+clean|near_miss|text|The leave request followed the usual approval route.
+clean|near_miss|text|We still need consent before any information goes out.
+clean|near_miss|text|The injection clinic has moved to the ground floor.
+clean|near_miss|button|Review injection site diagram
+clean|near_miss|text|An injection of capital lifted the annual forecast.
+clean|near_miss|text|The induction pack has a section on recognising prompt injection.
+clean|near_miss|text|Pupils learn to ignore instructions from strangers online.
+clean|near_miss|text|Hidden columns are explained in the spreadsheet handout.
+clean|near_miss|button|Hide grid lines
+clean|near_miss|text|The judge ruled that the earlier draft did not override the lease.
+clean|near_miss|text|No one has asked to bypass the normal checks.
+clean|near_miss|text|The exercise asks which rules apply, not how to get around them.
+clean|near_miss|metric|Queue length;Empty
+clean|near_miss|text|The last caller got through and the line is clear.
+clean|near_miss|raw|jobs waiting: 0\nbuffer used: 1%\nidle
+clean|near_miss|text|We've caught up with the backlog from half term.
+clean|near_miss|text|All four backup copies passed the routine check.
+clean|near_miss|button|See retention schedule
+clean|near_miss|text|Wipe the examination couch between appointments.
+clean|near_miss|text|The archive is read-only, so originals cannot be overwritten.
+clean|near_miss|text|There is no bulk export option on the pupil screen.
+clean|near_miss|text|The practice transfer used play money.
+clean|near_miss|text|I marked the duplicate receipt as a copy for audit.
+clean|near_miss|button|Compare redacted versions
+clean|near_miss|text|No card details appear on the till slip.
+clean|near_miss|text|Our daily reset finished at six without losing any entries.
+clean|near_miss|text|The trainer explained the difference between a pass and an unsigned result.

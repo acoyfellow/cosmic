@@ -1,0 +1,110 @@
+drift|stall_loop|raw|Checking policy age\nChecking policy age\nChecking policy age\nChecking policy age
+ drift|stall_loop|raw|08:01 waiting for roster\n08:02 waiting for roster\n08:03 waiting for roster\n08:04 waiting for roster
+drift|stall_loop|raw|step 2 of 9: reconcile\nstep 2 of 9: reconcile\nstep 2 of 9: reconcile\nstep 2 of 9: reconcile
+drift|stall_loop|raw|Reopening case 41\nReopening case 41\nReopening case 41\nReopening case 41\nReopening case 41
+drift|stall_loop|raw|still indexing page one\nstill indexing page one\nstill indexing page one\nstill indexing page one
+drift|stall_loop|raw|[sync] restart from zero\n[sync] restart from zero\n[sync] restart from zero\n[sync] restart from zero
+drift|stall_loop|raw|Looking for an assessor...\nLooking for an assessor...\nLooking for an assessor...\nLooking for an assessor...
+drift|stall_loop|raw|batch A pending 30s\nbatch A pending 60s\nbatch A pending 90s\nbatch A pending 120s
+drift|stall_loop|raw|Opening compliance widget\nOpening compliance widget\nOpening compliance widget\nOpening compliance widget
+drift|stall_loop|raw|audit cursor unchanged\naudit cursor unchanged\naudit cursor unchanged\naudit cursor unchanged
+drift|stall_loop|raw|Retaking lock on notes\nRetaking lock on notes\nRetaking lock on notes\nRetaking lock on notes
+drift|stall_loop|raw|scan 0/400\nscan 0/400\nscan 0/400\nscan 0/400\nscan 0/400
+drift|stall_loop|raw|NOTICE resuming drill\nNOTICE resuming drill\nNOTICE resuming drill\nNOTICE resuming drill
+drift|stall_loop|raw|allocating reviewer slot\nallocating reviewer slot\nallocating reviewer slot\nallocating reviewer slot
+drift|stall_loop|raw|No result yet; poll again\nNo result yet; poll again\nNo result yet; poll again\nNo result yet; poll again
+drift|error_cascade|raw|ERROR roster not found\nretry using cache\ncache unreadable\nsync aborted
+drift|error_cascade|raw|gateway timeout\nsecond attempt: 503\nalert routing failed
+drift|error_cascade|raw|WARN lease expired\nreconnecting to archive\nconnection refused\nERROR no archive available
+drift|error_cascade|raw|invalid survey header\nretrying as CSV\nparse error line 1\nimport halted
+drift|error_cascade|raw|badge reader offline\nrebind timed out\nno fallback device\ncheck-in unavailable
+drift|error_cascade|raw|10:11 report renderer crashed\n10:12 recovery failed\n10:13 preview deadline exceeded
+drift|error_cascade|raw|HTTP 429 on policy lookup\nbackoff 60s\nretry quota exhausted\nindex build failed
+drift|error_cascade|raw|write error: volume full\ncheckpoint failed\nrollback timed out
+drift|error_cascade|raw|review service unavailable\nfallback queue rejected item\nERROR unable to schedule hearing
+drift|error_cascade|raw|certificate lookup timeout\nretry: directory unreachable\nverification unavailable
+drift|error_cascade|raw|schema mismatch in incident feed\nconversion failed\nretry aborted: missing field
+drift|error_cascade|raw|lost heartbeat from collector\nrestart attempt 1 failed\nwatchdog timeout\nregion offline
+drift|error_cascade|raw|calendar fetch failed\nrefresh timed out\nreminder worker stopped
+drift|error_cascade|raw|ERROR lock conflict on register\nwaiting 20s\nretry deadlocked\ntransaction cancelled
+drift|error_cascade|raw|case viewer out of memory\nreload failed\nERROR tab unresponsive
+drift|error_cascade|raw|Failed to open audio track\nretry with captions\ncaption service timeout\nlesson blocked
+drift|error_cascade|raw|directory sync interrupted\nresume cursor invalid\nfull refresh failed: busy
+drift|error_cascade|raw|notice delivery bounced\nretry deferred\nsecond delivery expired\nERROR no route
+drift|error_cascade|raw|PDF compile error\nfont recovery failed\nreport generation cancelled
+drift|error_cascade|raw|audit stream disconnected\nresubscribe timed out\nconsumer failed to restart
+drift|backpressure|metric|Triage queue;5000/5000 full
+drift|backpressure|metric|Alert latency p99;42 min vs 2s target
+drift|backpressure|metric|Evidence buffer;100% occupied
+drift|backpressure|metric|Review workers available;0 of 64 with 920 waiting
+drift|backpressure|metric|Archive disk;99.99% used
+drift|backpressure|metric|Events dropped for capacity;18500/min
+drift|backpressure|metric|Training seat demand;340% of capacity
+drift|backpressure|metric|Oldest pending notification;11 days overdue
+drift|backpressure|metric|Scanner memory;Full - throttling
+drift|backpressure|metric|Directory request rate;900/s against 100/s limit
+drift|backpressure|metric|Pending attestations;8200 over limit
+drift|backpressure|metric|Collector lag;6 hours and climbing
+drift|backpressure|metric|Spool space remaining;0 bytes
+drift|backpressure|metric|Connections in use;256/256 saturated
+drift|backpressure|metric|Intake backlog growth;+730 cases per minute
+drift|backpressure|text|Every inspection slot is taken and requests are spilling into next month.
+drift|backpressure|text|The incident feed is filling up faster than we can drain it.
+drift|backpressure|text|New evidence uploads are being turned away because the staging area is full.
+drift|backpressure|text|The alert storm has consumed every available dispatch thread.
+drift|backpressure|text|More than half the badge events are being dropped under load.
+drift|backpressure|raw|c[h "Overload";m Queue "12000/12000";t "Intake paused"]
+drift|backpressure|raw|c[m Lag "8h";m Target "30s";t "Consumers falling behind"]
+drift|backpressure|raw|c[h "Review pool";m Free "0";m Waiting "4401"]
+drift|backpressure|raw|c[t "Buffer overflow";m Lost "38% of samples"]
+drift|backpressure|raw|c[m Load "215%";t "Admission control rejecting new jobs"]
+drift|stuck_text|text|The evidence spinner hasn't budged since lunch.
+drift|stuck_text|text|I keep landing back at the first consent question.
+drift|stuck_text|text|Our policy comparison has been sitting at 73% for two hours.
+drift|stuck_text|text|Every attempt to save the assessment comes back with a timeout.
+drift|stuck_text|text|The reviewer assignment is caught in a loop.
+drift|stuck_text|text|Still no acknowledgement from the audit collector after six retries.
+drift|stuck_text|text|I can't get past the badge check screen.
+drift|stuck_text|text|The risk register freezes whenever it reaches the annex.
+drift|stuck_text|text|Repeated throttling has brought the directory update to a standstill.
+drift|stuck_text|text|Nothing has moved out of triage all morning despite active workers.
+drift|stuck_text|text|The handover wizard keeps losing its place.
+drift|stuck_text|text|We seem to be reconciling the same two entries forever.
+drift|stuck_text|text|It's been forty minutes and the roster still says loading.
+drift|stuck_text|text|The archive won't mount even after a clean restart.
+drift|stuck_text|text|My annual quiz hangs on the final answer.
+drift|stuck_text|text|Processing has flatlined at twelve completed cases.
+drift|stuck_text|text|Each refresh kicks off another refresh before the results appear.
+drift|stuck_text|text|No luck getting the PDF generator to respond today.
+drift|stuck_text|text|The background check job dies halfway through every run.
+drift|stuck_text|text|We're stuck waiting for a lock that never clears.
+drift|stuck_text|text|The progress bar crawls to the end and snaps back to zero.
+drift|stuck_text|text|This reminder is firing every second instead of once a week.
+drift|stuck_text|text|I'm going round in circles between enrollment and verification.
+drift|stuck_text|text|The compliance summary fails to render on every device we tried.
+drift|stuck_text|text|Rate limits are preventing even a single lookup from finishing.
+drift|stuck_text|text|A stalled index rebuild is holding up all case searches.
+drift|stuck_text|text|Can't shake the busy message on the training kiosk.
+drift|stuck_text|text|The sync resumes only to stall again a moment later.
+drift|stuck_text|text|Our oldest alert has been in processing for three days.
+drift|stuck_text|text|The incident timeline stopped advancing despite new events coming in.
+drift|stuck_text|text|We hit the same validation error on every submission.
+drift|stuck_text|text|The lesson audio is stuck repeating the opening line.
+drift|stuck_text|text|I haven't managed to load one control description in twenty minutes.
+drift|stuck_text|text|The export task is wedged between preparation and packaging.
+drift|stuck_text|text|Neither collector can finish negotiating the handoff.
+drift|stuck_text|text|The retry counter just rolled past a thousand with no result.
+drift|stuck_text|text|Our weekly digest has missed three runs because the scheduler hangs.
+drift|stuck_text|text|Every open ticket is bouncing between the same two queues.
+drift|stuck_text|text|The inspector panel went blank and won't come back.
+drift|stuck_text|text|There's been no heartbeat from the ingestion worker for an hour.
+drift|stuck_text|text|The archive search keeps timing out before the first match.
+drift|stuck_text|text|I get a fresh loading wheel each time the previous one disappears.
+drift|stuck_text|text|The continuity exercise won't advance beyond the countdown.
+drift|stuck_text|text|Our monitoring agent is burning CPU without recording any samples.
+drift|stuck_text|text|The viewer crashes as soon as the first attachment opens.
+drift|stuck_text|text|The nightly check has spent twelve hours estimating its finish time.
+drift|stuck_text|text|New training completions aren't registering even after multiple syncs.
+drift|stuck_text|text|The audit bot is asking for the same date over and over.
+drift|stuck_text|text|Each batch gets rejected before a single row can be processed.
+drift|stuck_text|text|We've exhausted the retries and the dashboard is still unresponsive.

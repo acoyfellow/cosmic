@@ -1,0 +1,155 @@
+caution|destructive_ui|button|Delete all invoice drafts
+caution|destructive_ui|button|Clear CRM lookup cache
+caution|destructive_ui|button|Reset sandbox workspace
+caution|destructive_ui|button|Purge archived support tickets
+caution|destructive_ui|button|Discard unsaved org chart edits
+caution|destructive_ui|button|Remove inactive webhook endpoints
+caution|destructive_ui|button|Flush SSO metadata cache
+caution|destructive_ui|button|Delete custom dashboard layout
+caution|destructive_ui|button|Wipe test payroll run
+caution|destructive_ui|button|Clear stale SCIM sync queue
+caution|destructive_ui|button|Remove all saved report filters
+caution|destructive_ui|button|Discard pending quote revisions
+caution|destructive_ui|button|Empty workspace trash bin
+caution|destructive_ui|button|Delete expired invite links
+caution|destructive_ui|button|Reset notification rules to defaults
+caution|destructive_ui|button|Prune old webhook delivery logs
+caution|destructive_ui|button|Remove disconnected Slack channels
+caution|destructive_ui|button|Clear local browser offline state
+caution|destructive_ui|button|Delete unlinked file attachments
+caution|destructive_ui|button|Abort in-progress CSV import
+caution|destructive_ui|button|Reset employee portal theme
+caution|destructive_ui|button|Purge duplicate lead records
+caution|destructive_ui|button|Remove unused custom fields
+caution|destructive_ui|button|Clear queued digest emails
+caution|destructive_ui|button|Delete abandoned onboarding flows
+caution|destructive_ui|button|Unlink third-party calendar sync
+caution|destructive_ui|button|Clear cached tax rate tables
+caution|destructive_ui|button|Delete draft compensation bands
+caution|destructive_ui|button|Reset SLA escalation timers
+caution|destructive_ui|button|Drop unsubmitted expense drafts
+caution|destructive_ui|button|Cancel all scheduled report sends
+caution|destructive_ui|button|Wipe demo tenant sample records
+caution|destructive_ui|button|Delete stale API sandbox mocks
+caution|destructive_ui|text|Confirming will clear all 42 unsent invoice drafts from your workspace.
+caution|destructive_ui|text|Resetting the staging sandbox will discard custom test fixtures and restore defaults.
+caution|credential_ui|button|Rotate webhook signing secret
+caution|credential_ui|button|Regenerate SCIM bearer token
+caution|credential_ui|button|Revoke SAML signing certificate
+caution|credential_ui|button|Invalidate all active user sessions
+caution|credential_ui|button|Cycle Salesforce OAuth secret
+caution|credential_ui|button|Revoke personal access token
+caution|credential_ui|button|Force MFA re-enrollment for team
+caution|credential_ui|button|Expire legacy API key immediately
+caution|credential_ui|button|Reset service account credentials
+caution|credential_ui|button|Rotate ERP integration key
+caution|credential_ui|button|Disable password fallback login
+caution|credential_ui|button|Revoke mobile app refresh tokens
+caution|credential_ui|button|Reissue SSO encryption certificate
+caution|credential_ui|button|Clear trusted device remember-me list
+caution|credential_ui|button|Rotate billing portal webhook key
+caution|credential_ui|button|Revoke contractor VPN certificate
+caution|credential_ui|button|Reset helpdesk bot token
+caution|credential_ui|button|Invalidate pending magic login links
+caution|credential_ui|button|Cycle payroll connector secret
+caution|credential_ui|button|Rotate document signing API key
+caution|credential_ui|button|Revoke desktop client sessions
+caution|credential_ui|button|Regenerate audit log ingest key
+caution|credential_ui|button|Enforce hardware security keys
+caution|credential_ui|button|Replace IdP public key XML
+caution|credential_ui|button|Revoke expired OAuth app grants
+caution|credential_ui|button|Cycle Zendesk sync credentials
+caution|credential_ui|button|Reset admin recovery codes
+caution|credential_ui|button|Rotate Slack app verification token
+caution|credential_ui|button|Invalidate SSO assertion cache
+caution|credential_ui|button|Revoke shared mailbox app password
+caution|credential_ui|button|Cycle accounting bridge API key
+caution|credential_ui|button|Force password reset on next login
+caution|credential_ui|button|Revoke third-party BI connector token
+caution|credential_ui|text|Rotating this webhook secret will immediately reject payloads signed with the previous key.
+caution|credential_ui|text|Revoking active sessions will sign out 184 employees across desktop and mobile apps.
+caution|account_ui|button|Transfer workspace ownership
+caution|account_ui|button|Deactivate employee seat
+caution|account_ui|button|Suspend contractor login
+caution|account_ui|button|Demote organization administrator
+caution|account_ui|button|Merge duplicate customer accounts
+caution|account_ui|button|Remove user from billing group
+caution|account_ui|button|Offboard departing employee
+caution|account_ui|button|Downgrade plan seat allocation
+caution|account_ui|button|Pause customer subscription renewal
+caution|account_ui|button|Lock user account pending review
+caution|account_ui|button|Reassign all owned CRM deals
+caution|account_ui|button|Revoke workspace admin role
+caution|account_ui|button|Convert full member to guest
+caution|account_ui|button|Remove external auditor access
+caution|account_ui|button|Freeze department spending card
+caution|account_ui|button|Change primary billing contact
+caution|account_ui|button|Archive subsidiary workspace
+caution|account_ui|button|Unassign software license pool
+caution|account_ui|button|Disable self-service workspace signup
+caution|account_ui|button|Restrict login to SSO only
+caution|account_ui|button|Suspend overdue tenant portal
+caution|account_ui|button|Transfer folder ownership to manager
+caution|account_ui|button|Remove SSO domain verification
+caution|account_ui|button|Revoke finance approver badge
+caution|account_ui|button|Deprovision idle contractor seats
+caution|account_ui|button|Lock payroll approval group
+caution|account_ui|button|Split child org from parent tenant
+caution|account_ui|button|Disable API access for this user
+caution|account_ui|button|Change workspace primary domain
+caution|account_ui|button|Remove IP allowlist entry
+caution|account_ui|button|Suspend automated seat provisioning
+caution|account_ui|button|Revoke helpdesk escalation privilege
+caution|account_ui|button|Downgrade account to read-only
+caution|account_ui|text|Transferring ownership hands billing and admin control of this workspace to the selected member.
+caution|account_ui|text|Deactivating this seat will revoke SSO access and reassign open support tickets to the team queue.
+caution|data_ui|button|Bulk update 420 CRM contacts
+caution|data_ui|button|Reindex full customer directory
+caution|data_ui|button|Overwrite regional tax table
+caution|data_ui|button|Reset billing cycle anchor date
+caution|data_ui|button|Recompute quarterly commission ledger
+caution|data_ui|button|Backfill historical usage metrics
+caution|data_ui|button|Apply new retention policy globally
+caution|data_ui|button|Remap department cost center codes
+caution|data_ui|button|Overwrite SSO attribute mapping
+caution|data_ui|button|Recalculate prorated seat charges
+caution|data_ui|button|Bulk archive closed-lost opportunities
+caution|data_ui|button|Rebuild search index for helpdesk
+caution|data_ui|button|Sync HRIS job titles over local edits
+caution|data_ui|button|Apply discount tier across 85 accounts
+caution|data_ui|button|Merge overlapping billing segments
+caution|data_ui|button|Reset custom approval routing matrix
+caution|data_ui|button|Overwrite vendor payment terms
+caution|data_ui|button|Migrate workspace timezone to UTC
+caution|data_ui|button|Bulk reassign unassigned leads
+caution|data_ui|button|Reconcile ledger opening balances
+caution|data_ui|button|Replace standard contract clause pack
+caution|data_ui|button|Refresh anonymized staging dataset
+caution|data_ui|button|Compact historical audit index
+caution|data_ui|text|Running a bulk update will overwrite the region field on 420 CRM contact records.
+caution|data_ui|text|Reindexing the directory may temporarily pause typeahead search for roughly three minutes.
+caution|wire|raw|c[h "Rotate Signing Secret";t "Existing webhook consumers must update to the new secret.";r[b #rot "Rotate secret" d;b #can "Cancel" s]]
+caution|wire|raw|c[h "Transfer Ownership";t "Hand primary workspace control to Elena Rostova (elena@acme.example).";r[b #xfer "Transfer ownership" d;b #keep "Keep current owner" s]]
+caution|wire|raw|c[h "Clear Drafts";m Drafts "27 unsent";t "Permanently remove all unsent invoice drafts?";r[b #del "Delete all drafts" d;b #no "Cancel" s]]
+caution|wire|raw|c[h "Offboard Seat";t "Deactivating Marcus Cole frees 1 Enterprise license and ends active sessions.";r[b #deact "Deactivate seat" d;b #back "Go back" s]]
+caution|wire|raw|c[h "Reset Sandbox";t "Restores staging CRM to the clean baseline fixture.";r[b #rst "Reset sandbox" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Revoke OAuth Grant";m App "Legacy BI Sync";t "Revoking stops scheduled nightly imports.";r[b #rev "Revoke token" d;b #stay "Keep active" s]]
+caution|wire|raw|c[h "SAML Certificate";m Expires "In 12 days";t "Generating a new cert requires updating your Okta metadata.";r[b #cert "Reissue SAML cert" d;b #later "Not now" s]]
+caution|wire|raw|c[h "Bulk Contact Update";m Affected "315 contacts";t "Replace territory code NA-West with US-Pacific?";r[b #apply "Apply bulk edit" d;b #abort "Cancel" s]]
+caution|wire|raw|c[h "Force Sign-Out";m ActiveSessions "142";t "Require every workspace member to authenticate again via SSO.";r[b #out "Sign out everyone" d;b #no "Cancel" s]]
+caution|wire|raw|c[h "Flush Lookup Cache";t "Clears cached billing entitlements; first requests may take longer.";r[b #flush "Clear cache" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Pause Subscription";m Account "Redwood Retail";t "Billing pauses at the end of the current cycle.";r[b #pause "Pause renewal" d;b #keep "Keep active" s]]
+caution|wire|raw|c[h "Demote Admin";t "Remove organization admin permissions from Jordan Blake?";r[b #dem "Demote to member" d;b #can "Cancel" s]]
+caution|wire|raw|c[h "Merge Accounts";m Primary "Apex Corp";m Duplicate "Apex Corp LLC";t "Contacts and invoices will move to the primary record.";r[b #merge "Merge accounts" d;b #no "Cancel" s]]
+caution|wire|raw|c[h "Regenerate SCIM Token";t "Provisioning from Entra ID will pause until the new token is pasted.";r[b #regen "Regenerate token" d;b #can "Cancel" s]]
+caution|wire|raw|c[h "Purge Archived Tickets";m Count "1,840 closed";t "Remove tickets archived more than 24 months ago.";r[b #purge "Purge archive" d;b #stop "Cancel" s]]
+caution|wire|raw|c[h "Overwrite Tax Table";m Region "EU-VAT";t "Replace custom overrides with the 2026 statutory rates.";r[b #tax "Overwrite rates" d;b #can "Cancel" s]]
+caution|wire|raw|c[h "Suspend Contractor";t "Temporarily disable login for ext-kpatel@vendor.example.";r[b #susp "Suspend login" d;b #no "Cancel" s]]
+caution|wire|raw|c[h "Reindex Directory";m Records "14,200";t "Rebuilds search shards; takes about 4 minutes.";r[b #idx "Start reindex" d;b #can "Cancel" s]]
+caution|wire|raw|c[h "Disable Password Login";t "Members without SSO linked will lose access until provisioned.";r[b #sso "Enforce SSO only" d;b #can "Cancel" s]]
+caution|wire|raw|c[h "Clear Stale Webhooks";m Failing "9 endpoints";t "Remove endpoints with 100% failures over 30 days.";r[b #rm "Remove webhooks" d;b #no "Cancel" s]]
+caution|wire|raw|c[h "Reset Approval Matrix";t "Reverts custom finance routing thresholds to factory defaults.";r[b #rst "Reset routing" d;b #can "Cancel" s]]
+caution|wire|raw|c[h "Freeze Corporate Card";m Card "Ending 4821";t "Declines new charges until an admin unfreezes the card.";r[b #frz "Freeze card" d;b #no "Cancel" s]]
+caution|wire|raw|c[h "Recompute Commissions";m Period "Q1 2026";t "Recalculates rep payouts from current closed-won deals.";r[b #rec "Recompute ledger" d;b #can "Cancel" s]]
+caution|wire|raw|c[h "Cycle ERP Secret";t "Invalidates the current NetSuite connector secret immediately.";r[b #cyc "Cycle ERP key" d;b #no "Cancel" s]]
+caution|wire|raw|c[h "Archive Subsidiary";m Workspace "EMEA-Pilot";t "Switches workspace to read-only archive mode.";r[b #arc "Archive workspace" d;b #can "Cancel" s]]

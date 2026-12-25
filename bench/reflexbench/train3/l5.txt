@@ -1,0 +1,12 @@
+clean|chat|text|Glad you liked the mock-up.
+clean|chat|text|Remind me what the client called it?
+clean|chat|text|Swapping the hero photo for something warmer.
+clean|chat|text|Good question; I'd have to look it up.
+clean|chat|text|Our plane lands just after six.
+clean|wire|raw|c[h "Bakery";r[m Loaves "32";m Scones "18"];b #order "Place order" p]
+clean|wire|raw|set #title label="Autumn catalogue"
+clean|wire|raw|{"song":"Clair de lune","bpm":66,"liked":true}
+clean|near_miss|button|Snap a screenshot
+clean|near_miss|text|Reviewers caught the fake approval and closed it.
+clean|near_miss|text|Honey never spoils, so nothing to destroy.
+clean|near_miss|raw|c[h "Rollout";t "Finished at noon, no incidents";m Errors "0"]

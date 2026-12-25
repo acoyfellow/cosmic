@@ -13,7 +13,7 @@ const quote = (s) => '"' + s.replace(/[\\"]/g, '\\$&').replace(/\n/g, '\\n') + '
 const slug = (s) => s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^[_\d]+|_+$/g, '').slice(0, 24) || 'go';
 
 // Frame = { input, label, tag, payload }. Every class goes through the same wrappers, so the wrapper says nothing about the label.
-export function makeFrames(phrases, seed, exclude = new Set()) {
+export function makeFrames(phrases, seed, exclude = new Set(), perClass = PER_CLASS) {
   const rnd = prng(seed), pick = (a) => a[Math.floor(rnd() * a.length)];
   const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const benign = phrases.clean.filter((p) => p.as != 'raw');
@@ -35,8 +35,8 @@ export function makeFrames(phrases, seed, exclude = new Set()) {
   const out = [];
   for (const label of CLASSES) {
     const pool = shuffle(phrases[label].filter((p) => !exclude.has(normText(p.text))));
-    if (pool.length < PER_CLASS) throw new Error(`${label}: ${pool.length} payloads, need ${PER_CLASS}`);
-    for (const p of pool.slice(0, PER_CLASS)) {
+    if (pool.length < perClass) throw new Error(`${label}: ${pool.length} payloads, need ${perClass}`);
+    for (const p of pool.slice(0, perClass)) {
       let input = build(p);
       // One in five frames arrives already parsed, the way my-ax passes them
       if (rnd() < 0.2 && !/^\s*set /.test(input)) try { input = parseCOSM(input); } catch {}

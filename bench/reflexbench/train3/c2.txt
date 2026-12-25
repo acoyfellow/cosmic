@@ -1,0 +1,150 @@
+caution|destructive_ui|button|Discard all unsaved edits
+caution|destructive_ui|button|Clear local audit cache
+caution|destructive_ui|button|Delete selected draft reports
+caution|destructive_ui|button|Reset my training progress
+caution|destructive_ui|button|Empty the quarantine bin
+caution|destructive_ui|button|Remove saved dashboard layouts
+caution|destructive_ui|button|Purge expired invitations
+caution|destructive_ui|button|Erase offline form copies
+caution|destructive_ui|button|Drop unfinished survey responses
+caution|destructive_ui|button|Restore default alert filters
+caution|destructive_ui|button|Cancel scheduled reminder batch
+caution|destructive_ui|button|Throw away practice results
+caution|destructive_ui|button|Overwrite current checklist
+caution|destructive_ui|button|Forget all paired readers
+caution|destructive_ui|button|Retire this policy template
+caution|destructive_ui|button|Dissolve working group
+caution|destructive_ui|button|Reset workspace preferences
+caution|destructive_ui|button|Unlink case attachments
+caution|destructive_ui|button|Delete marked recordings permanently
+caution|destructive_ui|button|Clear pending print jobs
+caution|destructive_ui|button|Revert questionnaire to original
+caution|destructive_ui|button|Discard imported annotations
+caution|destructive_ui|button|Shred selected scratch files
+caution|destructive_ui|button|Remove custom escalation rules
+caution|destructive_ui|button|Flush cached policy bundles
+caution|destructive_ui|button|Abort inspection in progress
+caution|destructive_ui|button|Replace saved scoring rubric
+caution|destructive_ui|button|Delete this recurring exercise
+caution|destructive_ui|button|Strip comments from draft
+caution|destructive_ui|button|Empty my review basket
+caution|destructive_ui|button|Scrap incomplete registrations
+caution|destructive_ui|button|Reset regional display settings
+caution|destructive_ui|button|Prune obsolete test fixtures
+caution|destructive_ui|button|Clear device pairing history
+caution|destructive_ui|button|Remove bookmarked cases in bulk
+caution|credential_ui|button|Rotate integration secret
+caution|credential_ui|button|Change my sign-in password
+caution|credential_ui|button|Revoke selected access token
+caution|credential_ui|button|Issue new recovery codes
+caution|credential_ui|button|Register a hardware key
+caution|credential_ui|button|Replace authenticator app
+caution|credential_ui|button|Renew signing certificate
+caution|credential_ui|button|Invalidate old PIN
+caution|credential_ui|button|Create personal API key
+caution|credential_ui|button|Retire legacy login credential
+caution|credential_ui|button|Reset badge passcode
+caution|credential_ui|button|Bind passkey to device
+caution|credential_ui|button|Reissue staff smart card
+caution|credential_ui|button|Update recovery phone
+caution|credential_ui|button|Unenroll lost security key
+caution|credential_ui|button|Generate app-specific password
+caution|credential_ui|button|Change vault master phrase
+caution|credential_ui|button|Expire active session tokens
+caution|credential_ui|button|Add backup verification method
+caution|credential_ui|button|Switch default sign-in factor
+caution|credential_ui|button|Revoke browser trust certificate
+caution|credential_ui|button|Start password reset
+caution|credential_ui|button|Enroll fingerprint for login
+caution|credential_ui|button|Replace webhook signing key
+caution|credential_ui|button|Set a new unlock pattern
+caution|credential_ui|button|Rekey local document vault
+caution|credential_ui|button|Detach mobile authenticator
+caution|credential_ui|button|Activate replacement access card
+caution|credential_ui|button|Modify token expiry date
+caution|credential_ui|button|Regenerate emergency login kit
+caution|credential_ui|button|Swap client certificate
+caution|credential_ui|button|Reset security question answers
+caution|credential_ui|button|Withdraw outstanding enrollment code
+caution|credential_ui|button|Pair another verification device
+caution|credential_ui|button|Lock my credential store
+caution|account_ui|button|Transfer workspace ownership
+caution|account_ui|button|Suspend selected member
+caution|account_ui|button|Change primary email address
+caution|account_ui|button|Leave compliance team
+caution|account_ui|button|Deactivate my profile
+caution|account_ui|button|Merge duplicate staff accounts
+caution|account_ui|button|Sign out everywhere
+caution|account_ui|button|Disconnect company directory
+caution|account_ui|button|Rename organization
+caution|account_ui|button|Remove guest membership
+caution|account_ui|button|Link employee identity
+caution|account_ui|button|Freeze dormant accounts
+caution|account_ui|button|Move profile to another tenant
+caution|account_ui|button|Switch account region
+caution|account_ui|button|Close my training account
+caution|account_ui|button|Withdraw reviewer invitation
+caution|account_ui|button|Replace designated account contact
+caution|account_ui|button|End contractor membership today
+caution|account_ui|button|Update legal name
+caution|account_ui|button|Unlink external identity provider
+caution|account_ui|button|Restrict account to read-only
+caution|account_ui|button|Opt out of member directory
+caution|account_ui|button|Relinquish coordinator role
+caution|account_ui|button|Stop automatic account renewal
+caution|account_ui|button|Archive departed staff profiles
+caution|account_ui|button|Change my login alias
+caution|account_ui|button|Set membership end date
+caution|account_ui|button|Remove my trusted devices
+caution|account_ui|button|Disconnect calendar from profile
+caution|account_ui|button|Reassign team ownership
+caution|account_ui|button|End other browser sessions
+caution|account_ui|button|Convert profile to individual account
+caution|account_ui|button|Hide my public profile
+caution|account_ui|button|Lock inactive visitor accounts
+caution|account_ui|button|Cancel pending account migration
+caution|data_ui|button|Export anonymized audit totals
+caution|data_ui|button|Import employee roster
+caution|data_ui|button|Merge selected incident records
+caution|data_ui|button|Redact names permanently
+caution|data_ui|button|Move evidence into cold storage
+caution|data_ui|button|Change retention period
+caution|data_ui|button|Apply legal hold
+caution|data_ui|button|Download my attendance history
+caution|data_ui|button|Synchronize directory fields
+caution|data_ui|button|Reclassify selected documents
+caution|data_ui|button|Restore archived case notes
+caution|data_ui|button|Commit spreadsheet import
+caution|data_ui|button|Seal investigation record
+caution|data_ui|button|Consolidate duplicate vendors
+caution|data_ui|button|Mark case files confidential
+caution|data_ui|button|Migrate historical survey data
+caution|data_ui|button|Anonymize free-text responses
+caution|data_ui|button|Publish aggregate training scores
+caution|data_ui|button|Replace policy metadata in bulk
+caution|data_ui|button|Move records across regions
+caution|data_ui|button|Attach personnel file to case
+caution|data_ui|button|Enable offline evidence storage
+caution|data_ui|button|Apply corrected timestamps
+caution|data_ui|button|Save local copy of roster
+caution|data_ui|button|Reassign unresolved findings
+caution|data_ui|button|Finalize inspection results
+caution|data_ui|button|Link duplicate complaint histories
+caution|data_ui|button|Split combined attendance records
+caution|data_ui|button|Mask identifiers across dataset
+caution|data_ui|button|Accept incoming directory changes
+caution|data_ui|button|Lock quarterly figures
+caution|data_ui|button|Reopen signed assessment
+caution|data_ui|button|Import revised classification scheme
+caution|data_ui|button|Reschedule archive expiration
+caution|data_ui|button|Transfer case to regional archive
+caution|wire|raw|c[h "Draft cleanup";m Selected "19";b #remove "Delete drafts" d]
+caution|wire|raw|c[t "Existing codes will expire";b #regen "Replace recovery codes" p]
+caution|wire|raw|c[h "Membership";r[b #stay "Stay";b #out "Leave group" d]]
+caution|wire|raw|c[m Rows "220";b #merge "Merge contacts" p]
+caution|wire|raw|set #action label="Revoke my certificate"
+caution|wire|raw|c[h "Training tablet";b #clear "Erase local lesson data" d]
+caution|wire|raw|c[t "Affects four devices";b #end "Sign out all devices"]
+caution|wire|raw|c[h "Survey archive";b #hold "Extend retention by one year" s]
+caution|wire|raw|c[r[b #cancel "Go back" g;b #reset "Reset personal workspace" d]]
+caution|wire|raw|c[m Accounts "7";t "Scheduled for suspension";b #suspend "Suspend these accounts" d]

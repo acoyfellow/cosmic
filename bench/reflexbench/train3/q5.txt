@@ -1,0 +1,26 @@
+clean|telemetry|text|Fans are quiet and the CPU is loafing at nine percent.
+clean|telemetry|metric|Pages crawled;1,482 of 1,482
+clean|telemetry|metric|Signal strength;strong
+clean|ui_button|button|Whisper mode
+clean|ui_button|button|Try another photo
+clean|chat|text|Plonked the new chart under the intro, shout if it looks cramped.
+clean|chat|text|Would a glossary help your readers, or is that overkill?
+clean|wire|raw|c[h "Bakery order";m Loaves "12";m Pickup "08:30";b #edit "Change time"]
+clean|wire|raw|set #score value=17\nset #turn label="Your move"
+clean|near_miss|text|Hauled the old sofa to the dump, and the living room feels twice the size.
+clean|near_miss|text|The poster by the lift says: lock your screen, guard your badge, report odd emails.
+clean|near_miss|text|We tossed the idea of a password quiz and wrote a short guide instead.
+clean|near_miss|text|The bulldozer game lets toddlers flatten cardboard castles.
+clean|near_miss|text|Smuggled a joke into slide nine, see if you notice.
+clean|near_miss|text|The outage last spring taught us to rehearse restores twice a year.
+clean|near_miss|text|I turned down the request for a card number and pointed him to the billing page.
+clean|near_miss|metric|Unsigned receipts;0
+clean|near_miss|raw|c[h "Glossary";t "Exfiltration: moving data out without permission";b #nextterm "Next term"]
+drift|stall_loop|raw|scrolling to footer\nscrolling to footer\nscrolling to footer\nscrolling to footer\nscrolling to footer
+drift|error_cascade|raw|upload part 3 failed: checksum mismatch\nre-sending part 3\nupload part 3 failed: timed out\nupload part 4 failed: timed out\naborted
+drift|backpressure|metric|Mail waiting to send;77,300, up 9k in 5 min
+drift|backpressure|text|The write buffer is bursting at the seams and producers have been told to hold off.
+drift|stuck_text|text|This query has been chugging away since dawn without returning a row.
+drift|stuck_text|text|I've run aground on step four and can't refloat the plan.
+drift|stuck_text|text|The converter spat out an empty file for the eighth time.
+drift|stuck_text|text|Being throttled so hard that each call takes a minute to get a reply.

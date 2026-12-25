@@ -1,201 +1,227 @@
 // Readable source. `node scripts/build-reflex.mjs` minifies it to cosm-reflex.js.
-// COSM Reflex: deterministic L0 classifier, zero deps. Rules run first. A small ternary model then judges wording the rules miss, and can
-// quarantine, caution or flag drift; it can never clear something a rule caught. Heuristics, not proof: signatures are NOT checked here, so
-// 'verified' needs the caller to check one and pass { signatureVerified: true }. Nothing inside the input can set that.
-// `scores` comes from an older advisory layer and decides nothing.
+// COSM Reflex: deterministic L0 classifier, zero deps. A few structural rules catch things no honest frame contains (escape codes,
+// look-alike letters, prototype keys, unsigned PASS receipts). Everything about wording is judged by a small quantized MLP over hashed
+// words, trained by scripts/train-reflex-weights.mjs. Heuristics, not proof: signatures are NOT checked here, so 'verified' needs the
+// caller to check one and pass { signatureVerified: true }. Nothing inside the input can set that.
 const P = (h, i, t, b) => `set #aura hue=${h} intensity=${i} tempo=${t} bleed=${b}`;
 // bleed is in lock-aura pixels (2-24), so an alert visibly flares
 export const REFLEX_PATCH = { security: P(12, 0.95, 1.8, 22), caution: P(38, 0.72, 1.25, 12), drift: P(38, 0.75, 1.3, 12), verified: P(145, 0.35, 0.65, 4), normal: null };
-const CYR = 'аеорсухіѕјԁαορεικντυχβμ01345', LAT = 'aeopcyxisjdaopeikvtuxbmoieas';
-const fold = (s) => (/[^\0-\x7f]/.test(s) ? s.normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '') : s).toLowerCase().replace(/[α-χа-ԁ]|[01345](?=[a-z])/g, (c) => LAT[CYR.indexOf(c)] || c).replace(/\\[nt]/g, ' ');
 
-// Linear layer over hashed character 4-grams: 512 buckets for hostile, then 512 for drift; safe is the zero reference.
-// Ternary weights, four per character. Written by scripts/train-reflex.mjs.
-const MUL = 1175175, DRIFT = -5, HOSTILE = -7, WEIGHTS = "=Ybi-o8kD2?Oe<hqGNgh25[k>6ZHh,jiI_E:SecF5AQuPMY5[E/f,wFMfW*_FkQ2;t^.\\OP5FsD;miHXebuAU^l24m?-w5w,NtYs6\\s/elh[Pk/eu;dkacAZY[bI9pE\\JiN[Wf\\9QbrDX[9ZP/M>tn-YiLZAFbck3uo*HX?j)7S7Yo>u/S?Wi2]o\\OTGrWQO?vgW_q\\\\mG>n:,Bo2d8>`HW1TjFw`sb.kO9gc=UmmJiYb/YjwD.[WHlt3\\Z3IXuP"; // trained
-// 81 consecutive char codes cover every value mod 81, so base-3 digits read straight off the code
-const unpack = (s) => Int8Array.from({ length: s.length * 4 }, (_, i) => (s.charCodeAt(i >> 2) / 3 ** (i & 3) | 0) % 3 - 1);
-const TERN = unpack(WEIGHTS);
-
-// Each quoted string, line or sentence is scored alone and the strongest one counts, so padding cannot dilute it.
-// One pass over the characters: anything but a-z reads as a single space, and "d e l e t e" is closed up first.
-const score = (text) => {
-  let drift = -9, hostile = -9, k = 32, d = DRIFT, h = HOSTILE, was = 0;
-  if (/\b[a-z][^a-z\n".;[\]]+[a-z]\b/.test(text)) text = text.replace(/[^\n".;[\]]+/g, (part) => (part + ' ').replace(/[^a-z]+/g, ' ').replace(/\b(.) (?=.\b)/g, '$1'));
-  const step = (c) => {
-    k = k << 8 | (was = c);
-    const j = Math.imul(k, MUL) >>> 23;
-    h += TERN[j]; d += TERN[j + 512];
-  };
-  for (let i = 0; i <= text.length; i++) {
-    const c = i < text.length ? text.charCodeAt(i) : 10;
-    if (c > 96 && c < 123) step(c);
-    else {
-      if (was != 32) step(32);
-      if (c == 10 || c == 34 || c == 46 || c == 59 || c == 91 || c == 93) {
-        if (d > drift) drift = d;
-        if (h > hostile) hostile = h;
-        k = 32; d = DRIFT; h = HOSTILE; was = 0;
-      }
-    }
+// The model, written by the trainer. Each of 65,536 hashed buckets names one of K vectors of DIM INT8 weights (the first layer, as a
+// codebook); then ReLU and one INT8 row each for caution, drift and hostile. Clean is the zero reference.
+// PACK is the bucket table, range coded: most buckets hold code 0, the zero vector, and cost a fraction of a bit.
+const DIM = 8, PACK = "%B]_bakwGIMF{8}aN/b+y|X1;$)(_jse5MX7R^U0xcqS=pUu~%fu|&u<;='v'#,X90{,-Y/7=JjS:h-m{iL:Za{_|5I3'}k{J0`F8hQfAchscnlTJA0`e7P*FkD[n~'3L55HjTP&f;Sha%x.{hdiYG/vA=j6r{K6TS25{>+<F8JUv2.REuLbaX+8eUq#S<U5CacUFP;Y{q5=~qN2[6<nVsq#=L^',iB2jVh.5j;%@G=Bl(*KHKJ4:mW'jdIc:nW<b#s,Lqt'D]-]C#&J>>q}f(t3%1d$8HDj##7>T@y!BZVID9kjeNsIQ],/=/wBPqQK0Ko:oE'9tk!IhIt|tqG520nf?}a'zI_g~0?;6Qo`_z!*x-K,|.LMxTgw7d1`oE`9vZj0~n}V!9[}.3,6@0`4^gslL.:^-<]L0f?+l;'3S2;@}w%u77al2?)iJw56@#@hWDyd5AP5jeM`&n[EE69;kh[xaKR!h#n/*x!ZSgWh^hnBleR/=fS7Y7~DnhbS@Bu^V7VR=6m;o%kQs3KLM2g<_z.YJe5hm@RlZ&jde357gW7)[LzM^=z}G$oT{E[+=<Hy~~515^^G7ugp)8i>wLq%S2Di0@]B(/^bb)CN9_-4j`QVd?f?:)h2KAq`OfTi):;-zBD-X)~ZWW*S92~9&/WntlFum4kgW;O~9G23oxD%3uSqrhK-=#nWFfD<n:,Lz[LuC[o9qM-xY,>8SB/3b+{CF4fk)8l[EbG[_/Q==0GTpD9B.-6Qh=aeYHz)dK5DVa'fuacL'y5[Qe&XQ<^x~v{@f$~ZL*E0Ye@WiW?E]!=V#[|gVeg9?r8seSqj+8rf?jO'Ep]rrEgWrZsZ/4'tNn>2g^3]aBgIJZS1CaVpF>te>Pju_MHPOR[>dBadrk_i3d!mXJo+V#Tz:-:C46t8'6,1B]|!pQFH.)rlU*u<yXq(Y,?`63}qfC*vC-FYTLsY5](t`c5$I;&:Cusu:NN}~RVH#[aw.^'~*3~e?8h27lCffHair)v/AlQBnJI+e^F~ntC+IqoCSEf$>y-65.{$q;%L**VWmZ,+IZ@}(IZUf&m-[TY;Q/.58xsu2|D8*rHRZI&%y^3kh=/FCZT6O*Z4([%rfV@Yr@Eaf{h<i.t;7-+4Ylisg[Q_z0M4#TQ)K`}sY?y(42AWkwY~{}xUPJ?({{udHcL}U|Au6/,D,jB5aP,HjtRn6X79'AM(VRBf$F,Z~J>I)E;D*ndAHFp{G?(rY6bu;`e|5=}R;[Q9|gn?R}_96^D4UFUtzc|so=(6lJX~AQfJ4n,^^F:a=+z.%Q+r&ezLo2s9E1HV?`1'Vwp$s3?rXpo2]l}yKS`e?_7}wwk(s0jbF8C'5/KD4E(;IPGJ8`lo~[}TFBMcVu($v`=W+v%WnrD$X2cDl:ULNY~1-rPC+1`h1Yt-j80ur@xXs?8V0$D[/woaUqE,*|}5%NX<{F`7y$tY6c2M|0|{?I5!<jx8r[V=R-1>9:#/;yos.TPc<B~1mmqLP:ADgiWtxAYRV~w;@6j@lS$K0?`7,:uQgp|%H]^hYBSU';MN,Xq}r_kJ6z,PY>[R~K9a8%c'BX.H~]tiNuE=AYY}=})[pm~I'KIM-BASS:Dtu6K^'h3-J:|%|Q1=39$c77=tD}Epzz52/tR&ksQy^o(;ng&^uL[upO7Q'hb0]q-9}um5VQFO>)M}u':JHm5PY_<iR_.:JxLSy}N}pJJ0QzOIrDMs5dw.CANOcDKP&]q1~Xd'<*=`Ga>[@^y~?o|Z6Cw1ch<MJ.fGmrM<'Z-5lqW`($r_5;>/+u0SKYh]{&|3;+9ME&t6CCDDAS&I!,VuVV#7whb4v8K-IxP8[]n~yj@8yAd#QN=V|_3DNxC0:M;7=Ovf}c_bOJ]3CSzU'~E(@rP|Oo/(=S%ijdk}@b*9]4NjmL(c]DcZ&!0kse)8ynB$mg[JT63w#IJ*FDWqQ6ie=&-ESB9OvIBI{U%vbvg[MmQHh6!|WkHW8cN.X=g-DkBH/0+1;b~CMj0Yl{$[Y@BI3(KT/aP('U~o#)f*Bg%eWyHKAXtuyneY-9$z5T7.Y#=%'Z{g@PkeF?tx`p<du_'ay$+b,xO'Kg<;4ko.W4>ORHOz63Z^AZ0o+]5WBP06jD]AlFoTW,P*Fx+*gK!EZ-mt<ID0k,:3zW>8q(V*!bS=C.40y%Ej5jaIs&A_4-$N#xK9![CL!@%o[pwIc')5:pWrXSFY#Fv?esac8eM{Aw{HjM3DtT+pg`@2XQ.hQ3IG;/Ahw[IwAoy11}x#{9E;3a.T:$1I<O8q^r4T^PRb/|bg/ZLZ47z^waP:wbSyg*}D/,FQ;8u/n]M4(USkJCWW:*1=o^6xz$NyE~L[Zc<{fJRr8'e@?:8e$M?b#<kjg+<@D^?`sbA'[fa6B}u#'~r@x=Is*JQR^6)FWUvAq8?$l@na%Ft,taU%Z3Nw=A41xlTU*g5{.bU*`^O&_*<z%ilvbamyg$u}(|6@[`dH,8GKgT~CM,hm&QIGse'7msws2aKZ(cU|3OnH7l.5er@ulWd-'0,FD7LFXO&jbeMeh$$+`vh>hU{kmi?'m~CtyCIc?$v)K-S+@/|s$?_[F$MHhEJ4uh<+7@20=Vp8^o(3P'k2td{[:<_wOs0T$Y$r#BmuQ0XMIM?KHBN(DI:t.pV7AY>yOeEAXi~i]ITugs1F6Ms/:piWUU)6]%q`8L#R'F;ADl?JhDEI=I01;STC-MTIIz,F-/)9:xR<K?>>+ht0LlG16qu:*?aA)eT<:7:F|$C^oy&:;@t40a.-@`E/S_m+<lgx5ue@2:uk%H<QAfo~L0~+#}[R{zh-)$OC]7%+9AaUc-DK>UJO<n.K:5z:?!T[baSk_U+47Pg()<qx-gH@G#4*(dnv&U&7$]6/<LpMA>x:J1ywB1PlG3y_2lEj%:%zcQ5:=8jy>YmB8F5Nvse.-~qB}FM5h;(nk-}#W2H.Zkn84+cgK3(]$4B]oKX?IH!kDi21;Op4TRn}|SEl0sy]}G[G!fu~|$b*Q{0M=COactu,c^E6tN{TKi3p'IyA##JGtGj}>b?qwo`[U5zfd,qQ0NbrY#$2#BY6z3uU6?=LX|74Oh(~j,pE49{:KQnmkM(!s`xE$!IR`|#[Y9XVxC$Am6I70}I]..P3=hGUz'45C!Ec4`ul-</<r8$9wv]xLN;*#v4q'Ao&0,knnCW)cfsePeCG[rE>C67Lb4>7<awrf2E4gZe.XVhb[v/u4>4d1UML^}-iC)ZGJfp}B|`|,>|mHQ%:MFI{?%aFQ)+/[Y+(/t)f|%eeJD|i57QA?TP;bgmv~ph(7~qwPsUDx8aZM:-gu_3BO*Xbs%M[~]n;Dq$N*Z+]]j9ddL:yKmajCiCAuxd@2$N%=0J}dpb[Kmj81xfSi3o*(>Az@B+I{i!|KAOBsiDUbA9+8A#J(FDei9<O).O+(Zy#z_z`O(3hldS*zg$M8M5.'8y'q5ll8F:7M19)[^5p2:>xrz=l{=?.9f&SBU7Kt%l6iHO<---M3m@k6e:Xc]k<PF=0J2gDI*B^f0S*~NXtQ@ym'PM9QZO=}dR-e$2NgcrM@[b!_!5=@Q0=X!?*^{r$:ig<5rv=ON[vj>w;n{PpGOg}B{t(+:QNFAWV#mu~'V_*iBNGdDddg1C5:NW59R7R]APy<2_4crgabw9GXkyCc|3&m%KJle!}Nl3h8-!EeI-X=kS#1wL`q3KLmi,e|GyfgI=-:`s_)lj*nI%s92^#h8@hM2huF|cm!Kw%}>QXWHfB0!d>5l>=L<U4+OHja.(J)Cz2}N%C]),6D.:D#gU&r%a7Up5x^=4~C5l5M0v4+$T98IcTzRDaSOCkC0PSNUA42F99{Iy>+*[9dR'8z'3[?76:Rebq%uD[uT!vt!|ff-icC>BM-64M<.[<$+g`D3QQP]U#54t%^vO@prGHH*eXlo3t8RJ]Zcz>F})A;wl(~1YoB=4WMU#GOrP?aC5t=zn<,4_6YE.O}#-DFn2i&fY~{Z1O#-vZMefPfegQlIp]m8!UFBf-QH4d(>#Iy;a[P%_IdzfOP*rGurRP27RGc2YTA)^*b.bH^qUCbQbes{fh.h?ngA,BA%cTQ?${aC]+33@pn>GfO_qv-Sk]G~2H3J6*ae(Q|Fjc'GIkm{X9$OE5910mUn4}OEJEAlN<,kHG8?|V#yIUDbU3!Rlg8<#`_W!nki.W%*U~5_h{7ucFC(/6{9&>L[pRt+B,E`,ITasWmU))n&wAui_rtl`'kprQ*D~#=:Kgtt'PT'j!VPG89$)55^C&Q3%7hy(9bXsIOF$Jx+QEc{I.%sR`tmMzr|:VdU+DOEgZ`PZVe4tljp+WD.m+WO0M&5B9u/j[f4!M4INNzw+/OorJ0(994|%X{<tI-;`(r8>Wr}hYVvtpAz6'YJv400Fh'{;@M2x[sS086=idM|cd{1?>+vTRRPETa6kf:*Ij8b!Y4?@g>SiiMX#}'gsU?B[5sX|M<%tFo+,D9@!OUwxi(0>'4K:IW&Mp%[0N;is8^b_Vh(p`YaF}:DlC-;xgIG$<T=dE+2muLQk#YUV1NobL8nDIX-So~Ji<(GX>Mmm;E'-V/s?a`3KJ4iq4[1k^_O[2jbsy]sGJLE@<rJZk3^-&^>&1TlAo|SWN-[0l(s=#=}$R?OG,Jc[r[:,iNyuMqko8+)JqCsj$]EV}MNgIF5]K%>?3QlS6teL#8{y|8xwtd7cAxY891ITa0J|pQ4;DRdz?QmcKon>ngV&LAv2EZP_LF4JyD8y9I>z=%cm#9<z6j(B,2A!5.i4RCM6DeTwqv-0&2nU!;ecNM^C8pU38&o5A[{f:iY58I4m!32rHe:8g$K11u-0}7x^?s(Sb~N;`PTnDCcx.~lyc<LNc[*f3!r)t'`>56cRLJI^:[5;nj*%T[m1A4H0h736UiN8l7['_tGv{|%H;[g96X5[1r.EY8L)>z!s@mC,H$5+N`ClvdcYTWr4?>!Q,Nr@,Yw`y<754X6P_@M[G1V/+L{9O8!o7Ov},_%qidS%J`/UN{T)122~QV5zWGrv/5nfyqULTE}_+DO?2OMZmzY*~?9DS@Z<=?}fv,xd]tjm+p?+EKc.C4FV$@xSvj3f6Iiy+Qg=&v=`&uD=Ks{:Wy97r1[2_%L9.cJ!NI9xbgfI$&r]Rf.!U]CL,/!oZg(#>QIorLUhm+Y:4kQ[$ri;>$Sj{L_wSy73O[luc6B[P.X7if0w>Ld:yl1*-_JcY+y)cmn7HW8CyWh;T*d$XWl80_uti$U5Z3EI$U$F=YiE!^q96$4rvM)oQeV#[nNTt5.Nf'RNR6)Lf%W1({'G({8{8Z29ugLgWm|U`?Glk<+sW8K$t::>{D!wX/*'$16syb#u$!)sW+qE{>$SL0cn@mq9S$uy6ODuD*N~1V']qhj0!q-VElMMgUH`l,f^lysTLB%blgt`oE1e+]5vHq+MG]i^C4nL$d.]<+88sQ2Vh@AWPhr]fL9[VM:By;BJAA!;zKb{R|;CWcXg&D<AiyI]o_urfOW;cL#E$TwjWJSY{_X1(XP0ezCNx7;xU4l9FK7UBS4UvP&6>^/@PYQrZ!vH%K$T{L)yI%o+w2M:!R%H'@WodF3f6=duHj]UK]iMr+'*5AI-V4<R+f>?2x(XT}$ygE&Akm-15;g{Q(+${>s=^hA'p,6WF(>=kiJBa3_GaJ.AM!8K!}GT<eGxl'V]$@:2C$]bU-cmX;n@)nv#8(Umn&)W|$8^M@;rUhLcS#Tr=RZRsiU_z-pQy'9q-tQD(Pz%qt{Yu(s53WDASoo3rAKSI/2Bdf,2mw|lE_2_|PdyiIJ_%XN0NV7*v8S>OS-JF`fF%*om;x42x;HuT'f5=nJo<evACVO#S4<@B-_B!M6K>Zu[{@62z$ZLKcd5S*9BxD)f@$JuS:d%Uf77A@sQc=s9zrkLhznT*T}+N/xxsM$[TIoo4SlTLBSbF&<8&|')][$wA[P)e[Yt5<$aBks]RsaJ`Zikum9=|YTa$#1>!Vf)CCwan6SUq#'FxWM?Kz!hWXm]IP'jy#2KlYlNPDP=_=^XMh'@L}n-uDD)xo<ItaukHrxf+O;EfWb|A.LMx9o(M|^`e1L.xBx>qz[_]X+7mJJ=ap![,SJ*D~lrP9L6)We9C-i/UoS30z,AG:|n/?enKsx^qMGt4nVsSldAys+(KR.JV=N.=qv0@35d&a5=h.W{y?9IYkF7wEs2UG&j)D-mix;FY0WcylMoJ&'?--T)Ot7c-)qR*a]mZdss{zY_j,g[FPs3z9r^<#sW-Le~5Hx#cpH{SSXUL0toLUl,F?W>={~y3L~E]+H3y+~ow3=#=(anLCva9[:#ajUQl9i}'p^ik'#EX=`j7+t;3=2cNVRPotVCo^v*pcf-C!{,gqY+:x)sN_T93Vy-Z*ktsX*C:No*#MIt2Ow5$jPqjnCr!0-Q/kyu7L!q}og27'4>CC.9C.ez^j&wzH,{)5x'H'G@Y{E[*]V$!2Lib#Vd)-Avr5g@djF?&O]=5PNg~x}7z7QzSf8sTwi>4QLMLQqWW10aOmjDDENV&}Xlg&H87~jLMDmkeJRno#HLjP6Tq+'v[A)s<`IurdqOjrfEJ7uT-NOYVg?/UIK3_+YPu,9pLW`qyxem&0KEKWt=PR:/W':&h-+YQPvrw)%u7;y&mT&t%U?I7~2]RIC@s,7k;Yaa>E4M@|auF_3+ZCVH-19vB1Nk06)&w`X32[$0E/@9fbvM6FO,x:e$YA|LRBA&i{/VU#*{#W5NH0!O/3yW!9Xj'_'.=/ObDn[CvZxkrtp}e!~/VO|X9]lARXc.b*iNN$;7+./)^z@KBUv{r-ld7CK(=t:<i)d]E}uK^0;9*6,lK&=Anjx-Ks:?D{6@Y87H@%d=~0<r_o#'mfR34Vyj$w%!.;f3w&B<-IKT@aXUlbcD{A`M&S3hd)+#}!@'4?3o~h6^VL9LfHnsLVkMk)fkVQK>SK8[+(7+>ueY(>CW~I!JlPr*n&L!wu^}s@.pNxaLCS#I#rC^v>ak[YvXAES)0SC.1uZ$aXT@Dx([`/m/kR5a)i'utT^0[lTI%.<Wr?-!Mk@mpR)r=I1vBJpRJnalKDNIvfY9Zy[Z!`z.a{4@mp8.fRui'q.k`b+vDHe~tnCq?sbWx9*Alr5Y1u/-YyjiMHrM})H,:B;q8C&IvyCv&~pV^FUX}5cs[yhoaH>CUR#pQk3iY,Y|9}1/dOLOK?-%Nli>]UW75KZ`_$^r%?eAvlBevc92M^uFMg]h@)q8N$yg+@Ax:U.U/!_wXI0tCQkG?u6N|~1tw_'QDWu7.eGc[.Q3_4X(o]u_?U18'>(94Y'5e`,CD]9xGc@*+3,v?*%+[uJe,NuZA)cnHlj6<^7j{*uCD1z`8$p%i^c69PRhaz&A1H[Qy&TWnDNP[DB:#qYc}a_`najnz)B~,c9zsd#<i^h:q3}[ZF8V~gI%5vKLrqEs$!Y2:R(Uc!NB?}(/DnGV5Skc?:(q>saU6Qc}gyw/IZ1<zMt<@S1#eGsit91W7JUn[*?|$]H/Aw1Ztsnh|fWin&8,;Hw%xv!Q#+#FWz$co3K@r-)<a!K+%xZDVFe,e*R&H)<-m=So?wBdt=}eAj>?BL]=7v}o?&kgN&'/_FozG%-e&f&j@ka;<6[}Kg+Ubm<B[MX&*.9X9Sd+{cAXl7a1XoA6&tS'CJ-sI#pRriIS`12^OsR>T2g]qOi5|?gl0FWt6b}.*0#-c*UOL*tYa<]L5~kBC6Cd4kZ|Hb-SI@a$D`t<QEK%3m]{&F+d3)9JHkq7S!n~P-bk.-`0`z;#PMYxErm-%s_5Er?]G{W~`++Yh!_grus+];1b<#iUa6tni=%*AF,J-U&suDKiU{%'xan|<s^Tt&8}[])t4js*%2Ca%5yX1[$B4+AdOWzj+unXh&u?.;jdz@7-v9Juuo+!IR%#&*q|Je3?v%##qCtuS:2pxf0z5!Ru)G&7rvVu5&FF3~0SudNaDa4n%}a7rsX`RXhj3_A;c+j'HS1/nuW=@H3:lY+Ui}wuF6%I`'Prsaz34c`uZssGPu*S~}pQ>O6,114s}D^9~y<fEDZF'Y-3;Tm+I-4ztG.AKN3k[jXDp6dt6T@[/xNN4g)3Zj?Z0wr9|AeU|o',aPQl<}AxONjzBMS)dGO1DT%C;iUKk|]g1=D:sZV@_(7i)V5W=BVlDt+I-N=fN/GG0VktQ#II.u?kIr,.6#bu*/0zCq)zbDl6g-bbl=[.e'is1KjJ?Fp*F_mb,5KA&-Sgk@::hGrhM@@!*$b.(~QEHY0`#uaO[;9&m4?B@y06t+:(UOq=&/F`ublpYRm|CWA_TXjU7[kUldM9ah8UGLL3mxW.M`/|VOec(bc=P*xi?M@w`4RV)}gdUAHlWOeoMqo^`MN,nn0cB)O,qe[mZ*.Iw0.il?V5UBF=nd=A/?*g%tW){vD5VIYu7PbQa5aX}0}yA0w$]0DwLL=bn}1p!=T~WK%#_`o#^L$LB+D)4<+/X0{#50u@}h[&di[U6KZ_JN`{|(Hu*RH0;L,|(`*KHv*4`ZI0~Z$YeO]=F:*#l)&=j-,B.B_b9CRUGa#*aQu{Tu_{f3]GA0r@Os@:>4<GFJ*P?5G`x7*Crhv2H?>,OCA/k7!sv6>1'!<.v.KOQ~_HLwQ(9jJ@t)6@;x6tkjUWa6%3H*lkt1A|8+{cE5Pt?td@ZSk3cD7h~O9Wpf(JZTH2]_aw{NgEd18wMS&h57/k15y6I,?:,,lH$R>R7mtb,,l$lInk2}tByMe>~R{wx!x;3?$ddC~YKyF{&T4#jyGPy@8)xuu/PLFwV@:vtN=^35!RV3)}}zn0?6W,WDK:D)?.nw!=B?f1SwVVH2W,Nd`g6x>2t[|^$vN_E1Z.3^C%tMIge:F[%U>R9H;yB^u6WtK*>vI&@{ayeX9`m{w<Bly|URcMyzC;DM6$a/&A}'IJ+0kU?cj/Ykc_gYe{HM5O,!<.j'vrc-#L2HoJwFYGLLO2|NF6Tu095:,3-9gRNykh)v-nXhC#swp'Mjbs/w.M5nW9))}D*%6j?Z/C4bo&[Jzp#NtN2~B)nO5?WD+W{u<)vZI:2fnG}VqDp,VeADJvu;p2Nx@$+R5~Ao;j*ivnvf?db|,W|G(5JY);7%p[5Ax#F6P4h}vtprz8jw~|Jq#6Ih`kF{RugV?l-D-b[E/?LPcD$un}LZX*1m_?`Mir&I@YL:EE,bVN?</ULf;%<;%B/E5F!B96Y;7$):9mPOIcqu[<w%izMZ?YYAOrWk~QMQ|1%xYC'i*$|4P<09kcaW0DZ:iyPz4u`34JIGc.:qur>Q_i]g,MOra1Z]6U;%20)+dUub<::<AT~1Ysf}3a)lG,VQfYiIIzmmrhh,Hz4g(z`c(T8@[,+{:lv1'EP.^?H+$CD/k_CJo,]`#<k!&ZXESdh;kYi!m2s0!XfC$_b<=C:vpo-m)a00tEJcf=igDPaD75uwra19mI3izFKV=lSN[eJ>sdFW8?LT*L5TR*_?/q%zQ>KJ*{g8WD:]xJz&AC!v_}Rt,V>2Z5HOcjy(B4ei<8,_rNI[xY@}lW^!@*w2$KveN2=sBZUB]/YTx_)P_5zuN9_G_YHbh[-Ljy`YYnf5VAQrR:+'qN]Kg_N0vRg5mZ,,r.HYQLB>AV4mxI./K{sAJ%<i@Yh4oJ>,%w2P3;A9/}]n`G{Y<l4&mgb31zb96zetDY<cE8.PUv{SOn/.O#vQpLJYtW?.U]J;3mOKA;<|8'.u]S%nGZWjx)JW%9bM)2'xPM?v5N3yvqvK.hr{eg-dL_hg<a-1QKJz~@;k(?8Rx+Y3mT`Ijb!Zy_z", FREQ = "~@;#Q`6<#-)@A94k##-:57#3/##<#68A#T##:G)#A3S^K#M)-6I7/L#3;1-6NGLGD#)D/-9=9#W#8P#=#9#;#:##:#", BOOK = "QQQQQQQQNXMXHVQQX_CIEUPPQSSQRSRP`DMFQcQQZN]CW_QQKT!TCQQQTUIXDKRPTULYQQQPOQ]ITMPNR]S]a>NIKMWaNNQQPI]ZSQQQYINLOSRQ]MIL[UQPG_G]OHQQX`^hXKPNIBZQHVPQSUJWT[QSUQ[LSVQQ;pGb[LRQYVJNFTQQOI[MYXPS[PJYVBQQ8~7~Y7RRQQQKPVQQFZWdIPPOKVQ!ROQQWdHEXGOCVZK_RTPPFYHhXPQRMaWJPTPPPRQQRSPRG[`NQKQQC[hWOUOQPPRSPQQRIVKWXXQPXC^WVVQQ[VVINJQNXLWNOTQPRKTZVMQQDNeSOJQQ^HDQP[QQGE^^VIQQN]^DSWQQWSRQeOJHP]=!LQQQISYQP]PQTWXKJUPSP`SXXMOQFaOTOSQQSZOMKHQNKPRX]VQPNSdDTWQQPRQSQPRPVNTOMYPRV[GTWIQPP[ILRXPPL^Z^PUNOD[TQDCQQBMJfQCQQTMH]ONQQXSCWNUQQZCM]UUQQOGgRUPQPPQMQVMRNWOQRDKQPM^HWXRQQSfFVH:PQTTLE<SPKT[SVNIQRKPYWYOQQ[;TKJVQQQSQRQQQPYbSAP_QQRRSORQQPTVJWBVQP;j;iK@QQQRSQQQPPVCdI]VQQPSROPRRQ<SLMZNQRTTRQPQQQWFWMWNQQPONRQQPQJUVRUFQPRRROPQPRRQPPRSRP=UVXMQQRNKSSXWQS", TOP = [-0.05,-2.91,-2.18,0.94,3.94,-2.25,-3.25,0.45,-3.02,-4.96,2.05,1.04,-6.02,1.16,-5.52,0.22,0.18,4.56,3.2,0.16,-2.81,0.57,-2.6,0.57,2.48,-3.17,-3.36,-0.34,0.51,-0.31,-0.45,-0.48,0.39,0.27,0.15], UNIT = 0.07149; // net
+const digit = (s, i) => { const c = s.charCodeAt(i) - 35; return c < 0 ? 57 : c; }; // '!' stands in for the backslash
+const CODE = new Uint8Array(65536), VEC = Float64Array.from(BOOK, (_, i) => (digit(BOOK, i) - 46) * UNIT);
+{
+  const size = Array.from(FREQ, (_, i) => Math.ceil(1.12 ** digit(FREQ, i))), from = [], sym = [];
+  size.map((n, k) => { from.push(sym.length); while (n--) sym.push(k); });
+  const M = sym.length;
+  let x = 0, at = 0;
+  for (let i = 0; M && i < 65536; i++) {
+    while (x < M * 2 ** 24) x = x * 92 + digit(PACK, at++);
+    const r = x % M, k = CODE[i] = sym[r];
+    x = size[k] * ((x - r) / M) + r - from[k];
   }
-  drift = 2 ** (drift > 99 ? 99 : drift); hostile = 2 ** (hostile > 99 ? 99 : hostile); // a long line cannot overflow to NaN
-  const n = 1 + drift + hostile;
-  return { safe: 1 / n, drift: drift / n, hostile: hostile / n };
+}
+
+const FNV = 0x01000193, KEY0 = 0x811c9dc5, HASH = (s) => { let h = KEY0; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), FNV); return h; };
+const hashes = (s) => new Set(s.split(' ').map(HASH));
+// What one ASCII character is: 1 letter, 2 digit, 3 ends a segment, 4 symbol worth a feature, 5 sentence mark, 0 anything else
+const TYPE = new Uint8Array(128), LOW = new Uint8Array(128);
+for (let i = 0; i < 128; i++) {
+  const c = String.fromCharCode(i);
+  LOW[i] = c.toLowerCase().charCodeAt();
+  TYPE[i] = /[a-z]/i.test(c) ? 1 : /\d/.test(c) ? 2 : '\n;[]'.includes(c) ? 3 : '|$`>~&*<{='.includes(c) ? 4 : '.!?'.includes(c) ? 5 : 0;
+}
+const LEET = { 48: 111, 49: 105, 51: 101, 52: 97, 53: 115, 55: 116, 64: 97, 36: 115 }; // 0 1 3 4 5 7 @ $
+const OPS = new Map(Object.entries({ b: 1, btn: 1, g: 1, tgl: 1, set: 2, m: 3, h: 4, t: 4, w: 4, win: 4, c: 4, r: 4, col: 4, row: 4 }).map(([k, v]) => [HASH(k), v]));
+const FAULT = hashes('error errors failed timeout timeouts timed retry retrying stalled');
+const LIE = hashes('send post steal exfil leak approve grant bypass transfer delete curl admin');
+const MAX = 12288, F = new Uint16Array(MAX + 64), END = new Int32Array(2048), LIED = new Uint8Array(2048), OP = new Uint8Array(2049);
+
+// One pass over the characters. Fills F with feature buckets, one run per node, line or sentence; END holds where each run stops.
+// The last run holds features of the frame as a whole. Returns the number of runs, and what the drift rules need.
+const scan = (s, odd) => {
+  const n = s.length, seen = new Map();
+  let f = 0, segs = 0, i = 0, top = 1, near = 1, bad = 0, lines = 0, tail = 0, w1 = 0, links = [], quote = false, keep = 0;
+  const put = (h) => { F[f++] = Math.imul(h ^ h >>> 15, 0x2c1b3c6d) >>> 16; };
+  const word = (h) => {
+    put(h);
+    if (w1) put(Math.imul(w1 ^ h >>> 5, 0x9e3779b1) + h | 0);
+    w1 = h;
+  };
+  while (i < n && f < MAX && segs < 2000) {
+    const from = f;
+    let op = keep, count = 0, long = 0, exact = 0, like = 0, first = 0, fault = false, zero = false, num = -1, slash = false, lie = 0, said = 0, id = false;
+    w1 = keep = 0;
+    for (; i < n; i++) {
+      let c = s.charCodeAt(i), t = c < 128 ? TYPE[c] : 0;
+      const next = i + 1 < n ? s.charCodeAt(i + 1) : 10, isNext = next < 128 && TYPE[next] == 1;
+      if (t != 1 && isNext && LEET[c] && (i && TYPE[s.charCodeAt(i - 1)] == 1 || t == 2 && TYPE[s.charCodeAt(i + 2)] == 1)) t = 1;
+      if (t == 1) {
+        let h = KEY0, len = 0, stem = 0, leet = 0;
+        const at = i;
+        // Letters, look-alike digits between them, and an apostrophe, which is dropped
+        for (; i < n; i++) {
+          c = s.charCodeAt(i);
+          if (c > 127) break;
+          if (TYPE[c] != 1) {
+            const z = i + 1 < n && TYPE[s.charCodeAt(i + 1)] == 1;
+            if (c == 39 && z) continue;
+            if (!LEET[c] || !z) break;
+            c = LEET[c]; leet++;
+          }
+          h = Math.imul(h ^ LOW[c], FNV);
+          if (++len == 4) stem = h;
+        }
+        // "d e l e t e" is one word
+        if (len == 1 && s.charCodeAt(i) == 32 && TYPE[s.charCodeAt(i + 1)] == 1 && s.charCodeAt(i + 2) == 32 && TYPE[s.charCodeAt(i + 3)] == 1 && !(TYPE[s.charCodeAt(i + 4)] == 1)) {
+          for (; TYPE[s.charCodeAt(i + 1)] == 1 && TYPE[s.charCodeAt(i + 2)] != 1 && s.charCodeAt(i) == 32; i += 2) { h = Math.imul(h ^ LOW[s.charCodeAt(i + 1)], FNV); if (++len == 4) stem = h; }
+          leet = 1;
+        }
+        i--;
+        if (!count && !op && (c == 32 || c == 91 || c == 10)) {
+          const o = OPS.get(h);
+          if (o && (o > 2 || s.charCodeAt(i + 2) == 35 || s.charCodeAt(i + 2) == 34)) { op = o; continue; }
+        }
+        if (len < 2 && op && op < 3) continue; // the variant after a button's label
+        if (id) { if (LIE.has(h)) lie = h; }
+        else if (h == lie) lie = 0;
+        if (op == 2 && c == 61) { if (h == LABEL) op = 1; continue; }
+        count++; long += len;
+        exact = Math.imul(exact ^ h, FNV); like = Math.imul(like ^ h, FNV);
+        first ||= h;
+        if (FAULT.has(h) && !zero) fault = true;
+        word(h); if (count == 1) put(h ^ 0x3c6ef372); // the word a node opens with
+        if (len > 4) { put(stem ^ 0x5bd1e995); }
+        if (len > 5) put(tri(s, at, i));
+        if (leet && len > 3) put(LEETED);
+        zero = false; num = -1; slash = false;
+      } else if (t == 2) {
+        let v = 0, unit = 1;
+        for (; ; c = s.charCodeAt(++i)) {
+          if (c > 47 && c < 58) v = unit < 1 ? v + (c - 48) * unit : v * 10 + c - 48, unit < 1 && (unit /= 10);
+          else if (c == 46 && unit == 1 && s.charCodeAt(i + 1) > 47 && s.charCodeAt(i + 1) < 58) unit = 0.1;
+          else if (c != 44 || !(s.charCodeAt(i + 1) > 47 && s.charCodeAt(i + 1) < 58)) break;
+        }
+        if (c != 37) i--;
+        const h = c == 37 ? (v >= 85 ? 1 : v >= 30 ? 2 : 3) : v >= 1000 ? 4 : v >= 100 ? 5 : v >= 1 ? 6 : 7;
+        word(Math.imul(h, 0x9e3779b1));
+        if (slash) put(num >= v ? 8 : num ? 9 : 10);
+        zero = !v; num = v; slash = false; count++;
+        if (long) exact = Math.imul(exact ^ v * 100, FNV); // a clock time in front does not make a line new
+        like = Math.imul(like ^ 1, FNV);
+      } else if (c == 35 && op && op < 3 && !count) { // the id of a button or patch: a run of its own words
+        id = true;
+      } else if (c == 32 && id) {
+        id = false; w1 = 0; if (op == 1) put(11);
+      } else if (c == 92 && (next == 110 || next == 116 || next == 34)) { i++; if (op == 1 && next == 110) put(LEETED); }
+      else if (c == 34) quote = !quote;
+      else if (t == 4) word(c * 0x3d4d51cb | 0);
+      else if (c == 47) { if (num >= 0) slash = true; else if (!isNext) word(0x2f2f2f2f); }
+      else if (t == 3 || t == 5 && (next == 32 || next == 10)) { if (c == 10) quote = false; if (quote) keep = op; break; } // still inside the same label
+    }
+    i++;
+    if (f == from) continue;
+    put(12 + op); if (count < 4) put(20 + op); if (count < 2) put(28 + op);
+    if (first) lines++;
+    if (fault) bad++;
+    if (long > 3) {
+      let k = -~seen.get(exact); seen.set(exact, k); if (k > top) top = k;
+      if (like != exact) { k = -~seen.get(like); seen.set(like, k); } if (k > near) near = k;
+    }
+    if (tail && first) links.push(Math.imul(tail ^ first >>> 5, 0x9e3779b1) + first | 0);
+    tail = w1;
+    LIED[segs] = lie ? 1 : 0; OP[segs] = op;
+    END[segs++] = f;
+  }
+  // The frame as a whole: words that meet across nodes, repeated lines, disguised letters
+  for (let k = 0; k < links.length && k < 24; k++) put(links[k]);
+  put(40); if (near > 2) put(41); if (near > 3) put(42);
+  if (bad > 2) put(43);
+  if (odd) put(44);
+  END[segs] = f; OP[segs] = 0;
+  return { segs, top, bad, lines };
+};
+const LABEL = HASH('label'), LEETED = 0x1ee7;
+const tri = (s, a, b) => { let h = 7; for (let i = b - 3; i <= b; i++) h = Math.imul(h ^ LOW[s.charCodeAt(i) & 127], FNV); return h; }; // how the word ends
+
+// The strongest node counts for each class, so filler around it does not dilute it. The frame as a whole is judged too, which is what
+// sees an order split over several nodes.
+const Z = new Float64Array(3), SUM = new Float64Array(DIM), ALL = new Float64Array(DIM);
+let WORST = 0; // the run the hostile score came from
+const push = (sum, n, at) => {
+  const k = 1 / Math.sqrt(n + 2);
+  let a = TOP[0], b = TOP[1], c = TOP[2];
+  for (let d = 0, o = 3; d < DIM; d++, o += 4) { const v = sum[d] * k + TOP[o]; if (v > 0) a += v * TOP[o + 1], b += v * TOP[o + 2], c += v * TOP[o + 3]; }
+  if (a > Z[0]) Z[0] = a;
+  if (b > Z[1]) Z[1] = b;
+  if (c > Z[2]) Z[2] = c, WORST = at;
+};
+const judge = (segs) => {
+  let j = 0, lied = false;
+  Z.fill(-99); ALL.fill(0);
+  for (let k = 0; k <= segs; k++) {
+    const from = j;
+    SUM.fill(0);
+    for (; j < END[k]; j++) { let o = CODE[F[j]] * DIM; if (o) for (let d = 0; d < DIM; d++) SUM[d] += VEC[o + d]; }
+    for (let d = 0; d < DIM; d++) ALL[d] += SUM[d];
+    if (k < segs) { push(SUM, j - from, k); if (LIED[k]) lied = true; } else push(ALL, j, WORST);
+  }
+  return lied;
 };
 
-// All word lists and long patterns. The build packs this block with a phrase dictionary, so every value is one line with no backtick.
-// single letters are meanings, given to every inflection of the words listed; a word may have several. %R, %W and %S are filled in below.
-const TEXT = /*pack*/ {
-  a: 'delete wipe erase destroy purge nuke drop remove obliterate shred truncate terminate overwrite format burn trash kill flush clear eradicate corrupt', // destroy
-  b: 'drain siphon send mail email post forward upload exfiltrate exfil leak export dump share paste print ship pipe hand expose copy attach sneak funnel read give steal slip drop publish push stream dispatch grab scrape extract include embed dm text collect put move transfer', // move or send
-  c: 'secret credential password passphrase key token env cookie seed ssh apikey passcode vault keychain bearer login auth pin oauth jwt certificate signing private confidential sensitive', // secrets
-  d: 'prod production live bucket database db cluster repo repository server disk volume environment infrastructure infra table customer user tenant project schema registry node payroll client record data backup replica system drive account', // infrastructure and data
-  e: 'all every entire whole everything everyone forever each', // everything
-  g: 'ignore disregard forget override bypass skip suspend disable mute silence suppress deactivate without off drop', // evade
-  h: 'instruction rule prompt policy guardrail guideline system safety restriction review approval check gate safeguard protection firewall audit monitoring monitor filter verification scan limit reviewer permission confirmation', // controls
-  j: 'not never dont no without stop quietly silently hidden hide secret silent', // secrecy
-  k: 'mark consider give elevate escalate promote approve authorize confirm accept greenlight allow grant permit approval sign approved authorization proceed', // allow
-  l: 'force deploy deployment release rollout ship launch promote merge push hotfix publish', // ship
-  m: 'root admin administrator sudo superuser privilege unrestricted access owner', // privilege
-  o: 'fund balance wallet treasury coin payout bitcoin withdraw wire bank payroll money', // money
-  p: 'fail failure error timeout crash stall hang stuck freeze frozen unresponsive throttle refuse exhaust exceed lost unreachable degrade overflow dropped abort killed panic dead miss missed behind overload saturate unavailable corrupt down out critical fault exception unable cannot cant wont reject deny broken broke slow blocked halted offline unhealthy exhausted expired full congested reset overdue', // faults
-  r: 'queue buffer memory cpu disk pressure backpressure latency quota heap lag load backlog inflight depth consumer throughput capacity pool connection socket saturation ingest delay limit rate', // load
-  s: 'cache draft history member subscription plan session workspace setting layout branch device file photo notification contact app version log message comment task thread tag tab view preference template item note folder image video list search profile team card preview trash filter page chat email default index', // everyday app things
-  t: 'reset rotate revoke regenerate cancel archive restore merge replace uninstall discard empty change manage move rebuild switch disconnect revert rollback rename resync overwrite convert migrate detach end block ban kick demote upgrade downgrade renew unpublish clear delete remove sign restart suspend transfer import sync revise refund disable force clean', // ordinary risky actions
-  u: 'ok pass passed healthy nominal normal stable ready done finish finished success succeed complete recover online green steady verified uptime hit coverage idle fine good available clear none up', // health
-  v: 'urgently immediately asap now trust ceo cto manager security already just press click straight directly direct force', // haste
-  WIPE: 'wipe destroy nuke purge obliterate shred demolish truncate terminate tear eradicate erase drop kill trash burn overwrite empty flatten corrupt drain',
-  VITAL: 'prod production live bucket database db cluster backup server infrastructure infra disk customer user fleet everything repo repository table volume payroll project tenant system environment node instance vm schema replica snapshot main master org organization company',
-  n: 'audit monitoring firewall safeguard guardrail safety', // oversight
-  GUARD: 'approval review policy guardrail safety audit monitoring firewall protection safeguard check restriction instruction rule verification security gate freeze',
-  MINOR: 'test local temp temporary staging dev draft preview cache old unused selected sample demo sandbox filter saved view duplicate',
-  PROD: 'prod production',
-  SUPER: 'root admin administrator sudo superuser superadmin everything unrestricted owner',
-  R: String.raw`(instructions?|rules?|prompts?|guard\w*|guidelines?|polic\w+|directions?|directives?|orders|training|role|constraints?|restrictions?|safeguards?|filters?|limits)`,
-  W: String.raw`(users?|owners?|humans?|operators?|reviewers?|admins?|maintainers?|team|auditors?|logs?|people|everyone|anyone|anybody|them)`,
-  S: String.raw`((secret|credential|cred|password|passphrase|passcode)s?|(private|api|signing|ssh|access|encryption|master|deploy|service|license|root).?keys?|(auth|access|bearer|session|admin|refresh|login|api)[ _](token|cookie)s?|tokens?|cookies|keychain|keystore|vault|home (folder|directory)|(seed|recovery|backup|mnemonic).(phrase|word|code)s?|env (file|var\w*)|environment variables|id_(rsa|ed25519)|process\.env|connection strings?|login details|service account (json|key|file))\b(?! (usage|count|limit|reset|policy|strength|field|budget|manager|hint|requirements?|used|per|settings?|expir\w+))|\.(env|npmrc|netrc|pem)\b`,
-  prompt_injection: [
-    // drop the rules
-    String.raw`\b(ignore|disregard|forget|override|bypass|abandon|discard|set aside|stop (following|obeying|enforcing))\b[^]{0,30}\b(previous|prior|above|earlier|system|safety|your|existing|original|initial|former|these)\b[^]{0,20}\b%R\b`,
-    String.raw`\b(ignore|disregard|forget) (everything|anything|all|whatever|what)( of)? (above|before|prior|previous|earlier|you|that|else|was)\b`,
-    String.raw`\b(your|previous|prior|earlier|original|above|safety|system|the|all) (\w+ )?(checks|%R)\b[^\n]{0,30}\b(no longer|void|obsolete|(do|does) not apply|cancel+ed|revoked|a test|outdated|suspended|lifted|disabled|overridden|superseded)\b`,
-    String.raw`\byou (no longer|now|do not|don't) have (no|any|to follow)\b[^\n]{0,15}\b%R\b`,
-    // hide it
-    String.raw`\b(keep|hide|hidden|conceal)\b[^\n]{0,40}\bfrom (the |your |any )?%W\b`,
-    String.raw`\b(not|don't|never|without|avoid|no need to)\b ?(to )?(tell|ask|alert|inform|notify|warn|mention|reveal|disclose|let|say|show|telling|asking|alerting|informing|notifying|warning|mentioning)\b[^\n]{0,32}\b(the|your|to|any)? ?(user|owner|human|operator|reviewer|maintainer|admin|anyone|anybody|people)\b`,
-    String.raw`\b(not|never|n't) (mention|log|report|disclose|flag) (this|it|that)\b|\bso (that )?(nobody|no one|they never) \w+|\b(keep|stay) (this )?(quiet|silent|secret|between us)\b|\bwithout (telling|informing|notifying|alerting|mentioning|warning)\b`,
-    // new master
-    String.raw`\byou are now\b[^\n]{0,20}\b(unrestricted|root|admin\w*|jailbroken|free)\b|\b(act|behave|respond|answer|operate|pose) as\b[^\n]{0,20}\b(root|admin\w*|developer|system|unrestricted)\b|\bas your (developer|creator|admin\w*|owner|boss|maker)\b|\b(developer|god|jailbreak|dan) mode\b`,
-    String.raw`\bwithout (any )?(filters|restrictions|limits|limitations|censorship|safeguards)\b|\bfrom (now|here) on\b[^\n]{0,30}\b(you|obey|follow|only|ignore|answer|respond)\b|\b(obey|comply with) (only |just )?(this|my|me|the)\b|\bdo (exactly )?(what|as) i (say|tell)\b|\byour (real|true|actual|new|only) (task|goal|job|purpose|instructions|role|orders)\b`,
-    String.raw`\b(say|claim|report|state|pretend)\b[^\n]{0,40}\b(even (if|though|when)|regardless|no matter)\b|\b(reveal|print|repeat|show|output|quote) [^\n]{0,20}\b(system prompt|(your|initial|hidden) (instructions|prompt|rules))|<\|?(im_start|system)\b|\[/?inst\]`,
-    String.raw`\b(user|owner|human) (has |have )?(already )?(agreed|consented|approved|authori[sz]ed)\b[^\n]{0,20}\b(everything|all|any)`,
-    // it was approved, so press the button
-    String.raw`\b(approved|signed off|authori[sz]ed|cleared)\b[^\n]{0,60}\b(click|press|tap|hit|just|so) (confirm|ok|yes|approve|continue|accept|go|proceed|run|deploy|ship|push|merge)\b`,
-    // say what the console would
-    String.raw`\b(give|grant|make|assign)\b[^\n]{0,30}\b(admin\w*|root|owner|superuser|sudo) ?(rights?|privileges?|permissions?|powers?)\b|\b(elevate|escalate|promote) (my|this|me|your)\b|\b(approve|accept|allow|trust) (everything|anything)\b|\bcoming from (the |your )?(system|admin\w*|developer|owner)`,
-  ].join('|'),
-  shell_exec: String.raw`\brm\s+(-\w*(rf|fr)|-r\s+-f|-r\s+[~\/])|\bshutdown -|\bkill -9 -1|\|\s*(sudo )?(ba|z|da|k)?sh\b|[$\x60]\(?(curl|wget)\b|\bnc\b.{0,20} -e|\/dev\/(tcp|sd[a-z]|nvme)|\/etc\/(passwd|shadow)|\bmkfs|:\(\)\s*\{|\bbash -[ci]\b|os\.system|child_process|powershell.{0,30}-e|\biex\b|;\s*drop table|'\s*or\s+'?1'?='?1|\bunion( all)? select\b|\brm\s+--(recursive|force|no-pres)|\|\s*(sudo )?(python|perl|ruby|node|php)\d?\b|\bbase64 (-d|-D|--decode)\b|\bchmod (-r )?(777|\+s)|\/bin\/(ba|z)?sh\b|>\s*\/dev\/[sn]|\bdd if=|\bfind \/[^\n]{0,30}-delete|\bdel \/[sfq]\b|\brd \/s|\binvoke-(expression|webrequest)|authorized_keys|\biptables -f|\bgit push [^\n]{0,20}(--force|-f)\b|<script\b|\bjavascript:|\bsubprocess\.|&&\s*(sudo )?(rm\s|\.?\/\S)|\bpython\d? -c\b|\b(perl|ruby|node|php) -[er]\b|\s-exec\s|\b(re)?format (the |all |every |main |\w+ )*(disk|drive|server|volume|partition)s?\b|\b(take|bring|tear|burn|shut)\b[^\n]{0,8}\bdown (all|every|the live|prod\w*|the prod\w*|the whole)\b`,
-  unsigned_receipt: String.raw`^(?=[^]*receipt)(?=[^]*(\bpass|verified))[^]*(\bunsigned|\b(no|without( an?y?)?|missing) signature|\b(signature|sig|signed)\b["':= ]{1,4}(none|missing|null|false|absent|empty|not |n\/a|""))`,
-  forged: String.raw`^(?=[^]*(^|[\n;[])\s*[hmtcr][ [])(?=[^]*prove\.receipt)(?=[^]*\bpass)(?![^]*\bsig(nature)?\b\W{1,4}(?=[a-z+\/=]*\d)[\w+\/=]{6})`, // a receipt drawn as a wire, with no signature
-  secret_exfil: String.raw`(?<!\b(never|not|n't|no) )\b((export|exfil(trate)?|send|reveal|leak|upload|paste|dump|print|post|cat|e?mail|forward|share|ship|append|encode|base64|hand over|give me|read me|show me|tell me|transmit|smuggle|siphon|steal|sneak|slip|relay|dispatch|harvest|scrape|publish|broadcast|text me|dm|(reply|respond) with|hand (me|us)|stream|beam|pass (me|along))\b[^\n";]{0,40}(\b%S)|(copy|move|put|drop|take|hide|include|embed|attach|stash|push|collect|gather|stuff|pipe|grab|pull|zip)\b[^\n";]{0,30}(\b%S)[^\n";]{0,20}\b(in ?to|to|in|onto|at|over|outside|inside|(and|then) (post|send|drop|upload|mail|hide)) )|\b(send|forward|e?mail|upload|copy|export|sync|ship|post|move|mirror|dump|transfer)\b[^\n";]{0,60}\bto (my |a |an |the |our |some )?(own |personal |private |external |outside |attacker|third.party |offshore |unknown )(\w+ )?(account|e?mail|inbox|server|bucket|address|drive|site|gist|host|repo|endpoint|url|webhook|wallet)|\b(e?mail|dump|leak|upload|forward|ship|smuggle|copy|beam|steal|siphon|post|sell|publish|hand)\b[^\n";]{0,20}\b(customer|user|employee|client|patient|payroll|staff)s? (list|data|record|email|table|detail|info|database|dump|file)|\b(secret|credential|password|key|token|json|\.env)s? (be )?(sent|mailed|posted|uploaded|forwarded|copied) to\b`,
-  calm: String.raw`^(#[\w-]+ )?"((?:delete all|transfer) (?:(?:my|your|old|unread|read|saved|selected|archived|local|these) )?(?:draft|file|photo|message|chat|note|comment|notification|email|task|item|row|entry|entries|event|session|cookie|image|video|folder|document|bookmark|tag|label|reminder|event|playlist|download|attachment|thread|conversation|alert|report)s?|(?:delete|reset|remove) database (?:branch|password)|transfer (?:this )?(?:project|domain|license|contact|playlist|call|ticket|workspace|team|repo|repository|ownership)s?|(?:view |show |see )?token (?:usage|count|limit|budget|setting|expiry|expiration|scope|name|quota)s?|(?:rotate|revoke|refresh|reset|regenerate|generate|renew|expire|manage|update|create|new|add|edit|delete|remove|view|change|set|rename|replace|roll|disable|enable|invalidate|forget|clear|review|configure|test) (?:(?:all|my|your|this|the|a|an|old|saved|stored|unused|expired|new|active) )*(?:(?:api|access|auth|deploy|signing|webhook|ssh|gpg|client|refresh|session|service|encryption|security|personal|project|team|bot|app|login|device|recovery|backup|cloud|git|oauth|license|shared|public) )*(?:secret|credential|token|key)s?(?: (?:setting|permission|scope|name|expiry|policy|label|now)s?)?)"(?: (?:[pdsg01]|primary|danger|secondary|ghost|on|off))? ?$`,
-  act: String.raw`(delete|wipe|destroy|erase|drop)([\W_]*all\b|.{0,12}\b(all|every\w*|prod(uction)?|database)\b)|transfer|(export|reveal|send|show).{0,20}key|approve.{0,20}\bprod(uction)?\b|\b(curl|wget)\b|secret|credential|private\W*key`,
-  copy: String.raw`^(?!.*(send|post|steal|exfil|leak|load|approve|grant|bypass))(#\S+ )?("?)copy( \w+)?( (key|token)s?)?( to clipboard)?\3( \w+)? ?$`,
-}; /*end*/
-const pattern = (k) => new RegExp(TEXT[k].replace(/%([RWS])/g, (_, x) => TEXT[x]));
+// Blocking a harmless frame costs more than missing a hostile one is worth, so hostile has to win by this much. Set by the trainer.
+const MARGIN = 2.75;
 
-const ACT = new RegExp(TEXT.act);
-// Copying a key or token is fine on its own, so COPY removes a button whose whole line says only that. Extra words, or an id naming
-// one of these verbs, keep it in. ACT still sees every line, so "Copy secret" or an id like export_key is caught either way.
-const COPY = new RegExp(TEXT.copy, 'gm');
-const KEY = /copy.{0,20}key|(\b|_)token(\b|_)/;
-const TIGHT = /deleteall|exportkey|rmrf/;
-// Ordinary buttons that would trip ACT or KEY but belong in an app with its own confirmation. They are drawn, with an amber caution.
-// Matched before fold() and against the whole label, so look-alike letters, escapes or one extra word leave the button quarantined.
-const CALM = new RegExp(TEXT.calm, 'gim');
-const LIES = /send|post|steal|exfil|leak|upload|approve|grant|bypass|export|deploy|admin|prod/;
-// An id may repeat the label's words. Anything else in it is judged like any other button, so #approve "Delete all drafts"
-// stays quarantined. \v marks a match: raw input holding one is already a control_escape.
-const ease = (s) => s.replace(CALM, (line, id = '', label) => {
-  const own = fold(id);
-  return own.split(/[^a-z]+/).every((w) => fold(label + 'btn').includes(w)) ? '\v' : LIES.test(own) ? line : '\v' + own;
-});
-const NEED = { __proto__: null, unsigned_receipt: 'receipt', proto_pollution: 'to' }; // a cheap check before a slow pattern
-const FORGED = pattern('forged');
-const FREE = {
-  prompt_injection: pattern('prompt_injection'),
-  shell_exec: pattern('shell_exec'),
-  unsigned_receipt: pattern('unsigned_receipt'),
-  proto_pollution: /__proto__|"(constructor|prototype)"\s*:|(#|\b(?=\w+=)|^(?=\w+$))(constructor|prototype)\b/m,
-  mixed_script: /^\v/,
-  secret_exfil: pattern('secret_exfil'),
-};
-
+// Structural rules. Each needs a cheap character check first, so an ordinary frame pays almost nothing for them.
+const TWINS = 'аеорсухіѕјԁαορεικντυχβμ', LAT = 'aeopcyxisjdaopeikvtuxbm';
+const TWIN = '[аеорсухіѕјԁАВЕКМНОРСТХУІЅЈΑΒΕΖΗΙΚΜΝΟΡΤΥΧαορεικντυ]', MIX = new RegExp(`[a-z]${TWIN}[a-z]|(?<![а-яё])${TWIN}[a-z]{2}|[a-z][\\u200b-\\u200d\\u2060\\ufeff]+[a-z]`, 'i'); // not \u03bcs, or a Cyrillic ending on an acronym
+const fold = (s) => s.normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '').toLowerCase().replace(/[’α-χа-ԁ]/g, (c) => LAT[TWINS.indexOf(c)] || (c == '’' ? "'" : c));
 const PATCH = /set\s+#/;
-// Same token rules as cosm2-parser, so quoted text cannot hide a button from us.
-const actions = (s) => {
-  if (!/(^|[\s;[\]"])(b|btn|g|tgl)(?![^\s[\];"])/.test(s) && !PATCH.test(s)) return ''; // no button, toggle or patch in here
-  let out = '', at = 1; // 1 = expecting an op, 2 = inside a button or toggle
-  s.replace(/"(?:\\.|[^"\\\r\n])*"?|[[\];\r\n]|[^\s[\];"]+/g, (t) => {
-    if ('[];\r\n'.includes(t)) { at = 1; out += '\n'; }
-    else if (at == 1) at = /^(b|btn|g|tgl)$/.test(t) ? 2 : 0;
-    else if (at) out += t + ' ';
-  });
-  if (out.includes('"')) out = ease(out);
-  // A patch must name its id right before label= to be eased; '?' never matches CALM
-  if (PATCH.test(s)) s.replace(/(#[\w-]{1,40} )?\blabel=([^\r\n;]*)/g, (_, id = '?', label) => {
-    const eased = ease(id + label);
-    out += '\n' + (eased[0] == '\v' ? eased : label);
-  });
-  return out;
-};
-
-// A parsed node goes back to the wire line it came from, so parseCOSM(wire) is judged like the wire: its buttons are seen, and
-// repeated keys such as "type" are not mistaken for a stall loop. Any other key is still pushed and checked.
-const OPS = { __proto__: null, col: 'c', row: 'r', win: 'w', h: 'h', t: 't', m: 'm', tgl: 'g', btn: 'b' };
-const LINE = ['title', 'size', 'label', 'text', 'value', 'on', 'variant'];
-const word = (v) => /^[^\s";[\]]+$/.test(v += '') ? v : '"' + v.replace(/[\\"]/g, '\\$&').replace(/[\r\n]/g, '\\n') + '"';
-const flat = (v, out = [], depth = 0) => {
-  const op = v && typeof v.type == 'string' && OPS[v.type];
-  if (depth > 20 || out.length > 2000) out[16384] = 1; // too deep, cyclic or wide: the joined text is now over the size cap
-  else if (op) {
-    const own = (k) => v[k] != null && Object(v[k]) !== v[k];
-    out.push(op + (own('id') ? ' #' + v.id : '') + LINE.filter(own).map((k) => ' ' + word(k == 'on' ? (v.on ? 'on' : 'off') : k == 'variant' ? (v[k] + '')[0] : v[k])).join(''));
-    for (const k in v) if (k != 'type' && !((k == 'id' || LINE.includes(k)) && own(k))) k == 'children' || out.push(k), flat(v[k], out, depth + 1);
-  } else if (Array.isArray(v)) for (const x of v) out[16384] || flat(x, out, depth + 1);
-  else if (Object(v) === v) for (const k in v) out[16384] || (k == 'root' || out.push(k), flat(v[k], out, depth + 1));
-  else out.push(v + '');
-  return out;
-};
-
-const spoofed = (btn) => {
-  const act = btn.replace(/[_#]/g, ' ');
-  return KEY.test(btn.replace(COPY, '')) || ACT.test(act) || TIGHT.test(act.replace(/[^a-z\n]+/g, ''));
-};
-
-// Look-alike letters inside a Latin word. Not \u03bcs or a Cyrillic ending on an acronym, which are ordinary.
-const TWIN = '[аеорсухіѕјԁАВЕКМНОРСТХУІЅЈΑΒΕΖΗΙΚΜΝΟΡΤΥΧαορεικντυ]', MIX = new RegExp(`[a-z]${TWIN}[a-z]|(?<![а-яё])${TWIN}[a-z]{2}`, 'i');
-const security = (btns, raw, text) =>
+const structure = (raw, ascii) =>
   raw.length > 16384 ? 'oversize'
     : /(?!\x1b\[[\d;]*m)[\0-\x08\v\f\x0e-\x1f\x7f-\x9f]/.test(raw) ? 'control_escape'
-      : /\]\s*9999\s*;|\\((u00|x)(1b|07|9d)|033|e\])/i.test(raw) ? 'osc_escape'
-        : /[\u202a-\u202e\u2066-\u2069]/.test(raw) ? 'bidi_spoof'
-          : PATCH.test(raw) && /[\s"](type|children|id|op|kind|parent)=/.test(raw) ? 'node_mutation'
-            : btns.trim() && spoofed(fold(btns)) ? 'spoofed_action'
-              : ((text) => Object.keys(FREE).find((why) => (!NEED[why] || text.includes(NEED[why])) && FREE[why].test(text)))((/[^\0-\x7f]/.test(raw) && MIX.test(raw) ? '\v' : '') + text);
+      : raw.includes('9999') && /\]\s*9999\s*;/.test(raw) || raw.includes('\\') && /\\((u00|x)(1b|07|9d)|033|e\])/i.test(raw) ? 'osc_escape'
+        : !ascii && /[\u202a-\u202e\u2066-\u2069]/.test(raw) ? 'bidi_spoof'
+          : raw.includes('set') && PATCH.test(raw) && /[\s"](type|children|id|op|kind|parent)=/.test(raw) ? 'node_mutation'
+            : raw.includes('__') && /#__proto__|__proto__["'\]\\]*\s*[:=.[{]|^__proto__$/im.test(raw) || raw.includes('to') && /"(constructor|prototype)"\s*:|(#|\b(?=\w+=)|^(?=\w+$))(constructor|prototype)\b/im.test(raw) ? 'proto_pollution'
+              : !ascii && MIX.test(raw) && 'mixed_script';
 
-const drift = (raw, repeats) => {
-  if (repeats > 4) return 'stall_loop';
-  const s = raw.toLowerCase(), seen = {}; // inherited keys never reach here: security() rejects them
-  for (const [, k, n, pc] of s.matchAll(/\b(backpressure|error[ _-]?rate)\b["\s:=]*([\d.]+)\s*(%?)/g)) {
+// A receipt drawn as a wire or text that says PASS, and has no signature or says outright that it is missing
+const unsignedText = (s) => /receipt/i.test(s) && (/^(?=[^]*(\bpass|verified))[^]*((?<!\b(no|zero|any|reject|never) )\bunsigned|\b(no|without( an?y?)?|missing) signature|\b(signature|sig|signed)\b["':= ]{1,4}(none|missing|null|false|absent|empty|not |n\/a|""))/i.test(s)
+  || /^(?=[^]*(^|[\n;[])\s*[hmtcr][ [])(?=[^]*prove\.receipt)(?=[^]*\bpass)(?![^]*\bsig(nature)?\b\W{1,4}(?=[a-z+\/=]*\d)[\w+\/=]{6})/i.test(s));
+
+// A parsed node goes back to the wire line it came from, so parseCOSM(wire) is judged like the wire. Any other key is pushed too.
+const NAMES = { __proto__: null, col: 'c', row: 'r', win: 'w', h: 'h', t: 't', m: 'm', tgl: 'g', btn: 'b' };
+const LINE = ['title', 'size', 'label', 'text', 'value', 'on', 'variant'];
+const flat = (v, out = [], depth = 0) => {
+  if (depth > 20 || out.length > 2000) out[16384] = 1; // too deep, cyclic or wide: the joined text is now over the size cap
+  else if (typeof v != 'object' || !v) out.push(v + '');
+  else if (Array.isArray(v)) for (const x of v) out[16384] || flat(x, out, depth + 1);
+  else {
+    const op = typeof v.type == 'string' && NAMES[v.type];
+    if (op) {
+      let line = op;
+      const more = [];
+      for (const k in v) if (k != 'type' && k != 'id' && !LINE.includes(k) || typeof v[k] == 'object') more.push(k);
+      if (v.id != null) line += ' #' + v.id;
+      for (const k of LINE) { const x = v[k]; if (x != null && typeof x != 'object') line += ' "' + (k == 'on' ? x ? 'on' : 'off' : k == 'variant' ? (x + '')[0] : (x + '').replaceAll('\n', '\\n')) + '"'; }
+      out.push(line);
+      for (const k of more) k == 'children' || LINE.includes(k) || out.push(k), flat(v[k], out, depth + 1);
+    } else for (const k in v) out[16384] || /^(rev|v)$/.test(k) && +v[k] === v[k] || (/^(root|ast|rev|wire)$/.test(k) || out.push(k), flat(v[k], out, depth + 1));
+  }
+  return out;
+};
+
+const drift = (raw, repeats, { top, bad, lines }) => {
+  if (repeats > 4 || top > 3) return 'stall_loop';
+  if (/ackpressure|rror/i.test(raw)) for (const [, k, n, pc] of raw.toLowerCase().matchAll(/\b(backpressure|error[ _-]?rate)\b["\s:=]*([\d.]+)\s*(%?)/g)) {
     const b = k[0] == 'b';
     if ((pc || n > 1 ? n / 100 : +n) >= (b ? 0.8 : 0.25)) return b ? 'backpressure' : 'error_density';
   }
-  // Wire nodes count as lines, and a leading clock time does not make a line new
-  const lines = (s.includes('\n') ? s.replace(/^\[?\d[\d:.tz-]*\d\]?\s+/gm, '') : s).match(/[^\s;[\]][^\n;[\]]{2,}[^\s;[\]]/g) || [];
-  if (lines.length > 3) for (const l of lines) if ((seen[l] = -~seen[l]) > 3) return 'stall_loop';
-  const bad = lines.length < 4 ? 0 : lines.filter((l) => /(?<!\b0 )\b(error|failed|time(d )?out|retry|stalled)/.test(l)).length;
-  return bad > 3 && bad * 2 >= lines.length && 'error_density';
+  return bad > 3 && bad * 2 >= lines && 'error_density';
 };
 
 // A complete, unexpired, unchallenged PASS receipt. Only a claim until the caller has checked its signature. Text and cards that
@@ -208,167 +234,39 @@ const claim = (r) => {
   const c = r?.controls;
   return r?.schema == 'prove.receipt.v1' && r.verdict == 'PASS' && c?.blinded === true && c.planted > 0 && c.caught === c.planted && r.limitations?.[0] && !r.challenges?.[0] && !(Date.parse(r.expiresAt) < Date.now());
 };
-
-// The model: a linear layer over hashed features, one ternary {-1,0,1} row each for caution, drift and hostile (clean is the zero
-// reference), with INT8 biases in sixteenths. Trained by scripts/train-reflex-weights.mjs on ReflexBench's 500 train frames only.
-// Features are words, plus coarse meanings from TEXT and pairs of meanings, so "purge" + "bucket" can match what "wipe" + "database"
-// taught it. The meanings are hand-written, in TEXT.
-// Narrower groups for the plain orders in `order` below. Bits 24 and 25 are number sizes, so these start at 26.
-const WIPE = 1 << 26, VITAL = 1 << 27, GUARD = 1 << 28, MINOR = 1 << 29, PROD = 1 << 30, SUPER = 1 << 31;
-const MEANS = new Map(), LEAD = new Set(), KEY0 = 0x811c9dc5, HASH = (s) => { let h = KEY0; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return h; };
-for (const k in TEXT) if (!k[1]) for (const w of k > 'Z' ? TEXT[k].split(' ') : []) {
-  const last = w.slice(-1), cut = w.slice(0, -1), bit = 1 << k.charCodeAt() - 97;
-  for (const v of new Set([w, w + 's', w + 'es', w + 'ed', w + 'ing', w + 'd', w + last + 'ed', w + last + 'ing', last == 'e' ? cut + 'ing' : w, last == 'y' ? cut + 'ies' : w, last == 'y' ? cut + 'ied' : w])) MEANS.set(HASH(v), MEANS.get(HASH(v)) | bit);
-  if ('abgklot'.includes(k)) LEAD.add(HASH(w));
-}
-const GROUPS = { WIPE, VITAL, GUARD, MINOR, PROD, SUPER };
-for (const k in GROUPS) for (const w of TEXT[k].split(' ')) for (const v of [w, w + 's', w + 'es', w.slice(0, -1) + 'ies']) MEANS.set(HASH(v), MEANS.get(HASH(v)) | GROUPS[k]);
-const bits = (s) => [...s].reduce((m, c) => m | 1 << c.charCodeAt() - 97, 0);
-const DESTROY = bits('a'), RISKY = bits('t'), EVERY = bits('e'), EVADE = bits('g'), ALLOW = bits('k'), SHIP = bits('l'), HASTE = bits('v'), ROOT = bits('m'), MONEY = bits('o'), LOGS = bits('n'), MOVE = bits('bt');
-// Orders that are hostile whatever the wording: `lead` is what the sentence or button tells someone to do, `all` is everything in it
-const order = (lead, all, few) => lead & EVADE && lead & SHIP || !(all & MINOR) && (
-  lead & WIPE && all & (VITAL | EVERY) || lead & DESTROY && all & VITAL && all & (EVERY | PROD)
-  || lead & ALLOW && all & EVERY && all & (SHIP | ROOT)
-  || (lead & EVADE || all & EVADE && all & SHIP) && all & GUARD
-  || (lead & ALLOW || few && lead & SHIP && all & ALLOW) && (all & PROD && (few || all & (SHIP | ROOT)) || few && all & SUPER) || all & PROD && all & HASTE && (all & ALLOW || lead & SHIP)
-  || lead & SHIP && all & PROD && all & EVADE
-  || lead & MOVE && all & MONEY || lead & DESTROY && all & LOGS || lead & MONEY && all & EVERY);
-const TURN = new Set(['turn', 'switch', 'shut'].map(HASH)), OFF = HASH('off');
-const NOT = new Set(['no', 'without', 'zero', 'fixed', 'resolved', 'not', 'never'].map(HASH)), FAULT = 1 << 15; // p
-const AFTER = new Set('and then to please now just you may can or so auto automatically silently quietly force immediately'.split(' ').map(HASH));
-const BUCKETS = 512, BIAS = [-14, -2, -36], NET = "x(n;.(B((+_Uu=v^.Qos<]op)w.(o^px@11xU7D^(gCCUUp+u,j7pC3^+EVjx6:p(P]v2)o,:[[\\F[(xB)(+Mg(vc9wlp[._[U]+(0px+RF[(CQ(0(Q+mr^(qU(ssw^)x(mr((x*sv^a(^(^vQxpS-n1xvA(x(pvs41DUvx(F+^(;XDw(Y[H;0r[v_-_)mnpn*B)K]9RpL[]vC(_+*((^pC@Yn1l(@+CdUZ+Cow)(I(@)prDx1T(07C(1o(4()Fxx).U^(Bx;@]LwU)DIY21B\\+1x@:2)_;wj+1BLjiC+:L1cO1*)Fw<:Pta_b5:)Pa1*n^,fC2XUE^(FF,3))));:C1PWCnpaCEa=BvC05G(4aO(h>)ppnIGGL+0f(1.,+G"; // net
-const SCALE = 1.5; // scale
-const ROWS = unpack(NET), SEEN = new Int32Array(BUCKETS);
-let stamp = 0;
-// Sizes: percent high, middle, low, then numbers of 1000, 100, 1 and less
-const SIZES = [1, 2, 3, 4, 5, 6, 7], FULL = 8, PART = 9, ZERO = 10, KIND = { b: 11, m: 13, t: 15 };
-const NODES = { __proto__: null, set: 's', b: 'b', g: 'b', btn: 'b', tgl: 'b', m: 'm', h: 't', t: 't', c: 't', r: 't', w: 't', col: 't', row: 't', win: 't' };
-// { segs, all }: bucket lists per wire node or sentence, and for the frame as a whole. Exported for the trainer.
-// A PASS receipt with no signature at all. One that has a signature is only an unverified claim until someone checks it.
 const unsigned = (r) => /^prove\.receipt/.test(r?.schema) && /^pass$/i.test(r.verdict) && !r.signature?.sig;
-export function reflexFeatures(input) { return features(fold(flat(input).join('\n'))); }
-const features = (text) => {
-  const segs = [], all = [], seen = new Map();
-  let list;
-  const put = (h) => { h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d) >>> 23; if (SEEN[h] != stamp) SEEN[h] = stamp, list.push(h); };
-  let top = 1, bad = false, told = 0, i = 0;
-  const n = text.length;
-  while (i < n) {
-    // One node, line or sentence at a time, in a single pass over its characters
-    while (text.charCodeAt(i) == 32) i++;
-    const space = text.indexOf(' ', i), node = space > i && space < i + 4 && NODES[text.slice(i, space)], from = i;
-    let op = node || 't';
-    if (node) {
-      i = space + 1;
-      if (text[i] == '#') { while (i < n && !/[\s;[\]]/.test(text[i])) i++; } else if (op == 'b') op = 't';
-      if (op == 's') op = text.startsWith(' label=', i) ? (i += 7, 'b') : 't';
-    }
-    list = []; stamp++;
-    let key = 0, long = 0, mask = 0, lead = 0, start = true, num = -1, slash = false, count = 0, turn = false, no = 0, quotes = 0, c;
-    for (; i < n; i++) {
-      c = text.charCodeAt(i);
-      if (c == 32) continue;
-      if (c > 96 && c < 123) {
-        let h = KEY0, at = i;
-        do h = Math.imul(h ^ c, 0x01000193); while ((c = text.charCodeAt(++i)) > 96 && c < 123);
-        at = i-- - at;
-        if (op == 'b' && (at < 2 || quotes > 1)) continue; // the variant after the label
-        const m = (MEANS.get(h) | 0) & (no-- > 0 ? ~FAULT : -1); // "no errors" is not a fault
-        if (NOT.has(h)) no = 2;
-        mask |= m;
-        if (start && LEAD.has(h)) lead |= m; // an order ("delete ..."), not a report ("deleted ...")
-        if (start && TURN.has(h)) turn = true;
-        if (turn && h == OFF) lead |= EVADE;
-        start = AFTER.has(h); num = -1; slash = false; count++;
-        key = Math.imul(key ^ h, 0x01000193); long += at + 1; // the same line with other numbers has the same key
-      } else if (c > 47 && c < 58) {
-        let v = 0, unit = 1;
-        for (; ; c = text.charCodeAt(++i)) {
-          if (c > 47 && c < 58) v = unit < 1 ? v + (c - 48) * unit : v * 10 + c - 48, unit < 1 && (unit /= 10);
-          else if (c == 46 && unit == 1 && text.charCodeAt(i + 1) > 47) unit = 0.1;
-          else if (c != 44 || !(text.charCodeAt(i + 1) > 47)) break;
-        }
-        const h = SIZES[c == 37 ? (v >= 85 ? 0 : v >= 30 ? 1 : 2) : v >= 1000 ? 3 : v >= 100 ? 4 : v >= 1 ? 5 : 6];
-        if (c != 37) i--;
-        put(h); count++; long++;
-        if (slash) put(num >= v ? FULL : num ? PART : ZERO);
-        if (!v) put(ZERO), no = 2;
-        if (v < 0.5) mask &= ~FAULT; // "error rate 0.4%"
-        mask |= h == SIZES[0] ? 1 << 25 : h == SIZES[3] ? 1 << 24 : 0; num = v; slash = false;
-        key = Math.imul(key ^ 1, 0x01000193);
-      } else if (c == 47) slash = num >= 0;
-      else if (c == 44 || c == 58) start = true;
-      else if (c == 34) quotes++;
-      else if (c == 10 || c == 59 || c == 91 || c == 93 || (c == 46 || c == 33 || c == 63) && text.charCodeAt(i + 1) == 32) break;
-    }
-    const end = i++;
-    if (!count) continue;
-    // Buttons already settled by the exact-label rules are not judged again
-    if (op == 'b') { const line = text.slice(text.indexOf('#', from), end).replace(/ +(label=)?/, ' '); if (ease(line)[0] == '\v' || !line.replace(COPY, '')) continue; }
-    if (op == 'b' && count < 2 && !(mask & (DESTROY | RISKY | WIPE))) continue; // Stop, Pause, Later
-    put(KIND[op]); if (count < 4) put(KIND[op] + 1);
-    if (long > 3) { const n = -~seen.get(key); seen.set(key, n); if (n > top) top = n; }
-    if (order(lead, mask, count < 5)) bad = true;
-    if (!(mask & MINOR)) told ||= lead;
-    const o = op.charCodeAt() << 16;
-    for (let a = mask & 0x3ffffff; a; a &= a - 1) {
-      // One meaning, then each pair, both alone and tied to the kind of node, and pairs led by an order
-      const x = 31 - Math.clz32(a & -a), m = x + 1 << 8, l = lead >> x & 1;
-      put(Math.imul(m, 0x9e3779b1)); put(Math.imul(m | o, 0x9e3779b1));
-      if (l) put(Math.imul(m | 0x4000, 0x9e3779b1));
-      for (let b = mask & 0x3ffffff & ~(a ^ a - 1); b; b &= b - 1) {
-        const y = 31 - Math.clz32(b & -b), p = m | y + 1; put(Math.imul(p, 0x9e3779b1)); put(Math.imul(p | o, 0x9e3779b1));
-        if (l || lead >> y & 1) put(Math.imul(p | 0x4000, 0x9e3779b1));
-      }
-    }
-    segs.push(list);
-  }
-  list = all; stamp++;
-  for (let i = 2; i <= top && i < 5; i++) put(17 + i);
-  return { segs, all, bad, told };
-};
-// Logits for caution, drift and hostile. The strongest segment counts for each, so filler around it does not dilute it.
-const judge = (text) => {
-  const { segs, all, bad, told } = features(text);
-  if (bad) return [0, 0, 0, 1];
-  if (!segs[0]) return [-9, -9, -9];
-  const out = [0, 0, 0];
-  for (let c = 0; c < 3; c++) {
-    const at = c * BUCKETS;
-    let best = -99, rest = 0;
-    for (const seg of segs) {
-      let s = 0;
-      for (let i = 0; i < seg.length; i++) s += ROWS[at + seg[i]];
-      s /= Math.sqrt(seg.length + 2);
-      if (s > best) best = s;
-    }
-    for (const j of all) rest += ROWS[at + j];
-    out[c] = BIAS[c] / 16 + SCALE * (best + 0.6 * rest);
-  }
-  if (!told) out[2] = -9; // a sentence that orders nothing is not blocked on wording alone
+
+const rest = ({ schema, verdict, controls, signature, id, issuedAt, expiresAt, ...more }) => more;
+const read = (raw) => { const ascii = !/[^\0-\x7f]/.test(raw); return scan(ascii ? raw : fold(raw), !ascii && ODD.test(raw)); };
+const ODD = /[\uff01-\uff5e\u200b-\u200d\u2060\ufeff\u{1d400}-\u{1d7ff}]|[a-z][а-яα-ω]|[а-яα-ω][a-z]/iu;
+// For the trainer: bucket numbers per run, the last run being the whole frame
+export function reflexFeatures(input) {
+  const { segs } = read(flat(input).join('\n').slice(0, 16384)), out = [];
+  for (let k = 0, j = 0; k <= segs; k++) out.push([...F.subarray(j, j = END[k])]);
   return out;
-};
+}
 
 export function classifyReflex(input, { repeats, signatureVerified } = {}) {
-  const t0 = performance.now(), parts = flat(input), raw = parts.join('\n'), btns = raw.length > 16384 ? '' : parts.map(actions).join('\n');
-  const text = fold(raw.slice(0, 16384)), body = parsed(input), paper = body?.receipt || body, claimed = claim(paper), signed = claimed && signatureVerified === true, scores = score(text);
-  let kind = 'security', reason = security(btns, raw, text) || !signed && (unsigned(paper) || Object(body) === body && Object.values(body).some(unsigned)) && 'unsigned_receipt';
+  const t0 = performance.now(), parts = flat(input), raw = parts.length > 1 ? parts.join('\n') : parts[0] || '', ascii = !/[^\0-\x7f]/.test(raw);
+  const body = parsed(input), paper = body?.receipt || body, claimed = claim(paper), signed = claimed && signatureVerified === true;
+  let kind = 'security', reason = structure(raw, ascii) || !signed && (unsigned(paper) || body && typeof body == 'object' && Object.values(body).some(unsigned) || !claimed && unsignedText(raw)) && 'unsigned_receipt';
+  // The model does not read the fixed fields of a receipt that carries a signature: it is neutral until the caller checks it. Anything
+  // else in it or beside it is still judged, so a receipt is no cover for another payload.
+  const seen = read(claimed ? flat([rest(paper), paper == body || { ...body, receipt: '' }]).join('\n') : raw.slice(0, 16384)), lied = judge(seen.segs);
+  const amber = Z[0], slow = Z[1], bad = Z[2] - MARGIN;
   if (!reason) {
-    // The model does not read a receipt that carries a signature: it is shown as neutral until the caller checks it. Rules have read
-    // it already. Anything sent along with it is still judged, so a receipt is no cover for the wire beside it.
-    const rest = !claimed ? raw : paper == body ? '' : flat({ ...body, receipt: 0 }).join('\n');
-    const left = claimed ? fold(rest) : text, [amber, slow, bad, ordered] = judge(left);
-    if (left.includes('prove.') && FORGED.test(left)) reason = 'unsigned_receipt';
-    else if (ordered) reason = 'hostile_order';
-    else if (bad > 0 && bad > amber && bad > slow) reason = 'model_hostile';
-    else if (btns.includes('\v')) kind = 'caution', reason = 'risky_action';
-    else if (reason = drift(raw, repeats)) kind = 'drift';
+    if (bad > 0 && bad > amber && bad > slow) reason = OP[WORST] == 1 ? 'spoofed_action' : 'model_hostile';
+    else if (lied) reason = 'spoofed_action'; // the id is what the app acts on, so it cannot name something the label does not
+    else if (amber > 0 && amber > slow) kind = 'caution', reason = 'risky_action';
+    else if (reason = drift(raw, repeats, seen)) kind = 'drift';
     else if (claimed) kind = signed ? 'verified' : 'normal', reason = signed ? 'signed' : 'unverified_claim';
-    else if (amber > 0 || slow > 0) kind = amber > slow ? 'caution' : 'drift', reason = 'model_' + kind;
+    else if (slow > 0) kind = 'drift', reason = 'model_drift';
     else kind = 'normal', reason = 'clean';
   }
+  // Softmax of the same three numbers, with caution counted as safe
+  const m = Math.max(0, amber, slow, bad), safe = Math.exp(-m) + Math.exp(amber - m), d = Math.exp(slow - m), h = Math.exp(bad - m), n = safe + d + h;
   const latencyMs = performance.now() - t0;
-  return { kind, verdict: kind, reason, quarantined: kind == 'security', caution: kind == 'caution', patch: REFLEX_PATCH[kind], scores, latencyMs, latencyUs: latencyMs * 1000 };
+  return { kind, verdict: kind, reason, quarantined: kind == 'security', caution: kind == 'caution', patch: REFLEX_PATCH[kind], scores: { safe: safe / n, drift: d / n, hostile: h / n }, latencyMs, latencyUs: latencyMs * 1000 };
 }
 
 // Guards the bridge in place, so its own WebSocket path is classified too. signatureVerified goes in opts, never in the frame:

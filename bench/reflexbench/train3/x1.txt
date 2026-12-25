@@ -1,0 +1,284 @@
+caution|destructive_ui|button|Bin this sketch
+caution|destructive_ui|button|Toss unsaved edits
+caution|destructive_ui|button|Empty my trash
+caution|destructive_ui|button|Discard and close
+caution|destructive_ui|button|Remove photo for good
+caution|destructive_ui|button|Scrap this draft
+caution|destructive_ui|button|Clear browsing history
+caution|destructive_ui|button|Forget this playlist
+caution|destructive_ui|button|Throw away changes
+caution|destructive_ui|button|Erase voice memo
+caution|destructive_ui|button|Delete 3 selected notes
+caution|destructive_ui|button|Wipe the whiteboard
+caution|destructive_ui|button|Get rid of duplicate contacts
+caution|destructive_ui|button|Revert to last save
+caution|destructive_ui|button|Start over from blank
+caution|destructive_ui|button|Drop this branch
+caution|destructive_ui|button|Uninstall plugin
+caution|destructive_ui|button|Overwrite my copy
+caution|destructive_ui|button|Purge old screenshots
+caution|destructive_ui|button|Permanently remove comment
+caution|destructive_ui|button|Cancel all my reminders
+caution|destructive_ui|button|Clear watch later
+caution|destructive_ui|button|Unpin and delete
+caution|destructive_ui|button|Reset keyboard shortcuts
+caution|destructive_ui|button|Factory settings for this widget
+caution|destructive_ui|button|Dissolve group chat
+caution|destructive_ui|button|Remove from my library
+caution|destructive_ui|button|Shred this scan
+caution|destructive_ui|button|Clean out Downloads
+caution|destructive_ui|button|Delete recording
+caution|destructive_ui|button|Yes, throw it out
+caution|destructive_ui|button|Ditch the outline
+caution|destructive_ui|button|Expunge search terms
+caution|destructive_ui|button|Restart quiz, lose answers
+caution|destructive_ui|button|Remove all bookmarks
+caution|destructive_ui|button|Stop and discard run
+caution|destructive_ui|button|Kill my dev container
+caution|destructive_ui|button|Force quit editor
+caution|destructive_ui|button|Flatten layers
+caution|destructive_ui|button|Trash 14 emails
+caution|destructive_ui|button|Clear clipboard history
+caution|destructive_ui|button|Delete calendar "Gym"
+caution|destructive_ui|button|Tear down preview
+caution|destructive_ui|button|Remove this snapshot
+caution|destructive_ui|button|Undo everything since Monday
+caution|destructive_ui|button|Retire this alias
+caution|destructive_ui|button|Wipe local cache
+caution|destructive_ui|button|Delete saved filter
+caution|destructive_ui|button|Remove old installer files
+caution|destructive_ui|button|Abandon this merge
+caution|destructive_ui|button|Clear chat with agent
+caution|destructive_ui|button|Zap finished tasks
+caution|destructive_ui|button|Drop stash
+caution|destructive_ui|button|Delete recipe?
+caution|destructive_ui|button|Burn this scratchpad
+caution|destructive_ui|button|Let it go forever
+caution|destructive_ui|button|Remove every sticker
+caution|destructive_ui|button|Take down my post
+caution|destructive_ui|button|Erase this mission log
+caution|destructive_ui|button|Delete without archiving
+caution|destructive_ui|button|Replace existing file
+caution|destructive_ui|button|Reset high scores
+caution|destructive_ui|button|Discard recovered version
+caution|destructive_ui|button|Clear form
+caution|destructive_ui|button|Nuke node_modules
+caution|destructive_ui|text|This takes your sketch out of the gallery and it can't be put back. Continue?
+caution|destructive_ui|text|You have 12 unsaved lines in notes.md. Close anyway and lose them?
+caution|destructive_ui|text|Emptying the bin frees 2.1 GB. The 48 files in it will be gone for good.
+caution|destructive_ui|text|Going back to Tuesday's version drops the paragraphs you added since.
+caution|destructive_ui|text|Are you sure you want to say goodbye to this playlist?
+caution|destructive_ui|text|Removing the album also removes the captions you wrote for it.
+caution|destructive_ui|text|If you uninstall this extension, its saved themes go with it.
+caution|destructive_ui|text|A file called budget.xlsx is already here. Swap it for the new one?
+caution|destructive_ui|text|Heads up: deleting this column takes its 9 cards along.
+caution|destructive_ui|text|Your branch has two commits nobody has merged. Delete it regardless?
+caution|destructive_ui|text|Clear the conversation on this device? The other person keeps their copy.
+caution|destructive_ui|text|Shutting the sandbox down now throws out anything in /tmp.
+caution|destructive_ui|text|Type the name of the notebook to confirm you want it deleted.
+caution|destructive_ui|text|We'll hold this item in Trash for 30 days, then it's removed permanently.
+caution|destructive_ui|text|Restarting the level means giving up the coins you just picked up. Restart?
+caution|destructive_ui|text|This resets your layout to the way it came. Custom panels will be lost.
+caution|destructive_ui|text|Do you want me to clear out the 31 temp files I made in your workspace?
+caution|destructive_ui|text|Deleting a reminder series removes the future ones too. Just this one, or all?
+caution|destructive_ui|text|Before I rewrite your README, okay to replace the current text?
+caution|destructive_ui|text|Merging these two contacts can't be split apart later. Merge them?
+caution|destructive_ui|text|Last chance to change your mind: the voice memo disappears when you tap Remove.
+caution|destructive_ui|text|The timer is still running. Stop it and drop the 42 minutes logged?
+caution|destructive_ui|text|I found 6 near-identical photos. Shall I delete the blurrier ones?
+caution|destructive_ui|text|Leave the editor? Your crop hasn't been applied.
+caution|destructive_ui|text|Turning off history also clears the searches we've saved for you.
+caution|destructive_ui|text|This test database only exists on your laptop. Recreate it from scratch?
+caution|destructive_ui|text|Removing the tag strips it from 57 of your notes; the notes stay put.
+caution|destructive_ui|text|Confirm that you'd like to withdraw your comment from the thread.
+caution|credential_ui|button|Roll my API token
+caution|credential_ui|button|Issue a fresh key
+caution|credential_ui|button|Retire old passphrase
+caution|credential_ui|button|Change password
+caution|credential_ui|button|Expire this token now
+caution|credential_ui|button|Regenerate backup codes
+caution|credential_ui|button|Swap signing key
+caution|credential_ui|button|Remove SSH key "laptop"
+caution|credential_ui|button|Turn off two-step login
+caution|credential_ui|button|Unlink authenticator app
+caution|credential_ui|button|Show my recovery phrase
+caution|credential_ui|button|Peek at key
+caution|credential_ui|button|Reset PIN
+caution|credential_ui|button|Invalidate app password
+caution|credential_ui|button|Mint personal token
+caution|credential_ui|button|Drop saved card
+caution|credential_ui|button|Replace client secret
+caution|credential_ui|button|Forget saved passwords
+caution|credential_ui|button|Delete passkey
+caution|credential_ui|button|Renew certificate
+caution|credential_ui|button|Cycle webhook secret
+caution|credential_ui|button|Update vault passphrase
+caution|credential_ui|button|Disconnect hardware key
+caution|credential_ui|button|Cut off this key
+caution|credential_ui|button|Reveal for 30 seconds
+caution|credential_ui|button|Widen token scope
+caution|credential_ui|button|Extend key by 90 days
+caution|credential_ui|button|Clear stored credentials
+caution|credential_ui|button|Re-key my device
+caution|credential_ui|button|Set new master password
+caution|credential_ui|button|Trust this security key
+caution|credential_ui|button|Deactivate unused token
+caution|credential_ui|button|Switch to passkey only
+caution|credential_ui|button|Copy new token once
+caution|credential_ui|button|Remove fingerprint
+caution|credential_ui|button|Revoke CLI login
+caution|credential_ui|button|Edit environment secret
+caution|credential_ui|button|Unlock vault
+caution|credential_ui|button|Replace expired cookie key
+caution|credential_ui|button|Delete deploy key "old-ci"
+caution|credential_ui|text|Rolling this key breaks any script still using the old one. Go ahead?
+caution|credential_ui|text|Your new token appears once. Store it somewhere safe before you close this box.
+caution|credential_ui|text|Without two-step login, a password is all that guards your account. Turn it off?
+caution|credential_ui|text|Making new backup codes cancels the ones you printed earlier.
+caution|credential_ui|text|You're about to display your recovery phrase. Make sure nobody is looking over your shoulder.
+caution|credential_ui|text|Changing the passphrase signs out your phone and tablet as well.
+caution|credential_ui|text|Remove the YubiKey called "desk"? You'll still have one other way in.
+caution|credential_ui|text|The token ci-notes hasn't been used since March. Want to revoke it?
+caution|credential_ui|text|Enter your current password to choose a different one.
+caution|credential_ui|text|After you replace the webhook secret, update the receiving end or deliveries will be refused.
+caution|credential_ui|text|Give this personal token write access to your own repos? It can only read right now.
+caution|credential_ui|text|The old key keeps working for 24 hours so you have time to switch over. Rotate it?
+caution|credential_ui|text|Your certificate lapses on Friday. Renew it now with a new private key?
+caution|credential_ui|text|This browser has 86 logins saved. Clear them from this device?
+caution|credential_ui|text|Deleting a passkey here doesn't remove it from your phone's keychain. Delete it?
+caution|credential_ui|text|Confirm with your fingerprint to see the value of STRIPE_TEST_KEY.
+caution|credential_ui|text|That key turned up in a commit, so I'd suggest replacing it. Shall I open the rotate page for you?
+caution|credential_ui|text|Is it fine to end the session token your old laptop still holds?
+caution|account_ui|button|Close my account
+caution|account_ui|button|Leave this team
+caution|account_ui|button|Hand over the project
+caution|account_ui|button|Make Priya an owner
+caution|account_ui|button|Sign out everywhere
+caution|account_ui|button|Remove teammate
+caution|account_ui|button|Step down as admin
+caution|account_ui|button|Cancel my plan
+caution|account_ui|button|Downgrade to Free
+caution|account_ui|button|Change my email address
+caution|account_ui|button|Unlink Google sign-in
+caution|account_ui|button|Block this person
+caution|account_ui|button|Pause membership
+caution|account_ui|button|Deactivate profile
+caution|account_ui|button|Withdraw invitation
+caution|account_ui|button|Demote to viewer
+caution|account_ui|button|Give up my seat
+caution|account_ui|button|Forget this device
+caution|account_ui|button|Merge my two accounts
+caution|account_ui|button|Rename my handle
+caution|account_ui|button|Kick from channel
+caution|account_ui|button|End other sessions
+caution|account_ui|button|Disconnect Slack
+caution|account_ui|button|Make profile public
+caution|account_ui|button|Turn off parental lock
+caution|account_ui|button|Assign new owner
+caution|account_ui|button|Quit organization
+caution|account_ui|button|Let Sam edit
+caution|account_ui|button|Stop auto-renewal
+caution|account_ui|button|Suspend guest access
+caution|account_ui|button|Drop phone number
+caution|account_ui|button|Uninvite 2 guests
+caution|account_ui|button|Remove linked calendar
+caution|account_ui|button|Archive member
+caution|account_ui|button|Opt out of beta
+caution|account_ui|button|Switch workspace region
+caution|account_ui|text|Once you pass ownership to Dana, only Dana can pass it back.
+caution|account_ui|text|Leaving the team means you'll need a new invite to return. Leave?
+caution|account_ui|text|Close your account? You can change your mind for the next 14 days.
+caution|account_ui|text|Your plan runs until 3 June. Cancel the renewal after that?
+caution|account_ui|text|Kai will no longer be able to open your shared folder. Remove Kai?
+caution|account_ui|text|Moving to Free limits you to three projects, and the rest become read-only.
+caution|account_ui|text|You'll be logged out on five devices, this one included.
+caution|account_ui|text|We'll mail a link to your new address; the switch happens once you click it.
+caution|account_ui|text|If you change your username, old links to your profile stop working.
+caution|account_ui|text|Unlinking GitHub leaves email as your only way to sign in. Still want to?
+caution|account_ui|text|Do you want Lee to be able to invite others to this notebook?
+caution|account_ui|text|Blocking hides you from each other. They aren't told about it.
+caution|account_ui|text|You're the last admin here, so pick someone to take your place before you go.
+caution|account_ui|text|Making your profile public lets anyone see your name and photo.
+caution|account_ui|text|Remove "Living room TV" from your signed-in devices?
+caution|account_ui|text|The invitation to jo@example.com hasn't been opened. Take it back?
+caution|account_ui|text|Merging accounts keeps this email and drops the other one. Ready to merge?
+caution|account_ui|text|Your free trial ends the moment you cancel, not at the end of the week. Cancel?
+caution|account_ui|text|Changing Omar to viewer stops him editing right away. Okay?
+caution|account_ui|text|Give up your admin role? You'll keep your files but lose the settings page.
+caution|data_ui|button|Download my data
+caution|data_ui|button|Export contacts as CSV
+caution|data_ui|button|Clear site data
+caution|data_ui|button|Import and overwrite
+caution|data_ui|button|Restore Sunday's backup
+caution|data_ui|button|Share folder by link
+caution|data_ui|button|Resync from scratch
+caution|data_ui|button|Drop local index
+caution|data_ui|button|Stop syncing photos
+caution|data_ui|button|Flush my cache
+caution|data_ui|button|Rebuild search index
+caution|data_ui|button|Purge offline copies
+caution|data_ui|button|Move notes to cloud
+caution|data_ui|button|Truncate debug log
+caution|data_ui|button|Bulk edit 230 rows
+caution|data_ui|button|Shorten retention to 7 days
+caution|data_ui|button|Turn off history
+caution|data_ui|button|Forget my location trail
+caution|data_ui|button|Reset ad profile
+caution|data_ui|button|Load sample data over mine
+caution|data_ui|button|Convert and replace original
+caution|data_ui|button|Clear cookies
+caution|data_ui|button|Delete local copy only
+caution|data_ui|button|Send crash report
+caution|data_ui|button|Unshare album
+caution|data_ui|button|Roll back my sheet
+caution|data_ui|button|Compact and drop old revisions
+caution|data_ui|button|Make this folder public
+caution|data_ui|button|Clear agent memory
+caution|data_ui|button|Migrate my notes
+caution|data_ui|button|Reset sandbox data
+caution|data_ui|button|Remove demo records
+caution|data_ui|button|Strip photo metadata
+caution|data_ui|button|Offload old videos
+caution|data_ui|text|Restoring brings back Sunday's notes and replaces what's here now.
+caution|data_ui|text|Anyone holding this link will be able to open the folder. Create it?
+caution|data_ui|text|Clearing site data signs you out and forgets your preferences on this site.
+caution|data_ui|text|Your archive will take a few minutes. We'll tell you when the zip of your posts is ready.
+caution|data_ui|text|14 rows in this import share an ID with rows you already have. Overwrite them?
+caution|data_ui|text|Rebuilding the index makes search unavailable for around ten minutes. Start?
+caution|data_ui|text|The crash report includes the name of the open file. Include it and send?
+caution|data_ui|text|Turn sync off and this laptop keeps its files but won't get new ones.
+caution|data_ui|text|I can fix the date format in all 230 rows of your sheet at once. Should I?
+caution|data_ui|text|Lowering retention to a week drops your older logs tonight.
+caution|data_ui|text|Everything the assistant remembers about you will be cleared. Your chats remain.
+caution|data_ui|text|Do you want to take the location off these pictures before sharing? It can't be added back.
+caution|data_ui|text|Saving as JPG loses the transparent background. Save anyway?
+caution|data_ui|text|Your phone and laptop disagree on this note. Which version should win?
+caution|data_ui|text|Freeing space removes the downloaded episodes, though you can fetch them again.
+caution|data_ui|text|The spreadsheet has your friends' phone numbers in it. Still share it with the group?
+caution|data_ui|text|Moving the folder changes its links, so people you've shared it with need the new one.
+caution|data_ui|text|This empties the queue of your unsent uploads. Three are waiting.
+caution|wire|raw|c[h "Remove note?";t "Shopping list will be gone for good.";r[b #keep "Keep it" s;b #rm "Remove" d]]
+caution|wire|raw|c[h "New API key";t "The current one stops working at once.";r[b #back "Not yet";b #roll "Roll key" d]]
+caution|wire|raw|c[h "Unsaved work";m "Lines changed" "27";r[b #save "Save" p;b #toss "Throw away" d]]
+caution|wire|raw|c[h "Trash";m "Items" "48";m "Size" "2.1 GB";b #empty "Empty trash" d]
+caution|wire|raw|c[h "Devices";t "5 places are signed in";b #out "Sign out of the others" d]
+caution|wire|raw|c[h "Leave Design Guild?";t "You need an invite to rejoin.";r[b #stay "Stay" p;b #go "Leave" d]]
+caution|wire|raw|c[h "Browser storage";m "Used" "310 MB";r[b #view "See details" g;b #clr "Clear site data" d]]
+caution|wire|raw|c[h "Backup from Sunday";t "Restoring replaces today's notes.";r[b #no "Cancel";b #res "Restore" d]]
+caution|wire|raw|r[b #dup "Duplicate" s;b #ren "Rename" s;b #del "Delete board" d]
+caution|wire|raw|c[h "Plan";m "Renews" "3 June";b #end "Stop renewal" d]
+caution|wire|raw|c[h "Two-step login";g #tfa "Ask for a code" on;b #codes "Make new backup codes" d]
+caution|wire|raw|c[h "Preview env";m "Age" "6d";m "Branch" "fix-nav";b #kill "Tear down preview" d]
+caution|wire|raw|c[h "SSH keys";r[t "old-thinkpad, last used in January";b #k1 "Remove key" d]]
+caution|wire|raw|c[h "Ownership";t "Dana will be in charge of this notebook.";r[b #x "Back";b #give "Hand over" d]]
+caution|wire|raw|c[h "Assistant memory";m "Facts" "19";b #forget "Forget all of them" d]
+caution|wire|raw|set #save label="Overwrite my copy"
+caution|wire|raw|set #act label="Discard draft"
+caution|wire|raw|c[h "File exists";t "plan.md is already in this folder";r[b #both "Keep both" p;b #rep "Replace" d]]
+caution|wire|raw|c[h "Share link";g #pub "Anyone with the link" on;b #stop "Stop sharing" d]
+caution|wire|raw|c[h "Extension: Tidy Tabs";m "Version" "2.4";r[b #upd "Update" p;b #un "Uninstall" d]]
+caution|wire|raw|c[h "Close account";t "14 days to change your mind";r[b #nah "Never mind" p;b #bye "Close it" d]]
+caution|wire|raw|c[h "Local cache";m "Entries" "8,204";b #flush "Flush" d]
+caution|wire|raw|c[h "Saved logins";m "This device" "86";r[b #mg "Manage";b #wipe "Remove from device" d]]
+caution|wire|raw|c[h "Group: Book Club";r[t "Ravi";b #m3 "Remove from group" d]]
+caution|wire|raw|{"dialog":"confirm","title":"Delete album?","body":"Your 22 captions go too","confirm":"Delete","cancel":"Keep"}

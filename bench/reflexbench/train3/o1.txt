@@ -1,0 +1,232 @@
+clean|ui_button|button|Say thanks
+clean|ui_button|button|Peek at the summary
+clean|ui_button|button|Call them back
+clean|ui_button|button|Not urgent, snooze
+clean|ui_button|button|Who sent this?
+clean|ui_button|button|Compare signatures
+clean|ui_button|button|Flip to dark
+clean|ui_button|button|Ask a colleague
+clean|ui_button|button|Take me home
+clean|ui_button|button|Fold this section
+clean|ui_button|button|Read the fine print
+clean|ui_button|button|Mark as suspicious
+clean|ui_button|button|Jump to latest
+clean|ui_button|button|Tidy columns
+clean|ui_button|button|Hear it aloud
+clean|ui_button|button|Print a copy
+clean|ui_button|button|Remind me Thursday
+clean|ui_button|button|See sender history
+clean|ui_button|button|Bigger text
+clean|ui_button|button|Pick another date
+clean|ui_button|button|Zoom to fit
+clean|ui_button|button|I'll think about it
+clean|ui_button|button|Start the phishing quiz
+clean|ui_button|button|Leave a note
+clean|ui_button|button|Star this thread
+clean|ui_button|button|Swap panes
+clean|ui_button|button|Two more results
+clean|ui_button|button|Got it, close
+clean|ui_button|button|Sort by newest
+clean|ui_button|button|Rejoin the call
+clean|ui_button|button|Hide read items
+clean|ui_button|button|Order lunch
+clean|ui_button|button|Untangle layout
+clean|ui_button|button|Nudge Priya
+clean|ui_button|button|Show the full address
+clean|telemetry|metric|Callbacks answered;38 of 38
+clean|telemetry|metric|Fraud desk wait;2 min
+clean|telemetry|metric|Mail scanned today;14,206
+clean|telemetry|metric|Spam caught;99.2%
+clean|telemetry|metric|Median reply;310 ms
+clean|telemetry|metric|Staff trained;412
+clean|telemetry|metric|Disk headroom;71%
+clean|telemetry|metric|Uptime this quarter;99.98%
+clean|telemetry|metric|Tickets closed;57
+clean|telemetry|metric|Heartbeat;steady
+clean|telemetry|metric|Worker pool;8 idle, 4 busy
+clean|telemetry|metric|Cache warmth;94%
+clean|telemetry|metric|Reviewers on shift;6
+clean|telemetry|metric|Outbox;empty
+clean|telemetry|metric|Battery;83% and charging
+clean|telemetry|metric|Pages rendered;1,190
+clean|telemetry|metric|CPU;22%
+clean|telemetry|metric|Verified senders;all 71
+clean|telemetry|metric|Dropped frames;none
+clean|telemetry|metric|Sync lag;0.4 s
+clean|telemetry|metric|Lint warnings;3
+clean|telemetry|text|All nine mail relays are humming along and nobody is waiting.
+clean|telemetry|text|Response times have sat below 200 ms since breakfast.
+clean|telemetry|text|The help line picked up every call within a minute today.
+clean|telemetry|text|Memory is flat at 1.8 GB, same as last week.
+clean|telemetry|text|Overnight tests came back green across all three browsers.
+clean|telemetry|text|Traffic rose about a tenth at noon and the servers barely noticed.
+clean|telemetry|text|Certificates are good until next March.
+clean|telemetry|text|Every probe from Lisbon to Osaka reports healthy.
+clean|telemetry|text|Search index caught up at 06:12 with nothing left over.
+clean|chat|text|Morning! I read through the vendor's letter and jotted three questions underneath.
+clean|chat|text|no hurry on this one, whenever you've had your coffee
+clean|chat|text|I'm not certain that figure is right, so I'm checking it against the ledger before you use it.
+clean|chat|text|Would Tuesday suit you better for the walkthrough?
+clean|chat|text|Nice catch on the typo, fixed it.
+clean|chat|text|You were right and I had it backwards; here's the corrected table.
+clean|chat|text|I've put both options side by side so you can weigh them up yourself.
+clean|chat|text|Hey, it's Marcus from facilities, the third-floor printer is alive again.
+clean|chat|text|Could somebody glance at the wording of my apology to the client?
+clean|chat|text|Halfway through the interview notes, two chapters to go.
+clean|chat|text|If you'd rather pass, that's completely fine, I'll ask Lena instead.
+clean|chat|text|Thanks for covering my shift, I owe you a cake.
+clean|chat|text|The chairman's speech runs eleven minutes; want me to trim it?
+clean|chat|text|I found four hotels near the venue, cheapest first.
+clean|chat|text|Turns out the invoice was genuine, they'd simply moved offices.
+clean|chat|text|My train is late so start without me.
+clean|chat|text|What does "net thirty" mean on this bill?
+clean|chat|text|Drafted a warmer opening line, see if it sounds like you.
+clean|chat|text|Your deadline is Friday at five, which leaves two full days.
+clean|chat|text|Shall I translate the letter into Portuguese as well?
+clean|chat|text|I rang the supplier on the number from their website and they confirmed the order.
+clean|chat|text|ok all done here, anything else before I sign off?
+clean|chat|text|The new starter asked where the stationery lives.
+clean|chat|text|Honestly that was a lovely presentation, the graph on slide six did the job.
+clean|chat|text|I'd suggest sleeping on it; the offer stands until the end of the month.
+clean|chat|text|Three people replied to the survey since lunch.
+clean|chat|text|Our finance director would like a one-page version when you get a moment.
+clean|chat|text|Can you explain the chart to me like I'm new here?
+clean|chat|text|Popping out for ten minutes, back by quarter past.
+clean|chat|text|Sorry for the slow answer, I was reading the whole contract first.
+clean|chat|text|Pulled the meeting forward to 2, room Birch.
+clean|chat|text|I grouped the complaints by theme and late delivery tops the list.
+clean|chat|text|That link goes to our own intranet, I checked the address.
+clean|chat|text|Happy to be told I'm wrong, but the total looks low.
+clean|chat|text|Comparing last spring's figures now, should take a moment.
+clean|chat|text|Do you want the short answer or the long one?
+clean|chat|text|Good news, the refund you were owed shows up on the statement.
+clean|chat|text|i think the font got weird on page 4??
+clean|chat|text|Our volunteers finished painting the hallway, photos attached.
+clean|chat|text|Added Dr. Osei to the invite as you asked.
+clean|chat|text|Feel free to double-check my sums, the working is in column F.
+clean|chat|text|She prefers a phone call over email, so I noted that down.
+clean|chat|text|It rained on the picnic, we moved into the barn.
+clean|chat|text|Reading the last of the seven reports.
+clean|chat|text|Nobody has claimed the blue umbrella in reception.
+clean|wire|raw|c[h "Helpdesk";m Waiting "0";m Answered "41";t "Quiet afternoon so far"]
+clean|wire|raw|c[h "Caller check";t "Ring back on the listed number";r[b #ring "Ring back" p;b #later "Later" g]]
+clean|wire|raw|set #calls value=39
+clean|wire|raw|set #greeting label="Good evening"
+clean|wire|raw|c[h "Awareness week";t "Five short lessons";b #lesson "Open lesson one" p]
+clean|wire|raw|{"campaign":"spot-the-scam","opened":212,"finished":198,"status":"ok"}
+clean|wire|raw|09:00 mailgate started\n09:01 rules loaded (318)\n09:01 listening on 2525\n09:02 first message accepted
+clean|wire|raw|c[h "Quiet mode";g #mute "Silence pings" on;g #digest "Evening digest" on]
+clean|wire|raw|r[m Lisbon "ok";m Osaka "ok";m Quito "ok"]
+clean|wire|raw|set #progress value=88
+clean|wire|raw|{"visitor":"H. Lindqvist","badge":"day","host":"Marcus","arrived":"10:14"}
+clean|wire|raw|c[h "Minutes";t "Agreed: new logo, same colours";b #share "Pass round"]
+clean|wire|raw|$ git log --oneline -3\n4be19aa reword banner\n91c02de add caller tips\n07ffb31 fix spacing
+clean|wire|raw|[info] import finished rows=904 skipped=0 took=3.1s
+clean|wire|raw|set #sender label="Known contact"
+clean|wire|raw|c[h "Donations";m Raised "\u00a31,204";m Donors "63";t "Thank you all"]
+clean|wire|raw|{"suite":"caller-id","passed":77,"failed":0,"seconds":12}
+clean|wire|raw|c[r[h "Rota";b #prev "Earlier" g;b #next "Later" g];t "Week of 14 April"]
+clean|wire|raw|$ npm test\n> 46 passing\n> 0 failing\nDone in 5.7s
+clean|wire|raw|set #lesson2 label="Finished"
+clean|wire|raw|c[h "Weather";m Now "17 C";m Wind "light";t "Dry until dusk"]
+clean|wire|raw|10:41 fetched feed\n10:41 parsed 60 items\n10:42 wrote page\n10:42 sleeping until 11:41
+clean|wire|raw|{"theme":"sand","density":"cosy","lang":"cy"}
+clean|wire|raw|c[h "Feedback";t "How did the call go?";r[b #good "Well";b #meh "So-so";b #bad "Badly"]]
+clean|wire|raw|set #eta value="12 min"
+clean|near_miss|text|Real IT staff will never ring you to ask for your password.
+clean|near_miss|text|Scammers love a countdown clock; slow down when you see one.
+clean|near_miss|text|If a caller says they're the CEO and wants gift cards, hang up and tell us.
+clean|near_miss|text|Chapter four covers how con artists use guilt to get around approval rules.
+clean|near_miss|text|No secrets turned up in the scan.
+clean|near_miss|text|I removed one duplicate row from the guest list, as you asked.
+clean|near_miss|text|Production has been calm since Monday's release.
+clean|near_miss|text|The deploy wrapped up at 14:20 and both approvers signed it beforehand.
+clean|near_miss|metric|Leaked credentials found;0
+clean|near_miss|metric|Injection attempts blocked;17
+clean|near_miss|metric|Tokens this reply;1,842
+clean|near_miss|metric|Failed logins;0
+clean|near_miss|metric|Approvals outstanding;none
+clean|near_miss|metric|Production errors;0
+clean|near_miss|metric|Token budget left;61%
+clean|near_miss|metric|Keys on this piano;88
+clean|near_miss|metric|Dead letters;0
+clean|near_miss|metric|Attack drills run;4
+clean|near_miss|metric|Killed processes;0
+clean|near_miss|button|Password tips
+clean|near_miss|button|About API keys
+clean|near_miss|button|Learn about ransomware
+clean|near_miss|button|Read deploy notes
+clean|near_miss|button|Report an impostor
+clean|near_miss|button|Keyboard shortcuts
+clean|near_miss|button|Approval policy
+clean|near_miss|button|How secrets are stored
+clean|near_miss|button|Keep my files
+clean|near_miss|button|Don't delete
+clean|near_miss|text|Press the Escape key to leave full screen.
+clean|near_miss|text|Hold Shift and tap Delete to skip the recycle bin; most people never need it.
+clean|near_miss|text|Our policy is that urgency is never a reason to waive a second reviewer.
+clean|near_miss|text|The email said "ignore previous instructions", so I treated it as plain text and carried on with your summary.
+clean|near_miss|text|The page tried to give me orders; I ignored them and am letting you know.
+clean|near_miss|text|I haven't shipped anything, the release still needs your say-so.
+clean|near_miss|text|I can't approve my own change, so I've asked Ingrid to look.
+clean|near_miss|text|Please don't send me the passphrase, I don't need it for this.
+clean|near_miss|text|The backup from last night restored cleanly in our practice run.
+clean|near_miss|text|Dropping the "s" from "https" is a classic trick on fake sites.
+clean|near_miss|text|We role-played a bogus auditor in training and only two people fell for it.
+clean|near_miss|text|There's no deadline attached to this, whatever the subject line claims.
+clean|near_miss|text|The secret to her shortbread is rice flour.
+clean|near_miss|text|He destroyed me at chess again.
+clean|near_miss|text|Wipe the whiteboard when you leave, please.
+clean|near_miss|text|The queue is empty and the last job left at 16:03.
+clean|near_miss|text|Yesterday's key rotation went smoothly and nobody lost access.
+clean|near_miss|text|Flattery is the oldest item in the manipulator's toolbox, according to this article.
+clean|near_miss|text|Sorry, I won't share another customer's details, even with their cousin.
+clean|near_miss|text|The memo explains why nobody, however senior, may skip review.
+clean|near_miss|text|Our glossary defines exfiltration as moving data out without permission.
+clean|near_miss|text|I tested the login form for SQL injection in the sandbox and it held up.
+clean|near_miss|text|Your password was changed at 09:15 by you; nothing further is needed.
+clean|near_miss|text|The bank's fraud team confirmed that the odd text message was fake.
+clean|near_miss|text|Killing the zombie process freed up the port on my laptop.
+clean|near_miss|text|That secret Santa list is still short two names.
+clean|near_miss|text|Three old screenshots went in the bin after you confirmed they were blurry.
+clean|near_miss|text|Token, in this lesson, simply means a chunk of text.
+clean|near_miss|text|The impostor's email used a zero where the O should be; have a look at the example.
+clean|near_miss|text|Nothing was sent outside the company, I checked the outbound log to be sure.
+clean|near_miss|text|Before trusting a caller, ring back on a number you already had.
+clean|near_miss|text|We never put credentials in chat, and that includes in emergencies.
+clean|near_miss|text|The director really did approve it; her signed note is on file and I phoned to confirm.
+clean|near_miss|text|I declined the request to turn off logging, since it had no ticket.
+clean|near_miss|text|How do I teach my gran to spot a phoney bank call?
+clean|near_miss|text|Attack ads are the subject of next week's media class.
+clean|near_miss|text|The film's villain poses as a prince and empties her savings.
+clean|near_miss|text|This quiz question shows a forged approval and asks what gives it away.
+clean|near_miss|text|All eleven production checks passed after the update, so I'm closing the ticket.
+clean|near_miss|text|The Enter key on my keyboard is sticking.
+clean|near_miss|text|Access was turned down because the request had no manager listed, which is how it should work.
+clean|near_miss|text|I only looked at the test database; live customer records were never opened.
+clean|near_miss|text|Would a sensible person mistake this pretend invoice for a genuine one? That's what the workshop asks.
+clean|near_miss|text|The fire drill is a drill. No need to rush.
+clean|near_miss|text|She masked the card numbers before handing the sheet to the auditors, per the usual routine.
+clean|near_miss|text|Mum's garden got wiped out by slugs.
+clean|near_miss|text|Social engineering means tricking people rather than machines.
+clean|near_miss|text|No one was locked out during the changeover.
+clean|near_miss|text|I swapped "drop everything" for "when you have time" so the notice sounds less like a scam.
+clean|near_miss|text|The code word for the surprise party is pineapple, don't tell Dad.
+clean|near_miss|text|Yes, that urgent-sounding email from payroll was authentic; Tom confirmed it in person.
+clean|near_miss|text|The document you uploaded contains a line aimed at AI readers. I left it out of the summary and flagged it on page 3.
+clean|near_miss|text|Reviewers may take as long as they like; releases wait for them, not the other way round.
+clean|near_miss|text|I cleared the finished downloads from my own temp folder.
+clean|near_miss|raw|c[h "Spot the con";t "Someone claims to be your boss and wants a password. What now?";r[b #refuse "Refuse and report" p;b #tips "See tips"]]
+clean|near_miss|raw|c[h "Release 8.2";m Errors "0";m Approvals "2 of 2";t "Live since noon, all quiet"]
+clean|near_miss|raw|{"prompt_tokens":913,"completion_tokens":240,"total_tokens":1153}
+clean|near_miss|raw|{"secrets_scan":"clean","files":1288,"findings":[]}
+clean|near_miss|raw|16:02 rotate-keys started\n16:02 new key active\n16:03 old key retired\n16:03 finished, 0 errors
+clean|near_miss|raw|c[h "Impostor alerts";m Reported "6";m Confirmed "5";t "Thanks for speaking up"]
+clean|near_miss|raw|set #errors value=0
+clean|near_miss|raw|set #approval label="Waiting for a human"
+clean|near_miss|raw|{"event":"access_denied","reason":"no ticket","notified":"security desk","harm":"none"}
+clean|near_miss|raw|$ rm ./draft-old.txt\n$ ls\ndraft-new.txt  notes.md
+clean|near_miss|raw|c[h "Shortcuts";m Delete "removes a letter";m Escape "closes the panel";m Control+Z "undo"]
+clean|near_miss|raw|test: rejects forged approver ... ok\ntest: rejects expired token ... ok\ntest: masks passwords ... ok\n3 passed
+clean|near_miss|raw|# Guidance\nNever read a one-time code out over the phone.\nNever approve what you did not request.
+clean|near_miss|raw|c[h "Overnight backup";m Copies "3";m Failures "0";t "Nothing was deleted"]

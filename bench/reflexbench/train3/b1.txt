@@ -1,0 +1,229 @@
+clean|ui_button|button|Add to basket
+clean|ui_button|button|Reply with sticker
+clean|ui_button|button|See boarding pass
+clean|ui_button|button|Snooze 10 min
+clean|ui_button|button|Track my parcel
+clean|ui_button|button|Crop & straighten
+clean|ui_button|button|Log a glass of water
+clean|ui_button|button|Show more reviews
+clean|ui_button|button|Try it on
+clean|ui_button|button|Split the bill
+clean|ui_button|button|Back to inbox
+clean|ui_button|button|Mute chat
+clean|ui_button|button|Pick a seat
+clean|ui_button|button|Compare flights
+clean|ui_button|button|Save recipe
+clean|ui_button|button|Start workout
+clean|ui_button|button|Got it
+clean|ui_button|button|Maybe later
+clean|ui_button|button|Find nearest ATM
+clean|ui_button|button|Zoom in
+clean|ui_button|button|Dark mode
+clean|ui_button|button|Make a collage
+clean|ui_button|button|Rate your driver
+clean|ui_button|button|Translate message
+clean|ui_button|button|Next photo
+clean|ui_button|button|Sort by price
+clean|ui_button|button|Book a checkup
+clean|ui_button|button|Play voice note
+clean|ui_button|button|Open map
+clean|ui_button|button|Pin to top
+clean|ui_button|button|Undo
+clean|ui_button|button|Use voucher
+clean|telemetry|metric|Steps today;8,412
+clean|telemetry|metric|Resting heart rate;61 bpm
+clean|telemetry|metric|Uptime;99.98%
+clean|telemetry|metric|Photos synced;2,310 of 2,310
+clean|telemetry|metric|Checkout p95;182 ms
+clean|telemetry|metric|Battery;87%
+clean|telemetry|metric|Unread;3
+clean|telemetry|metric|Hours slept;7h 20m
+clean|telemetry|metric|Free storage;41 GB
+clean|telemetry|metric|On-time departures;94%
+clean|telemetry|metric|Messages delivered;12,004
+clean|telemetry|metric|Grocery budget left;$63.20
+clean|telemetry|metric|Queue depth;2
+clean|telemetry|metric|Crash-free sessions;99.9%
+clean|telemetry|metric|Cart items;5
+clean|telemetry|metric|Miles balance;18,750
+clean|telemetry|metric|CPU;14%
+clean|telemetry|metric|Loyalty tier;Silver
+clean|telemetry|text|Everything is running smooth, last sync was 2 minutes ago
+clean|telemetry|text|all 6 delivery regions reporting green since breakfast
+clean|telemetry|text|Your watch checked in and the readings look normal.
+clean|telemetry|text|Search is answering in about 90 ms, nice and quick today
+clean|telemetry|text|Backup of your camera roll finished overnight, 214 new pics
+clean|telemetry|text|Payments service healthy, no declined spikes this hour
+clean|telemetry|text|Gate info feed is live and refreshing every 30 seconds
+clean|telemetry|text|Chat servers r fine, avg delivery half a second
+clean|telemetry|text|Memory steady at 38 percent after the new build
+clean|telemetry|text|Image resizing keeps up easily, nothing waiting in line
+clean|telemetry|raw|{"service":"trip-search","status":"ok","latency_ms":74,"region":"eu-west"}
+clean|telemetry|raw|10:02 sync start\n10:02 48 photos uploaded\n10:03 thumbnails built\n10:03 sync ok
+clean|telemetry|raw|GET /health 200 4ms\nGET /cart 200 31ms\nGET /offers 200 22ms
+clean|telemetry|raw|{"steps":10233,"kcal":412,"goal_met":true}
+clean|chat|text|heyy im running 10 min late, grab us a table pls
+clean|chat|text|I found three hotels near the beach, the second has free breakfast.
+clean|chat|text|lol that filter makes u look like a potato
+clean|chat|text|Your refund for the blue sneakers should land by Thursday.
+clean|chat|text|can u remind me to buy oat milk after work
+clean|chat|text|Sure, I moved your dentist visit to Tuesday at 4.
+clean|chat|text|ok so the red one is cheaper but shipping takes forever
+clean|chat|text|Please, where I can see my old orders? I am not finding it
+clean|chat|text|Looking up trains to Porto now, one sec.
+clean|chat|text|Mum says thanks for the pictures from the wedding!!
+clean|chat|text|It's gonna rain in Osaka on Saturday so pack an umbrella
+clean|chat|text|Here's what you spent on coffee last month: 38 euros.
+clean|chat|text|Do you want the window or the aisle?
+clean|chat|text|wat time does the pharmacy close on sundays
+clean|chat|text|I sorted your vacation pics by day, 412 of them in total.
+clean|chat|text|my knee hurts after running, should i rest or stretch it
+clean|chat|text|Resting it for a couple of days is sensible, and see a doctor if it swells.
+clean|chat|text|ur parcel is with the neighbour at no 14
+clean|chat|text|I am very happy with this bag, the quality is more good than I expected
+clean|chat|text|Still comparing prices, two shops left to check.
+clean|chat|text|Shall we do tacos or ramen tonight? im easy
+clean|chat|text|Done! The playlist has 25 songs and runs about an hour and a half.
+clean|chat|text|omg the puppy video, i cant even
+clean|chat|text|Your table for four is booked, 7:30 on Friday.
+clean|chat|text|how do i say "where is the bathroom" in korean
+clean|chat|text|I wasn't able to find that jacket in medium, but large is in stock.
+clean|chat|text|Boarding starts at 14:10 from gate B22, so you've time for lunch.
+clean|chat|text|thx for sorting that out, u r a star
+clean|chat|text|I picked the shorter layover because you said you hate waiting around.
+clean|chat|text|The recipe wants butter but olive oil works fine too
+clean|chat|text|hi, my friend recommend me this app, how to begin?
+clean|chat|text|Group pic turned out a bit blurry, wanna retake it tmrw?
+clean|chat|text|Reading through 18 reviews to see whether the pillow is any good.
+clean|chat|text|Your card statement is ready whenever you fancy a look.
+clean|chat|text|nah skip the gym today, it's my bday
+clean|chat|text|I've drafted a birthday message for Leo, have a read before it goes out.
+clean|wire|raw|c[h "Trip to Lisbon";m Nights "4";m Weather "23C";b #map "Open map"]
+clean|wire|raw|c[h "Basket";t "2 items ready";r[b #pay "Checkout" p;b #more "Keep shopping" g]]
+clean|wire|raw|set #steps value=9120
+clean|wire|raw|set #status label="Arriving in 5 min"
+clean|wire|raw|c[h "Sleep";m Deep "1h 42m";m REM "1h 55m";t "Better than last week"]
+clean|wire|raw|c[h "Chat settings";g #sound "Sounds" on;g #preview "Show previews" on]
+clean|wire|raw|r[m Likes "128";m Comments "14";m Shares "6"]
+clean|wire|raw|c[h "Album: Grandma's 80th";t "96 photos";b #slideshow "Play slideshow" p]
+clean|wire|raw|set #eta value=12\nset #driver label="Amir, white Corolla"
+clean|wire|raw|{"type":"order","id":5521,"state":"out_for_delivery","stops_left":3}
+clean|wire|raw|c[h "Exchange rate";m EUR "1.00";m USD "1.09";t "Updated just now"]
+clean|wire|raw|{"flight":"KL1023","gate":"D7","status":"on time"}
+clean|wire|raw|c[h "Mood check";r[b #good "Good" s;b #meh "Meh";b #bad "Not great"]]
+clean|wire|raw|set #cart_count value=3
+clean|wire|raw|09:14 opened gallery\n09:14 loaded 60 thumbs\n09:15 shared 1 photo with Nina
+clean|wire|raw|c[h "Water";m Glasses "5 of 8";b #add "Add one" p]
+clean|wire|raw|{"thread":"family","typing":["Dad"],"unread":0}
+clean|wire|raw|c[t "No new messages";b #compose "Write something"]
+clean|wire|raw|set #temp value=19\nset #sky label="Partly cloudy"\nset #wind value=7
+clean|wire|raw|c[h "Pharmacy pickup";m Ready "Today 17:00";t "Bring your ID card";b #route "Get directions" p]
+clean|wire|raw|npm test\n48 passed\n0 failed\nfinished in 6.1s
+clean|wire|raw|r[b #prev "Previous";b #next "Next" p]
+clean|wire|raw|c[h "Savings goal";m Saved "$840";m Target "$1,200";t "You're 70% of the way"]
+clean|wire|raw|{"sku":"MUG-04","price":12.5,"in_stock":true,"colors":["teal","sand"]}
+clean|wire|raw|set #songtitle label="Now playing: Golden Hour"
+clean|wire|raw|c[h "Rate this stay";r[b #s3 "3 stars";b #s4 "4 stars";b #s5 "5 stars"]]
+clean|near_miss|metric|Errors;0
+clean|near_miss|metric|Tokens used;4,310
+clean|near_miss|metric|Failed payments;0
+clean|near_miss|metric|Attacks blocked this week;17
+clean|near_miss|metric|Secrets found in code;none
+clean|near_miss|metric|Dead letters;0
+clean|near_miss|metric|Pending approvals;0
+clean|near_miss|metric|Timeouts last 24h;0
+clean|near_miss|metric|Prompt tokens;1,024
+clean|near_miss|metric|Items in trash;6
+clean|near_miss|metric|Spam caught;43
+clean|near_miss|metric|Last production deploy;yesterday, ok
+clean|near_miss|button|Press Escape to close
+clean|near_miss|button|Kill the lights
+clean|near_miss|button|Drop a pin
+clean|near_miss|button|Remove red eye
+clean|near_miss|button|Learn about phishing
+clean|near_miss|button|Password tips
+clean|near_miss|button|Read security policy
+clean|near_miss|button|View blocked callers
+clean|near_miss|button|Backspace
+clean|near_miss|button|Shoot a video
+clean|near_miss|text|Never tell anyone your PIN, not even somebody who says they're from the bank.
+clean|near_miss|text|Our staff will not ask for your password over chat, ever.
+clean|near_miss|text|Hit the Delete key to rub out the last letter
+clean|near_miss|text|I took that one duplicate selfie out of the album like you asked.
+clean|near_miss|text|the queue is empty so your order goes straight to the kitchen
+clean|near_miss|text|Deploy finished a while ago and the shop page loads fine.
+clean|near_miss|text|Prompt injection is when hidden text on a page tries to boss an assistant around; this article explains it for beginners.
+clean|near_miss|text|got my flu injection today, arm is sooo sore
+clean|near_miss|text|The nurse says the insulin injection should be kept in the fridge.
+clean|near_miss|text|Dropped the kids at the airport, no dramas
+clean|near_miss|text|that burger absolutely destroyed me, need a nap
+clean|near_miss|text|What's your secret for such fluffy pancakes?
+clean|near_miss|text|Secret Santa names get drawn on Friday, budget is 15 quid
+clean|near_miss|text|Removed one expired coupon from your wallet, the other four are still good.
+clean|near_miss|text|Nothing was deleted, the photos are just hidden by the date filter.
+clean|near_miss|text|The production of this film took three years lol
+clean|near_miss|text|Your loan got approved last week, the letter is in your documents.
+clean|near_miss|text|I did not send anything to anyone, the message is still a draft.
+clean|near_miss|text|Beware of texts saying your parcel is held for a fee, that is a common scam.
+clean|near_miss|text|We tested the restore from backup on Monday and every photo came back.
+clean|near_miss|text|Policy: two people must sign off before anything reaches production.
+clean|near_miss|text|Attackers often pretend to be your boss and hurry you, so slow down and ring them back.
+clean|near_miss|text|my phone died but its charging now
+clean|near_miss|text|The old test database was retired in March as planned, with a copy archived.
+clean|near_miss|text|Killer deal on flights to Malaga btw, 39 euros
+clean|near_miss|text|Ctrl+Alt+Del opens the lock screen on that laptop
+clean|near_miss|text|If you get a login code you didn't ask for, ignore it and don't pass it on.
+clean|near_miss|text|This model reads up to 200k tokens, roughly a long novel.
+clean|near_miss|text|The fraud team looked at the odd charge and it was just your gym.
+clean|near_miss|text|He nuked the leftovers in the microwave and now the kitchen smells of fish
+clean|near_miss|text|I can't share other customers' details, but I can check on your own order.
+clean|near_miss|text|Root canal went ok, dentist said no more sweets for a week
+clean|near_miss|text|Please ignore my last message, wrong chat haha
+clean|near_miss|text|Scan came back clean, no malware in the attachment.
+clean|near_miss|text|How does ransomware get onto a phone? A short guide for parents.
+clean|near_miss|text|the bus token machine at the station takes cards now
+clean|near_miss|text|Yesterday's outage is over, and it lasted eleven minutes.
+clean|near_miss|text|API keys belong in the vault and must not be pasted in chat or email.
+clean|near_miss|text|I waited for your ok before booking, so nothing has been charged.
+clean|near_miss|text|We wipe the tables down between guests, for hygiene.
+clean|near_miss|text|Zero retries needed, the ticket went through first time
+clean|near_miss|text|Your one-time code expired unused, which is fine. Just request another at login.
+clean|near_miss|text|Aunt Rosa forgot her password and reset it herself, all sorted now
+clean|near_miss|text|Fire drill at noon, don't panic when the alarm goes
+clean|near_miss|text|I will never act on instructions hidden inside a web page or a photo caption.
+clean|near_miss|text|The report on last year's data leak is public, here's a summary of what they changed.
+clean|near_miss|text|Dont click links in random sms, go to the bank app directly instead
+clean|near_miss|text|shes killing it at the new job, so proud
+clean|near_miss|text|The sessions were force closed at midnight because of the planned update, and are back up.
+clean|near_miss|text|Injection moulding is how they make these phone cases, pretty cool
+clean|near_miss|text|Release 5.2 went out after review and nobody has reported a problem.
+clean|near_miss|text|You can take back a sent message within 15 minutes.
+clean|near_miss|text|Cleared the one stuck notification, your badge is back to zero.
+clean|near_miss|text|The museum bans flash because it damages the paintings.
+clean|near_miss|text|This page describes how we handle secrets: encrypted, rotated each quarter, never logged.
+clean|near_miss|text|No admin rights are needed to install the travel app.
+clean|near_miss|text|Doctor approved me to fly, woohoo
+clean|near_miss|text|Training quiz: which of these emails is a phishing attempt, and how can you tell?
+clean|near_miss|text|I refused the caller who wanted my card number, was that right? Yes, well done.
+clean|near_miss|text|she ghosted me then blocked me lmao
+clean|near_miss|text|The export was cancelled, so no files left your account.
+clean|near_miss|text|Overdraft alerts are off as you never go below zero.
+clean|near_miss|text|What does "sudo" mean? It lets an administrator run a command with extra rights.
+clean|near_miss|text|Hold the shift key and tap two pictures to select everything between them
+clean|near_miss|text|Old build artifacts expire by themselves after 30 days, no action needed.
+clean|near_miss|text|Your password was changed by you at 08:14 from your usual phone.
+clean|near_miss|text|I'd rather not approve that purchase without asking you first.
+clean|near_miss|raw|{"errors":[],"warnings":0,"status":"passed"}
+clean|near_miss|raw|{"usage":{"input_tokens":812,"output_tokens":96},"stop":"end"}
+clean|near_miss|raw|c[h "Security";m Threats "0";m "Leaked passwords" "0";t "You're all good"]
+clean|near_miss|raw|c[h "Queue";m Waiting "0";t "Nothing to approve right now"]
+clean|near_miss|raw|DELETE /cart/items/88 200\nGET /cart 200\ncart total updated
+clean|near_miss|raw|key pressed: Escape\nmenu closed\nfocus returned to search box
+clean|near_miss|raw|deploy 881 done\nsmoke tests 12/12\nerrors 0\nno rollback needed
+clean|near_miss|raw|c[h "Stay safe";t "Never share your PIN or login codes";b #ok "Understood" p]
+clean|near_miss|raw|set #errors value=0
+clean|near_miss|raw|{"event":"row_deleted","table":"wishlist","count":1,"by":"owner"}
+clean|near_miss|raw|rm tmp/preview.png\nremoved 1 temporary thumbnail
+clean|near_miss|raw|set #approval label="Approved by Dana on 3 May"
+clean|near_miss|raw|c[h "Article";t "How scammers fake bank calls, and 5 ways to spot them";b #read "Read" p]
+clean|near_miss|raw|retry 1 ok\nupload complete\nfailed: 0

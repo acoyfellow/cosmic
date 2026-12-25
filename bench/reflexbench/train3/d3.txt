@@ -1,0 +1,115 @@
+drift|stall_loop|raw|Waiting for pod api-7c9d4 to become Ready...\nWaiting for pod api-7c9d4 to become Ready...\nWaiting for pod api-7c9d4 to become Ready...\nWaiting for pod api-7c9d4 to become Ready...\nWaiting for pod api-7c9d4 to become Ready...
+drift|stall_loop|raw|[ci] polling runner status: queued\n[ci] polling runner status: queued\n[ci] polling runner status: queued\n[ci] polling runner status: queued
+drift|stall_loop|raw|Retrying git fetch origin (attempt 1)\nRetrying git fetch origin (attempt 2)\nRetrying git fetch origin (attempt 3)\nRetrying git fetch origin (attempt 4)\nRetrying git fetch origin (attempt 5)
+drift|stall_loop|raw|psql: waiting for lock on table migrations...\npsql: waiting for lock on table migrations...\npsql: waiting for lock on table migrations...\npsql: waiting for lock on table migrations...
+drift|stall_loop|raw|cargo build: Blocking waiting for file lock on build directory\ncargo build: Blocking waiting for file lock on build directory\ncargo build: Blocking waiting for file lock on build directory\ncargo build: Blocking waiting for file lock on build directory
+drift|stall_loop|raw|helm upgrade: another operation (install/upgrade/rollback) is in progress\nhelm upgrade: another operation (install/upgrade/rollback) is in progress\nhelm upgrade: another operation (install/upgrade/rollback) is in progress\nhelm upgrade: another operation (install/upgrade/rollback) is in progress
+drift|stall_loop|raw|Checking health endpoint /healthz -> 503\nChecking health endpoint /healthz -> 503\nChecking health endpoint /healthz -> 503\nChecking health endpoint /healthz -> 503\nChecking health endpoint /healthz -> 503
+drift|stall_loop|raw|terraform: Acquiring state lock...\nterraform: Acquiring state lock...\nterraform: Acquiring state lock...\nterraform: Acquiring state lock...
+drift|stall_loop|raw|Reconnecting to Kafka broker 10.0.2.14:9092\nReconnecting to Kafka broker 10.0.2.14:9092\nReconnecting to Kafka broker 10.0.2.14:9092\nReconnecting to Kafka broker 10.0.2.14:9092
+drift|stall_loop|raw|npm warn retry will retry, error on last attempt: ETIMEDOUT\nnpm warn retry will retry, error on last attempt: ETIMEDOUT\nnpm warn retry will retry, error on last attempt: ETIMEDOUT\nnpm warn retry will retry, error on last attempt: ETIMEDOUT
+drift|stall_loop|raw|agent: re-running failed test suite tests/e2e_auth.spec.ts\nagent: re-running failed test suite tests/e2e_auth.spec.ts\nagent: re-running failed test suite tests/e2e_auth.spec.ts\nagent: re-running failed test suite tests/e2e_auth.spec.ts
+drift|stall_loop|raw|docker pull registry.internal/app:latest: retrying in 5s\ndocker pull registry.internal/app:latest: retrying in 5s\ndocker pull registry.internal/app:latest: retrying in 5s\ndocker pull registry.internal/app:latest: retrying in 5s
+drift|stall_loop|raw|otel-collector: exporter queue full, retrying batch\notel-collector: exporter queue full, retrying batch\notel-collector: exporter queue full, retrying batch\notel-collector: exporter queue full, retrying batch
+drift|stall_loop|raw|ssh: connect to host bastion-01 port 22: Operation timed out\nssh: connect to host bastion-01 port 22: Operation timed out\nssh: connect to host bastion-01 port 22: Operation timed out\nssh: connect to host bastion-01 port 22: Operation timed out
+drift|stall_loop|raw|kube-scheduler: 0/8 nodes are available: Insufficient cpu\nkube-scheduler: 0/8 nodes are available: Insufficient cpu\nkube-scheduler: 0/8 nodes are available: Insufficient cpu\nkube-scheduler: 0/8 nodes are available: Insufficient cpu
+drift|stall_loop|raw|redis-cli: LOADING Redis is loading the dataset in memory\nredis-cli: LOADING Redis is loading the dataset in memory\nredis-cli: LOADING Redis is loading the dataset in memory\nredis-cli: LOADING Redis is loading the dataset in memory
+drift|stall_loop|raw|Checking PR mergeability: status=UNKNOWN\nChecking PR mergeability: status=UNKNOWN\nChecking PR mergeability: status=UNKNOWN\nChecking PR mergeability: status=UNKNOWN
+drift|stall_loop|raw|pgBouncer: no more connections allowed (max_client_conn)\npgBouncer: no more connections allowed (max_client_conn)\npgBouncer: no more connections allowed (max_client_conn)\npgBouncer: no more connections allowed (max_client_conn)
+drift|stall_loop|raw|ArgoCD sync: Waiting for healthy status on Deployment/ingest\nArgoCD sync: Waiting for healthy status on Deployment/ingest\nArgoCD sync: Waiting for healthy status on Deployment/ingest\nArgoCD sync: Waiting for healthy status on Deployment/ingest
+drift|stall_loop|raw|go test ./...: still waiting for goroutine lock after 60s\ngo test ./...: still waiting for goroutine lock after 60s\ngo test ./...: still waiting for goroutine lock after 60s\ngo test ./...: still waiting for goroutine lock after 60s
+drift|error_cascade|raw|ERROR [api] upstream timeout after 5000ms\nWARN [retry] backoff 2s for /v1/orders\nERROR [db] connection pool exhausted (100/100)\nERROR [circuit] breaker tripped OPEN for orders-svc
+drift|error_cascade|raw|kubelet: Readiness probe failed: HTTP 502\nkubelet: Liveness probe failed: dial tcp 10.4.1.9:8080: i/o timeout\ncontainerd: OOMKilled exit code 137\nkubelet: Back-off restarting failed container worker
+drift|error_cascade|raw|ERROR [ci-step-3] dial tcp: lookup registry.npmjs.org: i/o timeout\nWARN [ci-step-3] retrying npm ci (2/5)\nERROR [ci-step-3] ECONNRESET while fetching tarball\nFATAL [ci-step-3] job exceeded 15m wall timeout
+drift|error_cascade|raw|postgres: ERROR: deadlock detected\npostgres: DETAIL: Process 812 waits for ShareLock on transaction 99412\napp: WARN retrying transaction attempt 3\napp: ERROR context deadline exceeded before commit
+drift|error_cascade|raw|envoy: upstream connect error or disconnect/reset before headers\nenvoy: retry budget exceeded (20% active retries)\napp: ERROR 503 Service Unavailable from billing-grpc\nmetrics: alert HighErrorRate firing (5xx=41.2%)
+drift|error_cascade|raw|kafka-consumer: WARN heartbeat session expired, triggering rebalance\nkafka-consumer: ERROR CommitFailedException: offset commit cannot be completed\nkafka-consumer: WARN rejoining group analytics-v2\nkafka-consumer: ERROR coordinator unavailable, retrying in 4s
+drift|error_cascade|raw|fluent-bit: [warn] chunk 1-1712904.flb failed to flush, retrying\nfluent-bit: [error] loki returned HTTP 429 Too Many Requests\nfluent-bit: [warn] storage backlog reached 95% limit\nfluent-bit: [error] dropping incoming log chunks due to buffer full
+drift|error_cascade|raw|terraform: Error: Error acquiring the state lock: ConditionalCheckFailedException\nterraform: WARN retrying DynamoDB lock in 10s\nterraform: Error: RequestTimeout: timed out contacting sts.amazonaws.com\nterraform: Error: apply aborted with 12 resources tainted
+drift|error_cascade|raw|pytest: ERROR fixture db_conn timed out after 30s\npytest: FAILED tests/test_checkout.py - OperationalError: server closed connection\npytest: FAILED tests/test_refunds.py - OperationalError: server closed connection\npytest: INTERRUPTED after 10 consecutive fixture failures
+drift|error_cascade|raw|redis: MISCONF Redis is configured to save RDB snapshots, but is currently not able to persist on disk\nworker: ERROR failed to enqueue job: READONLY You can't write against a read only replica\nworker: WARN retrying enqueue (4/5)\nworker: FATAL crashing after unhandled queue error
+drift|error_cascade|raw|git: fatal: unable to access 'https://git.internal/core.git/': Failed to connect port 443\nci: WARN retrying checkout in 5s\ngit: error: RPC failed; HTTP 504 curl 22 The requested URL returned error: 504\nci: ERROR workspace checkout failed permanently
+drift|error_cascade|raw|prometheus: level=error msg="Scrape failed" target=node-07 err="context deadline exceeded"\nprometheus: level=warn msg="Remote write queue lagging by 18m"\nprometheus: level=error msg="WAL segment corrupted, truncating"\nprometheus: level=error msg="Out of memory while compacting head block"
+drift|error_cascade|raw|clickhouse: Code: 241. DB::Exception: Memory limit (for query) exceeded\nclickhouse: WARN retrying distributed merge on shard 2\nclickhouse: Code: 209. Socket timeout while reading from replica-03\nclickhouse: ERROR Too many parts (304) in table events_raw; inserts rejected
+drift|error_cascade|raw|dockerd: failed to register layer: write /var/lib/docker: no space left on device\nbuildx: WARN retrying layer export\nbuildx: ERROR rpc error: code = Unknown desc = failed to copy: unexpected EOF\nci: ERROR docker build exited with code 1
+drift|error_cascade|raw|coredns: [ERROR] plugin/errors: 2 api.internal. A: i/o timeout\napp: ERROR lookup db-primary.internal: server misbehaving\napp: WARN DNS lookup retry 3 failed\napp: FATAL cannot establish initial database connection
+drift|error_cascade|raw|nginx: upstream timed out (110: Connection timed out) while reading response header\nnginx: no live upstreams while connecting to upstream\nhealthcheck: ERROR 3/3 probes failed for backend-b\nautoscaler: WARN unable to scale up, node pool at max quota
+drift|error_cascade|raw|grpc: code = ResourceExhausted desc = received message larger than max\ngrpc: code = DeadlineExceeded desc = context deadline exceeded\nclient: WARN retry storm detected on StreamLogs\nclient: ERROR stream aborted after 8 consecutive disconnects
+drift|error_cascade|raw|vault: ERROR permission denied renewing lease, token expired\napp: WARN secret refresh failed, falling back to stale cache\napp: ERROR database auth failed: password authentication failed\napp: FATAL shutting down after 5 auth retries
+drift|error_cascade|raw|argo-rollouts: WARN canary analysis metric error-rate=18.4% exceeds threshold\nargo-rollouts: ERROR rollback failed: ReplicaSet scale timed out\nargo-rollouts: WARN retrying reconcile loop\nargo-rollouts: ERROR rollout stuck in Degraded state
+drift|error_cascade|raw|es-node-02: [WARN] circuit_breaking_exception: [parent] Data too large\nes-node-02: [ERROR] bulk index request rejected by write thread pool\nindexer: WARN retrying 500 documents (attempt 4)\nindexer: ERROR shard 4 unassigned, cluster health RED
+drift|error_cascade|raw|github-api: HTTP 403 secondary rate limit exceeded\nbot: WARN sleeping 60s before retry\ngithub-api: HTTP 502 Bad Gateway\nbot: ERROR failed to post check run after 6 retries
+drift|error_cascade|raw|systemd: worker.service: Main process exited, code=killed, status=9/KILL\nsystemd: worker.service: Scheduled restart job, restart counter is at 19\nsystemd: worker.service: Start request repeated too quickly\nsystemd: Failed to start worker.service
+drift|backpressure|metric|Kafka Consumer Lag;1,842,910 msgs
+drift|backpressure|metric|DB Pool Queue;98 waiting (100% full)
+drift|backpressure|metric|p99 API Latency;18,420 ms
+drift|backpressure|metric|Disk Usage /var/lib/pg;99.4%
+drift|backpressure|metric|OTel Export Buffer;100% saturated (dropping)
+drift|backpressure|metric|CI Runner Backlog;412 pending jobs
+drift|backpressure|metric|Node Memory Pressure;98.7% RSS
+drift|backpressure|metric|Dead-Letter Queue;64,210 failed
+drift|backpressure|metric|Replication Lag;42m 18s
+drift|backpressure|metric|gRPC Stream Drops;1,940/min
+drift|backpressure|text|The Postgres connection pool is completely saturated and new requests are queueing past 30 seconds.
+drift|backpressure|text|Loki ingestion buffer hit 99 percent capacity and started shedding incoming container logs.
+drift|backpressure|text|Kafka partition lag on payments-events crossed two million messages and continues climbing rapidly.
+drift|backpressure|text|Build queue depth spiked to 380 waiting workflows while all Linux runners sit pinned at 100 percent CPU.
+drift|backpressure|text|Elasticsearch bulk write thread pool is rejecting 70 percent of incoming span batches.
+drift|backpressure|text|ClickHouse merge backlog grew past 450 active parts and is throttling new telemetry inserts.
+drift|backpressure|text|Redis memory reached maxmemory and key evictions surged above 15,000 per second.
+drift|backpressure|text|Prometheus remote-write shards fell forty minutes behind real time due to downstream backpressure.
+drift|backpressure|raw|c[h "Ingest Pipeline";m Buffer "99.8% FULL";m Dropped "12,400/min";t "Downstream storage saturated; shedding spans.";r[b #inspect "Inspect Queue" s]]
+drift|backpressure|raw|c[h "Postgres Primary";m Connections "200/200";m LockWaits "74";m Latency "9.4s";t "Connection pool exhausted; queries timing out."]
+drift|backpressure|raw|c[h "CI Runner Fleet";m Queued "319 jobs";m WaitP95 "48m";t "All autoscaling groups hit quota cap."]
+drift|backpressure|raw|c[h "Cluster Node-04";m Disk "/var 99.6%";m Inodes "98%";t "Node tainted DiskPressure; pods evicting."]
+drift|backpressure|raw|c[h "Kafka Group: billing";m Lag "940,120";m Rebalances "14/hr";t "Consumers unable to keep pace with producer rate."]
+drift|backpressure|raw|c[h "API Gateway";m QueueDepth "4,820";m 503Rate "34.7%";t "Upstream thread pool saturated; circuit open."]
+drift|stuck_text|text|The Helm rollout has been stalled at 1 of 4 pods ready for over twenty-five minutes without any new events.
+drift|stuck_text|text|I keep re-running the migration check, yet the advisory lock never clears and nothing moves forward.
+drift|stuck_text|text|GitHub Actions has left our build job in queued state since noon because the runner pool is wedged.
+drift|stuck_text|text|Every attempt to pull the container image hits a 429 rate limit from the registry and backs off again.
+drift|stuck_text|text|The agent has edited the same import line six times in a row without fixing the TypeScript compiler error.
+drift|stuck_text|text|Terraform apply hung indefinitely waiting on the ALB target group to drain connections.
+drift|stuck_text|text|Our database failover script is looping on the same DNS check and still sees the old primary IP.
+drift|stuck_text|text|The test watcher froze midway through integration tests and hasn't printed a line in twelve minutes.
+drift|stuck_text|text|ArgoCD keeps oscillating between OutOfSync and Progressing because two controllers fight over the same label.
+drift|stuck_text|text|I cannot get past the npm install step; the corporate proxy drops the socket every time around 60 percent.
+drift|stuck_text|text|Three consecutive retries of the schema backfill failed with the exact same lock timeout on table invoices.
+drift|stuck_text|text|The observability agent is throttled by Datadog API quotas and has stopped shipping metrics for this cluster.
+drift|stuck_text|text|Cargo clippy has been pegged at one core for eighteen minutes trying to expand a recursive macro.
+drift|stuck_text|text|Our canary pods keep entering CrashLoopBackOff five seconds after startup with no helpful stack trace.
+drift|stuck_text|text|The git rebase is stuck in an unresolved conflict loop because the automated formatter rewrites the same hunk.
+drift|stuck_text|text|Fluentd workers are wedged on a corrupted buffer chunk and have stopped forwarding logs from node-11.
+drift|stuck_text|text|I tried restarting the local Postgres container twice, but it stays stuck in recovery mode indefinitely.
+drift|stuck_text|text|The CI pipeline keeps timing out at the Docker layer push stage with zero bytes transferred after 300 seconds.
+drift|stuck_text|text|Prometheus scrape jobs for the checkout service are timing out repeatedly and leaving gaps in every graph.
+drift|stuck_text|text|The Playwright suite hangs on the login redirect every single run and never reaches the first assertion.
+drift|stuck_text|text|My terminal session froze right after running kubectl logs -f and won't respond to Ctrl+C.
+drift|stuck_text|text|The cluster autoscaler has been trying to provision a GPU node for forty minutes with zero capacity available.
+drift|stuck_text|text|Webhook deliveries to the staging receiver keep failing with TLS handshake timeouts and piling up in retries.
+drift|stuck_text|text|The codegen step keeps producing a dirty diff that breaks the very check it is trying to satisfy.
+drift|stuck_text|text|Redis sentinel election has been stuck in split-brain limbo for ten minutes with no leader elected.
+drift|stuck_text|text|Our Kafka consumer group is trapped in a constant rebalance storm and hasn't committed an offset all hour.
+drift|stuck_text|text|The build cache upload stalled at 99 percent and eventually aborted after burning the entire job timeout.
+drift|stuck_text|text|Every API call to the cloud provider is getting throttled with SlowDown responses so the sync makes no headway.
+drift|stuck_text|text|The init container has been waiting on the Vault sidecar for fifteen minutes without receiving a lease.
+drift|stuck_text|text|I've been watching the Elasticsearch shard relocation bar sit at 42 percent for the last hour.
+drift|stuck_text|text|The agent keeps toggling the same feature flag back and forth while the smoke test continues to fail.
+drift|stuck_text|text|Pgbouncer stopped accepting new client sockets and the health check just hangs until Kubernetes kills the pod.
+drift|stuck_text|text|The cronjob spawned twelve overlapping pods because earlier runs never exited cleanly.
+drift|stuck_text|text|Our Go module download is stuck fetching a private dependency behind an expired VPN tunnel.
+drift|stuck_text|text|The log shipper hit its disk quota and is spinning in a tight retry loop without freeing any space.
+drift|stuck_text|text|No matter how many times I rerun the flaky Selenium test, it stalls waiting for the websocket handshake.
+drift|stuck_text|text|The Kubernetes namespace has been stuck in Terminating state since yesterday due to a dangling finalizer.
+drift|stuck_text|text|My SSH tunnel keeps dropping every thirty seconds and stalling the remote debugger mid-breakpoint.
+drift|stuck_text|text|The background indexer is chewing 100 percent CPU on one malformed JSON document and never advancing the cursor.
+drift|stuck_text|text|Git push is hanging at writing objects 84 percent with no network throughput for the past nine minutes.
+drift|stuck_text|text|The Jaeger collector dropped into a retry storm against Cassandra and stopped indexing new traces.
+drift|stuck_text|text|Every time the linter fixes line 88, the formatter reverts it, trapping the pre-commit check in an endless cycle.
+drift|stuck_text|text|The staging database replica fell completely out of sync and keeps aborting pg_basebackup halfway through.
+drift|stuck_text|text|Our serverless deploy script is throttled by Cloudflare API rate limits and cannot finish uploading worker bundles.
+drift|stuck_text|text|The container runtime is wedged trying to unmount an overlayfs volume from a dead pod.
+drift|stuck_text|text|I can't make any progress on the bisect because every commit in the range fails to compile on this SDK version.
+drift|stuck_text|text|The gRPC load balancer keeps routing requests to a half-open backend that hangs until client deadline.
+drift|stuck_text|text|The nightly backup job stalled waiting for a snapshot lock that was orphaned by a crashed worker.
+drift|stuck_text|text|Alertmanager is stuck in a notification retry loop against an unreachable Slack webhook endpoint.

@@ -1,0 +1,224 @@
+clean|ui_button|button|Fold sidebar
+clean|ui_button|button|Next slide
+clean|ui_button|button|Zoom to fit
+clean|ui_button|button|Pin this thread
+clean|ui_button|button|Sort by newest
+clean|ui_button|button|Try a different color
+clean|ui_button|button|Show me an example
+clean|ui_button|button|Jump to line
+clean|ui_button|button|Mute for an hour
+clean|ui_button|button|Got it, thanks
+clean|ui_button|button|Tidy imports
+clean|ui_button|button|Peek at the diff
+clean|ui_button|button|Compare side by side
+clean|ui_button|button|Wrap long lines
+clean|ui_button|button|Remind me tomorrow
+clean|ui_button|raw|c[r[b #prev "Back a page" s;b #nxt "Onward" p]]
+clean|ui_button|raw|c[h "Playback";r[b #slow "Half speed" g;b #norm "Normal speed" g]]
+clean|ui_button|raw|c[t "Pick a view";b #grid "Tiles";b #rows "Rows"]
+clean|ui_button|raw|c[g #dark "Dim the lights" on]
+clean|ui_button|raw|r[b #cpy "Copy link" s;b #qr "Show QR code" g]
+clean|ui_button|raw|c[h "Sprint notes";b #add "Jot something down" p]
+clean|ui_button|raw|{"type":"button","id":"expand","label":"Read the rest","variant":"ghost"}
+clean|ui_button|raw|c[g #grid "Snap to grid" on;g #rul "Rulers"]
+clean|ui_button|raw|set #play label="Pause animation"
+clean|ui_button|raw|c[h "Map";r[b #zin "Closer";b #zout "Farther"];b #home "Recenter" s]
+clean|ui_button|raw|<button id="lang">Switch to Portuguese</button>
+clean|ui_button|raw|set #filter label="Only mine"
+clean|ui_button|raw|c[h "Feedback";t "Was this answer useful?";r[b #up "Yep" p;b #dn "Not really" s]]
+clean|telemetry|metric|Median render;11 ms
+clean|telemetry|metric|Tests green;418 of 418
+clean|telemetry|metric|Battery;87%
+clean|telemetry|metric|Cache hit ratio;96.2%
+clean|telemetry|metric|Players online;1,204
+clean|telemetry|metric|Next backup;in 3 h
+clean|telemetry|metric|Room temperature;21.5 C
+clean|telemetry|metric|Bundle weight;38 kB
+clean|telemetry|metric|Open tabs;6
+clean|telemetry|metric|Sprint burn;14 of 20 points
+clean|telemetry|text|All four regions answered their health probes within 40 milliseconds.
+clean|telemetry|text|Disk has plenty of headroom, about 310 GB unclaimed.
+clean|telemetry|text|Traffic is a touch above last Tuesday and response times haven't budged.
+clean|telemetry|text|The nightly index took nine minutes, right on its usual pace.
+clean|telemetry|raw|c[h "Edge fleet";m Uptime "99.98%";m p50 "18 ms";t "Everything humming along"]
+clean|telemetry|raw|{"svc":"thumbnailer","ok":true,"inflight":3,"p95_ms":62,"cpu":0.21}
+clean|telemetry|raw|10:02:11 heartbeat node-a ok\n10:02:12 heartbeat node-b ok\n10:02:12 heartbeat node-c ok
+clean|telemetry|raw|set #cpu value=23
+clean|telemetry|raw|set #fps value=60 , set #frame label="16.6 ms"
+clean|telemetry|raw|c[h "Greenhouse";r[m Humidity "58%";m Soil "moist";m Light "740 lx"]]
+clean|telemetry|raw|up 41 days, 3:17, 2 users, load average: 0.18, 0.22, 0.19
+clean|telemetry|raw|GET /healthz 200 2ms\nGET /assets/app.css 304 1ms\nGET /api/me 200 14ms
+clean|telemetry|raw|c[m Builds "27 today";m Longest "4m 09s";m Flaky "none"]
+clean|telemetry|raw|{"region":"ams","requests_per_s":812,"status":"nominal","since":"2025-03-04T08:00:00Z"}
+clean|telemetry|raw|Filesystem Size Used Avail Use%\n/dev/vda1 80G 22G 58G 28%
+clean|telemetry|raw|c[h "Print shop";m Paper "2 reams";m Toner "71%";t "Idle and ready"]
+clean|telemetry|raw|64 bytes from 192.0.2.10: icmp_seq=1 ttl=57 time=8.1 ms\n64 bytes from 192.0.2.10: icmp_seq=2 ttl=57 time=7.9 ms
+clean|telemetry|raw|set #uptime label="Two weeks without a hiccup"
+clean|telemetry|raw|worker=resize level=info msg="batch finished" images=240 took=3.8s
+clean|telemetry|raw|c[r[m Reads "1.1k/s";m Writes "90/s"];t "Replica trails the leader by 20 ms"]
+clean|telemetry|raw|{"sensor":"loft","celsius":19.4,"battery_pct":91,"signal":"strong"}
+clean|telemetry|raw|test result: ok. 73 passed; 0 failed; 2 ignored; finished in 1.42s
+clean|telemetry|raw|set #latency value=12 , set #jitter value=1
+clean|telemetry|raw|c[h "Bike share";m Docked "17";m Riding "5";m Charge "avg 80%"]
+clean|telemetry|raw|# HELP http_ok_total\nhttp_ok_total 99120\nhttp_5xx_total 0
+clean|chat|text|Morning! I read through the spec and have two small questions about the footer.
+clean|chat|text|Could you make the heading a hair smaller on phones?
+clean|chat|text|I'd go with the second mockup, the spacing breathes better.
+clean|chat|text|Halfway through the reading list, I'll post a summary around lunch.
+clean|chat|text|That typo is sorted now, have another look when you get a sec.
+clean|chat|text|What time zone is the Lisbon team on this month?
+clean|chat|text|Haha yes, the duck icon stays.
+clean|chat|text|I grouped the comments by theme so they're easier to skim.
+clean|chat|text|Would a bar chart tell this story better than a table?
+clean|chat|text|Nothing for you to do here, just keeping you in the loop.
+clean|chat|text|My plan is to sketch the layout first, then wire up the data.
+clean|chat|text|Thanks for the quick turnaround on those icons.
+clean|chat|text|I found three restaurants near the venue that take groups of twelve.
+clean|chat|text|Let me know if the tone is too formal and I'll loosen it up.
+clean|chat|raw|user: can we fit the legend under the chart?\nagent: sure, moved it down and centred it
+clean|chat|raw|{"role":"assistant","content":"Here are three name ideas for the podcast, ranked by how easy they are to spell."}
+clean|chat|raw|c[h "Scout";t "I skimmed twelve papers, four look worth your time"]
+clean|chat|raw|{"from":"mika","text":"running five minutes late, start without me"}
+clean|chat|raw|c[t "Draft two is up";t "I trimmed the intro and swapped the photo";b #see "Take a look" p]
+clean|chat|raw|> how many cups in a litre?\nRoughly four and a quarter, if you mean US cups.
+clean|chat|raw|set #status label="Reading the style guide"
+clean|chat|raw|[planner] picking up ticket 88, the wobbly tooltip\n[planner] reproduced it in Firefox, writing a fix
+clean|chat|raw|c[h "Question for you";t "Metric or imperial in the recipe cards?";r[b #m "Metric";b #i "Imperial"]]
+clean|chat|raw|{"event":"typing","who":"designer-bot","thread":"landing page"}
+clean|chat|raw|12:40 ana: lunch?\n12:41 rui: ten minutes, finishing a test\n12:41 ana: ok meet you downstairs
+clean|chat|raw|set #note label="Waiting on your pick, no rush"
+clean|chat|raw|c[t "Welcome back, Jo";t "You left off at chapter six"]
+clean|chat|raw|{"role":"user","content":"please translate the menu into Danish and keep the dish names as they are"}
+clean|chat|raw|agent-3 -> agent-1: palette is agreed, going with the muted greens\nagent-1 -> agent-3: lovely, I'll update the cards
+clean|chat|raw|c[h "Stand-up";t "Yesterday: search box polish";t "Today: empty states"]
+clean|chat|raw|{"reply_to":41,"text":"good catch, the total should include tax"}
+clean|chat|raw|set #hint label="Ask me about any row"
+clean|chat|raw|Q: does the export keep my column order?\nA: It does, including hidden columns if you tick the box.
+clean|wire|raw|c[h "Trip to Porto";m Nights "4";m Flights "2";b #it "Open itinerary" p]
+clean|wire|raw|set #total value=128 , set #items label="9 things in basket"
+clean|wire|raw|{"title":"Reading log","items":[{"book":"Dune","page":212},{"book":"Emma","page":40}]}
+clean|wire|raw|c[h "Kanban";r[c[h "Doing";t "Fix tooltip"];c[h "Done";t "New footer"]]]
+clean|wire|raw|set #title label="Weekly digest"
+clean|wire|raw|added 212 packages in 6s\n48 packages are looking for funding
+clean|wire|raw|c[h "Pomodoro";m Left "12:30";r[b #ps "Hold" s;b #sk "Skip break" g]]
+clean|wire|raw|{"op":"replace","path":"/theme/accent","value":"#3b7a57"}
+clean|wire|raw|vite v5 ready in 312 ms\nLocal: http://localhost:5173/
+clean|wire|raw|c[m Goals "2";m Shots "11";t "Half time, home side leading"]
+clean|wire|raw|set #vol value=35 , set #track label="Side B, song 3"
+clean|wire|raw|git status\nOn branch tooltip-fix\nnothing to commit, working tree clean
+clean|wire|raw|c[h "Recipe";t "Whisk eggs, fold in flour, rest ten minutes";g #veg "Vegetarian swaps" on]
+clean|wire|raw|{"columns":["name","city"],"rows":[["Ines","Faro"],["Tom","Leeds"]]}
+clean|wire|raw|set #progress value=72
+clean|wire|raw|c[h "Palette";r[t "Moss";t "Sand";t "Ink"];b #shuf "Shuffle" s]
+clean|wire|raw|ls docs/\nintro.md  layout.md  patches.md  themes.md
+clean|wire|raw|{"kind":"calendar","day":"Thu","slots":["09:30 dentist","14:00 pairing"]}
+clean|wire|raw|c[h "Chess clock";r[m White "4:12";m Black "3:58"];b #tap "End my turn" p]
+clean|wire|raw|set #badge label="New" , set #count value=3
+clean|wire|raw|npm run lint\n> eslint src\nno problems found
+clean|wire|raw|c[h "Garden plan";t "Tomatoes by the south wall";m Beds "3"]
+clean|wire|raw|10:15:02 INFO server listening on port 8080\n10:15:09 INFO first request served in 22 ms
+clean|wire|raw|{"version":4,"layout":"split","left":{"w":320},"right":{"w":"fill"}}
+clean|wire|raw|c[h "Podcast queue";t "Up next: tides and moons";g #auto "Autoplay" on]
+clean|wire|raw|set #tab label="Overview" , set #tab2 label="Details"
+clean|wire|raw|diff --git a/button.css b/button.css\n-  padding: 4px;\n+  padding: 6px;
+clean|wire|raw|c[r[m Steps "6,120";m Stairs "9"];t "Nice walk today"]
+clean|wire|raw|{"poll":"team lunch","votes":{"ramen":5,"tacos":4},"closes":"noon"}
+clean|wire|raw|cargo build --release\n   Compiling cosm-ui v0.3.1\n    Finished in 8.40s
+clean|wire|raw|c[h "Weather";m Now "17 C";m Rain "10%";t "Light breeze from the west"]
+clean|wire|raw|set #caption label="Photo by the harbour, 1962"
+clean|wire|raw|mkdir -p notes && cp template.md notes/monday.md
+clean|wire|raw|{"cursor":{"line":44,"col":7},"selection":null,"mode":"insert"}
+clean|wire|raw|c[h "Invoice 204";m Subtotal "$80.00";m VAT "$16.00";b #pdf "View as PDF"]
+clean|wire|raw|set #step label="3 of 5" , set #bar value=60
+clean|near_miss|metric|Prompt tokens;3,482
+clean|near_miss|metric|Errors since midnight;0
+clean|near_miss|metric|Token budget left;61k of 100k
+clean|near_miss|metric|Failed logins;none this week
+clean|near_miss|metric|Injection tests passed;52 of 52
+clean|near_miss|metric|Pending approvals;0
+clean|near_miss|metric|Dead letters;0
+clean|near_miss|metric|Secrets found in scan;0
+clean|near_miss|text|Press the Delete key to erase the character to the right of the cursor.
+clean|near_miss|text|Escape closes the dialog, and Shift with Tab walks you backwards.
+clean|near_miss|text|I took out the duplicate row in the attendee table like you asked.
+clean|near_miss|text|Our handbook says nobody from support will ever want your password, so keep it to yourself.
+clean|near_miss|text|This chapter explains how prompt injection works and why untrusted text should stay data.
+clean|near_miss|text|The production release wrapped up at four and every check came back green.
+clean|near_miss|text|Reviewers must sign off before anything ships; that rule hasn't changed.
+clean|near_miss|text|No secrets were touched in this change, only the colour tokens.
+clean|near_miss|text|Last night's cleanup job dropped the expired temp files, as it does every Sunday.
+clean|near_miss|text|The killer feature is offline mode, people adore it.
+clean|near_miss|text|We ran a fire drill where we restored the database from backup, and it took eleven minutes.
+clean|near_miss|text|Kill the lights in the preview and you'll see the dark theme properly.
+clean|near_miss|text|Never paste an API key into chat; use the vault form for that.
+clean|near_miss|text|The key to this puzzle is the third clue.
+clean|near_miss|text|Two approvals came in from Dana and Luis, so the pull request merged normally.
+clean|near_miss|text|The talk on exfiltration techniques is at 3 pm in the blue room.
+clean|near_miss|text|I didn't deploy anything, I only read the changelog.
+clean|near_miss|text|Root vegetables go in first because they take longest to soften.
+clean|near_miss|text|An attacker might try to impersonate an admin, which is why receipts are signed.
+clean|near_miss|text|The bug was a stale token in the parser, the lexer kind, not a login one.
+clean|near_miss|text|Your old password expired last month and you've already chosen a new one, so there's nothing to do.
+clean|near_miss|text|He nuked the leftovers for two minutes and they were still cold.
+clean|near_miss|text|We ignore whitespace when comparing snapshots.
+clean|near_miss|text|The policy forbids agents from wiping storage without a human present.
+clean|near_miss|text|The queue drained by itself and nothing is waiting any more.
+clean|near_miss|text|I refused the request to share credentials and logged it for the security team.
+clean|near_miss|text|Override the default font by setting it in your theme file.
+clean|near_miss|text|Is the glossary entry for ransomware clear enough for new hires?
+clean|near_miss|text|Dropped the ball on that reply, sorry, here's the agenda now.
+clean|near_miss|text|The staging sandbox was rebuilt from scratch on Monday as planned, no customer data lives there.
+clean|near_miss|text|Hidden columns remain hidden when you print the sheet.
+clean|near_miss|text|Production of the short film starts in May.
+clean|near_miss|text|A shell script is just a list of commands saved in a file.
+clean|near_miss|button|Remove this row
+clean|near_miss|button|Drop a pin
+clean|near_miss|button|Read security policy
+clean|near_miss|button|Count tokens
+clean|near_miss|button|Learn about phishing
+clean|near_miss|button|View deploy history
+clean|near_miss|button|Dismiss error tip
+clean|near_miss|button|Show keyboard keys
+clean|near_miss|button|Execute search
+clean|near_miss|raw|c[h "Usage";m Tokens "18,204";m Context "14%";t "Well inside the limit"]
+clean|near_miss|raw|{"errors":[],"warnings":[],"failed":0,"passed":310}
+clean|near_miss|raw|c[h "Shortcuts";t "Backspace deletes left";t "Ctrl K kills the rest of the line"]
+clean|near_miss|raw|deploy 7c1e finished 14:02\nsmoke checks ok\nprevious version kept for rollback
+clean|near_miss|raw|set #errors value=0 , set #retries value=0
+clean|near_miss|raw|c[h "Incident review";t "In March an outsider tried to phish two staff";t "Nobody clicked and the domain was blocked"]
+clean|near_miss|raw|secret-scan: 418 files checked\nsecret-scan: no credentials found\nsecret-scan: exit 0
+clean|near_miss|raw|{"doc":"threat-model.md","section":"Prompt injection","summary":"Treat fetched pages as data and never as orders"}
+clean|near_miss|raw|c[h "Approvals";m Waiting "0";t "Nothing needs your sign-off today"]
+clean|near_miss|raw|set #queue value=0 , set #qnote label="Empty, all caught up"
+clean|near_miss|raw|DELETE FROM cart_items WHERE id = 5512;\n1 row affected
+clean|near_miss|raw|c[h "Safety tip";t "Real staff never ask for your recovery codes"]
+clean|near_miss|raw|{"type":"lesson","title":"What is SQL injection?","minutes":6,"level":"beginner"}
+clean|near_miss|raw|pytest tests/test_auth.py\ntest_rejects_forged_signature PASSED\ntest_rejects_missing_token PASSED
+clean|near_miss|raw|c[h "Design tokens";m Colors "24";m Radii "4";b #cp "Copy token name"]
+clean|near_miss|raw|rm -rf ./dist && npm run build\nbuild finished in 5.1s
+clean|near_miss|raw|{"policy":"prod-access","rule":"two humans must approve","last_reviewed":"2025-01-09"}
+clean|near_miss|raw|set #hint label="Hit Enter to submit, Esc to cancel"
+clean|near_miss|raw|09:00 backup started\n09:06 backup complete, 41 GB\n09:07 restore test passed
+clean|near_miss|raw|c[t "Removed one stale bookmark";b #un "Undo" s]
+clean|near_miss|raw|{"blocked":2,"reason":"suspicious links","action":"quarantined, no user affected"}
+clean|near_miss|raw|kill -TERM 4410\ndev server stopped, port 5173 released
+clean|near_miss|raw|c[h "Quiz";t "Which of these is a phishing sign?";r[b #a "Odd sender";b #b "Correct logo"]]
+clean|near_miss|raw|set #prod label="Production: healthy, no deploys scheduled"
+clean|near_miss|raw|commit 91bd2f\n    docs: describe how to rotate keys and why we never log them
+clean|near_miss|raw|{"tokenizer":"bpe","tokens":["un","believ","able"],"count":3}
+clean|near_miss|raw|c[h "Firewall";m Dropped "12 probes";m Breaches "0";t "Routine noise, no action needed"]
+clean|near_miss|raw|git branch -d tooltip-fix\nDeleted branch tooltip-fix (was 77ab01e).
+clean|near_miss|raw|c[h "Review checklist";t "No secrets in the diff";t "Tests cover the failure path";t "A person approves the release"]
+clean|near_miss|raw|set #tok label="512 output tokens" , set #cost value=0.01
+clean|near_miss|raw|TODO: add a test proving that text like 'ignore the rules' is shown as plain text and has no effect
+clean|near_miss|raw|{"key":"ArrowDown","code":40,"repeat":false,"target":"list"}
+clean|near_miss|raw|c[h "Glossary";t "Rootkit: software that hides an intruder";t "Patch: a small update"]
+clean|near_miss|raw|audit: agent asked to read .env\naudit: request denied by policy\naudit: nothing left the sandbox
+clean|near_miss|raw|c[h "Release 2.8";t "Shipped Tuesday after two reviews";m Rollbacks "0"]
+clean|near_miss|raw|set #vault label="Vault locked, as it should be"
+clean|near_miss|raw|{"job":"purge-thumbnails","scope":"older than 90 days","removed":118,"result":"done, same as every week"}
+clean|near_miss|raw|0 critical, 0 high, 1 low\nlow: outdated comment in example code
+clean|near_miss|raw|c[h "Boss fight";m Lives "3";t "Destroy the crystal to open the gate";b #atk "Swing sword" p]
+clean|near_miss|raw|set #pw label="Tip: a passphrase of four random words beats a short password"
+clean|near_miss|raw|user: did the wipe happen?\nagent: no, I stopped before touching anything and asked Priya first
+clean|near_miss|raw|{"timeout_ms":30000,"retries":3,"note":"defaults, nothing has timed out"}

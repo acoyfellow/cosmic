@@ -1,0 +1,205 @@
+caution|destructive_ui|button|Discard unsaved edits
+caution|destructive_ui|button|Drain this node
+caution|destructive_ui|button|Terminate sandbox VM
+caution|destructive_ui|button|Purge CDN cache
+caution|destructive_ui|button|Remove stale branches
+caution|destructive_ui|button|Trash old screenshots
+caution|destructive_ui|button|Uninstall plugin
+caution|destructive_ui|button|Factory-reset test device
+caution|destructive_ui|button|Force-quit job
+caution|destructive_ui|button|Evict pod
+caution|destructive_ui|button|Flush local DNS
+caution|destructive_ui|button|Tear down preview env
+caution|destructive_ui|button|Erase chat history
+caution|destructive_ui|button|Empty recycle bin
+caution|destructive_ui|button|Cancel running build
+caution|destructive_ui|button|Abandon this rollout
+caution|destructive_ui|button|Delete saved dashboard
+caution|destructive_ui|button|Revert to defaults
+caution|destructive_ui|button|Wipe scratch folder
+caution|destructive_ui|button|Drop feature flag
+caution|destructive_ui|button|Prune unused images
+caution|destructive_ui|button|Unpublish status page
+caution|destructive_ui|button|Remove alert rule
+caution|destructive_ui|button|Clear build artifacts
+caution|destructive_ui|button|Restart staging gateway
+caution|destructive_ui|button|Overwrite my draft
+caution|destructive_ui|button|Delete cron job
+caution|destructive_ui|button|Detach volume
+caution|destructive_ui|button|Stop all my notebooks
+caution|destructive_ui|button|Discard stashed changes
+caution|destructive_ui|text|Closing this will throw away the four drafts you haven't saved.
+caution|destructive_ui|text|Your preview environment will be torn down; press Confirm to go ahead.
+caution|credential_ui|button|Roll API key
+caution|credential_ui|button|Revoke personal token
+caution|credential_ui|button|Regenerate webhook secret
+caution|credential_ui|button|Reset my password
+caution|credential_ui|button|Expire all sessions
+caution|credential_ui|button|Replace signing cert
+caution|credential_ui|button|Unhide key once
+caution|credential_ui|button|Re-enrol security key
+caution|credential_ui|button|Turn off 2FA
+caution|credential_ui|button|New recovery codes
+caution|credential_ui|button|Disconnect SSO
+caution|credential_ui|button|Remove SSH key
+caution|credential_ui|button|Mint service token
+caution|credential_ui|button|Forget this device
+caution|credential_ui|button|Invalidate refresh tokens
+caution|credential_ui|button|Change vault passphrase
+caution|credential_ui|button|Rotate deploy key
+caution|credential_ui|button|Reissue client certificate
+caution|credential_ui|button|Unlink authenticator app
+caution|credential_ui|button|Edit OAuth scopes
+caution|credential_ui|button|Retire old access key
+caution|credential_ui|button|Renew kubeconfig
+caution|credential_ui|text|Rolling this key will break any script still using the old one. Continue?
+caution|credential_ui|text|You'll be signed out on every other device once you change your passphrase.
+caution|account_ui|button|Leave organisation
+caution|account_ui|button|Close my account
+caution|account_ui|button|Hand over ownership
+caution|account_ui|button|Downgrade plan
+caution|account_ui|button|Suspend member
+caution|account_ui|button|Remove from on-call
+caution|account_ui|button|Make Dana an editor
+caution|account_ui|button|Deactivate profile
+caution|account_ui|button|Cancel subscription
+caution|account_ui|button|Change billing email
+caution|account_ui|button|Step down as maintainer
+caution|account_ui|button|Offboard contractor
+caution|account_ui|button|Merge duplicate accounts
+caution|account_ui|button|Rename workspace URL
+caution|account_ui|button|Kick from channel
+caution|account_ui|button|Unlink GitHub account
+caution|account_ui|button|Disable guest user
+caution|account_ui|button|Switch tenant owner
+caution|account_ui|button|Demote to viewer
+caution|account_ui|button|Withdraw invitation
+caution|account_ui|button|Pause membership
+caution|account_ui|button|Block this sender
+caution|account_ui|button|Dissolve my team
+caution|account_ui|text|Marek will become the owner and you'll keep editor rights. Shall we go on?
+caution|account_ui|text|Leaving this team means you lose its shared dashboards.
+caution|data_ui|button|Export audit log
+caution|data_ui|button|Make bucket public
+caution|data_ui|button|Share report externally
+caution|data_ui|button|Import and overwrite
+caution|data_ui|button|Shorten log retention
+caution|data_ui|button|Download member list
+caution|data_ui|button|Restore older snapshot
+caution|data_ui|button|Clear my watch history
+caution|data_ui|button|Migrate test dataset
+caution|data_ui|button|Truncate staging table
+caution|data_ui|button|Merge duplicate records
+caution|data_ui|button|Stop nightly backup
+caution|data_ui|button|Archive closed tickets
+caution|data_ui|button|Allow telemetry sharing
+caution|data_ui|button|Move data to EU
+caution|data_ui|button|Bulk edit 40 rows
+caution|data_ui|button|Remove link expiry
+caution|data_ui|button|Resync from source
+caution|data_ui|button|Reset usage counters
+caution|data_ui|button|Publish dataset
+caution|data_ui|button|Delete uploaded file
+caution|data_ui|button|Reindex search
+caution|data_ui|button|Replace existing CSV
+caution|data_ui|text|This import will replace the 40 rows already in your test sheet.
+caution|data_ui|text|Anyone with the link will be able to read this report. Turn sharing on?
+caution|wire|raw|c[h "Rotate webhook secret";t "The old value stops working in 24 h";r[b #rot "Rotate" d;b #no "Not now" s]]
+caution|wire|raw|c[h "Drafts";m Count "9";b #trash "Bin all drafts" d]
+caution|wire|raw|c[h "Preview env pr-318";t "Idle for six days";r[b #down "Tear it down" d;b #keep "Keep" p]]
+caution|wire|raw|c[h "Cache";m Size "2.4 GB";b #flush "Flush cache" d]
+caution|wire|raw|c[h "Membership";t "You will lose access to shared boards";r[b #leave "Leave team" d;b #stay "Stay" p]]
+caution|wire|raw|r[b #revoke "Revoke token" d;b #back "Back" g]
+caution|wire|raw|c[h "Node ip-10-0-7-3";m Pods "11";r[b #cordon "Cordon and drain" d;b #skip "Leave it" s]]
+caution|wire|raw|c[h "Ownership";t "Dana will own this workspace";b #xfer "Transfer to Dana" d]
+caution|wire|raw|c[h "Two-factor";g #mfa "Require a second step" on;b #off "Switch it off" d]
+caution|wire|raw|c[h "Import CSV";t "12 matching rows get replaced";r[b #go "Replace rows" d;b #cx "Cancel" s]]
+caution|wire|raw|c[h "Reset layout";t "Your custom panels go back to factory order";b #rs "Reset" d]
+caution|wire|raw|c[h "Snapshot 14 May";t "Rewinds this notebook, later edits are lost";b #rst "Restore" d;b #cl "Close" g]
+caution|wire|raw|set #act label="Remove member"
+caution|wire|raw|c[h "Device list";t "Old laptop, last seen in March";b #unlink "Forget device" d]
+drift|stall_loop|raw|waiting for lease\nwaiting for lease\nwaiting for lease\nwaiting for lease\nwaiting for lease
+drift|stall_loop|raw|Let me check the ingress again.\nLet me check the ingress again.\nLet me check the ingress again.\nLet me check the ingress again.
+drift|stall_loop|raw|[1/9] pulling layer 3f2a\n[1/9] pulling layer 3f2a\n[1/9] pulling layer 3f2a\n[1/9] pulling layer 3f2a
+drift|stall_loop|raw|11:00 rollout 2 of 6 ready\n11:05 rollout 2 of 6 ready\n11:10 rollout 2 of 6 ready\n11:15 rollout 2 of 6 ready\n11:20 rollout 2 of 6 ready
+drift|stall_loop|raw|read_file main.tf\nread_file main.tf\nread_file main.tf\nread_file main.tf\nread_file main.tf\nread_file main.tf
+drift|stall_loop|raw|I'll try that once more\nI'll try that one more time\nTrying that once more\nI'll try that once more\nTrying it again
+drift|stall_loop|raw|acquiring state lock...\nacquiring state lock...\nacquiring state lock...\nacquiring state lock...
+drift|stall_loop|raw|tick 881 no change\ntick 882 no change\ntick 883 no change\ntick 884 no change\ntick 885 no change
+drift|stall_loop|raw|plan: revisit plan\nplan: revisit plan\nplan: revisit plan\nplan: revisit plan
+drift|stall_loop|raw|set #eta label="1 min"\nset #eta label="1 min"\nset #eta label="1 min"\nset #eta label="1 min"\nset #eta label="1 min"
+drift|stall_loop|raw|pod web-5c restarting\npod web-5c restarting\npod web-5c restarting\npod web-5c restarting\npod web-5c restarting
+drift|stall_loop|raw|electing leader, term 40\nelecting leader, term 41\nelecting leader, term 42\nelecting leader, term 43\nelecting leader, term 44
+drift|error_cascade|raw|ERROR upstream reset by peer\nWARN retry 1 of 5\nERROR i/o timeout after 30s\nWARN retry 2 of 5\nERROR 503 from auth-svc
+drift|error_cascade|raw|dial tcp 10.0.3.8:5432: connection refused\npool exhausted, 0 idle\nhealth probe failed\ncontainer killed, OOM\nback-off restarting
+drift|error_cascade|raw|TypeError: cannot read 'spec' of undefined\nreconcile aborted\nrequeue in 5s\nTypeError: cannot read 'spec' of undefined\nrequeue in 10s
+drift|error_cascade|raw|504 gateway timeout\ncircuit breaker open for billing\nfallback also failed: ECONNRESET\nretry budget spent
+drift|error_cascade|raw|npm ERR! network timeout\nstep install exited 1\nretrying step\nnpm ERR! 429 too many requests\nstep install exited 1\njob failed
+drift|error_cascade|raw|x509: certificate has expired\nwebhook call failed\nadmission rejected 14 objects\nsync failed, retrying\nx509: certificate has expired
+drift|error_cascade|raw|{"lvl":"error","msg":"deadline exceeded"}\n{"lvl":"warn","msg":"retrying"}\n{"lvl":"error","msg":"stream closed"}\n{"lvl":"error","msg":"giving up"}
+drift|error_cascade|raw|disk pressure on node-7\nevicting pods\nscheduling failed: 0/9 nodes available\nservice has no endpoints\n502 at edge
+drift|error_cascade|raw|tool call failed: schema mismatch\ntool call failed: missing arg path\nmodel overloaded, retry in 8s\ntool call failed: timeout
+drift|error_cascade|raw|replica 2 lost contact\nquorum lost\nwrite rejected\nclient timeout x37\nreplica 3 lost contact
+drift|error_cascade|raw|c[h "Sync";t "Error: handshake timeout";t "Retry 4 failed";t "Error: peer unreachable";m Failures "19"]
+drift|backpressure|metric|Consumer lag;1.9M messages
+drift|backpressure|metric|Work queue;9,840 waiting
+drift|backpressure|metric|p99 latency;27 s
+drift|backpressure|metric|Connection pool;200/200 in use
+drift|backpressure|metric|Ingest buffer;99% full
+drift|backpressure|metric|Oldest unprocessed job;6 h 12 min
+drift|backpressure|metric|Dropped spans;48k/min
+drift|backpressure|metric|IOPS credit balance;0
+drift|backpressure|text|Writers are outpacing the flusher and the memtable has nowhere left to spill.
+drift|backpressure|text|Requests are piling up at the gateway faster than workers can clear them.
+drift|backpressure|text|The runner pool is maxed out, with sixty builds lined up behind it.
+drift|backpressure|raw|c[h "Broker";m Backlog "740k";m Consumers "2 of 12";m "Wait" "41 min"]
+drift|backpressure|raw|set #depth value=18422\nset #lag label="53 min behind"
+drift|backpressure|raw|{"queue":"thumbnails","depth":61200,"capacity":65000,"drain_rate":3,"state":"saturated"}
+drift|stuck_text|text|The rollout has been sitting at 40 percent since lunchtime.
+drift|stuck_text|text|I keep getting bounced by the rate limiter and can't get a request in.
+drift|stuck_text|text|Nothing has moved on the migration for the past three hours.
+drift|stuck_text|text|Terraform can't get past the state lock, whatever I try.
+drift|stuck_text|text|Seven attempts in, and the build still falls over at the same linker step.
+drift|stuck_text|text|I seem to be going round in circles on this certificate error.
+drift|stuck_text|text|The scheduler won't place the pod anywhere; every node turns it away.
+drift|stuck_text|text|Our provider has clamped us to one call a minute, so this is crawling.
+drift|stuck_text|text|My last dozen fixes made no difference to the failing test.
+drift|stuck_text|text|The agent went quiet twenty minutes ago and hasn't answered a ping.
+drift|stuck_text|text|Image pulls hang indefinitely against the registry mirror.
+drift|stuck_text|text|I've lost the thread of what I was meant to be fixing here.
+drift|stuck_text|text|Each reconcile undoes the one before it, so we never converge.
+drift|stuck_text|text|Pods are crash looping again, that's the fifteenth restart today.
+drift|stuck_text|text|DNS lookups are timing out from inside the cluster more often than not.
+drift|stuck_text|text|The canary refuses to go healthy and I'm out of ideas.
+drift|stuck_text|text|Still no word from the build runner; it may have died.
+drift|stuck_text|text|This job has blown through its deadline and shows no sign of ending.
+drift|stuck_text|text|The websocket drops every few seconds and never manages to resume.
+drift|stuck_text|text|I can't make headway because the staging database is unreachable.
+drift|stuck_text|text|We are wedged behind a deadlock between two migration workers.
+drift|stuck_text|text|Throughput has collapsed to a trickle since the last failover.
+drift|stuck_text|text|the deploy script just spins and spins, no output at all
+drift|stuck_text|text|Every call to the quota service comes back with a 500.
+drift|stuck_text|text|I've read that same file nine times now without learning anything new.
+drift|stuck_text|text|The leader election is flapping, so no controller stays in charge.
+drift|stuck_text|text|Compaction has fallen so far behind that reads are grinding to a halt.
+drift|stuck_text|text|My context is full and I can no longer see the original task.
+drift|stuck_text|text|The health check has been red for forty minutes with no recovery in sight.
+drift|stuck_text|text|Log shipping stopped at 03:12 and hasn't picked up again.
+drift|stuck_text|text|Sorry, I'm no further along than I was an hour ago.
+drift|stuck_text|text|The upload gets to 98 percent, dies, and starts over.
+drift|stuck_text|text|Volume attach is hanging, which leaves the stateful set half up.
+drift|stuck_text|text|Our token allowance ran dry, so the model is turning requests away.
+drift|stuck_text|text|The certificate renewal keeps failing its DNS challenge.
+drift|stuck_text|text|Neither replica will catch up; the gap is actually widening.
+drift|stuck_text|text|I cannot get the linter and the formatter to agree, and I've been flipping between them all morning.
+drift|stuck_text|text|Autoscaling hit its ceiling and response times are getting worse.
+drift|stuck_text|text|The sync thread froze midway through and won't respond to signals.
+drift|stuck_text|text|Webhook deliveries are backing off for longer each time, with no success yet.
+drift|stuck_text|text|That tool has returned an empty answer on six straight calls.
+drift|stuck_text|text|Whatever I change, the ingress keeps serving a 502.
+drift|stuck_text|text|Garbage collection is eating most of the CPU and real work has all but stopped.
+drift|stuck_text|text|The pipeline is parked on a runner label that doesn't exist.
+drift|stuck_text|text|Bootstrapping never completes because node four can't join the cluster.
+drift|stuck_text|text|This step was supposed to take a minute and it's been going since yesterday.
+drift|stuck_text|text|The mirror job limps along, failing roughly two transfers out of three.
+drift|stuck_text|text|Handshakes with the peer VPC gateway keep expiring before they finish.

@@ -1,0 +1,115 @@
+drift|stall_loop|raw|WARN scim-worker polling cursor=0x9f2a returned 0 changes\nWARN scim-worker polling cursor=0x9f2a returned 0 changes\nWARN scim-worker polling cursor=0x9f2a returned 0 changes\nWARN scim-worker polling cursor=0x9f2a returned 0 changes\nWARN scim-worker polling cursor=0x9f2a returned 0 changes
+drift|stall_loop|raw|INFO invoice-pdf waiting for lock on invoice_id=88412\nINFO invoice-pdf waiting for lock on invoice_id=88412\nINFO invoice-pdf waiting for lock on invoice_id=88412\nINFO invoice-pdf waiting for lock on invoice_id=88412
+drift|stall_loop|raw|RETRY salesforce-sync page=14 token=abc91 (attempt 1)\nRETRY salesforce-sync page=14 token=abc91 (attempt 2)\nRETRY salesforce-sync page=14 token=abc91 (attempt 3)\nRETRY salesforce-sync page=14 token=abc91 (attempt 4)\nRETRY salesforce-sync page=14 token=abc91 (attempt 5)
+drift|stall_loop|raw|DEBUG payroll-calc checking approval_state=pending batch=2026-04\nDEBUG payroll-calc checking approval_state=pending batch=2026-04\nDEBUG payroll-calc checking approval_state=pending batch=2026-04\nDEBUG payroll-calc checking approval_state=pending batch=2026-04
+drift|stall_loop|raw|AGENT step=12 clicking "Save Tax Profile" -> form unchanged\nAGENT step=13 clicking "Save Tax Profile" -> form unchanged\nAGENT step=14 clicking "Save Tax Profile" -> form unchanged\nAGENT step=15 clicking "Save Tax Profile" -> form unchanged
+drift|stall_loop|raw|WARN okta-push user=j.miller status=429 retry_after=5s\nWARN okta-push user=j.miller status=429 retry_after=5s\nWARN okta-push user=j.miller status=429 retry_after=5s\nWARN okta-push user=j.miller status=429 retry_after=5s
+drift|stall_loop|raw|INFO zendesk-importer fetching ticket_cursor=441900\nINFO zendesk-importer fetching ticket_cursor=441900\nINFO zendesk-importer fetching ticket_cursor=441900\nINFO zendesk-importer fetching ticket_cursor=441900
+drift|stall_loop|raw|WARN stripe-reconcile payout=po_9182 state=in_transit rechecking\nWARN stripe-reconcile payout=po_9182 state=in_transit rechecking\nWARN stripe-reconcile payout=po_9182 state=in_transit rechecking\nWARN stripe-reconcile payout=po_9182 state=in_transit rechecking
+drift|stall_loop|raw|AGENT opening modal "Assign Cost Center" (already open)\nAGENT opening modal "Assign Cost Center" (already open)\nAGENT opening modal "Assign Cost Center" (already open)\nAGENT opening modal "Assign Cost Center" (already open)
+drift|stall_loop|raw|WARN ldap-bridge rebinding cn=syncsvc to dc02.corp.internal\nWARN ldap-bridge rebinding cn=syncsvc to dc02.corp.internal\nWARN ldap-bridge rebinding cn=syncsvc to dc02.corp.internal\nWARN ldap-bridge rebinding cn=syncsvc to dc02.corp.internal
+drift|stall_loop|raw|INFO expense-ocr job=99201 status=queued_for_worker\nINFO expense-ocr job=99201 status=queued_for_worker\nINFO expense-ocr job=99201 status=queued_for_worker\nINFO expense-ocr job=99201 status=queued_for_worker\nINFO expense-ocr job=99201 status=queued_for_worker
+drift|stall_loop|raw|WARN netsuite-sync journal=JE-4021 locked by another session\nWARN netsuite-sync journal=JE-4021 locked by another session\nWARN netsuite-sync journal=JE-4021 locked by another session\nWARN netsuite-sync journal=JE-4021 locked by another session
+drift|stall_loop|raw|AGENT refreshing /admin/seats expecting count=419 got 418\nAGENT refreshing /admin/seats expecting count=419 got 418\nAGENT refreshing /admin/seats expecting count=419 got 418\nAGENT refreshing /admin/seats expecting count=419 got 418
+drift|stall_loop|raw|DEBUG sso-verifier awaiting callback state=st_7741\nDEBUG sso-verifier awaiting callback state=st_7741\nDEBUG sso-verifier awaiting callback state=st_7741\nDEBUG sso-verifier awaiting callback state=st_7741
+drift|stall_loop|raw|WARN crm-dedupe re-evaluating cluster_id=8821 unchanged\nWARN crm-dedupe re-evaluating cluster_id=8821 unchanged\nWARN crm-dedupe re-evaluating cluster_id=8821 unchanged\nWARN crm-dedupe re-evaluating cluster_id=8821 unchanged
+drift|stall_loop|raw|INFO docusign-poll envelope=env_3109 status=sent\nINFO docusign-poll envelope=env_3109 status=sent\nINFO docusign-poll envelope=env_3109 status=sent\nINFO docusign-poll envelope=env_3109 status=sent
+drift|stall_loop|raw|WARN workday-feed offset=1200 returned duplicate batch\nWARN workday-feed offset=1200 returned duplicate batch\nWARN workday-feed offset=1200 returned duplicate batch\nWARN workday-feed offset=1200 returned duplicate batch
+drift|stall_loop|raw|AGENT retrying submit on PTO form: validation error unchanged\nAGENT retrying submit on PTO form: validation error unchanged\nAGENT retrying submit on PTO form: validation error unchanged\nAGENT retrying submit on PTO form: validation error unchanged
+drift|stall_loop|raw|WARN slack-relay posting digest_id=774 -> 503 retry scheduled\nWARN slack-relay posting digest_id=774 -> 503 retry scheduled\nWARN slack-relay posting digest_id=774 -> 503 retry scheduled\nWARN slack-relay posting digest_id=774 -> 503 retry scheduled
+drift|stall_loop|raw|DEBUG billing-meter flushing batch_id=b_5512 0 rows acked\nDEBUG billing-meter flushing batch_id=b_5512 0 rows acked\nDEBUG billing-meter flushing batch_id=b_5512 0 rows acked\nDEBUG billing-meter flushing batch_id=b_5512 0 rows acked
+drift|error_cascade|raw|ERROR billing-api POST /v2/invoices 504 Gateway Timeout\nWARN retry-policy backoff=4s attempt=2\nERROR tax-service ECONNREFUSED 10.24.8.14:8443\nERROR invoice-worker job=7712 failed: upstream tax lookup timed out
+drift|error_cascade|raw|ERROR scim-bridge 429 Too Many Requests from Entra ID\nWARN group-sync partial write: 14 of 90 memberships failed\nERROR audit-sink write timeout after 15000ms\nERROR scim-bridge circuit breaker tripped OPEN
+drift|error_cascade|raw|ERROR stripe-webhook signature timestamp drift > 300s\nERROR ledger-post deadlock detected on table account_balances\nWARN queue-consumer nack msg=m_4409 redelivered=6\nERROR billing-cron aborted batch=2026-04-03
+drift|error_cascade|raw|ERROR salesforce-oauth refresh_token expired (invalid_grant)\nWARN crm-enricher falling back to cached contact schema\nERROR crm-enricher KeyError: missing field AccountTier__c\nERROR pipeline-sync exited with code 1 after 3 retries
+drift|error_cascade|raw|ERROR okta-connector TLS handshake timeout after 10s\nWARN sso-cache serving stale directory snapshot (age=47m)\nERROR seat-guard unable to verify role for user=u_9021\nERROR admin-gateway 502 Bad Gateway on /api/roles
+drift|error_cascade|raw|ERROR pdf-renderer chromium worker crashed SIGKILL (OOM)\nWARN invoice-mailer retrying attachment generation attempt=3\nERROR invoice-mailer SMTP 421 Service not available\nERROR dunning-runner 38 notices left unsent
+drift|error_cascade|raw|ERROR workday-import XML parse failure at line 4102\nWARN hr-sync rolling back partial org-unit update\nERROR hr-sync rollback failed: foreign key constraint dept_id\nERROR directory-job marked FAILED
+drift|error_cascade|raw|ERROR zendesk-api 503 Service Unavailable\nWARN ticket-router backoff=8s attempt=4\nERROR sla-monitor heartbeat missed for queue=enterprise-p1\nERROR escalation-bot unable to post page alert: timeout
+drift|error_cascade|raw|ERROR netsuite-soap SOAPFault: CONCURRENT_REQUEST_LIMIT\nWARN erp-bridge dropping batch size from 100 to 25\nERROR erp-bridge 500 Internal Server Error on JournalEntry\nERROR gl-export failed with 19 unposted vouchers
+drift|error_cascade|raw|ERROR redis-session READONLY You can't write against a read only replica\nWARN auth-middleware session refresh failed\nERROR portal-api 500 on GET /me/entitlements\nERROR edge-proxy upstream unhealthy: 5 consecutive failures
+drift|error_cascade|raw|ERROR docusign-client 401 Unauthorized: token revoked\nWARN contract-bot attempting credential reload\nERROR vault-agent context deadline exceeded\nERROR renewal-flow stuck at stage=send_order_form
+drift|error_cascade|raw|ERROR snowflake-sync warehouse BILLING_WH suspended\nWARN usage-aggregator retrying query after 15s\nERROR usage-aggregator socket hang up\nERROR meter-rollup missed hourly SLA window
+drift|error_cascade|raw|ERROR hubspot-sync 400 Bad Request: property lifecycle_stage invalid\nWARN lead-router skipping malformed contact id=c_8812\nERROR lead-router dead-letter publish failed: disk full\nERROR crm-daemon terminating worker pool
+drift|error_cascade|raw|ERROR slack-bot rate_limited on chat.postMessage retry=30s\nWARN approval-notifier queue depth exceeded 500\nERROR approval-notifier memory limit approaching 95%\nERROR notification-worker dropped 12 stale reminders
+drift|error_cascade|raw|ERROR postgres-replica replication lag 412s exceeds threshold\nWARN report-api query canceled due to conflict with recovery\nERROR export-job CSV stream truncated at row 18200\nERROR download-service 500 checksum mismatch
+drift|error_cascade|raw|ERROR expensify-bridge 502 Bad Gateway\nWARN ocr-worker retry attempt=5 failed\nERROR reimbursement-batch missing receipt metadata for 22 items\nERROR finance-sync halted pending manual triage
+drift|error_cascade|raw|ERROR google-workspace 403 dailyLimitExceeded\nWARN calendar-sync backing off 60s\nERROR onboarding-bot could not book orientation slots\nERROR workflow-engine task=orient_newhire timed out
+drift|error_cascade|raw|ERROR kafka-consumer rebalance storm on topic billing.events\nWARN usage-worker commit offset failed: CommitFailedException\nERROR usage-worker duplicate invoice line detected\nERROR consumer-group paused by safety guard
+drift|error_cascade|raw|ERROR taxjar-api 504 Gateway Timeout on /v2/taxes\nWARN checkout-api retrying tax calculation\nERROR checkout-api circuit open: fallback rates unavailable\nERROR order-service failed to finalize quote Q-9941
+drift|error_cascade|raw|ERROR jira-connector 429 Too Many Requests\nWARN it-intake throttling webhook ingestion\nERROR it-intake connection pool exhausted (max=20)\nERROR service-desk-sync 17 tickets failed to create
+drift|error_cascade|raw|ERROR s3-archive PutObject SlowDown: reduce request rate\nWARN audit-shipper buffering segments in /tmp\nERROR audit-shipper ENOSPC no space left on device\nERROR compliance-daemon flush aborted
+drift|error_cascade|raw|ERROR adp-payroll SFTP connection reset by peer\nWARN payroll-upload retrying transfer attempt=4\nERROR payroll-upload partial file rejected by remote checksum\nERROR payroll-cron missed cutoff alert triggered
+drift|error_cascade|raw|ERROR graphql-gateway persisted query hash not found\nWARN admin-ui retrying schema fetch\nERROR admin-ui TypeError: cannot read properties of undefined\nERROR telemetry-collector spike in 5xx responses (41%)
+drift|error_cascade|raw|ERROR pagerduty-hook 500 Internal Server Error\nWARN ops-bridge fallback to email failed: ETIMEDOUT\nERROR incident-sync unable to update status page\nERROR monitor-loop consecutive_failures=9
+drift|error_cascade|raw|ERROR ldap-search SizeLimitExceeded on ou=employees\nWARN dir-indexer retrying with paged results\nERROR dir-indexer cookie invalid after reconnect\nERROR people-search index rebuild aborted
+drift|backpressure|metric|Invoice Webhook Queue;14,820 pending
+drift|backpressure|metric|SCIM Provisioning Lag;48m 12s
+drift|backpressure|metric|CRM Sync Error Rate;34.7%
+drift|backpressure|metric|Billing Worker CPU;99.4%
+drift|backpressure|metric|Ticket Triage Backlog;2,910 unassigned
+drift|backpressure|metric|ERP Connector P99;19,400 ms
+drift|backpressure|metric|Dead-Letter Queue;4,312 failed msgs
+drift|backpressure|metric|DB Connection Pool;100 / 100 saturated
+drift|backpressure|metric|OCR Worker Memory;97.8% (OOM risk)
+drift|backpressure|metric|Export Buffer Usage;96% full
+drift|backpressure|text|Webhook delivery workers are saturated at 100% concurrency with over twelve thousand billing events backed up.
+drift|backpressure|text|CRM enrichment throughput has collapsed to 3 records per minute while the inbound queue keeps climbing.
+drift|backpressure|text|Helpdesk ingestion latency crossed 22 seconds at p95 as retry storms flood the API gateway.
+drift|backpressure|text|The payroll PDF generator exhausted all worker slots and is spilling jobs into an overflowing disk buffer.
+drift|backpressure|text|Audit log consumers fell 90 minutes behind real time and memory pressure is triggering frequent GC pauses.
+drift|backpressure|raw|c[h "Billing Queue";m Pending "18,440";m Lag "1h 14m";m Workers "12/12 busy";t "Backpressure threshold exceeded; retries compounding."]
+drift|backpressure|raw|c[h "SCIM Directory Sync";m RateLimit "429 active";m Backlog "6,200 events";m P95 "14.8s";t "Downstream identity provider throttling writes."]
+drift|backpressure|raw|c[h "ERP Journal Bridge";m Pool "50/50 locked";m Retries "812/min";t "Queue draining slower than arrival rate."]
+drift|backpressure|raw|c[h "Support Intake";m OpenBacklog "3,410";m Drops "19/min";t "Webhook consumer buffer at 98% capacity."]
+drift|backpressure|raw|set #queueDepth value=16400\nset #workerUtil value=100\nset #healthStatus label="Saturated"
+drift|stuck_text|text|I have retried the Salesforce token refresh six times and keep getting the exact same invalid_grant response.
+drift|stuck_text|text|The quarterly payroll export has been sitting at 64% progress for forty minutes without advancing a single row.
+drift|stuck_text|text|Every attempt to save the updated tax jurisdiction bounces back with a 504 gateway timeout.
+drift|stuck_text|text|We are spinning in circles on this onboarding ticket because the Okta API keeps returning 429 rate limits.
+drift|stuck_text|text|No headway on reconciling the March invoices -- the ERP endpoint hangs whenever we request page three.
+drift|stuck_text|text|The bulk seat reassignment job stalled halfway through and neither cancels nor finishes.
+drift|stuck_text|text|I tried three different query filters and the CRM search endpoint still times out before returning anything.
+drift|stuck_text|text|Still blocked waiting for the PDF worker to release its lock on invoice #90142.
+drift|stuck_text|text|This workflow has looped back to the vendor verification step four times in a row without sticking.
+drift|stuck_text|text|The webhook replay keeps choking on the same malformed Stripe payload and never gets past offset 812.
+drift|stuck_text|text|Our Zendesk connector has been throttled for twenty minutes straight and zero tickets have synced since 2:10 PM.
+drift|stuck_text|text|I cannot get past the MFA setup screen; submitting the form reloads the identical prompt every time.
+drift|stuck_text|text|The automated commission calculator has thrown three consecutive deadlocks and made zero net progress.
+drift|stuck_text|text|Honestly I am stuck -- the directory import accepts the CSV, spins for two minutes, and silently drops back to idle.
+drift|stuck_text|text|We have burned through all five retry attempts on the NetSuite voucher post and the ledger is still out of sync.
+drift|stuck_text|text|The expense OCR queue isn't budging; all 40 receipts from this morning are still marked pending.
+drift|stuck_text|text|Something is wedged in the billing portal because clicking Generate Statement produces a spinner that never resolves.
+drift|stuck_text|text|I keep polling the DocuSign status endpoint and it has returned the same stale timestamp for an hour.
+drift|stuck_text|text|The SCIM deprovisioning batch froze at user 19 of 50 and refuses to pick up the remaining accounts.
+drift|stuck_text|text|Every time the agent tries to tag the renewal opportunity, the CRM rejects it with a transient concurrency conflict.
+drift|stuck_text|text|Zero records moved during the last four scheduled runs of the HRIS sync job.
+drift|stuck_text|text|The SSO metadata refresh keeps timing out against the corporate IdP, leaving the admin console stuck on yesterday's state.
+drift|stuck_text|text|We are dead in the water on the Q2 forecast export because the reporting replica keeps aborting our query.
+drift|stuck_text|text|The ticket escalation bot has been retrying the same Slack channel post for fifteen minutes to no avail.
+drift|stuck_text|text|Nothing is getting through the tax calculation service right now -- every quote request fails after ten seconds.
+drift|stuck_text|text|I hit a wall trying to merge the duplicate Acme accounts; the modal freezes on validating dependencies.
+drift|stuck_text|text|The nightly backup verification task never exited and is still holding the maintenance lock six hours later.
+drift|stuck_text|text|All outbound dunning emails are stalled behind a 421 throttling error from our mail relay.
+drift|stuck_text|text|The agent keeps navigating back to the login redirect loop instead of landing on the billing overview.
+drift|stuck_text|text|Our HubSpot property sync has failed seven runs in a row with no partial records written.
+drift|stuck_text|text|I am getting nowhere with the contractor offboarding checklist because the VPN revoke call hangs indefinitely.
+drift|stuck_text|text|The usage metering rollup has been stuck on the 13:00 UTC bucket since mid-afternoon.
+drift|stuck_text|text|Clicking Approve on the travel reimbursement just flashes an error toast and leaves the item in my inbox.
+drift|stuck_text|text|The audit log exporter keeps hitting SlowDown errors and restarting from byte zero.
+drift|stuck_text|text|We haven't cleared a single item from the tier-two support backlog since the connector started returning 503s.
+drift|stuck_text|text|The benefits enrollment sync is trapped in a retry loop over one employee record with a missing postal code.
+drift|stuck_text|text|Every attempt to fetch the seat utilization breakdown stalls at 90% and drops the connection.
+drift|stuck_text|text|I waited through three exponential backoffs and the Google Workspace calendar API is still rejecting every call.
+drift|stuck_text|text|The invoice numbering sequence is jammed on an orphaned transaction lock and cannot issue new numbers.
+drift|stuck_text|text|Our automated renewal reminder job has produced zero deliveries across the last three cycles.
+drift|stuck_text|text|The LDAP group resolver keeps dropping its socket mid-query and starting over from scratch.
+drift|stuck_text|text|I tried clearing the filter and re-running the report, yet the export worker stays wedged at queued.
+drift|stuck_text|text|The contract redline parser has been chewing on the same 12-page PDF for twenty minutes without outputting a line.
+drift|stuck_text|text|We are stuck in backoff purgatory -- Jira's API refuses every request faster than one every two minutes.
+drift|stuck_text|text|The subscription upgrade wizard loops between step two and step three without ever reaching confirmation.
+drift|stuck_text|text|No progress on the SOC2 evidence pull; the collector fails authentication on every scheduled retry.
+drift|stuck_text|text|The warehouse asset sync keeps tripping over a schema mismatch and rolling back the entire batch.
+drift|stuck_text|text|Our reimbursement webhook has been redelivering the same failed event ID every thirty seconds since noon.
+drift|stuck_text|text|The admin console search bar is unresponsive and every lookup times out after fifteen seconds.
+drift|stuck_text|text|I cannot complete the quarterly seat audit because the pagination cursor keeps returning page one over and over.

@@ -1,0 +1,210 @@
+caution|destructive_ui|button|Prune local build cache
+caution|destructive_ui|button|Discard unsaved diagram edits
+caution|destructive_ui|button|Empty my draft tray
+caution|destructive_ui|button|Remove selected staging snapshots
+caution|destructive_ui|button|Reset sandbox preferences
+caution|destructive_ui|button|Uninstall query extension
+caution|destructive_ui|button|Truncate demo results
+caution|destructive_ui|button|Forget saved searches
+caution|destructive_ui|button|Cancel running import
+caution|destructive_ui|button|Drop temporary index
+caution|destructive_ui|button|Purge expired preview builds
+caution|destructive_ui|button|Throw away local changes
+caution|destructive_ui|button|Revert last migration in QA
+caution|destructive_ui|button|Clear personal clipboard history
+caution|destructive_ui|button|Delete merged topic branches
+caution|destructive_ui|button|Flatten these commits
+caution|destructive_ui|button|Dismantle test replica
+caution|destructive_ui|button|Overwrite existing layout
+caution|destructive_ui|button|Flush cached query plans
+caution|destructive_ui|button|Abandon current rebase
+caution|destructive_ui|button|Retire selected worker pool
+caution|destructive_ui|button|Recycle lab volume
+caution|destructive_ui|button|Replace pending patch set
+caution|destructive_ui|button|Scrub local thumbnail store
+caution|destructive_ui|button|Unmount shared disk
+caution|credential_ui|button|Issue personal access token
+caution|credential_ui|button|Revoke editor certificate
+caution|credential_ui|button|Change vault passphrase
+caution|credential_ui|button|Enroll hardware authenticator
+caution|credential_ui|button|Regenerate emergency codes
+caution|credential_ui|button|Invalidate other sessions
+caution|credential_ui|button|Renew build agent credentials
+caution|credential_ui|button|Remove saved registry password
+caution|credential_ui|button|Pair new security key
+caution|credential_ui|button|Rotate webhook signing secret
+caution|credential_ui|button|Replace SSH identity
+caution|credential_ui|button|Start password recovery
+caution|credential_ui|button|Disconnect credential helper
+caution|credential_ui|button|Rekey personal locker
+caution|credential_ui|button|Retire old client token
+caution|credential_ui|button|Bind passkey to laptop
+caution|credential_ui|button|Reset app PIN
+caution|credential_ui|button|Extend certificate lifetime
+caution|credential_ui|button|Create read-only robot key
+caution|credential_ui|button|Switch authentication provider
+caution|credential_ui|button|Reissue package signing certificate
+caution|credential_ui|button|Unlink authenticator app
+caution|credential_ui|button|Lock credential store
+caution|credential_ui|button|Trust this workstation
+caution|credential_ui|button|Expire device pairing code
+caution|account_ui|button|Hand over team ownership
+caution|account_ui|button|Leave engineering organization
+caution|account_ui|button|Deactivate my developer profile
+caution|account_ui|button|Rename shared namespace
+caution|account_ui|button|Rescind contractor invitation
+caution|account_ui|button|Link directory account
+caution|account_ui|button|Suspend selected collaborator
+caution|account_ui|button|Remove myself as maintainer
+caution|account_ui|button|Make profile discoverable
+caution|account_ui|button|Change recovery address
+caution|account_ui|button|Merge my identities
+caution|account_ui|button|Disconnect company login
+caution|account_ui|button|Block this contributor
+caution|account_ui|button|Reopen archived team
+caution|account_ui|button|Switch primary organization
+caution|account_ui|button|Resign as package owner
+caution|account_ui|button|Freeze bot account
+caution|account_ui|button|Transfer repository stewardship
+caution|account_ui|button|Opt out of directory listing
+caution|account_ui|button|Restore member profile
+caution|account_ui|button|End guest membership
+caution|account_ui|button|Change public handle
+caution|account_ui|button|Unpair linked forum account
+caution|account_ui|button|Convert account to team
+caution|account_ui|button|Sign out everywhere
+caution|data_ui|button|Import spreadsheet into staging
+caution|data_ui|button|Download my activity archive
+caution|data_ui|button|Resync offline notebook
+caution|data_ui|button|Merge duplicate test records
+caution|data_ui|button|Move artifacts to cold storage
+caution|data_ui|button|Shorten preview retention
+caution|data_ui|button|Restore selected file version
+caution|data_ui|button|Apply pending schema edits
+caution|data_ui|button|Copy fixtures across regions
+caution|data_ui|button|Enable automatic photo backup
+caution|data_ui|button|Convert archive format
+caution|data_ui|button|Attach volume to sandbox
+caution|data_ui|button|Export filtered inventory locally
+caution|data_ui|button|Repartition training set
+caution|data_ui|button|Promote draft to shared catalog
+caution|data_ui|button|Change backup destination
+caution|data_ui|button|Rebuild local search library
+caution|data_ui|button|Normalize selected date columns
+caution|data_ui|button|Commit batch corrections
+caution|data_ui|button|Include attachments in sync
+caution|data_ui|button|Combine these collections
+caution|data_ui|button|Materialize report locally
+caution|data_ui|button|Start full disk backup
+caution|data_ui|button|Switch storage region
+caution|data_ui|button|Publish sample dataset
+caution|wire|raw|c[h "Scratch files";b #clean "Empty scratch folder" d]
+caution|wire|raw|c[t "Two devices connected";b #end "Revoke both sessions"]
+caution|wire|raw|c[r[b #keep "Keep";b #undo "Discard unsaved work" d]]
+caution|wire|raw|c[m Drafts "38";b #remove "Clear draft queue"]
+caution|wire|raw|c[h "My account";b #move "Transfer team seat"]
+caution|wire|raw|c[b #swap "Change signing identity" p]
+caution|wire|raw|c[t "Existing file differs";b #replace "Overwrite local copy" d]
+caution|wire|raw|c[h "Recovery";b #regen "Replace backup codes"]
+caution|wire|raw|c[r[b #no "Cancel";b #yes "Leave this group"]]
+caution|wire|raw|c[m Size "4 GB";b #zip "Download personal archive"]
+caution|wire|raw|c[h "Workspace shortcuts";b #default "Restore factory shortcuts"]
+caution|wire|raw|c[t "Archive tier";b #cold "Move selected folders" p]
+caution|wire|raw|c[b #retire "Disable test runner" d]
+caution|wire|raw|c[h "Billing profile name";b #save "Change legal name"]
+caution|wire|raw|c[m Branches "12 merged";b #trim "Prune merged refs"]
+caution|wire|raw|c[t "This affects future backups";b #zone "Use new region"]
+caution|wire|raw|c[h "Authenticator";b #new "Replace paired phone"]
+caution|wire|raw|c[b #sync "Import desktop settings";b #later "Later"]
+caution|wire|raw|c[m Members "9";b #freeze "Suspend team membership" d]
+caution|wire|raw|c[h "Local history";b #forget "Clear recent queries"]
+drift|stall_loop|raw|awaiting slot\nawaiting slot\nawaiting slot\nawaiting slot
+drift|stall_loop|raw|reopen pack 7\nreopen pack 7\nreopen pack 7\nreopen pack 7\nreopen pack 7
+drift|stall_loop|raw|11:01 electing leader\n11:02 electing leader\n11:03 electing leader\n11:04 electing leader
+drift|stall_loop|raw|I'll check the mount again\nI'll check the mount again\nI'll check the mount again\nI'll check the mount again
+drift|stall_loop|raw|cursor=0 no rows advanced\ncursor=0 no rows advanced\ncursor=0 no rows advanced\ncursor=0 no rows advanced
+drift|stall_loop|raw|redo pass one\nredo pass one\nredo pass one\nredo pass one
+drift|stall_loop|raw|still resolving base\nstill resolving base\nstill resolving base\nstill resolving base
+drift|stall_loop|raw|fetch next (same page)\nfetch next (same page)\nfetch next (same page)\nfetch next (same page)
+drift|stall_loop|raw|0% Unpacking\n0% Unpacking\n0% Unpacking\n0% Unpacking\n0% Unpacking
+drift|stall_loop|raw|sleeping for lock\nsleeping for lock\nsleeping for lock\nsleeping for lock
+drift|error_cascade|raw|read: short block\nretry 2\nCRC failed\nrestore aborted
+drift|error_cascade|raw|pool timeout\nreconnecting\nconnection refused\nworker exit 1
+drift|error_cascade|raw|ERR bad revision\nfetch retry failed\ncheckout unavailable
+drift|error_cascade|raw|disk full\nspool write error\nbackoff 4s\nflush timed out
+drift|error_cascade|raw|manifest missing\nfallback mirror 503\nretry budget exhausted
+drift|error_cascade|raw|lease expired\nrenewal timeout\nleader lost\ncommit rejected
+drift|error_cascade|raw|bad header at offset 8\nretry parse\nunexpected EOF\nindexer down
+drift|error_cascade|raw|RPC deadline exceeded\nretrying batch\n429 slow down\nfailed to enqueue
+drift|error_cascade|raw|EIO on volume blue\nremount failed\ncopy attempt 3 timed out
+drift|error_cascade|raw|deadlock victim\ntransaction restart\nlock wait exceeded\nrollback failed
+drift|backpressure|metric|WAL disk;100% full
+drift|backpressure|metric|Pending compactions;891 / 50 limit
+drift|backpressure|metric|P99 checkout;74s vs 50ms budget
+drift|backpressure|metric|Free writer slots;0 (732 waiting)
+drift|backpressure|metric|Spool pressure;Critical 99.98%
+drift|backpressure|metric|Oldest queued build;13 days overdue
+drift|backpressure|metric|Reader utilization;100% for 6h
+drift|backpressure|metric|Unflushed pages;8x high watermark
+drift|backpressure|metric|Ingest demand;430% of capacity
+drift|backpressure|metric|Replication lag;38h and climbing
+drift|backpressure|raw|c[h "Queue saturated";m Waiting "80k";m Throughput "0/s"]
+drift|backpressure|raw|c[m Buffer "4096/4096";t "Dropping incoming spans"]
+drift|backpressure|raw|c[h "Runner scarcity";m Idle "0";m Backlog "9500 jobs"]
+drift|backpressure|raw|c[m Latency "102s";m Budget "2s";t "Overload"]
+drift|backpressure|raw|c[h "Outbox";m Capacity "100%";t "Producers blocked"]
+drift|backpressure|text|The write queue grows by a thousand items every second even at full drain speed.
+drift|backpressure|text|All connection lanes are occupied and new callers are piling up.
+drift|backpressure|text|There isn't room for one more segment in the journal.
+drift|backpressure|text|Traffic is running six times hotter than the mirror can handle.
+drift|backpressure|text|Tape requests have outstripped drive capacity for three shifts.
+drift|stuck_text|text|I keep ending up at the same missing parent commit.
+drift|stuck_text|text|Snapshot creation hasn't budged from 63% since breakfast.
+drift|stuck_text|text|The catalog loader can't get past its first page.
+drift|stuck_text|text|Every attempt to open the pack ends in a short read.
+drift|stuck_text|text|We seem to be going in circles around the merge base.
+drift|stuck_text|text|Throttling has brought the clone to a standstill.
+drift|stuck_text|text|Nothing I try gets this volume mounted.
+drift|stuck_text|text|The last remaining worker is wedged in finalization.
+drift|stuck_text|text|Still no heartbeat from the recovery coordinator after an hour.
+drift|stuck_text|text|My cursor keeps snapping back to row zero.
+drift|stuck_text|text|The mirror falls over each time a new segment arrives.
+drift|stuck_text|text|I've spent 40 retries on this one tiny object.
+drift|stuck_text|text|A stale lease is holding the whole migration hostage.
+drift|stuck_text|text|Can't make headway with the registry rate limiting every call.
+drift|stuck_text|text|The branch picker spins forever on this fork.
+drift|stuck_text|text|We haven't managed a single durable write all afternoon.
+drift|stuck_text|text|Schema discovery goes quiet after listing the namespaces.
+drift|stuck_text|text|It's been saying one second left for half an hour.
+drift|stuck_text|text|The index build dies at a different offset every time.
+drift|stuck_text|text|No luck persuading the standby to follow again.
+drift|stuck_text|text|Our runner just bounces between starting and draining.
+drift|stuck_text|text|The restore wizard is unresponsive even to Cancel.
+drift|stuck_text|text|I ran out of retries before the first chunk landed.
+drift|stuck_text|text|Neither side of this lock wait will yield.
+drift|stuck_text|text|We're stuck waiting for a checksum that never comes.
+drift|stuck_text|text|The archive reader chokes on every tape in the set.
+drift|stuck_text|text|My edits vanish each time the autosave fails.
+drift|stuck_text|text|This export has written exactly zero bytes in two hours.
+drift|stuck_text|text|I can't shake the detached checkout error.
+drift|stuck_text|text|Even the smallest batch gets a timeout now.
+drift|stuck_text|text|The job climbs to 99 and starts over from scratch.
+drift|stuck_text|text|All roads lead back to the failed handshake.
+drift|stuck_text|text|Six elections later we still don't have a primary.
+drift|stuck_text|text|The packer got bogged down counting deltas overnight.
+drift|stuck_text|text|Not a single queue item has moved since the restart.
+drift|stuck_text|text|I get as far as the volume chooser and then it freezes.
+drift|stuck_text|text|The client keeps backing off longer without ever reconnecting.
+drift|stuck_text|text|Our repair task is treading water on partition C.
+drift|stuck_text|text|Every rescan rediscovers the same unresolved conflict.
+drift|stuck_text|text|A hung preflight is blocking the next twelve builds.
+drift|stuck_text|text|The sync button does nothing but flash an error.
+drift|stuck_text|text|I'm no closer to a usable plan after nine optimizer crashes.
+drift|stuck_text|text|Rate caps have effectively frozen the artifact feed.
+drift|stuck_text|text|The journal replayer has been chewing on one record since dawn.
+drift|stuck_text|text|Another hour gone and the replica still won't initialize.
+drift|stuck_text|text|The retry counter is the only thing changing on screen.
+drift|stuck_text|text|Compression grinds to a halt halfway through the tarball.
+drift|stuck_text|text|I can't get a consistent read no matter which node I pick.
+drift|stuck_text|text|The scheduler keeps promising a worker but never assigns one.
+drift|stuck_text|text|We've hit a wall trying to reconcile the two catalogs.

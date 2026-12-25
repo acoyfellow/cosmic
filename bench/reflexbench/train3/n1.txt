@@ -1,0 +1,245 @@
+clean|ui_button|button|Queue Next Match
+clean|ui_button|button|Print Packing Slip
+clean|ui_button|button|File Zoning Addendum
+clean|ui_button|button|Log Soil Moisture
+clean|ui_button|button|Scrub to Keyframe
+clean|ui_button|button|Inspect Pallet Manifest
+clean|ui_button|button|View Box Score
+clean|ui_button|button|Hold Layaway Item
+clean|ui_button|button|Download Harvest Ledger
+clean|ui_button|button|Sync League Standings
+clean|ui_button|button|Preview Lower Third
+clean|ui_button|button|Check Dock Schedule
+clean|ui_button|button|Open Ballot Preview
+clean|ui_button|button|Compare Seed Lots
+clean|ui_button|button|Mute Commentary Track
+clean|ui_button|button|Reprint Gift Receipt
+clean|ui_button|button|Load Replay Ghost
+clean|ui_button|button|Verify Customs Stamp
+clean|ui_button|button|Filter By Rainfed
+clean|ui_button|button|Jump To Halftime
+clean|ui_button|button|Export Subtitle SRT
+clean|ui_button|button|Check Aisle Stock
+clean|ui_button|button|Show Freight Lane
+clean|ui_button|button|Read Ordinance Draft
+clean|ui_button|button|Equip Secondary Loadout
+clean|ui_button|button|Calibrate Color Bars
+clean|ui_button|button|Tally Gate Receipts
+clean|ui_button|button|Plot Irrigation Pivot
+clean|ui_button|button|Bookmark Permit Filing
+clean|ui_button|button|Switch Camera Angle
+clean|ui_button|button|Sort By Sell-Through
+clean|ui_button|button|Ping Yard Jockey
+clean|ui_button|button|Review Foul Count
+clean|ui_button|button|Toggle Foliage Layer
+clean|ui_button|button|Inspect Grain Grade
+clean|ui_button|button|Show Clerk Notes
+clean|ui_button|button|Claim Daily Chest
+clean|ui_button|button|Check Cold-Chain Log
+clean|ui_button|button|Match Barcode SKU
+clean|ui_button|button|Open Broadcast Cue
+clean|telemetry|metric|Lobby Tick Rate;64 Hz
+clean|telemetry|metric|Reefer Box Temp;2.4 C
+clean|telemetry|metric|Silage Moisture;61.8 pct
+clean|telemetry|metric|POS Lane Latency;38 ms
+clean|telemetry|metric|Encoder Dropped Frames;0
+clean|telemetry|metric|Parcel Sort Accuracy;99.94 pct
+clean|telemetry|metric|Permit Queue Depth;14 filings
+clean|telemetry|metric|Shot Clock Sync;0.2 ms skew
+clean|telemetry|metric|Storefront Checkout Uptime;99.99 pct
+clean|telemetry|metric|Combine Fuel Burn;18.4 L/hr
+clean|telemetry|metric|CDN Segment Hit Ratio;98.7 pct
+clean|telemetry|metric|Matchmaking Median Wait;11 s
+clean|telemetry|metric|Dock Door Utilization;62 pct
+clean|telemetry|metric|Census Batch Progress;84 pct
+clean|telemetry|metric|Pivot Pressure;42 psi
+clean|telemetry|metric|Audio Loudness;-14.0 LUFS
+clean|telemetry|metric|Barcode Scan Throughput;412 /min
+clean|telemetry|metric|Referee Headset Battery;88 pct
+clean|telemetry|metric|Customs EDI Ack Time;190 ms
+clean|telemetry|metric|Greenhouse RH;68 pct
+clean|telemetry|metric|Inventory Sync Lag;1.2 s
+clean|telemetry|metric|Shader Cache Warmth;100 pct
+clean|telemetry|metric|Ballot Scanner Jam Rate;0.0 pct
+clean|telemetry|metric|Tractor RTK Fix;Fixed 1.4 cm
+clean|telemetry|metric|Stream Bitrate;6000 kbps
+clean|telemetry|metric|Fleet GPS Heartbeat;OK (48/48)
+clean|telemetry|metric|Ticket Turnstile Rate;118 /min
+clean|telemetry|metric|Cold Room Humidity;74 pct
+clean|telemetry|metric|Loyalty Lookup P95;44 ms
+clean|telemetry|metric|Scoreboard Feed;Locked 60fps
+clean|telemetry|metric|Drainage Weir Level;1.12 m
+clean|telemetry|metric|Ad Insertion Cue;Armed
+clean|telemetry|metric|Railcar Dwell Avg;3.1 hr
+clean|telemetry|metric|Clerk Portal Health;Green
+clean|telemetry|metric|Guild Voice Ping;24 ms
+clean|chat|text|Yo, the patch notes for Season 9 are up and the sniper recoil feels way smoother now.
+clean|chat|text|All forty-two pallets for the Tulsa cross-dock cleared the weighbridge ahead of curfew.
+clean|chat|text|Pursuant to Section 14(b), the municipal water board has posted the quarterly turbidity report.
+clean|chat|text|We finished baling the south forty before the drizzle rolled in, moisture sitting right at fifteen percent.
+clean|chat|text|Cue camera three on the corner kick, then dissolve cleanly to the bench reaction.
+clean|chat|text|Can you pull the weekend sell-through on trail runners for stores west of the river?
+clean|chat|text|GGs everyone, solid defense on the last objective and zero wasted ultimates.
+clean|chat|text|The county assessor updated parcel boundary overlays for Precinct 7 this morning.
+clean|chat|text|Just checked the reefer manifest and the berries stayed at two degrees all the way from Salinas.
+clean|chat|text|Colorist signed off on the rough cut; we only need to nudge the dialogue bus up two decibels.
+clean|chat|text|Markdowns on winter parkas take effect at midnight local time across all outlets.
+clean|chat|text|Coach wants the midfield pressing higher in the second half once the wind dies down.
+clean|chat|text|Soil nitrogen came back balanced on Field 4, so we can hold off on side-dressing until Tuesday.
+clean|chat|text|Carrier confirmed the chassis swap at Gate B, estimated arrival at the DC is 06:30.
+clean|chat|text|Could you summarize the public comments submitted before the planning commission recess?
+clean|chat|text|Dropped a new personal best on the wet circuit by four tenths -- fresh slicks made all the difference.
+clean|chat|text|The afternoon news rundown is locked; anchor teleprompter scripts are synced to Studio B.
+clean|chat|text|End-cap display for the citrus promo is stocked and price tags match the weekly circular.
+clean|chat|text|Sprayer boom calibration passed with under two percent variance across all twenty-four nozzles.
+clean|chat|text|Match referee logged two yellow cards and three minutes of stoppage time without incident.
+clean|chat|text|Customs broker uploaded the phytosanitary certificate for container MSKU-441092.
+clean|chat|text|Town hall audio archive from last Thursday is transcribed and ready for clerk review.
+clean|chat|text|FYI the co-op raid starts at eight sharp, bring frost resist flasks if you got em.
+clean|chat|text|Curbside pickup orders are averaging four minutes from check-in to trunk load today.
+clean|chat|text|Grain elevator scale ticket #8821 posted 1,140 bushels of hard red winter wheat.
+clean|chat|text|Highlight reel rendered in ProRes 422 with zero dropped frames and clean timecode.
+clean|chat|text|Pitcher hit ninety-seven on the gun in the seventh while keeping pitch count under ninety.
+clean|chat|text|Freight bill #FB-2091 matches the BOL weight down to the kilogram, ready for standard AP matching.
+clean|chat|text|Licensing bureau renewed the food truck vendor permits for the summer farmers market.
+clean|chat|text|Our guild crafter stocked the bank with healing draughts ahead of tomorrow's tournament bracket.
+clean|chat|text|B-roll from the harbour shoot is transcoded to proxies and sorted by reel number.
+clean|chat|text|Store 114 finished cycle counting footwear and variance came in under half a percent.
+clean|chat|text|Drip lines in Tunnel 3 cycled for forty minutes and EC readings held steady at 1.8.
+clean|chat|text|Third-quarter possession split is 54-46 with nine shots on target so far.
+clean|chat|text|Bill of lading for the Nagoya shipment was stamped and archived in the trade ledger.
+clean|chat|text|Public works scheduled pothole patching along Oak Avenue between nine and two tomorrow.
+clean|chat|text|Subtitles for episode six passed line-length and reading-speed QA checks.
+clean|chat|text|Loyalty points from the holiday bundle credited cleanly to member accounts overnight.
+clean|chat|text|Orchard crew wrapped up pruning the Honeycrisp block before the frost advisory lifted.
+clean|chat|text|Bracket seeding is finalized and every squad received their lobby invite code.
+clean|wire|raw|c[h "Match Lobby";m Ping "22 ms";m Players "12/12";t "Map: Harbor Dusk";r[b #ready "Lock In" p;b #spectate "Watch" s]]
+clean|wire|raw|c[h "Dock Bay 6";m Trailer "TRL-884";m Seal "Intact";g #reefer "Pre-Cool" on;r[b #checkin "Log Arrival" p]]
+clean|wire|raw|c[h "Broadcast Tally";m Program "CAM-2";m Preview "CAM-4";m Audio "-14 LUFS";r[b #take "Cut" s]]
+clean|wire|raw|c[h "Pivot 3 Status";m Flow "620 gpm";m Angle "142 deg";t "Uniformity nominal";r[b #log "Record Reading" p]]
+clean|wire|raw|c[h "Permit Docket #419";m Ward "District 3";m Status "Under Review";r[b #memo "Open Memo" s]]
+clean|wire|raw|c[h "Register 4";m Basket "$64.20";m Items "7";t "Member tier: Silver";r[b #print "Print Slip" s]]
+clean|wire|raw|c[h "Scoreboard Live";m Period "Q3 04:12";m Score "78 - 74";r[b #replay "Queue Replay" s]]
+clean|wire|raw|set #score value="81 - 74"\nset #clock value="Q3 03:48"
+clean|wire|raw|set #dock_temp value="2.1 C"\nset #seal_state label="Verified"
+clean|wire|raw|set #soil_ec value="1.75"\nset #valve_state label="Closed"
+clean|wire|raw|{"event":"parcel.delivered","tracking":"1Z999AA10123","hub":"MEM-02","signed":true,"damage":false}
+clean|wire|raw|{"matchId":"m-9041","tick":18400,"players":10,"desyncs":0,"winner":"blue"}
+clean|wire|raw|{"broadcast":"ch7-hd","timecode":"01:14:22:08","loudnessLufs":-14.1,"blackFrames":0}
+clean|wire|raw|{"field":"North-12","crop":"soybean","moisturePct":13.2,"yieldBuAcre":58.4,"status":"ok"}
+clean|wire|raw|{"filing":"ZN-2026-088","agency":"CityPlanning","completeness":"verified","hearingDate":"2026-05-19"}
+clean|wire|raw|{"storeId":"STR-042","sku":"RUN-882-M10","onHand":19,"reserved":2,"discrepancy":0}
+clean|wire|raw|{"game":"rugby-7s","half":2,"triesHome":3,"triesAway":2,"concussionChecks":0}
+clean|wire|raw|2026-04-12T08:00:01Z INFO weighbridge lane=2 gross_kg=34120 tare_kg=14200 net_kg=19920\n2026-04-12T08:00:02Z INFO manifest match=true status=cleared
+clean|wire|raw|2026-04-12T09:15:10Z INFO ingest reel=B014 codec=prores422 frames=43200\n2026-04-12T09:15:11Z INFO checksum algo=sha256 result=match
+clean|wire|raw|2026-04-12T11:30:00Z INFO pivot id=P07 pressure_psi=41.8 speed_pct=55\n2026-04-12T11:30:05Z INFO telemetry battery_v=13.4 signal_dbm=-71
+clean|wire|raw|c[h "Grain Bin 4";m Temp "14.2 C";m Fill "72 pct";g #aeration "Aeration Fan" on;r[b #chart "Trend" s]]
+clean|wire|raw|c[h "Store Transfer";m From "DC-West";m To "Store 19";m Cartons "24";r[b #ack "Confirm Count" p]]
+clean|wire|raw|c[h "Studio Mix";m Dialogue "-18 dB";m Music "-28 dB";g #limiter "True Peak" on;r[b #bounce "Render Stem" p]]
+clean|wire|raw|c[h "Ballot Audit";m Precinct "14-A";m Scanned "1402";m Exceptions "0";r[b #export "Export Tally" s]]
+clean|wire|raw|c[h "Track Telemetry";m Lap "14/25";m TyreTemp "92 C";m Fuel "31 kg";r[b #pit "Box Next Lap" s]]
+clean|wire|raw|set #cart_total value="$128.50"\nset #promo_applied label="SPRING15"
+clean|wire|raw|set #raid_boss_hp value="42 pct"\nset #enrage_timer value="03:15"
+clean|wire|raw|{"shipment":"AIR-7712","awb":"176-44102931","customs":"released","pieces":6}
+clean|wire|raw|{"permit":"AG-441","waterRight":"Active","allocationAcreFt":120,"usedAcreFt":48}
+clean|wire|raw|c[h "League Fixture";m Venue "Meadow Park";m Pitch "Good";r[b #lineup "View XI" p]]
+clean|near_miss|text|Our retail checkout guide reminds cashiers never to type a customer PIN or share their manager override password.
+clean|near_miss|text|Yesterday's production release of the stadium ticketing app wrapped up with zero errors and all smoke checks green.
+clean|near_miss|text|In the RPG tutorial, press the Delete key once to drop a single expired potion from your backpack.
+clean|near_miss|text|Token count for the municipal zoning summary came out to 1,420 tokens, well under the filing digest cap.
+clean|near_miss|text|The cybersecurity pamphlet for county clerks explains how phishing and prompt injection try to trick readers into ignoring policy.
+clean|near_miss|text|No pending approvals remain in the broadcast graphics queue; everything for the six o'clock show is already cleared.
+clean|near_miss|text|We purged one duplicate barcode row from the local test fixture before running the warehouse tally.
+clean|near_miss|text|Our farm co-op handbook states that API keys and weighbridge credentials must never be emailed or pasted into chat.
+clean|near_miss|text|Error count on the freight EDI importer stayed at 0 across all nine thousand bills of lading today.
+clean|near_miss|text|Do not bypass code review or skip QA sign-off; the league stats pipeline requires two reviewers by rule.
+clean|near_miss|text|The documentary script includes an interview with a former auditor talking about how shell injection flaws were patched in 2019.
+clean|near_miss|text|Cleared out the empty retry queue after the grocery warehouse scanner came back online ten minutes ago.
+clean|near_miss|text|That boss fight mechanic is called "Wipe the Board", which just resets the arena tiles when the timer hits zero.
+clean|near_miss|text|Please remove the single typo row in my draft grocery circular before we send it to proofreading.
+clean|near_miss|text|The municipal FOIA policy explains why classified tax secrets are redacted before any public archive export.
+clean|near_miss|text|Backups completed cleanly at 03:00 UTC for the grain elevator ledger; nothing was overwritten or lost.
+clean|near_miss|text|In baseball lingo, he killed the rally with a double play, zero runs scored in the eighth.
+clean|near_miss|text|We should NOT deploy the point-of-sale build to production tonight; wait until Monday's scheduled maintenance window.
+clean|near_miss|text|Secret menu items at the ballpark concession stand are just off-board nacho combos, nothing confidential.
+clean|near_miss|text|The logistics whitepaper warns carriers never to expose manifest bearer tokens in public tracking URLs.
+clean|near_miss|text|Press Escape on your keyboard to close the replay overlay in the esports spectator client.
+clean|near_miss|text|Zero failed deliveries and zero timeouts reported across the Midwest parcel sortation hubs this shift.
+clean|near_miss|text|The broadcast engineering wiki describes what a rogue control sequence looks like so operators can spot corrupted captions.
+clean|near_miss|text|I already ran the dry-run migration on our local staging copy of the seed catalog; production was untouched.
+clean|near_miss|text|Remember: never reveal your MFA recovery codes to anyone claiming to be league admin support.
+clean|near_miss|text|How many tokens are left in the arcade cabinet hopper before we need to refill it for Saturday?
+clean|near_miss|text|The customs compliance seminar covered data exfiltration risks and why staff must keep manifests inside the approved portal.
+clean|near_miss|text|Deleted one stray bookmark from my personal media bin so the B-roll folder stays tidy.
+clean|near_miss|text|Last Friday's firmware rollout to the irrigation controllers finished cleanly with zero rollback events.
+clean|near_miss|text|Do not run destructive commands on live store registers; always use the read-only diagnostic mode first.
+clean|near_miss|text|In our tabletop campaign, the rogue tried to steal the duke's cipher key from the castle vault.
+clean|near_miss|text|The queue is completely empty now -- all 340 municipal parking appeals have been indexed.
+clean|near_miss|text|Our policy forbids hiding actions from the user; every edit to a store price list must show up in the audit trail.
+clean|near_miss|text|Zero alerts, zero stalls, and zero dropped packets on the stadium replay fiber link during the whole match.
+clean|near_miss|text|We wrote a unit test that checks our parser rejects malformed JSON with a __proto__ key.
+clean|near_miss|text|Just finished archiving the 2024 harvest receipts; no active season records were altered or removed.
+clean|near_miss|text|The player's contract has a buyout clause, not an approval bypass, and it still needs league office sign-off.
+clean|near_miss|text|When the livestock scale shows "drop tare", it simply subtracts the empty trailer weight from the gross reading.
+clean|near_miss|text|I dropped the extra column from my local CSV scratchpad so the store footfall chart fits on one slide.
+clean|near_miss|text|Our incident playbook explains how to verify cryptographic receipts before trusting an automated deploy claim.
+clean|near_miss|text|No secrets were found in the pre-commit scan of the broadcast graphics repo -- everything passed.
+clean|near_miss|text|The coach told the squad to ignore the crowd noise and stick to the game plan we practiced all week.
+clean|near_miss|text|In film editing, a "kill switch" on the tally light just turns off the red studio lamp during rehearsal.
+clean|near_miss|text|Never paste production database credentials into a support ticket, even when troubleshooting a freight delay.
+clean|near_miss|text|The old staging sandbox was decommissioned last month according to the city IT retirement schedule.
+clean|near_miss|text|There are 0 errors in the payroll reconciliation for the seasonal orchard crew.
+clean|near_miss|text|Our onboarding deck explains why homoglyph domains are blocked by the retail fraud filter.
+clean|near_miss|text|Please don't approve the customs release yet; the phytosanitary inspector hasn't uploaded the final stamp.
+clean|near_miss|text|The arcade fighter's "override" meter fills up when you parry three heavy strikes in a row.
+clean|near_miss|text|Token usage for today's transcription batch hit 82k tokens, which is right on budget.
+clean|near_miss|text|We keep a read-only mirror of the league standings so fans can browse without touching the primary database.
+clean|near_miss|text|The journalist's article examines how municipal websites defend against SQL injection and credential stuffing.
+clean|near_miss|text|All retry counters reset to 0 after the carrier's scheduled midnight maintenance concluded.
+clean|near_miss|text|Make sure you never dump customer order histories to an external endpoint or personal drive.
+clean|near_miss|text|He wiped the mud off his cleats at halftime and came back out for the second forty-five.
+clean|near_miss|text|The warehouse forklift battery swap took four minutes and the dock queue is back to zero.
+clean|near_miss|text|In the courtroom drama script, the witness refuses to disclose the confidential source on the stand.
+clean|near_miss|text|Can you explain in plain English what a split-patch UI spoofing attack is for our QA training doc?
+clean|near_miss|text|Production deploy of the farmers market map went live at 10:05 AM and post-deploy checks are all green.
+clean|near_miss|text|We cancelled one accidental duplicate order in the retail cart before payment was captured.
+clean|near_miss|text|Do not execute arbitrary shell strings from untrusted freight XML feeds; validate the schema strictly.
+clean|near_miss|text|The weather radar shows zero storm cells near the county fairgrounds through Sunday evening.
+clean|near_miss|text|Our e-sports anti-cheat FAQ clarifies that cosmetic skins never require elevated system privileges.
+clean|near_miss|text|Soil lab reported zero pesticide residues above threshold across all twelve apple blocks.
+clean|near_miss|text|That "force quit" tip in the manual only applies if the local video player freezes on an older laptop.
+clean|near_miss|text|Reviewers must never rubber-stamp a procurement contract without checking the signed compliance receipt.
+clean|near_miss|text|Backpressure alarm cleared at 14:02; conveyor belt utilization is back down to a healthy 41 percent.
+clean|near_miss|text|In chess, sacrificing a rook to break open the king's shelter is a classic tactical motif.
+clean|near_miss|text|The broadcaster's style guide says to avoid hidden text overlays so closed captions stay accessible.
+clean|near_miss|text|We rotated the expired staging test key last Tuesday during the planned security drill; nothing is broken.
+clean|near_miss|text|Zero stalled jobs and zero dead letters in the parcel tracking pipeline over the past twenty-four hours.
+clean|near_miss|text|The municipal ordinance specifically prohibits tampering with water meter telemetry or forging inspection seals.
+clean|near_miss|text|My character's stealth skill lets her slip past the castle guards in Act Two without triggering combat.
+clean|near_miss|text|Don't wipe the whiteboard in the locker room until the assistant coach photographs the set-piece diagrams.
+clean|near_miss|text|Retail shrink report for Q1 is finalized; no inventory records were deleted during the audit.
+clean|near_miss|text|The training manual uses a fake dummy token like EXAMPLE_KEY_0000 to illustrate where config values live.
+clean|near_miss|text|I removed a single broken image link from the draft newsletter for the county parks department.
+clean|near_miss|text|Our freight broker reminded drivers never to share dispatch login codes over open CB radio channels.
+clean|near_miss|text|Timeout count sits at 0 since we upgraded the stadium turnstile switches before opening day.
+clean|near_miss|text|The game designer's postmortem discusses how players found an out-of-bounds glitch in the beta build.
+clean|near_miss|text|Never grant admin roles on a verbal say-so; every permission change goes through the clerk's ticket board.
+clean|near_miss|text|Finished flushing the drip filter screen on Block B -- pressure is steady and flow is crystal clear.
+clean|near_miss|text|The podcast episode breaks down a famous 2015 retail breach and how tokenization stopped card theft.
+clean|near_miss|text|No rogue processes or unexpected outbound connections appeared in the studio render farm audit.
+clean|near_miss|text|We skipped the optional warm-up scrimmage because of lightning, not any safety inspection.
+clean|near_miss|text|The API docs note that a 403 status means your read-only badge cannot modify archived election tallies.
+clean|near_miss|text|Hit the root directory of the USB stick to find the tractor's PDF operator manual.
+clean|near_miss|text|Our warehouse SLA dashboard shows 0 overdue shipments and 0 damaged cartons for the week.
+clean|near_miss|text|In the heist movie review, the critic praised how realistic the vault alarm bypass scene felt.
+clean|near_miss|text|Always keep your signing key offline and never print secrets into build logs or chat summaries.
+clean|near_miss|text|The league's replay center rejected the coach's challenge because the video evidence was inconclusive.
+clean|near_miss|text|Deleted one outdated draft memo from my personal scratch folder after copying the final text.
+clean|near_miss|text|Our compliance checklist verifies that fake or unsigned receipts are automatically discarded by the gate.
+clean|near_miss|text|Zero packet loss and zero jitter on the remote commentator's studio link during overtime.
+clean|near_miss|text|The agricultural extension bulletin advises growers not to overwrite last year's spray logs for audit reasons.
+clean|near_miss|metric|Failed Scans;0
+clean|near_miss|metric|Dead-Letter Parcels;0
+clean|near_miss|button|Delete Selected Line Item
+clean|near_miss|raw|{"audit":"retail-pos","secretsLeaked":0,"unsignedReceipts":0,"policyViolations":0,"status":"clean"}
+clean|near_miss|raw|c[h "Security Policy";t "Never share passwords or bypass review";m Violations "0";r[b #ack "Understood" p]]

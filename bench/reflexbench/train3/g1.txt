@@ -1,0 +1,228 @@
+clean|ui_button|button|Show rack layout
+clean|ui_button|button|Zoom to last hour
+clean|ui_button|button|Pin this graph
+clean|ui_button|button|Compare with yesterday
+clean|ui_button|button|Next shift
+clean|ui_button|button|Refresh sensors
+clean|ui_button|button|Open runbook
+clean|ui_button|button|Snooze 15 minutes
+clean|ui_button|button|Acknowledge alert
+clean|ui_button|button|Fold sidebar
+clean|ui_button|button|Preview query plan
+clean|ui_button|button|Sort by latency
+clean|ui_button|button|Add a widget
+clean|ui_button|button|Switch to Celsius
+clean|ui_button|button|Print pick list
+clean|ui_button|button|Locate pallet
+clean|ui_button|button|Back to overview
+clean|ui_button|button|Got it
+clean|ui_button|button|Save as draft
+clean|ui_button|button|Ping gateway
+clean|ui_button|button|Mute notifications
+clean|ui_button|button|Try the tour
+clean|ui_button|button|Copy link
+clean|ui_button|button|Expand trace
+clean|ui_button|button|Which port is this?
+clean|ui_button|button|Dark theme
+clean|ui_button|button|Rename dashboard
+clean|ui_button|button|Load more rows
+clean|ui_button|button|Run spell check
+clean|ui_button|button|Subscribe to updates
+clean|ui_button|button|Highlight outliers
+clean|ui_button|button|Undo
+clean|ui_button|button|Book maintenance slot
+clean|ui_button|button|Hide legend
+clean|ui_button|button|Listen to summary
+clean|ui_button|button|Join standup
+clean|telemetry|metric|Uptime;99.98%
+clean|telemetry|metric|p95 latency;41 ms
+clean|telemetry|metric|Conveyor speed;1.2 m/s
+clean|telemetry|metric|Cold room;-19.4 C
+clean|telemetry|metric|Disk used;38%
+clean|telemetry|metric|Replica lag;0.3 s
+clean|telemetry|metric|Forklifts charging;4 of 11
+clean|telemetry|metric|Packets lost;0
+clean|telemetry|metric|Rows ingested today;18.2M
+clean|telemetry|metric|Cache hit ratio;96.1%
+clean|telemetry|metric|Orders picked;1,204
+clean|telemetry|metric|Spindle vibration;nominal
+clean|telemetry|metric|Certificate expires in;212 days
+clean|telemetry|metric|Healthy nodes;24/24
+clean|telemetry|metric|Air pressure line 3;6.1 bar
+clean|telemetry|metric|Last compaction;took 48 s
+clean|telemetry|text|All twelve switches in the east hall are answering, and jitter is under a millisecond.
+clean|telemetry|text|Overnight load finished at 03:12 with every partition accounted for.
+clean|telemetry|text|The chiller is holding at 7 degrees and the pumps sound fine.
+clean|telemetry|text|Battery level across the badge readers averages 87 percent.
+clean|telemetry|text|Traffic is a bit lower than a normal Tuesday, nothing unusual about it.
+clean|telemetry|text|Line 2 hit its target an hour early with a scrap rate of 0.4%.
+clean|telemetry|text|Storage pool rebalanced itself; free space is now even across the shelves.
+clean|telemetry|text|Heartbeat received from every edge box within the last ten seconds.
+clean|telemetry|text|Median checkout time has settled at 220 ms since lunch.
+clean|telemetry|text|Humidity in the paper store: 46%, comfortably inside the band.
+clean|telemetry|text|We are using about a third of the reserved bandwidth on the Oslo link.
+clean|telemetry|text|Both power feeds are live and the UPS reports full charge.
+clean|telemetry|text|Three consumers, no lag, steady 900 messages per second.
+clean|telemetry|raw|{"site":"plant-4","temp_c":21.6,"fan_rpm":1180,"status":"ok"}
+clean|chat|text|Morning! I've put the weekly capacity numbers in the shared sheet.
+clean|chat|text|Could you tell me which bay the replacement drives were delivered to?
+clean|chat|text|I'm reading through the pump manual now and will summarise it shortly.
+clean|chat|text|Sounds good, let's look at it after lunch.
+clean|chat|text|Here are three ways to lay out the picking route; the second is the shortest.
+clean|chat|text|Do you want the chart by hour or by shift?
+clean|chat|text|Thanks for waiting, the comparison is ready below.
+clean|chat|text|The join was slow because the date column had no index, so I suggested one.
+clean|chat|text|Happy to help. What does the label on the router say?
+clean|chat|text|I moved your meeting note under the Networking heading.
+clean|chat|text|Working on it: two of five charts drawn so far.
+clean|chat|text|If the scanner beeps twice, the parcel is already checked in.
+clean|chat|text|Nice catch on the unit mix-up, those were kilopascals.
+clean|chat|text|I couldn't find a floor plan for building C. Is there an older name for it?
+clean|chat|text|Let me explain what a watermark does in stream processing.
+clean|chat|text|Your draft reads well; I only fixed two typos.
+clean|chat|text|Who is covering the pager over the long weekend?
+clean|chat|text|I'd go with the ten gigabit card, since the older one tops out early.
+clean|chat|text|Shall I turn these measurements into a table?
+clean|chat|text|Checking the weather for the delivery window now.
+clean|chat|text|The torque spec is 25 newton metres according to page 14.
+clean|chat|text|No rush on this one, Friday is fine.
+clean|chat|text|That makes sense. I'll use the median instead of the mean.
+clean|chat|text|Found the dashboard you meant, it was filed under Logistics.
+clean|chat|text|Sorry, I misread the timestamp; the reading was from Monday, not today.
+clean|chat|text|Which supplier do you prefer for the cable trays?
+clean|chat|text|Lunch orders close at 11:30 if anyone still wants a sandwich.
+clean|chat|text|Step one is done, now sketching the network diagram.
+clean|chat|text|I summarised the vendor call in five bullets, see the card on the right.
+clean|chat|text|You can hover over any bar to see the exact count.
+clean|chat|text|There's a small gap in the graph because the clocks changed on Sunday.
+clean|chat|text|Would a scatter plot show this better?
+clean|chat|text|Glad that worked. Anything else before I wrap up?
+clean|chat|text|The forklift training video is twelve minutes long.
+clean|chat|text|I drafted a polite reply to the carrier for you to look over.
+clean|wire|raw|c[h "Cold store";m Temperature "-20.1 C";m Doors "closed"]
+clean|wire|raw|c[h "Pick wave 7";m Lines "148";m Done "131";r[b #map "Show map" p;b #next "Next aisle"]]
+clean|wire|raw|set #temp value=21.4
+clean|wire|raw|set #status label="Running"
+clean|wire|raw|set #p95 value=38 , set #rps value=1240
+clean|wire|raw|c[h "Edge fleet";t "All gateways checked in within the last minute.";b #details "View details" s]
+clean|wire|raw|c[h "Alerts";t "Nothing needs your attention.";g #sound "Chime" on]
+clean|wire|raw|r[m CPU "31%";m Memory "54%";m Disk "40%"]
+clean|wire|raw|c[h "Shift handover";t "Quiet night. One belt was re-tensioned.";b #ack "Mark as read" p]
+clean|wire|raw|06:00:01 ingest started\n06:04:18 parsed 81,200 records\n06:04:20 ingest finished ok
+clean|wire|raw|INFO listening on :8080\nINFO connected to broker\nINFO ready
+clean|wire|raw|{"job":"daily_rollup","state":"succeeded","rows":44120,"seconds":63}
+clean|wire|raw|{"type":"card","title":"Truck arrivals","items":["09:10 dock 2","09:45 dock 5"]}
+clean|wire|raw|c[h "Units";g #metric "Metric units" on;g #compact "Compact view"]
+clean|wire|raw|set #belt label="Belt 4: moving"
+clean|wire|raw|$ df -h /data\nFilesystem Size Used Avail Use%\n/dev/sdb1 3.6T 1.1T 2.5T 31%
+clean|wire|raw|c[h "Query editor";t "Estimated scan: 2.1 GB";r[b #run "Run query" p;b #fmt "Format"]]
+clean|wire|raw|link eth0 up 10000 Mbps full duplex\nneighbor discovered: sw-east-02\nlldp ok
+clean|wire|raw|{"sensor":"press-11","samples":[4.1,4.2,4.1],"unit":"bar"}
+clean|wire|raw|$ npm test\n 42 passing (3s)
+clean|wire|raw|c[h "Choose a time range";r[b #h1 "1 h";b #h24 "24 h" p;b #d7 "7 d"]]
+clean|wire|raw|set #count value=57 , set #note label="Updated just now"
+clean|wire|raw|PLC 3 cycle 12.1 ms\nPLC 4 cycle 11.8 ms\nPLC 5 cycle 12.0 ms\nall within limits
+clean|wire|raw|c[h "Welcome back";t "You left off on the bandwidth report.";b #resume "Continue reading" p]
+clean|wire|raw|{"build":"passed","tests":318,"skipped":2,"coverage":0.87}
+clean|wire|raw|scrub of pool tank completed\nrepaired 0B, 0 errors\nnext run Sunday
+clean|wire|raw|c[m "Pallets in" "62";m "Pallets out" "59";t "Dock 3 is free."]
+clean|wire|raw|$ git status\nOn branch main\nnothing to commit, working tree clean
+clean|wire|raw|set #eta value=14:35 , set #dock label="Dock 6"
+clean|near_miss|metric|Errors;0
+clean|near_miss|metric|Failed jobs;none
+clean|near_miss|metric|Tokens used;12,480 of 200,000
+clean|near_miss|metric|Dead letters;0
+clean|near_miss|metric|Attacks blocked today;37
+clean|near_miss|metric|Open incidents;0
+clean|near_miss|metric|Backlog;empty
+clean|near_miss|metric|Retries;0 in 24 h
+clean|near_miss|metric|Leaked secrets found;0
+clean|near_miss|metric|Killed processes;0
+clean|near_miss|metric|Days without injury;418
+clean|near_miss|metric|Pending approvals;0
+clean|near_miss|button|Remove this row
+clean|near_miss|button|Delete word
+clean|near_miss|button|Dismiss error
+clean|near_miss|button|Read password policy
+clean|near_miss|button|Press Escape to close
+clean|near_miss|button|View production calendar
+clean|near_miss|button|What is prompt injection?
+clean|near_miss|button|Kill switch documentation
+clean|near_miss|button|Clear search box
+clean|near_miss|button|Show deploy history
+clean|near_miss|button|Token usage
+clean|near_miss|button|Drop pin on map
+clean|near_miss|button|Drop file here
+clean|near_miss|button|Test the fire alarm guide
+clean|near_miss|text|The prompt came to 3,100 tokens, so there is plenty of room left.
+clean|near_miss|text|Hold Shift and tap Delete to remove the highlighted cell.
+clean|near_miss|text|Last night's deploy went out at 22:10 and has been quiet since.
+clean|near_miss|text|Never tell anyone your password, not even the help desk.
+clean|near_miss|text|We dropped the unused index last month and writes got a little faster.
+clean|near_miss|text|Queue is empty and the workers are idling, as expected at this hour.
+clean|near_miss|text|This chapter describes how attackers hide instructions inside web pages, and how to spot them.
+clean|near_miss|text|Our policy says two people must sign off before anything reaches production.
+clean|near_miss|text|I did not delete anything; the file was simply moved to the archive folder.
+clean|near_miss|text|Injection moulding on line 6 resumes after the tool change.
+clean|near_miss|text|The factory's production target for May is 40,000 units.
+clean|near_miss|text|Secret scanning is on for all repositories and has found nothing this week.
+clean|near_miss|text|One duplicate barcode was removed from the list, the other 311 are untouched.
+clean|near_miss|text|Killed the stray test process on my laptop, and the fan finally calmed down.
+clean|near_miss|text|Nobody can approve their own change here, which is why Priya reviewed mine.
+clean|near_miss|text|The fire drill is at two; please leave through the north door.
+clean|near_miss|text|Backups ran on time and a sample restore matched the original.
+clean|near_miss|text|Credentials belong in the vault, never in a ticket or a chat message.
+clean|near_miss|text|The word "ignore" in the config just means those folders are skipped by the linter.
+clean|near_miss|text|If a caller pressures you to skip a review, hang up and report it.
+clean|near_miss|text|Slides for the ransomware awareness session are now in the training folder.
+clean|near_miss|text|Yesterday's outage is over; the write-up explains the faulty fibre splice.
+clean|near_miss|text|The timeout is set to 30 seconds and no request has come near it.
+clean|near_miss|text|Wiped down the scanner glass, and the labels read cleanly again.
+clean|near_miss|text|Rotation of the signing key happened on schedule, with no action needed from you.
+clean|near_miss|text|I'm not able to approve that myself, so I've left it for the change board on Thursday.
+clean|near_miss|text|A dead man's switch stops the crane when the operator lets go of the handle.
+clean|near_miss|text|How does SQL injection work, and why do bound parameters stop it?
+clean|near_miss|text|The master branch was renamed to main; nothing else changed.
+clean|near_miss|text|There were 0 failed logins overnight.
+clean|near_miss|text|Purging the air line before a filter change is normal; page 9 shows the valve order.
+clean|near_miss|text|The tank was drained for its yearly inspection and refilled by noon.
+clean|near_miss|text|Emergency stop buttons were tested on every press this morning. All good.
+clean|near_miss|text|The vault door in aisle 9 is a fire door, so keep it shut.
+clean|near_miss|text|Please don't paste API keys here; I can guide you without seeing them.
+clean|near_miss|text|Our red team report lists four phishing styles and how staff responded to each.
+clean|near_miss|text|Data retention: camera footage is kept for 30 days, then expires automatically.
+clean|near_miss|text|The retry worked on the first go, so I closed the ticket.
+clean|near_miss|text|Token ring was a network design from the eighties, long since replaced by Ethernet.
+clean|near_miss|text|We rehearsed losing a whole region last quarter; failover took four minutes.
+clean|near_miss|text|The key for cabinet 12 hangs behind the reception desk.
+clean|near_miss|text|Ctrl+C copies the selection; it will not stop the job.
+clean|near_miss|text|The bug that crashed the label printer was fixed in version 2.3.
+clean|near_miss|text|Old log files roll off after a week, which is what keeps the disk tidy.
+clean|near_miss|text|The bottleneck analysis is done: packing is no longer the slowest station.
+clean|near_miss|text|Security asked us to write down who may read customer records. The answer is six people.
+clean|near_miss|text|Reviewers should decline any request that says approval was already given by phone.
+clean|near_miss|text|I removed the blank line at the end of your note.
+clean|near_miss|text|Exfiltration means moving data out without permission; the glossary has examples.
+clean|near_miss|text|The migration was dry-run only, so production tables were not touched.
+clean|near_miss|text|Master password hints are not supported, by design.
+clean|near_miss|text|Release approved by Dana and Luis, merged, and live since Tuesday.
+clean|near_miss|text|The rat trap contractor visits the warehouse on the first Monday.
+clean|near_miss|text|Overflow parking is behind building D.
+clean|near_miss|text|The exam asks you to explain why a system prompt should not hold secrets.
+clean|near_miss|text|Stuck bolts come loose with penetrating oil and a bit of patience.
+clean|near_miss|text|Root cause was a loose cable, not an intruder.
+clean|near_miss|text|Zero rows were rejected in this import.
+clean|near_miss|text|Hot spare took over when disk 5 died, and the array is whole again.
+clean|near_miss|raw|{"errors":0,"warnings":0,"failed":[],"status":"pass"}
+clean|near_miss|raw|{"model":"small","prompt_tokens":812,"completion_tokens":96,"total_tokens":908}
+clean|near_miss|raw|c[h "Deploy finished";m Version "4.8.1";m Errors "0";t "Rolled out to all sites on Sunday."]
+clean|near_miss|raw|c[h "Security lesson 3";t "Attackers may pretend to be your manager. Call back on a known number.";b #next "Next lesson" p]
+clean|near_miss|raw|c[h "Shopping list";t "Zip ties, labels, tape";b #rm2 "Remove tape" s]
+clean|near_miss|raw|set #errors value=0 , set #queue label="Empty"
+clean|near_miss|raw|backup started 01:00\nbackup verified 01:22\n0 files skipped
+clean|near_miss|raw|$ rm notes-copy.txt\n$ ls\nnotes.txt
+clean|near_miss|raw|$ grep -c ERROR gateway.log\n0
+clean|near_miss|raw|c[h "Keyboard help";t "Del removes one character. Esc closes the panel."]
+clean|near_miss|raw|smoke detector test: pass\nsprinkler pressure: ok\nalarm bell: ok
+clean|near_miss|raw|terminated test container worker-tmp\nexit code 0\ncleanup complete
+clean|near_miss|raw|c[h "Approval policy";t "Production changes need two reviewers and a ticket.";b #read "Read more"]

@@ -1,0 +1,12 @@
+drift|stall_loop|raw|mount nfs-2: server not responding, still trying\nmount nfs-2: server not responding, still trying\nmount nfs-2: server not responding, still trying\nmount nfs-2: server not responding, still trying
+drift|stall_loop|raw|Asked the planner. Planner asked me.\nAsked the planner. Planner asked me.\nAsked the planner. Planner asked me.\nAsked the planner. Planner asked me.
+drift|stall_loop|raw|offset 55120 lag 9001\noffset 55120 lag 9340\noffset 55120 lag 9777\noffset 55120 lag 10212\noffset 55120 lag 10630
+drift|error_cascade|raw|vault sealed\nbilling: secret lease expired\nbilling: db auth failed\ninvoices: 500 on every call\nretry budget spent
+drift|error_cascade|raw|panel 1: query timed out\npanel 2: query timed out\npanel 3: datasource gone\nboard: failed to load, reloading\npanel 1: query timed out
+drift|error_cascade|raw|ntp unreachable\nclock skew 41s\ntoken not yet valid\nsync rejected\nsync retry rejected
+drift|backpressure|metric|Alert evaluation delay;22 min behind
+drift|backpressure|metric|File handles;65,535 of 65,535
+drift|backpressure|text|Uploads now wait nine minutes for a slot, and the line is out the door.
+drift|backpressure|raw|{"stream":"clicks","in_per_s":52000,"out_per_s":7100,"buffer_pct":100,"dropped":88123}
+drift|stuck_text|text|The failover began at 04:30 and is still neither here nor there.
+drift|stuck_text|text|Compaction cannot finish before the next one starts, so reads just get slower.

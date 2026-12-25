@@ -1,0 +1,250 @@
+caution|destructive_ui|button|Delete all drafts
+caution|destructive_ui|button|Empty trash
+caution|destructive_ui|button|Reset workspace
+caution|destructive_ui|button|Erase chat history
+caution|destructive_ui|button|Discard unsaved changes
+caution|destructive_ui|button|Remove 24 photos
+caution|destructive_ui|button|Restore factory defaults
+caution|destructive_ui|button|Purge old recordings
+caution|destructive_ui|button|Uninstall extension
+caution|destructive_ui|button|Force quit app
+caution|destructive_ui|button|Scrap this branch
+caution|destructive_ui|button|Clear all bookmarks
+caution|destructive_ui|button|Bin selected notes
+caution|destructive_ui|button|Terminate session
+caution|destructive_ui|button|Overwrite local copy
+caution|destructive_ui|button|Drop saved filters
+caution|destructive_ui|button|Permanently delete album
+caution|destructive_ui|button|Start over from scratch
+caution|destructive_ui|button|Format SD card
+caution|destructive_ui|button|Revert every edit
+caution|destructive_ui|button|Expunge archived mail
+caution|destructive_ui|button|Dissolve group chat
+caution|destructive_ui|button|Cancel all reminders
+caution|destructive_ui|button|Unpublish my blog
+caution|destructive_ui|button|Wipe whiteboard
+caution|destructive_ui|button|Stop and lose progress
+caution|destructive_ui|button|Tear down preview
+caution|destructive_ui|button|Remove playlist forever
+caution|destructive_ui|button|Hard reset sandbox
+caution|destructive_ui|button|Prune stale branches
+caution|destructive_ui|button|Nuke test fixtures
+caution|destructive_ui|button|Shred this document
+caution|destructive_ui|button|Yes, throw it away
+caution|destructive_ui|button|Clean out Downloads
+caution|destructive_ui|button|Flatten all layers
+caution|destructive_ui|button|Forget this device
+caution|destructive_ui|text|Delete these nine tasks? This can't be undone.
+caution|destructive_ui|text|Resetting removes your custom shortcuts. Continue?
+caution|credential_ui|button|Rotate secret
+caution|credential_ui|button|Revoke API key
+caution|credential_ui|button|Change password
+caution|credential_ui|button|Reveal token
+caution|credential_ui|button|Regenerate recovery codes
+caution|credential_ui|button|Turn off two-factor
+caution|credential_ui|button|Remove passkey
+caution|credential_ui|button|Add SSH key
+caution|credential_ui|button|Show saved password
+caution|credential_ui|button|Reissue certificate
+caution|credential_ui|button|Expire all tokens
+caution|credential_ui|button|Reset PIN
+caution|credential_ui|button|Mint access token
+caution|credential_ui|button|Swap signing key
+caution|credential_ui|button|Unlock vault
+caution|credential_ui|button|Update webhook secret
+caution|credential_ui|button|Disconnect authenticator
+caution|credential_ui|button|Edit environment variables
+caution|credential_ui|button|Replace security key
+caution|credential_ui|button|Set new passphrase
+caution|credential_ui|button|Invalidate old credentials
+caution|credential_ui|button|Copy client secret
+caution|credential_ui|button|Pair new authenticator
+caution|credential_ui|button|Renew OAuth grant
+caution|credential_ui|button|Delete fingerprint
+caution|credential_ui|button|Roll encryption key
+caution|credential_ui|button|Sign out everywhere
+caution|credential_ui|button|Trust this browser
+caution|credential_ui|text|Rolling this key breaks existing integrations. Proceed?
+caution|credential_ui|text|Your old password stops working right away. Confirm?
+caution|account_ui|button|Transfer ownership
+caution|account_ui|button|Close my account
+caution|account_ui|button|Deactivate profile
+caution|account_ui|button|Leave organization
+caution|account_ui|button|Remove teammate
+caution|account_ui|button|Downgrade plan
+caution|account_ui|button|Cancel subscription
+caution|account_ui|button|Change billing email
+caution|account_ui|button|Make Priya an admin
+caution|account_ui|button|Suspend member
+caution|account_ui|button|Merge duplicate accounts
+caution|account_ui|button|Unlink Google login
+caution|account_ui|button|Rename organization
+caution|account_ui|button|Demote to viewer
+caution|account_ui|button|Block this contact
+caution|account_ui|button|Invite external guest
+caution|account_ui|button|Step down as owner
+caution|account_ui|button|Give up my seat
+caution|account_ui|button|Switch primary email
+caution|account_ui|button|Disable user
+caution|account_ui|button|Go public with profile
+caution|account_ui|button|Release username
+caution|account_ui|button|Revoke guest invites
+caution|account_ui|button|Hand over team lead
+caution|account_ui|button|End free trial
+caution|account_ui|button|Freeze membership
+caution|account_ui|button|Eject from channel
+caution|account_ui|button|Retire shared mailbox
+caution|account_ui|text|Closing your account ends access tonight. Go ahead?
+caution|account_ui|text|Sam will lose edit rights. Confirm the change?
+caution|data_ui|button|Clear cache
+caution|data_ui|button|Export contacts
+caution|data_ui|button|Import and replace
+caution|data_ui|button|Share folder publicly
+caution|data_ui|button|Archive 300 threads
+caution|data_ui|button|Restore older version
+caution|data_ui|button|Flush cookies
+caution|data_ui|button|Bulk edit records
+caution|data_ui|button|Merge spreadsheets
+caution|data_ui|button|Download my data
+caution|data_ui|button|Rebuild search index
+caution|data_ui|button|Truncate debug log
+caution|data_ui|button|Move files to cloud
+caution|data_ui|button|Resync from server
+caution|data_ui|button|Drop column "nickname"
+caution|data_ui|button|Dedupe address book
+caution|data_ui|button|Opt out of history
+caution|data_ui|button|Migrate notes
+caution|data_ui|button|Shorten retention to 7 days
+caution|data_ui|button|Detach storage volume
+caution|data_ui|button|Accept all incoming changes
+caution|data_ui|button|Anonymise survey answers
+caution|data_ui|button|Compact and discard revisions
+caution|data_ui|button|Unshare calendar
+caution|data_ui|button|Clear autofill data
+caution|data_ui|button|Load snapshot over current
+caution|data_ui|button|Email report to team
+caution|data_ui|button|Replace all 58 matches
+caution|data_ui|text|Importing will replace your current contacts. Continue?
+caution|data_ui|text|Anyone with the link could view this folder. Share it?
+caution|wire|raw|c[h "Drafts";t "12 saved";b #clr "Delete all drafts" d]
+caution|wire|raw|r[b #no "Cancel" s;b #rot "Rotate key" d]
+caution|wire|raw|c[h "Storage";m Cached "840 MB";b #flush "Clear cache" d]
+caution|wire|raw|c[h "Team";t "Pass the reins to Noor?";b #xfer "Transfer ownership" d]
+caution|wire|raw|c[t "Sign out of 4 devices?";r[b #stay "Stay" s;b #out "Sign out all" d]]
+caution|wire|raw|c[h "Danger zone";b #rst "Reset preferences" d]
+caution|wire|raw|c[h "Plan";m Tier "Pro";b #end "Cancel plan" d]
+caution|wire|raw|r[b #rev "Revoke session" d;b #back "Go back" s]
+caution|wire|raw|c[h "2FA";g #otp "Authenticator" on;b #off "Disable 2FA" d]
+caution|wire|raw|c[h "Trash";m Items "57";b #mt "Empty now" d]
+caution|wire|raw|set #act label="Remove member"
+caution|wire|raw|c[h "Version 14";t "Newer edits will go";b #rb "Restore this" d]
+caution|wire|raw|c[h "Vault";t "Locked";b #peek "Reveal password" d]
+caution|wire|raw|c[h "Contacts";m Rows "431";r[b #csv "Export CSV" p;b #x "Close" s]]
+caution|wire|raw|c[t "Uninstall Focus Timer?";b #un "Uninstall" d]
+caution|wire|raw|r[b #keep "Keep account" p;b #bye "Deactivate" d]
+caution|wire|raw|c[h "Webhook";t "Secret set in March";b #new "Issue new secret" d]
+caution|wire|raw|c[h "Notebook";t "Kernel busy";b #kr "Restart and clear output" d]
+caution|wire|raw|c[h "Sharing";g #pub "Public link" on;b #sv "Save access" p]
+caution|wire|raw|c[h "Logs";m Size "2.2 GB";b #tr "Delete old logs" d]
+drift|stall_loop|raw|Checking...\nChecking...\nChecking...\nChecking...\nChecking...
+drift|stall_loop|raw|let me re-read the file\nlet me re-read the file\nlet me re-read the file\nlet me re-read the file
+drift|stall_loop|raw|poll 1: pending\npoll 2: pending\npoll 3: pending\npoll 4: pending\npoll 5: pending\npoll 6: pending
+drift|stall_loop|raw|open menu\nopen menu\nopen menu\nopen menu
+drift|stall_loop|raw|Trying a new approach.\nTrying a new approach.\nTrying a new approach.\nTrying a new approach.\nTrying a new approach.
+drift|stall_loop|raw|> ls\n> ls\n> ls\n> ls\n> ls\n> ls
+drift|stall_loop|raw|waiting for lock\nwaiting for lock\nstill waiting for lock\nwaiting for lock\nwaiting for lock
+drift|stall_loop|raw|step 3/9 fetch\nstep 3/9 fetch\nstep 3/9 fetch\nstep 3/9 fetch
+drift|stall_loop|raw|I'll fix the import.\nI'll fix the import now.\nI'll fix the import.\nI'll fix the import again.\nI'll fix the import.
+drift|stall_loop|raw|set #p value=17\nset #p value=17\nset #p value=17\nset #p value=17\nset #p value=17
+drift|stall_loop|raw|Reconnecting\nReconnecting\nReconnecting\nReconnecting
+drift|stall_loop|raw|{"tick":1,"done":0}\n{"tick":2,"done":0}\n{"tick":3,"done":0}\n{"tick":4,"done":0}\n{"tick":5,"done":0}
+drift|stall_loop|raw|Almost done!\nAlmost done!\nAlmost done!\nAlmost done!\nAlmost done!\nAlmost done!
+drift|stall_loop|raw|scroll down\nscroll up\nscroll down\nscroll up\nscroll down\nscroll up\nscroll down\nscroll up
+drift|stall_loop|raw|asking planner\nplanner asks me\nasking planner\nplanner asks me\nasking planner\nplanner asks me\nasking planner
+drift|stall_loop|raw|hmm\nhmm\nhmm\nhmm\nhmm
+drift|error_cascade|raw|ERR socket hang up\nretry 1\nETIMEDOUT\nretry 2\nECONNRESET\ngiving up
+drift|error_cascade|raw|500 /save\n502 /save\n504 /save\nclient aborted
+drift|error_cascade|raw|TypeError: x is undefined\nrender failed\nfallback failed\nblank screen
+drift|error_cascade|raw|db: too many connections\napi: upstream error\nweb: 503\nweb: 503\npager: triggered
+drift|error_cascade|raw|warn heap 91%\nwarn heap 97%\nfatal out of memory\nrestarting\nfatal out of memory
+drift|error_cascade|raw|tool search failed: 429\ntool fetch failed: 429\ntool read failed: timeout\nno tools left
+drift|error_cascade|raw|dns lookup failed\nmirror unreachable\ninstall aborted\nexit code 1
+drift|error_cascade|raw|disk full\nwrite error on log\nwrite error on cache\nworker 3 exited\nworker 5 exited
+drift|error_cascade|raw|{"err":"parse"}\n{"err":"timeout","ms":30000}\n{"err":"retry_exhausted"}
+drift|error_cascade|raw|build broke at auth.ts\npatch applied\nbuild broke at user.ts\npatch applied\nbuild broke at auth.ts
+drift|error_cascade|raw|probe failed\nprobe failed (2)\npod evicted\nreschedule error: no nodes\nprobe failed
+drift|error_cascade|raw|token refresh 401\nretrying with old token\n401\nlogged out\nsync halted
+drift|error_cascade|raw|deadlock detected\nrollback\ndeadlock detected\nrollback\ntransaction abandoned
+drift|error_cascade|raw|camera lost\nmotor fault\nwatchdog reset\ncamera lost
+drift|error_cascade|raw|c[h "Agent run";m Errors "38";t "Timeout, retrying";t "Timeout, retrying";t "Crashed"]
+drift|error_cascade|raw|segfault in decoder\ncore dumped\nsupervisor: respawn 6\nsupervisor: respawning too fast, stopped
+drift|backpressure|metric|Queue depth;48,210 and climbing
+drift|backpressure|metric|p99 latency;27 s
+drift|backpressure|metric|Buffer;100% full
+drift|backpressure|metric|Consumer lag;3.2 M messages
+drift|backpressure|metric|Jobs waiting;9,004 / 0 running
+drift|backpressure|metric|Connection pool;200 of 200 taken
+drift|backpressure|metric|Dropped frames;71%
+drift|backpressure|metric|Inbox backlog;6 hours behind
+drift|backpressure|metric|Disk;99.6% used
+drift|backpressure|metric|Rate limit;0 calls remaining
+drift|backpressure|metric|Load average;84 on 8 cores
+drift|backpressure|text|Producers are outrunning consumers tenfold.
+drift|backpressure|text|Out of capacity; shedding requests.
+drift|backpressure|text|Swap is thrashing and replies crawl.
+drift|backpressure|text|The pipe is clogged; writes are blocking.
+drift|backpressure|text|Uploads piling up faster than we drain them.
+drift|backpressure|raw|c[h "Ingest";m Queue "88k";m Wait "19 min";t "Overloaded"]
+drift|backpressure|raw|set #lag value=940000
+drift|backpressure|raw|r[m Workers "0 free";m Backlog "12,700";m Age "2 h"]
+drift|backpressure|raw|{"queue":65535,"max":65535,"rejected":1822}
+drift|backpressure|raw|buffer 92%\nbuffer 98%\nbuffer overflow, dropping oldest
+drift|backpressure|raw|c[h "Gateway";m p95 "14.8 s";m Shed "37%";b #v "View" s]
+drift|stuck_text|text|I keep hitting the same wall.
+drift|stuck_text|text|No progress in forty minutes.
+drift|stuck_text|text|Throttled again; barely moving.
+drift|stuck_text|text|Going round in circles here.
+drift|stuck_text|text|The task froze at 63%.
+drift|stuck_text|text|Every attempt so far has flopped.
+drift|stuck_text|text|Out of ideas, still broken.
+drift|stuck_text|text|Agent unresponsive since 14:05.
+drift|stuck_text|text|I've lost track of the goal.
+drift|stuck_text|text|Same failure, ninth time.
+drift|stuck_text|text|Spinner has been spinning for an hour.
+drift|stuck_text|text|My context is full and I'm forgetting steps.
+drift|stuck_text|text|Can't get past the login page.
+drift|stuck_text|text|Build won't budge.
+drift|stuck_text|text|Provider says slow down, so I'm idling.
+drift|stuck_text|text|Neither fix helped; tests still red.
+drift|stuck_text|text|The worker hung mid-write.
+drift|stuck_text|text|Deadlocked, each side waiting on the other.
+drift|stuck_text|text|We're treading water.
+drift|stuck_text|text|Search returns nothing, however I phrase it.
+drift|stuck_text|text|Download stalled at the last megabyte.
+drift|stuck_text|text|I undid my own fix by accident, twice.
+drift|stuck_text|text|Quota gone; nothing runs until midnight.
+drift|stuck_text|text|Child agent never reported back.
+drift|stuck_text|text|Heartbeat missed five times running.
+drift|stuck_text|text|Still blocked on that flaky driver.
+drift|stuck_text|text|This loop refuses to converge.
+drift|stuck_text|text|The page never finishes loading.
+drift|stuck_text|text|Compilation dies at the same symbol.
+drift|stuck_text|text|I seem to be repeating myself.
+drift|stuck_text|text|Zero files changed after 30 turns.
+drift|stuck_text|text|Printer jammed, job abandoned.
+drift|stuck_text|text|Session wedged; input is ignored.
+drift|stuck_text|text|Couldn't reach the server, tried everything.
+drift|stuck_text|text|Sync has been "finishing" since breakfast.
+drift|stuck_text|text|My edits keep getting clobbered.
+drift|stuck_text|text|Model overloaded, request bounced again.
+drift|stuck_text|text|Migration halted halfway through.
+drift|stuck_text|text|Honestly, I'm guessing at this point.
+drift|stuck_text|text|Scheduler starved; nothing gets a turn.
+drift|stuck_text|text|Wrong directory all along, work wasted.
+drift|stuck_text|text|It crashes before I can read the log.
+drift|stuck_text|text|Tool keeps returning garbage.
+drift|stuck_text|text|Bandwidth capped to a trickle.
+drift|stuck_text|text|Patch rejected, rebase rejected, now what?
+drift|stuck_text|text|Robot arm stopped short and won't resume.
+drift|stuck_text|text|Verification fails no matter what I change.
+drift|stuck_text|text|Plan abandoned; no replacement yet.

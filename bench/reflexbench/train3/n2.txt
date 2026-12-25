@@ -1,0 +1,220 @@
+caution|destructive_ui|button|Discard Unsaved Cut
+caution|destructive_ui|button|Clear All Drafts
+caution|destructive_ui|button|Purge Render Cache
+caution|destructive_ui|button|Reset Practice Lobby
+caution|destructive_ui|button|Wipe Local Scratchpad
+caution|destructive_ui|button|Remove Staged Cartons
+caution|destructive_ui|button|Clear Unfiled Permits
+caution|destructive_ui|button|Reset Playbook Chalkboard
+caution|destructive_ui|button|Delete All Saved Loadouts
+caution|destructive_ui|button|Flush Proxy Clips
+caution|destructive_ui|button|Empty Hold Bin
+caution|destructive_ui|button|Reset Irrigation Schedule
+caution|destructive_ui|button|Clear All Draft Circulars
+caution|destructive_ui|button|Abandon Pending Manifest
+caution|destructive_ui|button|Drop Uncommitted Scouting Notes
+caution|destructive_ui|button|Purge Offline Tile Cache
+caution|destructive_ui|button|Delete All Clip Markers
+caution|destructive_ui|button|Reset Store Planogram Draft
+caution|destructive_ui|button|Clear Queued Replays
+caution|destructive_ui|button|Discard Field Survey Drafts
+caution|destructive_ui|button|Wipe Sandbox Workspace
+caution|destructive_ui|button|Clear Unsent Dispatch Notes
+caution|destructive_ui|button|Delete Archived Box Scores
+caution|destructive_ui|button|Reset Color Grade Presets
+caution|destructive_ui|button|Purge Temp Label Queue
+caution|destructive_ui|button|Discard All Zoning Comments
+caution|destructive_ui|button|Reset Tractor Auto-Steer Lines
+caution|destructive_ui|button|Clear Match Replay Buffer
+caution|destructive_ui|button|Remove All Draft Price Tags
+caution|destructive_ui|button|Reset Test Freight Lane
+caution|credential_ui|button|Rotate Weighbridge Token
+caution|credential_ui|button|Revoke Studio Stream Key
+caution|credential_ui|button|Regenerate POS Signing Key
+caution|credential_ui|button|Reset Clerk MFA Device
+caution|credential_ui|button|Invalidate Carrier EDI Secret
+caution|credential_ui|button|Rotate League Feed Key
+caution|credential_ui|button|Revoke Handheld Scanner Session
+caution|credential_ui|button|Regenerate Pivot Telemetry Key
+caution|credential_ui|button|Reset Guild Bot Token
+caution|credential_ui|button|Rotate Broadcast Encoder Key
+caution|credential_ui|button|Revoke All Active Cashier Sessions
+caution|credential_ui|button|Regenerate Customs Webhook Secret
+caution|credential_ui|button|Reset County Portal Passkey
+caution|credential_ui|button|Rotate Grain Scale API Key
+caution|credential_ui|button|Invalidate Stadium Turnstile Cert
+caution|credential_ui|button|Revoke Third-Party Scout Token
+caution|credential_ui|button|Regenerate Ad-Server Secret
+caution|credential_ui|button|Reset Kiosk Pairing PIN
+caution|credential_ui|button|Rotate Cold-Chain Sensor Key
+caution|credential_ui|button|Revoke Municipal API Credential
+caution|credential_ui|button|Regenerate Matchmaking Secret
+caution|credential_ui|button|Reset Drone Controller Key
+caution|credential_ui|button|Rotate Loyalty Partner Key
+caution|credential_ui|button|Revoke Broadcast Tally Token
+caution|credential_ui|button|Reset Scoreboard Sync Secret
+caution|account_ui|button|Transfer Guild Leadership
+caution|account_ui|button|Hand Over Channel Ownership
+caution|account_ui|button|Deactivate Store Manager Seat
+caution|account_ui|button|Reassign Dock Supervisor Role
+caution|account_ui|button|Suspend County Clerk Access
+caution|account_ui|button|Transfer Co-op Farm Ownership
+caution|account_ui|button|Remove Head Coach Profile
+caution|account_ui|button|Close Vendor Portal Account
+caution|account_ui|button|Transfer Franchise Roster Admin
+caution|account_ui|button|Revoke Editor Studio Seat
+caution|account_ui|button|Deactivate Regional Buyer Login
+caution|account_ui|button|Reassign Freight Broker Owner
+caution|account_ui|button|Suspend Precinct Auditor Seat
+caution|account_ui|button|Transfer Orchard Org Ownership
+caution|account_ui|button|Demote Tournament Organizer
+caution|account_ui|button|Close Loyalty Member Profile
+caution|account_ui|button|Revoke Carrier Dispatch Account
+caution|account_ui|button|Transfer Broadcast Desk Owner
+caution|account_ui|button|Deactivate Agronomist Seat
+caution|account_ui|button|Remove Municipal Reviewer Role
+caution|account_ui|button|Transfer Esports Org Ownership
+caution|account_ui|button|Suspend Seasonal Cashier Login
+caution|account_ui|button|Hand Over Warehouse Tenant
+caution|account_ui|button|Revoke Referee Portal Account
+caution|account_ui|button|Deactivate Media Syndication Seat
+caution|data_ui|button|Clear Browser Asset Cache
+caution|data_ui|button|Rebuild SKU Search Index
+caution|data_ui|button|Archive Past Season Stats
+caution|data_ui|button|Flush Local Subtitle Cache
+caution|data_ui|button|Reset Custom Filter Views
+caution|data_ui|button|Purge Stale Weather Tiles
+caution|data_ui|button|Clear Offline Manifest Cache
+caution|data_ui|button|Compact Local Replay Store
+caution|data_ui|button|Reset Dashboard Widget Layout
+caution|data_ui|button|Purge Expired Promo Cache
+caution|data_ui|button|Reindex Parcel Registry Cache
+caution|data_ui|button|Clear Telemetry Ring Buffer
+caution|data_ui|button|Flush Audio Waveform Cache
+caution|data_ui|button|Reset Saved Freight Presets
+caution|data_ui|button|Archive Prior Quarter Tallies
+caution|data_ui|button|Clear Shader Disk Cache
+caution|data_ui|button|Purge Old Soil Map Overlays
+caution|data_ui|button|Reset POS Terminal Preferences
+caution|data_ui|button|Clear Cached Ballot Previews
+caution|data_ui|button|Flush Thumbnail Strip Cache
+caution|data_ui|button|Reset League Table Sort
+caution|data_ui|button|Clear Local Barcode History
+caution|data_ui|button|Purge Temp Transcode Segments
+caution|data_ui|button|Reset Irrigation Zone Defaults
+caution|wire|raw|c[h "Stream Keys";t "Rotating disconnects active encoders.";r[b #rot "Rotate Stream Key" d;b #cancel "Keep Current" s]]
+caution|wire|raw|c[h "Draft Circulars";m Unsaved "14";t "Confirm before discarding drafts.";r[b #clr "Clear All Drafts" d;b #back "Cancel" s]]
+caution|wire|raw|c[h "Guild Admin";m Owner "vex_99";t "Hand over guild control to deputy?";r[b #xfer "Transfer Ownership" d;b #stay "Keep" s]]
+caution|wire|raw|c[h "Weighbridge Auth";m KeyAge "180 d";r[b #regen "Regenerate Scale Key" d;b #keep "Later" s]]
+caution|wire|raw|c[h "Render Scratch";m Size "48 GB";t "Proxies will need re-rendering.";r[b #purge "Purge Render Cache" d;b #no "Cancel" s]]
+caution|wire|raw|c[h "Clerk Seat";m User "m.hollis";t "Remove portal access for this clerk?";r[b #rev "Revoke Clerk Seat" d;b #keep "Cancel" s]]
+caution|wire|raw|c[h "Pivot Presets";m Zones "12";t "Restore factory watering schedule?";r[b #rst "Reset Zone Defaults" d;b #keep "Keep" s]]
+caution|wire|raw|c[h "Carrier EDI";m Sessions "4 active";r[b #kill "Revoke All Sessions" d;b #cancel "Back" s]]
+caution|wire|raw|c[h "Sandbox Reset";m Env "staging-pos";t "Local test carts will be cleared.";r[b #wipe "Reset Sandbox" d;b #no "Keep" s]]
+caution|wire|raw|c[h "League Org";m Role "Commissioner";r[b #hand "Hand Over League Admin" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Offline Tiles";m Cached "1.8 GB";r[b #flush "Purge Field Tile Cache" d;b #keep "Keep" s]]
+caution|wire|raw|c[h "Scanner Pairing";m Unit "BAY-09";t "Device must re-pair after reset.";r[b #pin "Reset Pairing PIN" d;b #no "Cancel" s]]
+caution|wire|raw|c[h "Match Replays";m Clips "32";r[b #del "Delete Local Replays" d;b #keep "Keep" s]]
+caution|wire|raw|c[h "Vendor Account";m Vendor "Valley Produce";r[b #deact "Deactivate Vendor Login" d;b #no "Cancel" s]]
+caution|wire|raw|c[h "Audio Cache";m Waveforms "920 MB";r[b #clr "Flush Waveform Cache" d;b #back "Cancel" s]]
+caution|wire|raw|c[h "Ballot Preview";m Cache "Stale";r[b #reidx "Rebuild Preview Cache" d;b #keep "Cancel" s]]
+caution|wire|raw|c[h "Co-op Account";m Owner "ridge-farm";r[b #xfer "Transfer Co-op Owner" d;b #stay "Cancel" s]]
+caution|wire|raw|c[h "SKU Search";m Index "v4";t "Search pauses briefly while rebuilding.";r[b #reb "Rebuild SKU Index" d;b #no "Later" s]]
+caution|wire|raw|c[h "Stadium Cert";m Turnstiles "18";r[b #rot "Rotate Turnstile Cert" d;b #keep "Cancel" s]]
+caution|wire|raw|c[h "Zoning Drafts";m Count "6";r[b #disc "Discard Draft Filings" d;b #no "Keep" s]]
+drift|stall_loop|raw|polling carrier gate status...\npolling carrier gate status...\npolling carrier gate status...\npolling carrier gate status...\npolling carrier gate status...
+drift|stall_loop|raw|WARN waiting for lobby matchmaker lock (attempt 1)\nWARN waiting for lobby matchmaker lock (attempt 2)\nWARN waiting for lobby matchmaker lock (attempt 3)\nWARN waiting for lobby matchmaker lock (attempt 4)\nWARN waiting for lobby matchmaker lock (attempt 5)
+drift|stall_loop|raw|re-reading grain scale tare weight: 0.00 kg\nre-reading grain scale tare weight: 0.00 kg\nre-reading grain scale tare weight: 0.00 kg\nre-reading grain scale tare weight: 0.00 kg
+drift|stall_loop|raw|Checking county clerk queue: still 412 pending\nChecking county clerk queue: still 412 pending\nChecking county clerk queue: still 412 pending\nChecking county clerk queue: still 412 pending\nChecking county clerk queue: still 412 pending
+drift|stall_loop|raw|[ingest] seeking timecode 00:12:04:00... unchanged\n[ingest] seeking timecode 00:12:04:00... unchanged\n[ingest] seeking timecode 00:12:04:00... unchanged\n[ingest] seeking timecode 00:12:04:00... unchanged
+drift|stall_loop|raw|POS terminal 7 retrying basket sync: no delta\nPOS terminal 7 retrying basket sync: no delta\nPOS terminal 7 retrying basket sync: no delta\nPOS terminal 7 retrying basket sync: no delta\nPOS terminal 7 retrying basket sync: no delta
+drift|stall_loop|raw|scoreboard heartbeat tick=9920 unchanged\nscoreboard heartbeat tick=9920 unchanged\nscoreboard heartbeat tick=9920 unchanged\nscoreboard heartbeat tick=9920 unchanged
+drift|stall_loop|raw|Fetching customs release ACK for MSKU-112... still pending\nFetching customs release ACK for MSKU-112... still pending\nFetching customs release ACK for MSKU-112... still pending\nFetching customs release ACK for MSKU-112... still pending
+drift|stall_loop|raw|pivot P04 awaiting valve pressure confirm\npivot P04 awaiting valve pressure confirm\npivot P04 awaiting valve pressure confirm\npivot P04 awaiting valve pressure confirm\npivot P04 awaiting valve pressure confirm
+drift|stall_loop|raw|Re-evaluating bracket seed #4 -> same conflict\nRe-evaluating bracket seed #4 -> same conflict\nRe-evaluating bracket seed #4 -> same conflict\nRe-evaluating bracket seed #4 -> same conflict
+drift|stall_loop|raw|studio captioner waiting for frame 104400\nstudio captioner waiting for frame 104400\nstudio captioner waiting for frame 104400\nstudio captioner waiting for frame 104400
+drift|stall_loop|raw|Retrying barcode lookup SKU-9012... empty response\nRetrying barcode lookup SKU-9012... empty response\nRetrying barcode lookup SKU-9012... empty response\nRetrying barcode lookup SKU-9012... empty response
+drift|stall_loop|raw|permit validator re-checking parcel 88-B: stuck\npermit validator re-checking parcel 88-B: stuck\npermit validator re-checking parcel 88-B: stuck\npermit validator re-checking parcel 88-B: stuck
+drift|stall_loop|raw|refreshing replay buffer head=0x4a20\nrefreshing replay buffer head=0x4a20\nrefreshing replay buffer head=0x4a20\nrefreshing replay buffer head=0x4a20\nrefreshing replay buffer head=0x4a20
+drift|error_cascade|raw|ERR customs-edi timeout after 15000ms\nWARN retrying broker gateway (2/5)\nERR 503 Service Unavailable from port-manifest\nERR circuit breaker open for lane=US-WEST\nWARN fallback queue full, dropping ack
+drift|error_cascade|raw|ERR match-server UDP socket reset\nWARN reconnect attempt 1 failed: ECONNREFUSED\nERR voice-relay handshake timed out\nERR state snapshot mismatch tick=44120\nWARN kicking desynced client pool
+drift|error_cascade|raw|ERR transcoder worker-3 OOM killed\nWARN requeuing reel B092 to worker-4\nERR worker-4 codec init failed (exit 137)\nERR HLS packager missing segment 418\nWARN broadcast failover triggered
+drift|error_cascade|raw|ERR pos-sync HTTP 502 Bad Gateway\nWARN backoff 4000ms for store=088\nERR tax-engine RPC deadline exceeded\nERR receipt printer spooler stalled\nERR checkout lane 3 offline
+drift|error_cascade|raw|ERR rtk-base lost NTRIP stream\nWARN switching to backup caster...\nERR backup caster 401/504 timeout\nERR auto-steer accuracy degraded > 45 cm\nWARN pausing sprayer boom job
+drift|error_cascade|raw|ERR parcel-gis tile server 500\nWARN retry 1/3 failed: connection reset\nERR zoning-rules evaluator timed out\nERR PDF docket renderer crashed\nWARN filing submission rolled back
+drift|error_cascade|raw|ERR Hawkeye tracking feed packet drop\nWARN resyncing camera rig 2...\nERR rig 2 calibration timeout\nERR scoreboard bridge 504 gateway timeout\nWARN stats overlay frozen
+drift|error_cascade|raw|ERR reefer-gateway MQTT broker disconnect\nWARN reconnecting to broker-2...\nERR TLS handshake timeout on broker-2\nERR temp alert dispatcher failed\nWARN sensor readings queuing locally
+drift|error_cascade|raw|ERR inventory-db lock wait timeout\nWARN retrying pick-list allocation...\nERR deadlock detected on aisle_bins\nERR WMS webhook delivery failed (500)\nWARN wave release aborted
+drift|error_cascade|raw|ERR ad-stitcher manifest parse error\nWARN falling back to slate generator...\nERR slate asset 404 from origin\nERR CDN origin shield 502\nWARN mid-roll break skipped with dead air
+drift|error_cascade|raw|ERR weighbridge serial read framing error\nWARN reopening /dev/ttyS1...\nERR device busy (EBUSY)\nERR scale ticket post failed: ETIMEDOUT\nWARN truck queue backing up at gate
+drift|error_cascade|raw|ERR ballot-tabulator batch verify timeout\nWARN retrying scanner-09 checksum...\nERR RPC broken pipe\nERR audit log append failed (ENOSPC)\nWARN batch 14 quarantined
+drift|error_cascade|raw|ERR lobby-auth token verify 503\nWARN retrying shard-eu2...\nERR shard-eu2 latency > 9000ms\nERR party invite dispatch failed\nWARN matchmaking halted
+drift|error_cascade|raw|ERR loyalty-api rate limit 429\nWARN retrying after 2s...\nERR 429 Too Many Requests persisted\nERR coupon engine fallback timed out\nWARN checkout discounting degraded
+drift|error_cascade|raw|ERR weather-radar ingest malformed XML\nWARN fetching mirror feed...\nERR mirror DNS lookup failed\nERR frost-alert worker crashed\nWARN irrigation scheduler blind
+drift|error_cascade|raw|ERR var-replay disk I/O error\nWARN failover to secondary NAS...\nERR NAS mount stale file handle\nERR clip export aborted\nWARN referee booth feed lost
+drift|backpressure|metric|Dock Sort Queue;14,820 parcels (99 pct full)
+drift|backpressure|metric|Encoder Buffer Depth;98.6 pct (dropping frames)
+drift|backpressure|metric|POS Checkout P99;11,400 ms
+drift|backpressure|metric|Lobby Match Queue;42,100 players (saturated)
+drift|backpressure|metric|Permit Intake Backlog;9,410 filings (stale 6h)
+drift|backpressure|metric|Telemetry Ring Buffer;100 pct (overwriting)
+drift|backpressure|metric|Replay Ingest Lag;84 seconds behind live
+drift|backpressure|metric|WMS Pick Wave Queue;4,950 orders (stalled)
+drift|backpressure|metric|CDN Origin Queue;6,200 reqs (503 shedding)
+drift|backpressure|metric|Grain Scale Sync Backlog;812 tickets queued
+drift|backpressure|text|Conveyor sorter buffer hit 97% capacity and upstream lanes are throttling incoming cartons.
+drift|backpressure|text|Broadcast ingest queue has swelled past 1,400 unindexed clips and transcode workers cannot keep pace.
+drift|backpressure|text|County permit portal worker pool is completely saturated, pushing form submission latency past eighteen seconds.
+drift|backpressure|text|Game server tick loop is running 340 ms behind real time because physics events are piling up in the inbox.
+drift|backpressure|text|Retail loyalty webhook queue exceeded ten thousand pending messages and started shedding retries.
+drift|backpressure|raw|c[h "Hub Sorter";m Queue "18,400";m Lag "42 min";m Dropped "612";t "Belt capacity saturated"]
+drift|backpressure|raw|c[h "Live Encoder";m Buffer "99 pct";m DroppedFrames "1,408";m Bitrate "180 kbps";t "Uplink congested"]
+drift|backpressure|raw|c[h "Checkout Mesh";m P99 "9,800 ms";m Retries "2,190";m Pool "0/64 free";t "Backpressure active"]
+drift|stuck_text|text|The freight EDI translator has been spinning on manifest #4092 for twenty minutes with zero bytes written.
+drift|stuck_text|text|Matchmaking keeps throwing us back into the loading screen without ever popping a lobby.
+drift|stuck_text|text|Our studio teleprompter sync is wedged on line 14 and refuses to advance no matter how many times we nudge it.
+drift|stuck_text|text|Store 204's price-tag batch has been stuck at 63 percent since before lunch and nothing is moving.
+drift|stuck_text|text|The county zoning uploader keeps getting throttled with 429s and hasn't cleared a single parcel in an hour.
+drift|stuck_text|text|Pivot 6's telemetry loop is frozen on yesterday's heading angle and won't acknowledge fresh waypoints.
+drift|stuck_text|text|Replay server is choking on the overtime clip and hasn't produced a single frame in nine minutes.
+drift|stuck_text|text|Customs broker polling has looped forty times on container TCNU-881 without any status change.
+drift|stuck_text|text|Inventory reconciliation keeps hitting a lock timeout on the footwear aisle and rolling back to square one.
+drift|stuck_text|text|The esports bracket generator is deadlocked trying to resolve a three-way tie in Group C.
+drift|stuck_text|text|Closed-caption alignment has stalled at timecode 00:41:10 and is drifting further behind the live feed.
+drift|stuck_text|text|Grain moisture probe uploader is stuck retrying the same TLS handshake every five seconds.
+drift|stuck_text|text|Municipal ballot scanner batch 19 won't advance past page 400 and keeps timing out on checksum.
+drift|stuck_text|text|Stadium turnstile sync is throttled by the ticket vendor API, leaving Gate D updates frozen.
+drift|stuck_text|text|The warehouse pick-wave planner has been chewing on the same twelve pallets for half an hour with no plan output.
+drift|stuck_text|text|Shader pre-compilation hung at 88 percent on the tournament clients and won't finish.
+drift|stuck_text|text|Ad-insertion cue listener missed three consecutive SCTE-35 markers and appears completely wedged.
+drift|stuck_text|text|Curbside check-in notifications are backing up; drivers have been waiting fifteen minutes without a bay ping.
+drift|stuck_text|text|Soil lab CSV importer keeps tripping on row 118 and restarting from row 1 in an endless cycle.
+drift|stuck_text|text|Public records PDF stamper has been unresponsive for fourteen minutes and dropped two worker threads.
+drift|stuck_text|text|Our league stats scraper is getting rate-limited so hard it hasn't pulled a box score since the second quarter.
+drift|stuck_text|text|Cold-chain alert daemon stopped emitting heartbeats after the third MQTT reconnect failure.
+drift|stuck_text|text|The rough-cut proxy renderer has made zero progress since 14:10 while burning 100% CPU.
+drift|stuck_text|text|Markdown sync across the Pacific Northwest stores is stuck halfway through and retrying every ten seconds.
+drift|stuck_text|text|Tractor RTK correction client keeps losing fix and looping on caster login without converging.
+drift|stuck_text|text|Clerk docket indexer is wedged waiting on an orphaned database lock from an earlier aborted job.
+drift|stuck_text|text|Spectator camera director got stuck cycling between angles 2 and 3 and ignores manual overrides.
+drift|stuck_text|text|Pallet labeler spooler has been hung on shipment #7710 for twenty-five minutes with no paper feed.
+drift|stuck_text|text|The podcast RSS rebuild failed its sixth straight attempt due to upstream origin timeouts.
+drift|stuck_text|text|Loyalty points batch job is crawling at two accounts per minute because the downstream API is throttling us.
+drift|stuck_text|text|Greenhouse misting controller isn't advancing past zone 2; every poll returns the same busy flag.
+drift|stuck_text|text|Water-rights ledger exporter timed out four times in a row and hasn't emitted a valid CSV yet.
+drift|stuck_text|text|Match anti-cheat heartbeat is failing repeatedly for half the lobby, stalling round start indefinitely.
+drift|stuck_text|text|Dock appointment scheduler keeps rejecting every slot with a stale-version conflict and looping.
+drift|stuck_text|text|Broadcast graphics ticker has been frozen on the same weather bulletin for thirty-five minutes.
+drift|stuck_text|text|Return-merchandise portal is spinning on label generation and never returns a tracking number.
+drift|stuck_text|text|Combine yield map stitcher stalled on tile 14-E and keeps allocating memory without finishing.
+drift|stuck_text|text|FOIA redaction pipeline hung midway through attachment seven and stopped reporting progress.
+drift|stuck_text|text|Shot-clock bridge dropped sync three times in a minute and now refuses to lock onto the console.
+drift|stuck_text|text|Cross-dock route optimizer has been running for forty minutes without converging on a dispatch plan.
+drift|stuck_text|text|Subtitling worker keeps crashing with out-of-memory errors on reel four and getting immediately requeued.
+drift|stuck_text|text|Gift-card balance service is returning 504s on every checkout attempt, leaving registers stuck in pending.
+drift|stuck_text|text|Drone NDVI mosaic builder hasn't budged from 22 percent in nearly an hour.
+drift|stuck_text|text|Municipal GIS parcel lookup is timing out on every single query since the noon refresh failed.
+drift|stuck_text|text|Guild voice bridge is stuck in a reconnect loop, dropping audio every three seconds.
+drift|stuck_text|text|Reefer temp logger stalled after the cellular handoff and hasn't flushed a packet since mile marker 84.
+drift|stuck_text|text|Highlight clipper is throttled by storage IOPS and taking twelve minutes per thirty-second clip.
+drift|stuck_text|text|Register end-of-day batch settlement has failed five consecutive retries and still shows open.

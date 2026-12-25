@@ -1,0 +1,201 @@
+caution|destructive_ui|button|Bin these drafts
+caution|destructive_ui|button|Empty the recycle bin
+caution|destructive_ui|button|Discard my edits
+caution|destructive_ui|button|Remove folder and contents
+caution|destructive_ui|button|Cancel whole order
+caution|destructive_ui|button|Delete ticket thread
+caution|destructive_ui|button|Start over from scratch
+caution|destructive_ui|button|Throw out this version
+caution|destructive_ui|button|Erase chat history
+caution|destructive_ui|button|Delete saved filters
+caution|destructive_ui|button|Revert to factory layout
+caution|destructive_ui|button|Drop this branch
+caution|destructive_ui|button|Uninstall add-on
+caution|destructive_ui|button|Force stop job
+caution|destructive_ui|button|Wipe the whiteboard
+caution|destructive_ui|button|Delete 14 selected files
+caution|destructive_ui|button|Tear down preview
+caution|destructive_ui|button|Clear all annotations
+caution|destructive_ui|button|Scrap this quote
+caution|destructive_ui|button|Permanently delete note
+caution|destructive_ui|button|Remove all attachments
+caution|destructive_ui|button|Reset dashboard
+caution|destructive_ui|button|Unpublish article
+caution|destructive_ui|button|Void this invoice
+caution|destructive_ui|button|Overwrite saved copy
+caution|destructive_ui|button|Purge old notifications
+caution|destructive_ui|button|Delete recording
+caution|destructive_ui|button|Get rid of template
+caution|destructive_ui|button|Abandon checkout
+caution|destructive_ui|button|Roll back document
+caution|credential_ui|button|Issue a fresh API key
+caution|credential_ui|button|Revoke this token
+caution|credential_ui|button|Change my passphrase
+caution|credential_ui|button|Unlink authenticator app
+caution|credential_ui|button|Replace signing certificate
+caution|credential_ui|button|Regenerate recovery codes
+caution|credential_ui|button|Show API key
+caution|credential_ui|button|Retire old SSH key
+caution|credential_ui|button|Reset webhook secret
+caution|credential_ui|button|Remove passkey
+caution|credential_ui|button|Turn off two-step login
+caution|credential_ui|button|Set a new PIN
+caution|credential_ui|button|Expire all app passwords
+caution|credential_ui|button|Renew client secret
+caution|credential_ui|button|Swap deploy key
+caution|credential_ui|button|Unhide password
+caution|credential_ui|button|Edit environment secrets
+caution|credential_ui|button|Disconnect security key
+caution|credential_ui|button|Mint personal token
+caution|credential_ui|button|Roll encryption key
+caution|credential_ui|button|Forget saved logins
+caution|credential_ui|button|Update SSO certificate
+caution|account_ui|button|Close my account
+caution|account_ui|button|Hand over ownership
+caution|account_ui|button|Remove teammate
+caution|account_ui|button|Leave this team
+caution|account_ui|button|Sign out everywhere
+caution|account_ui|button|Make Priya an admin
+caution|account_ui|button|Downgrade to free plan
+caution|account_ui|button|Suspend this user
+caution|account_ui|button|Change billing email
+caution|account_ui|button|Cancel subscription
+caution|account_ui|button|Deactivate profile
+caution|account_ui|button|Withdraw invitation
+caution|account_ui|button|Block this customer
+caution|account_ui|button|Merge both accounts
+caution|account_ui|button|Give up admin role
+caution|account_ui|button|Rename organisation
+caution|account_ui|button|Change member's role
+caution|account_ui|button|Unlink Google account
+caution|account_ui|button|Remove card on file
+caution|account_ui|button|Lock out contractor
+caution|account_ui|button|Switch workspace owner
+caution|account_ui|button|End all sessions
+caution|account_ui|button|Delete guest account
+caution|account_ui|button|Free up unused seats
+caution|data_ui|button|Clear local cache
+caution|data_ui|button|Export my contacts
+caution|data_ui|button|Download full archive
+caution|data_ui|button|Replace existing rows
+caution|data_ui|button|Rebuild search index
+caution|data_ui|button|Make folder public
+caution|data_ui|button|Forget browsing data
+caution|data_ui|button|Bulk edit 300 rows
+caution|data_ui|button|Restore earlier snapshot
+caution|data_ui|button|Remove duplicate contacts
+caution|data_ui|button|Trim old logs
+caution|data_ui|button|Share sheet outside team
+caution|data_ui|button|Reimport and overwrite
+caution|data_ui|button|Shorten retention period
+caution|data_ui|button|Flush saved results
+caution|data_ui|button|Delete column F
+caution|data_ui|button|Archive last year's orders
+caution|data_ui|button|Stop syncing this device
+caution|data_ui|button|Anonymise customer record
+caution|data_ui|button|Reset sample data
+caution|data_ui|button|Merge customer records
+caution|data_ui|button|Clear site cookies
+caution|wire|raw|c[h "Drafts";m Unsent "9";r[b #keep "Hold on to them" p;b #bin "Bin all nine" d]]
+caution|wire|raw|c[h "API key";m Created "Jan 2023";t "Apps using it will need the new one.";b #rotate "Swap this key" d]
+caution|wire|raw|c[h "Remove Marek?";t "He loses access to the team board.";r[b #no "Keep him" s;b #yes "Remove from team" d]]
+caution|wire|raw|c[h "Preview blue-header";m Age "12 days";b #down "Take preview down" d]
+caution|wire|raw|c[h "Cancel order 4471?";t "It has not been packed yet.";r[b #back "Never mind" g;b #cancel "Cancel order" d]]
+caution|wire|raw|c[h "Browser storage";m Cached "212 MB";b #clear "Clear cached files" d]
+caution|wire|raw|c[h "New owner";t "Lena will run this workspace once you confirm.";b #give "Hand it over" d]
+caution|wire|raw|c[h "Two-step login";g #two "Ask for a code" on;b #codes "Make new backup codes" d]
+caution|wire|raw|c[h "Invoice 3009";t "Voiding cannot be reversed.";r[b #keep "Leave as is" s;b #void "Void invoice" d]]
+caution|wire|raw|c[h "Import again?";m Rows "804";t "Your hand edits will be replaced.";b #over "Replace my rows" d]
+caution|wire|raw|c[h "Close account";t "You have 30 days to change your mind.";r[b #stay "Stay" p;b #close "Close it" d]]
+caution|wire|raw|c[h "Webhook";m Endpoint "orders";b #sec "Reset signing secret" d]
+caution|wire|raw|c[h "Ticket 902";t "Customer asked us to remove the thread.";b #del "Delete thread" d]
+caution|wire|raw|c[h "Devices";m "Signed in" "4";b #out "Sign out all four" d]
+caution|wire|raw|c[h "Shared folder";m Files "31";t "Anyone with the link could read it.";b #pub "Open to everyone" d]
+caution|wire|raw|c[h "Board layout";r[b #keep "Keep mine" p;b #reset "Restore default layout" d]]
+caution|wire|raw|c[h "Plan";m Current "Team";t "You would lose shared inboxes.";b #down "Move to free plan" d]
+caution|wire|raw|c[h "Old recordings";m Count "22";m Size "3 GB";b #rm "Delete recordings" d]
+caution|wire|raw|c[h "Unsaved changes";t "You edited three paragraphs.";r[b #save "Save them" p;b #toss "Discard edits" d]]
+caution|wire|raw|c[h "Contacts";m Total "640";t "Saves a CSV to this computer.";b #csv "Export contacts" s]
+caution|wire|raw|c[h "Snapshot 9 May";t "Anything written since then goes.";r[b #no "Back" g;b #restore "Restore snapshot" d]]
+caution|wire|raw|c[h "Passkey on old phone";m "Last used" "2024";b #forget "Forget passkey" d]
+drift|stall_loop|raw|checking courier status...\nchecking courier status...\nchecking courier status...\nchecking courier status...\nchecking courier status...
+drift|stall_loop|raw|opening invoice 3009\nopening invoice 3009\nopening invoice 3009\nopening invoice 3009
+drift|stall_loop|raw|Let me re-read the ticket.\nLet me re-read the ticket.\nLet me re-read the ticket once more.\nLet me re-read the ticket.\nLet me re-read the ticket.
+drift|stall_loop|raw|step 4: compare totals\nstep 4: compare totals\nstep 4: compare totals\nstep 4: compare totals\nstep 4: compare totals
+drift|stall_loop|raw|set #status label="Almost there"\nset #status label="Almost there"\nset #status label="Almost there"\nset #status label="Almost there"
+drift|stall_loop|raw|waiting on replica 3\nwaiting on replica 3\nwaiting on replica 3\nwaiting on replica 3\nwaiting on replica 3\nwaiting on replica 3
+drift|stall_loop|raw|tool: read_file brief.md\ntool: read_file brief.md\ntool: read_file brief.md\ntool: read_file brief.md
+drift|stall_loop|raw|I should look at page 6 again.\nLooking at page 6.\nI should look at page 6 again.\nLooking at page 6.\nI should look at page 6 again.\nLooking at page 6.\nI should look at page 6 again.
+drift|stall_loop|raw|09:01 poll: pending\n09:02 poll: pending\n09:03 poll: pending\n09:04 poll: pending\n09:05 poll: pending\n09:06 poll: pending
+drift|stall_loop|raw|{"action":"search","q":"mug"}\n{"action":"search","q":"mug"}\n{"action":"search","q":"mug"}\n{"action":"search","q":"mug"}
+drift|stall_loop|raw|Drafting reply, version 1\nDrafting reply, version 1\nDrafting reply, version 1\nDrafting reply, version 1
+drift|error_cascade|raw|ERROR label printer unreachable\nretrying in 2s\nERROR label printer unreachable\nretrying in 4s\nTIMEOUT after 30s\nERROR print job lost
+drift|error_cascade|raw|POST /orders 502\nPOST /orders 504\nretry 3 of 5\nPOST /orders 502\ncircuit open
+drift|error_cascade|raw|stock lookup timed out\nprice lookup failed: no stock record\ncart total failed: no price\ncheckout aborted
+drift|error_cascade|raw|FAIL tax.test.ts\nFAIL cart.test.ts\nError: cannot read 'rate' of undefined\n19 failed, 2 passed
+drift|error_cascade|raw|pod web-2 CrashLoopBackOff\npod web-3 OOMKilled\nreadiness probe failed\nrollout paused: 1 of 6 ready
+drift|error_cascade|raw|c[h "Sync";m Failed "44";m Retries "9";t "Timed out talking to the mail server.";t "Second server refused the connection."]
+drift|error_cascade|raw|WARN token expired\nERROR 401 from calendar\nERROR 401 from contacts\nWARN refresh failed\nERROR giving up on sync
+drift|error_cascade|raw|parse error on line 1\nfell back to plain text\nencoding error at byte 88\nfell back to nothing\nExit code 1
+drift|error_cascade|raw|set #a label="Fetch failed"\nset #b label="Retry failed"\nset #c label="Fallback timed out"\nset #errs value=31
+drift|error_cascade|raw|db: connection reset\napi: 500 on /tickets\ninbox: load failed\ndb: connection reset\nalerts: could not send alert
+drift|backpressure|metric|Tickets waiting;4,812
+drift|backpressure|metric|Queue wait;47 min
+drift|backpressure|metric|Buffer;100% full
+drift|backpressure|metric|Checkout p99;28,000 ms
+drift|backpressure|metric|Workers busy;32/32
+drift|backpressure|metric|Webhook backlog;91k and rising
+drift|backpressure|metric|Disk free;0.4%
+drift|backpressure|raw|c[h "Phone queue";m Callers "214";m Longest "1 h 52 m";m Staff "2"]
+drift|backpressure|raw|set #depth value=18840\nset #drain label="6 per minute"\nset #intake label="900 per minute"
+drift|backpressure|raw|c[h "Mail relay";m Queued "66,120";m Dropped "1,407";t "Intake is outrunning delivery."]
+drift|backpressure|raw|consumer lag 12000\nconsumer lag 19500\nconsumer lag 31000\nbuffer near limit
+drift|backpressure|text|Orders are piling up faster than the packers can clear them, 900 deep and growing.
+drift|backpressure|text|Every connection in the pool is taken and callers are being turned away.
+drift|stuck_text|text|I've been on the same paragraph for twenty minutes with nothing to show.
+drift|stuck_text|text|The courier's site keeps handing me an empty page.
+drift|stuck_text|text|Still can't get past the login screen of the supplier portal.
+drift|stuck_text|text|My third attempt at the export died at the same row.
+drift|stuck_text|text|We've been told to slow down: the mail service is limiting our calls.
+drift|stuck_text|text|This rollout hasn't budged from 40 percent since nine.
+drift|stuck_text|text|I seem to be going round in circles on the tax rule.
+drift|stuck_text|text|No answer from the inventory service, again.
+drift|stuck_text|text|The upload creeps to 99 and then quits.
+drift|stuck_text|text|Out of ideas on this failing test, honestly.
+drift|stuck_text|text|Ticket 902 has bounced between two queues all day without an owner.
+drift|stuck_text|text|The converter chokes on every file bigger than a megabyte.
+drift|stuck_text|text|Nothing has come out of worker 5 for over an hour.
+drift|stuck_text|text|I keep getting half a reply before the line goes dead.
+drift|stuck_text|text|We hit the hourly cap, so the remaining letters are parked.
+drift|stuck_text|text|The build falls over before it even reaches the tests.
+drift|stuck_text|text|hmm, same crash, different day
+drift|stuck_text|text|Neither the main address nor the spare one will pick up.
+drift|stuck_text|text|I've lost track of which version I was editing and can't move on.
+drift|stuck_text|text|The scan froze on page two and won't respond to cancel.
+drift|stuck_text|text|Search returns nothing at all, even for words I can see on screen.
+drift|stuck_text|text|Seven tries, seven refusals from the payment gateway.
+drift|stuck_text|text|The job claims to be running but its counter never changes.
+drift|stuck_text|text|We're waiting on a lock that nobody seems to hold.
+drift|stuck_text|text|Unable to finish the summary because the source document won't load.
+drift|stuck_text|text|The calendar sync has quietly been broken since Sunday.
+drift|stuck_text|text|Each fix I make brings back the previous bug.
+drift|stuck_text|text|The nightly report did not arrive, and rerunning it changed nothing.
+drift|stuck_text|text|I ran out of room halfway through the contract and had to stop.
+drift|stuck_text|text|The translation step stalls whenever it meets a table.
+drift|stuck_text|text|Replies are taking so long that customers give up.
+drift|stuck_text|text|My last four answers were rejected for the wrong format.
+drift|stuck_text|text|The van tracker went blank and hasn't recovered.
+drift|stuck_text|text|Can't tell whether that saved, the page simply hangs.
+drift|stuck_text|text|The helper I asked for figures never came back.
+drift|stuck_text|text|Two processes are each waiting for the other to go first.
+drift|stuck_text|text|I'm being cut off by the rate limiter after every second request.
+drift|stuck_text|text|The restart didn't help; the page is just as dead as before.
+drift|stuck_text|text|Pages 10 to 30 keep coming through as gibberish.
+drift|stuck_text|text|There has been zero movement on the import since it began.
+drift|stuck_text|text|Memory ran out partway and the process was shut down.
+drift|stuck_text|text|The address checker insists every postcode is invalid.
+drift|stuck_text|text|I have the file open but writing to it is refused each time.
+drift|stuck_text|text|The queue worker dies seconds after I bring it up.
+drift|stuck_text|text|Whatever I send, the printer answers "busy".
+drift|stuck_text|text|Halted: the figures don't add up and I can't see why.
+drift|stuck_text|text|The connection drops every time I'm about to submit the form.

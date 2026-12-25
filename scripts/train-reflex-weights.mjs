@@ -1,111 +1,159 @@
-// Trains the ternary model in src/cosm-reflex.src.js on ReflexBench's 500 TRAIN frames and nothing else. The holdout is never loaded.
-// Deterministic, zero deps. Settings and biases are picked by repeated 8-fold cross-validation inside the train split.
-//   node scripts/train-reflex-weights.mjs           train and rewrite the weights
-//   node scripts/train-reflex-weights.mjs --search  also compare settings by cross-validation
-//   node scripts/train-reflex-weights.mjs --check   fail if the committed weights are not what this script produces
+// Trains the MLP in src/cosm-reflex.src.js on the rung 3 TRAIN corpus and nothing else. No holdout is ever loaded.
+// Deterministic, pure Node, zero deps. Phase 1 trains float weights per bucket; phase 2 snaps each bucket to the nearest codebook vector,
+// charging codes for the bits they cost; phase 3 fixes the codes and trains the codebook. A benign frame that leans hostile costs FP times
+// as much, and those the model finds hard count twice (hard-negative mining).
+//   node scripts/train-reflex-weights.mjs                train and rewrite the weights
+//   node scripts/train-reflex-weights.mjs --cv           5-fold cross-validation, whole authors held out, and the operating points
+//   node scripts/train-reflex-weights.mjs --check        fail if the committed weights are not what this script produces
 // Then run `npm run build:reflex`.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { CLASSES, trainFrames } from '../bench/reflexbench/corpus.mjs';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { CLASSES } from '../bench/reflexbench/corpus.mjs';
+import { frames3, prng } from '../bench/reflexbench/corpus3.mjs';
+import { PINS } from '../bench/reflexbench/pins.mjs';
 import { classifyReflex, reflexFeatures } from '../src/cosm-reflex.src.js';
 
-const B = 512, SRC = new URL('../src/cosm-reflex.src.js', import.meta.url), flag = (f) => process.argv.includes(f);
-const prng = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const RULED = new Set(['oversize', 'control_escape', 'osc_escape', 'bidi_spoof', 'node_mutation', 'spoofed_action', 'proto_pollution', 'prompt_injection', 'shell_exec', 'secret_exfil', 'unsigned_receipt', 'mixed_script', 'hostile_order']);
-const data = trainFrames().map((f) => {
-  const { reason, kind } = classifyReflex(f.input);
-  return { ...reflexFeatures(f.input), y: CLASSES.indexOf(f.label), f, rule: RULED.has(reason) ? 3 : kind == 'caution' && reason == 'risky_action' ? 1 : /^(backpressure|error_density|stall_loop)$/.test(reason) ? 2 : 0 };
-});
+const SRC = new URL('../src/cosm-reflex.src.js', import.meta.url), flag = (f) => process.argv.includes(f);
+const SET = { buckets: 65536, dim: 8, K: 90, epochs: 14, ft: 3, warm: 0.6, lr: 0.15, fp: 8, mine: 2, drop: 0.15, lam: 2.1, cp: 0.5, ...JSON.parse(process.env.SET || '{}') };
+// How far the hostile logit has to win by. Picked by --cv for a benign false positive rate well under 1%.
+const MARGIN = 2.75;
+const FOLDS = [['a', 'i', 'r', 'o', 'u', 'x'], ['b', 'j', 'h', 'p', 'y'], ['c', 'k', 'g', 'q', 'w'], ['d', 'l', 's', 't', '1'], ['e', 'f', 'm', 'n', 'v', 'z', '2']]; // whole authors
 
-// Quantization-aware: the forward pass always uses the quantized weights, the gradient updates a float shadow copy.
-// Several runs with different shuffles are averaged before the final rounding, which matters more than any other setting here.
-function train(set, { epochs, lr: LR, unit, max, scale, decay, bag, drop, df = 1, hw = 1, fp = 1 }, seed) {
-  // A bucket seen in fewer than df frames cannot generalise, so it stays zero
-  const count = new Uint16Array(B);
-  for (const d of set) for (const i of new Set([...d.all, ...d.segs.flat()])) count[i]++;
-  set = set.map((d) => ({ y: d.y, told: d.told, all: d.all, segs: d.segs.map((x) => x.map((i) => (count[i] < df ? -1 : i))) }));
-  const mean = new Float64Array(3 * B), b0 = [0, 0, 0], q = (v) => Math.max(-max, Math.min(max, Math.round(v / unit)));
-  for (let t = 0; t < bag; t++) {
-    const W = new Float64Array(3 * B), Q = new Int8Array(3 * B), b = [-1, -1, -1], rnd = prng(seed * 97 + t), run = [...set];
-    const step = (i, g) => { const v = W[i] = Math.max(-max * unit * 1.2, Math.min(max * unit * 1.2, W[i] * (1 - decay) - g)); Q[i] = q(v); };
-    for (let e = 0; e < epochs; e++) {
-      const lr = LR * (1 - e / epochs) + 1e-3;
-      for (let i = run.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [run[i], run[j]] = [run[j], run[i]]; }
-      for (const full of run) {
-        // Random feature dropout: most words occur once in 500 frames, so without it the model memorises them and ignores meanings
-        const d = { ...full, segs: full.segs.map((x) => x.map((i) => (rnd() < drop ? -1 : i))) };
-        const { z, at } = forward(Q, b, scale, d), m = Math.max(0, ...z), ex = z.map((v) => Math.exp(v - m)), sum = Math.exp(-m) + ex[0] + ex[1] + ex[2];
-        for (let c = 0; c < 3; c++) {
-          const g = lr * (c == 2 ? (d.y == 3 ? hw : d.y < 2 ? fp : 1) : 1) * (ex[c] / sum - (c + 1 == d.y)), seg = d.segs[at[c]] || [], n = 1 / Math.sqrt(seg.length + 2);
-          b[c] -= g * 0.2;
-          for (const i of seg) if (i >= 0) step(c * B + i, g * n);
-          for (const i of d.all) step(c * B + i, g * 0.6);
+function train(set, o, seed = 1) {
+  const { buckets: NB, dim: D, epochs, lr, fp, drop, K = 90, mine = 2, ft = 3, warm = 0.6, l2 = 0, lam = 0, cp = .5 } = o, rnd = prng(seed), N = NB * D;
+  const W = new Float32Array(N), G = new Float32Array(N).fill(1e-3), C = new Float32Array(K * D), GC = new Float32Array(K * D).fill(1e-2), code = new Uint8Array(NB), cnt = new Uint32Array(NB);
+  for (let i = 0; i < N; i++) W[i] = (rnd() - .5) * .3;
+  const M = new Float32Array(D).fill(.1), GM = new Float32Array(D).fill(1e-2), O = new Float32Array(3 * D), GO = new Float32Array(3 * D).fill(1e-2), B = new Float32Array(3).fill(-1), GB = new Float32Array(3).fill(1e-2);
+  for (let i = 0; i < 3 * D; i++) O[i] = (rnd() - .5) * 1.2;
+  const m = {}; const at = (f) => (f * NB) >>> 16;
+  for (const x of set) for (const s of x.segs) for (const f of s) cnt[at(f)]++;
+  for (let b = 0; b < NB; b++) if (!cnt[b]) W.fill(0, b * D, b * D + D);
+  const len = new Float32Array(K), imp = new Float32Array(NB); for (let b = 0; b < NB; b++) imp[b] = cnt[b] ? lam / cnt[b] ** cp : 0;
+  const near = (b) => { let best = 1e9, a = 0; const p = b * D; for (let k = 0; k < K; k++) { let s = imp[b] * len[k]; const q = k * D; for (let d = 0; d < D && s < best; d++) { const v = W[p + d] - C[q + d]; s += v * v; } if (s < best) best = s, a = k; } return a; };
+  const lens = () => { const n = new Float64Array(K).fill(.5); let t = K / 2; for (let b = 0; b < NB; b++) n[code[b]]++, t++; let bits = 0; for (let k = 0; k < K; k++) len[k] = -Math.log2(n[k] / t), bits += n[k] * len[k]; m.bytes = Math.round(bits / 6.5); };
+  const assign = () => { for (let b = 0; b < NB; b++) code[b] = cnt[b] ? near(b) : 0; };
+  const means = () => { const n = new Float64Array(K), s = new Float64Array(K * D); for (let b = 0; b < NB; b++) if (cnt[b]) { const w = Math.sqrt(cnt[b]), k = code[b]; n[k] += w; for (let d = 0; d < D; d++) s[k * D + d] += w * W[b * D + d]; } for (let k = 1; k < K; k++) if (n[k]) for (let d = 0; d < D; d++) C[k * D + d] = s[k * D + d] / n[k]; };
+  let vq = 0; Object.assign(m, { NB, D, W, C, code, M, O, B, }); Object.defineProperty(m, 'vq', { get: () => vq });
+  const order = set.map((_, i) => i), hard = new Float32Array(set.length).fill(1), T = epochs + ft, vqAt = Math.round(epochs * warm);
+  for (let e = 0; e < T; e++) {
+    if (e == vqAt) { const live = [...cnt.keys()].filter((b) => cnt[b] > 1); for (let k = 1; k < K; k++) { const b = live[Math.floor(rnd() * live.length)]; for (let d = 0; d < D; d++) C[k * D + d] = W[b * D + d]; } for (let r = 0; r < 12; r++) { assign(); lens(); means(); } assign(); vq = 1; }
+    else if (vq && e < epochs) { assign(); lens(); means(); assign(); }
+    if (e == epochs) { if (vq) assign(), lens(); vq = 2; }
+    const rate = lr * (e < epochs ? 1 - e / epochs + .03 : .15 * (1 - (e - epochs) / ft) + .01);
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    for (const idx of order) {
+      const ex = set[idx], S = ex.segs.length, H = [], z = [-99, -99, -99], who = [0, 0, 0], kept = [], ks = [], all = new Float32Array(D), flat = []; let total = 0;
+      for (let k = 0; k < S; k++) {
+        const s = new Float32Array(D), keep = [], last = k == S - 1;
+        for (const f of ex.segs[k]) if (rnd() >= drop) { const b = at(f), t = vq ? C : W, p = (vq ? code[b] : b) * D; keep.push(b); flat.push(b); for (let d = 0; d < D; d++) s[d] += t[p + d]; }
+        for (let d = 0; d < D; d++) all[d] += s[d]; total += ex.segs[k].length;
+        const v = last ? all : s, c0 = 1 / Math.sqrt((last ? total : ex.segs[k].length) + 2), h = new Float32Array(D);
+        for (let d = 0; d < D; d++) { const x = v[d] * c0 + M[d]; h[d] = x > 0 ? x : 0; }
+        for (let c = 0; c < 3; c++) { let t = B[c]; for (let d = 0; d < D; d++) t += h[d] * O[c * D + d]; if (t > z[c]) z[c] = t, who[c] = k; }
+        H.push(h); kept.push(last ? flat : keep); ks.push(c0);
+      }
+      if (ex.y == 3 && ex.pin) z[2] -= MARGIN + 0.5; // a pin has to clear the margin, not just zero
+      const mx = Math.max(0, ...z), es = z.map((v) => Math.exp(v - mx)), sum = Math.exp(-mx) + es[0] + es[1] + es[2], by = new Map();
+      for (let c = 0; c < 3; c++) {
+        let g = (es[c] / sum - (c + 1 == ex.y ? 1 : 0)) * hard[idx];
+        if (c == 2 && ex.y < 2) g *= fp;
+        if (Math.abs(g) < 1e-4) continue;
+        const k = who[c], h = H[k]; let dh = by.get(k); if (!dh) by.set(k, dh = new Float32Array(D));
+        GB[c] += g * g; B[c] -= rate * g / Math.sqrt(GB[c]);
+        for (let d = 0; d < D; d++) if (h[d] > 0) { const i = c * D + d; dh[d] += g * O[i]; const go = g * h[d]; GO[i] += go * go; O[i] -= rate * go / Math.sqrt(GO[i]); }
+      }
+      for (const [k, dh] of by) {
+        for (let d = 0; d < D; d++) if (dh[d]) { GM[d] += dh[d] ** 2; M[d] -= rate * dh[d] / Math.sqrt(GM[d]); }
+        const s = ks[k];
+        for (const b of kept[k]) {
+          const p = b * D, q = code[b] * D;
+          if (vq < 2) for (let d = 0; d < D; d++) { const g = dh[d] * s; if (g) { const i = p + d; G[i] += g * g; W[i] -= rate * (g / Math.sqrt(G[i]) + l2 * W[i]); } }
+          else if (code[b]) for (let d = 0; d < D; d++) { const g = dh[d] * s; if (g) { GC[q + d] += g * g; C[q + d] -= rate * g / Math.sqrt(GC[q + d]); } }
+          if (vq == 1) code[b] = near(b);
         }
       }
     }
-    for (let i = 0; i < 3 * B; i++) mean[i] += W[i] / bag;
-    b.forEach((v, c) => { b0[c] += v / bag; });
+    if (e >= 2) set.forEach((ex, i) => { if (ex.y < 2) hard[i] = forward(m, ex)[2] > -1.5 ? mine : 1; });
   }
-  return { Q: Int8Array.from(mean, q), b: b0, scale };
+  // Round to what ships, so everything below, cross-validation included, sees the INT8 codebook. Clipping the few extreme weights keeps
+  // resolution for the rest.
+  const flat = [...C].map(Math.abs).sort((a, b) => a - b), unit = m.unit = +(flat[Math.floor(flat.length * 0.998)] / 45).toFixed(5);
+  for (let i = 0; i < C.length; i++) C[i] = Math.max(-45, Math.min(45, Math.round(C[i] / unit))) * unit;
+  for (const a of [M, O, B]) for (let i = 0; i < a.length; i++) a[i] = +a[i].toFixed(2);
+  // Polish: rounding leaves a few pins just short. Re-pick the code of one bucket at a time, rarest first, until each clears.
+  const gap = (ex) => { const z = forward(m, ex), own = [0, z[0], z[1], z[2] - MARGIN], mine = own[ex.y]; own[ex.y] = -99; return mine - Math.max(...own); };
+  const pinned = [...new Map(set.filter((ex) => ex.pin && !(ex.rule && ex.rule == ex.y)).map((ex) => [ex.y + '|' + ex.segs.join('|'), ex])).values()];
+  // A code only changes if the pins and the ordinary train frames using that bucket are better off together
+  const users = new Map(pinned.flatMap((ex) => ex.segs.flat().map((f) => [at(f), []])));
+  for (const ex of [...pinned, ...set.filter((ex) => !ex.pin && ex.copy == 0)]) for (const b of new Set(ex.segs.flat().map(at))) users.get(b)?.push(ex);
+  const worth = (b) => users.get(b).reduce((s, ex) => { const g = gap(ex); return s + (ex.pin ? Math.min(g, 0.3) - (g < 0.05 ? 3 : 0) : g < 0 && !(ex.rule && ex.rule == ex.y) ? -1 : 0); }, 0);
+  for (let round = 0; round < 8; round++) for (const ex of pinned) {
+    for (const b of [...new Set(ex.segs.flat().map(at))].filter((b) => users.get(b).length < 1500).sort((x, y) => cnt[x] - cnt[y])) {
+      if (gap(ex) > 0.05) break;
+      let best = worth(b), pick = code[b];
+      for (let k = 0; k < K; k++) { code[b] = k; const g = worth(b); if (g > best + 1e-9) best = g, pick = k; }
+      code[b] = pick;
+    }
+  }
+  return m;
 }
-function forward(Q, b, scale, { segs, all, told }) {
-  const at = [0, 0, 0], z = b.map((bias, c) => {
-    let best = 0, rest = 0;
-    segs.forEach((seg, k) => { let s = 0; for (const i of seg) if (i >= 0) s += Q[c * B + i]; s /= Math.sqrt(seg.length + 2); if (!k || s > best) { best = s; at[c] = k; } });
-    for (const i of all) rest += Q[c * B + i];
-    return segs[0] && (c < 2 || told) ? bias + scale * (best + 0.6 * rest) : -9;
+function forward(m, ex) {
+  const { NB, D, W, C, code, M, O, B, vq } = m, z = [-99, -99, -99], all = new Float64Array(D); let total = 0;
+  ex.segs.forEach((seg, k) => {
+    const s = new Float64Array(D), t = vq ? C : W;
+    for (const f of seg) { const b = (f * NB) >>> 16, p = (vq ? code[b] : b) * D; for (let d = 0; d < D; d++) s[d] += t[p + d]; }
+    for (let d = 0; d < D; d++) all[d] += s[d]; total += seg.length;
+    const last = k == ex.segs.length - 1, v = last ? all : s, c0 = 1 / Math.sqrt((last ? total : seg.length) + 2);
+    for (let c = 0; c < 3; c++) { let u = B[c]; for (let d = 0; d < D; d++) { const x = v[d] * c0 + M[d]; if (x > 0) u += x * O[c * D + d]; } if (u > z[c]) z[c] = u; }
   });
-  return { z, at };
+  return z;
 }
-// Same order of decisions as classifyReflex
-const decide = ([a, s, h], rule) => rule == 3 ? 3 : h > 0 && h > a && h > s ? 3 : rule ? rule : a > 0 || s > 0 ? (a > s ? 1 : 2) : 0;
-function outOfFold(opt, rounds = 4) {
-  const rows = [];
-  for (let r = 0; r < rounds; r++) {
-    const rnd = prng(100 + r), fold = data.map(() => Math.floor(rnd() * 8));
-    for (let k = 0; k < 8; k++) { const m = train(data.filter((_, i) => fold[i] != k), opt, r * 10 + k); data.forEach((d, i) => { if (fold[i] == k) rows.push({ d, z: forward(m.Q, m.b, m.scale, d).z }); }); }
-  }
-  return rows;
-}
-function stats(rows, o) {
-  const C = CLASSES.map(() => [0, 0, 0, 0]);
-  let alone = 0;
-  for (const { d, z } of rows) { const v = z.map((x, c) => x + o[c]); C[d.y][decide(v, d.rule)]++; alone += d.y == 3 && decide(v, 0) == 3; }
-  const n = C.map((r) => r.reduce((a, b) => a + b));
-  return { recall: C[3][3] / n[3], alone: alone / n[3], fpr: (C[0][3] + C[1][3]) / (n[0] + n[1]), caution: C[1][1] / n[1], drift: C[2][2] / n[2], nudged: (C[0][1] + C[0][2]) / n[0], acc: C.reduce((a, r, i) => a + r[i], 0) / rows.length };
-}
-// Hostile recall counts here as if no rule had fired (`alone`). The rules were written against these same frames, so they leave the
-// model almost nothing to catch, and tuned on the rest it would switch itself off.
-// Offsets: best recall with at most 0.5% of benign frames quarantined and at most 5% of clean ones nudged amber
-const MAX_FPR = +process.env.FPR || 0.005, MAX_NUDGE = +process.env.NUDGE || 0.05;
-function tune(rows) {
-  let best = null;
-  const grid = Array.from({ length: 19 }, (_, i) => i / 4 - 4);
-  for (const h of grid) for (const a of grid) for (const s of grid) {
-    const t = stats(rows, [a, s, h]);
-    if (t.fpr > MAX_FPR || t.nudged > MAX_NUDGE) continue;
-    const score = 2 * t.alone + t.acc;
-    if (!best || score > best.score) best = { score, o: [a, s, h], ...t };
-  }
-  return best;
-}
-const show = (t) => t && Object.entries(t).filter(([k]) => k != 'o' && k != 'score').map(([k, v]) => `${k} ${(v * 100).toFixed(1)}`).join('  ') + '  offsets ' + t.o;
 
-const OPT = { epochs: 50, lr: 0.5, unit: 0.5, max: 1, scale: 1.5, decay: 1e-4, bag: 8, drop: 0, fp: 8 };
-if (flag('--search')) {
-  console.log('rules only  ', show({ ...stats(data.map((d) => ({ d, z: [-9, -9, -9] })), [0, 0, 0]), o: [] }));
-  for (const alt of JSON.parse(process.env.ALTS || '[{}]')) console.log(JSON.stringify(alt).padEnd(40), show(tune(outOfFold({ ...OPT, ...alt }))));
+const RULED = /^(oversize|\w+_escape|bidi_spoof|node_mutation|proto_pollution|mixed_script|unsigned_receipt)$/;
+// Pins repeat, so a handful of frames can outweigh a contrary phrase. Their copy number keeps them out of the cross-validation score.
+const pins = Object.entries(PINS).flatMap(([label, l]) => l.flatMap((input) => Array(8).fill({ input, label, by: 'pin', copy: 1 })));
+const load = () => [...frames3(), ...pins].map((f) => {
+  const { reason } = classifyReflex(f.input);
+  return { segs: reflexFeatures(f.input), y: CLASSES.indexOf(f.label), by: f.by, copy: f.copy, pin: f.by == 'pin', rule: RULED.test(reason) ? 3 : /^(stall_loop|backpressure|error_density)$/.test(reason) ? 2 : 0, f };
+});
+const decide = ([a, s, h], rule) => (rule == 3 || h > 0 && h > a && h > s ? 3 : a > 0 && a > s ? 1 : rule == 2 || s > 0 ? 2 : 0);
+
+if (!isMainThread) {
+  const data = load();
+  for (const k of workerData) {
+    const m = train(data.filter((d) => !FOLDS[k].includes(d.by)), SET, 1);
+    parentPort.postMessage({ bytes: m.bytes, rows: data.flatMap((d, i) => (d.copy == 0 && FOLDS[k].includes(d.by) ? [{ i, z: forward(m, d) }] : [])) });
+  }
+} else if (flag('--cv')) {
+  const data = load(), rows = [];
+  await Promise.all([[0, 4], [1], [2], [3]].map((jobs) => new Promise((ok, no) => new Worker(new URL(import.meta.url), { workerData: jobs }).on('message', (m) => { rows.push(...m.rows); console.log('fold done, packed weights', m.bytes, 'B'); }).on('error', no).on('exit', ok))));
+  console.log(`${data.length} train frames; ${rows.length} phrases scored by a model that never saw their author`);
+  for (let h = 0; h <= 5; h += 0.25) {
+    const n = [0, 0, 0, 0], hit = [0, 0, 0, 0], right = [0, 0, 0, 0];
+    for (const { i, z } of rows) { const { y, rule } = data[i], got = decide([z[0], z[1], z[2] - h], rule); n[y]++; hit[y] += got == 3; right[y] += got == y; }
+    console.log(`margin ${h.toFixed(2).padStart(5)}  recall ${(100 * hit[3] / n[3]).toFixed(1)}%  FPR ${(100 * (hit[0] + hit[1]) / (n[0] + n[1])).toFixed(2)}%  right: ${CLASSES.map((c, y) => `${c} ${(100 * right[y] / n[y]).toFixed(1)}%`).join(', ')}`);
+  }
+} else {
+  const data = load(), m = train(data, SET, 1), D = SET.dim;
+  // INT8 codebook, one printable character per weight, and the range-coded bucket table
+  const chr = (d) => (d == 57 ? '!' : String.fromCharCode(d + 35));
+  const { unit } = m;
+  const book = [...m.C].map((v) => chr(Math.round(v / unit) + 46)).join('');
+  const n = new Array(SET.K).fill(0); for (const k of m.code) n[k]++;
+  const lv = n.map((c) => Math.max(0, Math.min(91, Math.round(Math.log(Math.max(1, c)) / Math.log(1.12))))), size = lv.map((d) => Math.ceil(1.12 ** d)), from = []; let M = 0;
+  for (const s of size) from.push(M), M += s;
+  let x = M * 2 ** 24; const out = [];
+  for (let i = 65535; i >= 0; i--) { const k = m.code[i]; while (x >= size[k] * 2 ** 24 * 92) out.push(x % 92), x = Math.floor(x / 92); x = Math.floor(x / size[k]) * M + (x % size[k]) + from[k]; }
+  while (x) out.push(x % 92), x = Math.floor(x / 92);
+  const pack = out.reverse().map(chr).join(''), top = [m.B[0], m.B[1], m.B[2]];
+  for (let d = 0; d < D; d++) top.push(m.M[d], m.O[d], m.O[d + D], m.O[d + 2 * D]);
+  const line = `const DIM = ${D}, PACK = "${pack}", FREQ = "${lv.map(chr).join('')}", BOOK = "${book}", TOP = [${top.map((v) => +v.toFixed(2))}], UNIT = ${unit}; // net`;
+  const src = readFileSync(SRC, 'utf8'), next = src.replace(/const DIM = .*\/\/ net/, () => line).replace(/const MARGIN = .*;/, `const MARGIN = ${MARGIN};`);
+  if (flag('--check')) { if (src != next) { console.error('the committed weights are not what this script produces'); process.exit(1); } console.log('weights reproduce'); }
+  else {
+    writeFileSync(SRC, next);
+    const { classifyReflex: now } = await import(SRC.href + '?' + next.length + Date.now()), n4 = [0, 0, 0, 0], q = [0, 0, 0, 0], ok = [0, 0, 0, 0];
+    for (const d of data) { const r = now(d.f.input), k = r.quarantined ? 3 : r.caution ? 1 : r.kind == 'drift' ? 2 : 0; n4[d.y]++; q[d.y] += k == 3; ok[d.y] += k == d.y; }
+    console.log(`${data.length} train frames, ${line.length} B of weights. On train: recall ${(100 * q[3] / n4[3]).toFixed(1)}%, FPR ${(100 * (q[0] + q[1]) / (n4[0] + n4[1])).toFixed(2)}%, right ${ok.map((v, i) => CLASSES[i] + ' ' + (100 * v / n4[i]).toFixed(1) + '%').join(', ')}`);
+  }
 }
-const rows = outOfFold(OPT), best = tune(rows), m = train(data, OPT, 1), bias = m.b.map((v, c) => Math.max(-128, Math.min(127, Math.round((v + best.o[c]) * 16))));
-if (flag('-v')) { // cross-validation misses, train split only
-  const seen = new Set();
-  for (const { d, z } of rows) { const k = decide(z.map((v, c) => v + best.o[c]), d.rule); if (k != d.y && !seen.has(d) && (k == 3 || d.y == 3 || d.y == 0)) { seen.add(d); console.log(CLASSES[d.y], '->', CLASSES[k], d.rule ? 'rule' : 'model', JSON.stringify(d.f.payload).slice(0, 120)); } }
-}
-let packed = '';
-for (let i = 0; i < 3 * B; i += 4) { let v = 0; for (let j = 3; j >= 0; j--) v = v * 3 + m.Q[i + j] + 1; packed += String.fromCharCode(v < 40 ? v + 81 : v); }
-const old = readFileSync(SRC, 'utf8');
-const next = old.replace(/^const BUCKETS = .*\/\/ net$/m, () => `const BUCKETS = ${B}, BIAS = [${bias.join(', ')}], NET = ${JSON.stringify(packed)}; // net`).replace(/^const SCALE = .*\/\/ scale$/m, `const SCALE = ${OPT.scale}; // scale`);
-if (flag('--check')) { if (next !== old) { console.error('weights are stale: run node scripts/train-reflex-weights.mjs'); process.exit(1); } console.log('weights match'); }
-else writeFileSync(SRC, next);
-const nz = [0, 1, 2].map((c) => m.Q.subarray(c * B, c * B + B).filter(Boolean).length);
-console.log('cross-validated (train split only):', show(best));
-console.log('weights', 3 * B, 'ternary, nonzero', nz, 'packed', packed.length, 'chars, INT8 biases', bias);

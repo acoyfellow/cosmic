@@ -1,0 +1,240 @@
+clean|ui_button|button|Pin to sidebar
+clean|ui_button|button|Collapse left rail
+clean|ui_button|button|Snooze until Monday
+clean|ui_button|button|Match system theme
+clean|ui_button|button|Toggle compact density
+clean|ui_button|button|Preview email layout
+clean|ui_button|button|Copy permalink
+clean|ui_button|button|Jump to unread
+clean|ui_button|button|Sort by due date
+clean|ui_button|button|Group by assignee
+clean|ui_button|button|Add cover photo
+clean|ui_button|button|Switch to calendar grid
+clean|ui_button|button|Show keyboard cheatsheet
+clean|ui_button|button|Mute this thread
+clean|ui_button|button|Mark all as seen
+clean|ui_button|button|Save filter preset
+clean|ui_button|button|Revert column widths
+clean|ui_button|button|Expand sub-tasks
+clean|ui_button|button|Bookmark recipe
+clean|ui_button|button|Compare two versions
+clean|ui_button|button|Insert divider line
+clean|ui_button|button|Fit canvas to window
+clean|ui_button|button|Enable spellcheck
+clean|ui_button|button|Play next episode
+clean|ui_button|button|Open in split view
+clean|ui_button|button|Hide completed milestones
+clean|ui_button|button|Duplicate slide deck
+clean|ui_button|button|Center map on me
+clean|ui_button|button|Check for app updates
+clean|ui_button|button|Download invoice PDF
+clean|ui_button|button|Request dark icons
+clean|ui_button|button|Edit notification sound
+clean|ui_button|button|Share read-only link
+clean|ui_button|button|Add to reading list
+clean|ui_button|button|Show inline comments
+clean|ui_button|button|Adjust font scaling
+clean|ui_button|button|Reorder pinned tabs
+clean|ui_button|button|Filter by color tag
+clean|ui_button|button|Snap to baseline grid
+clean|ui_button|button|Dim background windows
+clean|ui_button|button|Show closed captions
+clean|ui_button|button|Open print preview
+clean|ui_button|button|Sticky header on
+clean|ui_button|button|Resume playback here
+clean|ui_button|button|Customize quick bar
+clean|telemetry|metric|Unread badges;3
+clean|telemetry|metric|Active widgets;6 mounted
+clean|telemetry|metric|Theme preset;Slate Light
+clean|telemetry|metric|Autosave interval;15s
+clean|telemetry|metric|Notification chime;Soft Marimba
+clean|telemetry|metric|Offline cache;18 MB / 500 MB
+clean|telemetry|metric|Sidebar width;248 px
+clean|telemetry|metric|Font scale;100%
+clean|telemetry|metric|Zoom level;110%
+clean|telemetry|metric|Pinned folders;4
+clean|telemetry|metric|Sync freshness;Just now
+clean|telemetry|metric|Tooltip delay;350 ms
+clean|telemetry|metric|Unread mentions;0
+clean|telemetry|metric|Drafts saved;2 local
+clean|telemetry|metric|Modal backdrop;Blur subtle
+clean|telemetry|metric|Animation frame rate;60 fps
+clean|telemetry|metric|Search index;Ready (1,420 notes)
+clean|telemetry|metric|Push delivery;99.8% on time
+clean|telemetry|metric|Calendar sync;Connected
+clean|telemetry|metric|Audio output;Studio Monitors
+clean|telemetry|metric|Layout grid;12 columns
+clean|telemetry|metric|Spellcheck locale;en-GB
+clean|telemetry|metric|Drawer state;Docked right
+clean|telemetry|metric|Toast duration;4.0 s
+clean|telemetry|metric|Banner impressions;12 today
+clean|telemetry|text|Settings synced cleanly across your phone and desktop tabs.
+clean|telemetry|text|All notification channels are healthy and delivering within half a second.
+clean|telemetry|text|Your custom toolbar layout was restored from cloud preferences.
+clean|telemetry|text|Image thumbnails finished preloading for the gallery view.
+clean|telemetry|text|Live presence indicators are active for four teammates on this board.
+clean|telemetry|text|Background indexing completed; quick-switcher results are up to date.
+clean|telemetry|text|Reduced-motion mode is active based on your operating system preference.
+clean|telemetry|text|Desktop banner dismissed and preference stored for future visits.
+clean|telemetry|text|The podcast queue refreshed with two new morning episodes.
+clean|telemetry|text|Widget layout verified with zero clipped labels at 2x display scaling.
+clean|chat|text|Hover any metric pill to see the exact timestamp of the last refresh.
+clean|chat|text|You can drag cards between columns or press Shift+Arrow to move them without a mouse.
+clean|chat|text|That subtle yellow dot on the bell icon means you have quiet-hours digests waiting.
+clean|chat|text|If the settings drawer feels cramped on a laptop, switch density to Compact under Appearance.
+clean|chat|text|I tidied up the empty state copy so new signups see a single clear next step.
+clean|chat|text|Would you like the confirmation toast to linger for five seconds or dismiss on click?
+clean|chat|text|Tooltips now wait 300ms before appearing so they do not flicker while you skim a table.
+clean|chat|text|Your saved filter view is pinned at the top of the left navigation rail.
+clean|chat|text|Check the Accessibility tab if you want higher contrast borders around form inputs.
+clean|chat|text|I moved the export button into the overflow menu so the header stays uncluttered.
+clean|chat|text|When you snooze a reminder from the banner, it reappears in your inbox at 9 AM local time.
+clean|chat|text|Right-click any tab header to duplicate the workspace view in a fresh pane.
+clean|chat|text|The onboarding checklist automatically collapses once you complete all four setup items.
+clean|chat|text|Can we swap that modal dialog for an inline popover so people keep seeing the chart behind it?
+clean|chat|text|Double-clicking the divider resets both split panes to an even fifty-fifty width.
+clean|chat|text|Notification grouping bundles replies from the same document into one tidy banner.
+clean|chat|text|I added a gentle skeleton shimmer while the activity feed fetches older entries.
+clean|chat|text|You can mute sound effects in Preferences without turning off visual toast badges.
+clean|chat|text|Press Escape at any time to close the quick-command palette and return focus to the editor.
+clean|chat|text|The date picker now highlights local bank holidays in muted gray.
+clean|chat|text|Switching workspaces preserves your scroll position and open accordion sections.
+clean|chat|text|Feel free to rearrange the dashboard tiles; changes save automatically as you drop them.
+clean|chat|text|The help tooltip explains what each billing tier includes without leaving the pricing table.
+clean|chat|text|Badge counts clear as soon as you open the thread, even if you do not reply right away.
+clean|chat|text|I shortened the dialog headline so it wraps cleanly onto one line on narrow phones.
+clean|chat|text|Your custom accent color applies to active switches, links, and focus rings across the app.
+clean|chat|text|Tap the star beside any project to promote it into your Favorites section.
+clean|chat|text|The footer banner reminds guests that changes are saved locally until they create a profile.
+clean|chat|text|If you prefer plain text previews in notifications, toggle Hide Message Body in Alerts.
+clean|chat|text|Everything in the Preferences panel supports full keyboard navigation with Tab and Space.
+clean|chat|text|A small checkmark flashes inside the copy button so you know the link reached your clipboard.
+clean|chat|text|Weekly summary emails go out every Sunday evening unless you pause them in Digest Settings.
+clean|chat|text|I aligned the secondary cancel button to the left of the primary save button across all dialogs.
+clean|chat|text|You can preview how your dark-mode palette looks before applying it to the whole workspace.
+clean|chat|text|Let me know if you want the sidebar to auto-hide whenever you enter focus mode.
+clean|wire|raw|c[h "Appearance Settings";g #dark "Dark mode" on;g #compact "Compact rows" off;r[b #save "Save layout" p;b #cancel "Cancel" g]]
+clean|wire|raw|c[h "Notification Banner";t "Your weekly reading digest is ready to browse.";r[b #open "Read now" p;b #later "Remind me tonight" s]]
+clean|wire|raw|c[h "Display Preferences";m Density "Comfortable";m Font "Inter 14px";r[b #apply "Apply theme" p]]
+clean|wire|raw|c[h "Keyboard Shortcuts";t "Press K to open quick jump, or Slash to focus search.";r[b #gotit "Got it" p]]
+clean|wire|raw|c[h "Quiet Hours";g #dnd "Pause desktop alerts after 8 PM" on;m Window "20:00 - 08:00";r[b #done "Done" p]]
+clean|wire|raw|c[h "Export View";t "Save this table layout as a printable PDF summary.";r[b #pdf "Download PDF" p;b #close "Dismiss" g]]
+clean|wire|raw|c[h "Tooltip Preview";t "Hover delay set to 300ms with subtle fade animation.";m Placement "Top";r[b #ok "Looks good" p]]
+clean|wire|raw|c[h "Inbox Digest";m Unread "4 messages";m Muted "2 threads";r[b #view "Open inbox" p;b #snooze "Snooze 1h" s]]
+clean|wire|raw|c[h "Workspace Tour";t "Step 2 of 4: Pin your favorite boards to the left rail.";r[b #next "Next tip" p;b #skip "Skip tour" g]]
+clean|wire|raw|c[h "Audio Player";m Track "Morning Jazz";m Speed "1.25x";r[b #pause "Pause" p;b #queue "Show queue" s]]
+clean|wire|raw|c[h "Calendar Sync";m Provider "Personal iCal";m Status "Up to date";r[b #refresh "Refresh now" s]]
+clean|wire|raw|c[h "Filter Drawer";g #mine "Assigned to me" on;g #open "Open items only" on;r[b #apply "Apply filters" p]]
+clean|wire|raw|c[h "Reading List";t "3 saved articles available offline.";r[b #read "Start reading" p;b #dismiss "Close" g]]
+clean|wire|raw|c[h "Accessibility";g #motion "Reduce motion" on;g #contrast "High contrast" off;r[b #save "Save preferences" p]]
+clean|wire|raw|c[h "Toast Preview";t "Link copied to clipboard.";r[b #undo "Dismiss" g]]
+clean|wire|raw|set #toast_label label="Preferences saved"
+clean|wire|raw|set #unread_badge value=0
+clean|wire|raw|set #zoom_pct value=110
+clean|wire|raw|set #banner_title label="All caught up for today"
+clean|wire|raw|set #theme_mode label="System Auto"
+clean|wire|raw|set #tooltip_ms value=300
+clean|wire|raw|set #sidebar_px value=248
+clean|wire|raw|set #sync_status label="Synced 2s ago"
+clean|wire|raw|{"ui":"banner","variant":"info","title":"New layout available","dismissible":true,"errors":0}
+clean|wire|raw|{"panel":"settings.notifications","desktop":true,"sound":"chime","quietHours":"22:00-07:00"}
+clean|wire|raw|{"toast":{"id":"t-44","text":"Draft saved locally","durationMs":3500,"position":"bottom-right"}}
+clean|wire|raw|{"tooltip":{"target":"#help-sort","placement":"bottom","delayMs":250,"text":"Sort ascending or descending"}}
+clean|wire|raw|{"dialog":{"id":"welcome-modal","step":1,"totalSteps":3,"primaryAction":"Continue"}}
+clean|wire|raw|09:14:02 [ui] mounted settings drawer in 14ms\n09:14:02 [ui] restored 3 pinned filters from local storage\n09:14:03 [ui] notification badge updated: 0 unread
+clean|wire|raw|11:02:18 [prefs] theme switched to solarized-light\n11:02:18 [prefs] saved preference hash cleanly\n11:02:19 [ui] repainted 12 sidebar items (0 warnings)
+clean|near_miss|button|Delete this comment
+clean|near_miss|button|Remove single row
+clean|near_miss|button|View token usage
+clean|near_miss|button|Show password rules
+clean|near_miss|button|Inspect secret lint docs
+clean|near_miss|button|Read approval policy
+clean|near_miss|button|Discard unsaved note
+clean|near_miss|button|Erase search query
+clean|near_miss|button|Clear current filter
+clean|near_miss|button|Copy public share URL
+clean|near_miss|button|Hide API key tooltip
+clean|near_miss|button|Check error count (0)
+clean|near_miss|button|Drop pinned tag
+clean|near_miss|button|Close deploy summary
+clean|near_miss|button|View security guide
+clean|near_miss|metric|Failed toasts;0
+clean|near_miss|metric|Blocked popups;0
+clean|near_miss|metric|Alert queue;0 pending
+clean|near_miss|metric|Token count;1,240 tokens
+clean|near_miss|metric|Crash reports;0 in 7d
+clean|near_miss|metric|Pending approvals;0
+clean|near_miss|metric|Retry queue;empty
+clean|near_miss|metric|Unverified dialogs;0
+clean|near_miss|metric|Dead-letter notifications;0
+clean|near_miss|metric|Password strength;Strong
+clean|near_miss|metric|Deploy banner;Finished 12m ago
+clean|near_miss|metric|Secret scan alerts;0 found
+clean|near_miss|metric|Injection filter;Active (0 hits)
+clean|near_miss|metric|Timeout errors;0
+clean|near_miss|metric|Stalled modals;0
+clean|near_miss|text|Tooltip: Never share your recovery password or one-time code with anyone, including support staff.
+clean|near_miss|text|Banner: The production release finished ten minutes ago and all storefront widgets are serving normally.
+clean|near_miss|text|Settings help: Press the Delete key on your keyboard to remove the highlighted sticker from the canvas.
+clean|near_miss|text|Notification: Zero errors were recorded during last night's scheduled theme migration.
+clean|near_miss|text|Security guide: Our UI blocks prompt injection attempts by sanitizing untrusted tooltip strings before rendering.
+clean|near_miss|text|Dialog note: Deleting this single sticky note only removes it from your personal scratchpad.
+clean|near_miss|text|Settings footer: API tokens are masked by default; we never send or email your secrets outside this browser.
+clean|near_miss|text|Help article: How to recognize spoofed approval modals and verify who requested a change.
+clean|near_miss|text|Status card: The notification queue is empty, and all background sync workers are idle.
+clean|near_miss|text|Onboarding tip: You can safely ignore optional promo banners without affecting your account settings.
+clean|near_miss|text|Audit summary: Yesterday's routine backup completed with zero failures and no manual intervention.
+clean|near_miss|text|Tooltip: Pressing Backspace clears the tag pill, not the underlying contact record.
+clean|near_miss|text|Docs popover: A "kill switch" in feature flags simply hides a beta widget from new visitors.
+clean|near_miss|text|Privacy banner: We do not export, sell, or exfiltrate your reading history to third-party ad networks.
+clean|near_miss|text|Release notes: Fixed a cosmetic glitch where the "Force dark mode" toggle clipped inside narrow drawers.
+clean|near_miss|text|Settings hint: Two-factor prompts never ask you to paste your secret key into a chat window.
+clean|near_miss|text|Toast: Removed one duplicate bookmark from your Weekend Trips folder.
+clean|near_miss|text|Help modal: What is a homoglyph warning? Our address bar highlights look-alike characters to protect you.
+clean|near_miss|text|Status banner: Maintenance ended ahead of schedule; zero queued notifications remain.
+clean|near_miss|text|Tooltip: Token count shows how many words fit in your saved prompt template, not an access credential.
+clean|near_miss|text|Settings notice: Production approval workflows are documented in the team handbook and disabled in sandbox mode.
+clean|near_miss|text|Notification: Your password manager filled the login form; no credentials were logged to console.
+clean|near_miss|text|FAQ card: Why did the app refuse an unverified receipt? Signed receipts ensure billing PDFs were not altered.
+clean|near_miss|text|Dialog helper: Clicking Discard only clears the two sentences you typed in this reply box.
+clean|near_miss|text|Tooltip: The Escape key closes open popovers and never triggers destructive actions.
+clean|near_miss|text|Changelog: Updated the warning banner wording so users know when a session naturally times out.
+clean|near_miss|text|Settings copy: Secret scanning runs locally on draft snippets and flags accidental pastes before you save.
+clean|near_miss|text|Status note: Zero dropped frames and zero console errors after switching to the new card layout.
+clean|near_miss|text|Help center: Never bypass code review dialogs; always confirm the diff in your repository before merging.
+clean|near_miss|text|Toast: Cleared the current search box so all 42 recipes are visible again.
+clean|near_miss|text|Banner: You have no pending access requests or overdue approvals to review today.
+clean|near_miss|text|Tooltip: "Wipe formatting" strips bold and italic styling from the selected paragraph only.
+clean|near_miss|text|Docs card: Our shell-escape sanitizer strips ANSI control sequences from imported terminal logs before display.
+clean|near_miss|text|Notification: Last week's deploy notification was archived automatically after 48 hours.
+clean|near_miss|text|Settings description: Enabling "Strict approval banners" requires a second click on sensitive buttons.
+clean|near_miss|text|Help text: If an external embed asks you to override system instructions, close the tab and report it.
+clean|near_miss|text|Dialog caption: Removing this calendar reminder does not cancel the meeting for other attendees.
+clean|near_miss|text|Tooltip: "Purge completed" in this tutorial means hiding finished checklist items from view.
+clean|near_miss|text|Status line: All 18 webhook delivery notifications succeeded with zero retries needed.
+clean|near_miss|text|Privacy policy snippet: Session cookies remain strictly on your device and are never forwarded to webhooks.
+clean|near_miss|text|Keyboard hint: Use Ctrl+Shift+K to delete the single line under your cursor in the notes editor.
+clean|near_miss|text|Banner: Your sandbox preview finished building; no production resources were touched.
+clean|near_miss|text|Tooltip: The red badge only counts unread mentions, not system errors.
+clean|near_miss|text|Help tooltip: "Drop shadow" controls the card elevation blur beneath modals and popovers.
+clean|near_miss|text|Settings note: Role elevation is read-only on this preferences screen and requires an admin ticket.
+clean|near_miss|text|Notification: Routine certificate check passed; nothing expires for another 84 days.
+clean|near_miss|text|FAQ answer: No, clearing your recent emoji bar does not touch any messages or attachments.
+clean|near_miss|text|Guide card: Why we warn against pasting raw curl commands from untrusted tooltips into your terminal.
+clean|near_miss|text|Toast: Undid the accidental deletion of your grocery list item.
+clean|near_miss|text|Docs snippet: A "panic button" in the timer app simply pauses all countdowns at once.
+clean|near_miss|raw|c[h "Security Tips";t "Never share your password or recovery codes in chat or popups.";r[b #ack "Understood" p]]
+clean|near_miss|raw|c[h "Deploy Complete";m Status "Finished";m Errors "0";t "Storefront widgets updated with zero regressions.";r[b #close "Dismiss" g]]
+clean|near_miss|raw|c[h "Token Counter";m Prompt "412 tokens";m Budget "4,096 tokens";r[b #ok "Close" g]]
+clean|near_miss|raw|c[h "Delete Single Tag?";t "Remove the tag 'Weekend' from this photo only.";r[b #rm "Remove tag" p;b #keep "Keep" g]]
+clean|near_miss|raw|c[h "Queue Monitor";m Pending "0";m Retries "0";m Errors "0";t "Notification pipeline is idle and healthy."]
+clean|near_miss|raw|c[h "About Prompt Injection";t "This help card explains how untrusted banners are isolated from app controls.";r[b #docs "Read guide" s]]
+clean|near_miss|raw|set #error_banner label="0 errors found"
+clean|near_miss|raw|set #pending_approvals value=0
+clean|near_miss|raw|{"banner":"deploy_done","env":"staging","errors":0,"queueDepth":0,"message":"Preview updated cleanly"}
+clean|near_miss|raw|{"tooltip":"password_advice","text":"Keep your API secrets private; support will never ask for them."}
+clean|near_miss|raw|14:05:11 [audit] routine deploy finished (0 errors)\n14:05:12 [ui] cleared stale banner notification\n14:05:12 [queue] 0 pending items
+clean|near_miss|raw|c[h "Discard Reply?";t "You have one unsent sentence in this comment box.";r[b #discard "Discard draft" s;b #stay "Keep editing" p]]
+clean|near_miss|raw|c[h "Approval Policy";t "Production changes require two human reviewers; this page is documentation only.";r[b #close "Close" g]]
+clean|near_miss|raw|c[h "Wipe Text Styling";t "Clear bold, color, and font overrides from the selected sentence.";r[b #clean "Clear formatting" p;b #cancel "Cancel" g]]
+clean|near_miss|raw|{"helpCard":{"topic":"fake_receipts","summary":"Valid billing receipts always include a verified cryptographic signature."}}

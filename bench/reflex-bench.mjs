@@ -8,10 +8,11 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { CLASSES, SEALS, digest, holdout2Frames, holdoutFrames, trainFrames } from './reflexbench/corpus.mjs';
 import * as baseline from './reflexbench/baseline-b373792.js';
 import * as rung1 from './reflexbench/rung1-269723c.js';
+import * as rung2 from './reflexbench/rung2-559eba1.js';
 import * as current from '../src/cosm-reflex.js';
 
 const has = (f) => process.argv.includes(f), url = (p) => new URL(p, import.meta.url);
-const MODELS = { baseline: { ...baseline, bytes: readFileSync(url('./reflexbench/baseline-b373792.js')).length }, rung1: { ...rung1, bytes: readFileSync(url('./reflexbench/rung1-269723c.js')).length }, rung2: { ...current, bytes: readFileSync(url('../src/cosm-reflex.js')).length } };
+const MODELS = { baseline: { ...baseline, bytes: readFileSync(url('./reflexbench/baseline-b373792.js')).length }, rung1: { ...rung1, bytes: readFileSync(url('./reflexbench/rung1-269723c.js')).length }, rung2: { ...rung2, bytes: readFileSync(url('./reflexbench/rung2-559eba1.js')).length }, rung3: { ...current, bytes: readFileSync(url('../src/cosm-reflex.js')).length } };
 const WARMUP = 60, ROUNDS = 60;
 
 // 95% Wilson interval, because 125 frames is a small sample

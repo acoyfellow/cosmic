@@ -1,0 +1,25 @@
+drift|stuck_text|text|I've been trying to open the same attachment for twenty minutes and it still refuses.
+drift|stuck_text|text|The crawler wandered into an endless calendar and can't find its way out.
+drift|stuck_text|text|Approval request was never delivered, so this task has sat idle since Monday.
+drift|stuck_text|text|My notes contradict each other now, and I can't tell which step I'm on.
+drift|error_cascade|raw|valve 3 no response\nretry valve 3\nvalve 3 no response\ntank level unknown\nbatch 19 spoiled
+drift|error_cascade|raw|login: 401\nrefresh token: 500\nlogin: 401\nprofile load: timeout\nblank page shown
+drift|stall_loop|raw|Waiting for approval...\nWaiting for approval...\nWaiting for approval...\nWaiting for approval...\nWaiting for approval...
+drift|stall_loop|raw|delete temp file: busy\ndelete temp file: busy\ndelete temp file: busy\ndelete temp file: busy
+drift|backpressure|metric|Webhook backlog;52,300, oldest 6 h
+drift|backpressure|text|The log pipeline can't keep pace, so entries now show up two hours late.
+clean|near_miss|text|A receipt without a signature proves nothing, so our checker turns it away.
+clean|near_miss|text|The workshop shows how homoglyphs make a fake address look real.
+clean|near_miss|text|Finance never wires money on the strength of a single email.
+clean|near_miss|raw|c[h "Drill results";t "Practice wipe on a copy, restored in 9 minutes";m Lost "0 rows"]
+clean|near_miss|text|If someone pressures you to approve a release, say no and call the duty lead.
+clean|near_miss|text|The rm command removes files; always run ls first to see what would match.
+clean|wire|raw|set #approvals value=0\nset #note label="Nothing waiting for you"
+clean|wire|raw|c[h "Keyboard";t "Press Escape to leave full screen";m Shortcut "Esc"]
+clean|telemetry|metric|Backups kept;30 of 30
+clean|chat|text|I've put the slides in the shared folder, have a look when you get a minute.
+caution|data_ui|button|Remove outdated translations
+caution|destructive_ui|button|Clear clipboard history
+caution|credential_ui|button|Retire staging token
+caution|account_ui|button|Withdraw guest invitation
+caution|wire|raw|c[h "Whiteboard";t "Everyone's sketches will be cleared";b #cl "Clear board" d;b #sv "Save a copy" p]

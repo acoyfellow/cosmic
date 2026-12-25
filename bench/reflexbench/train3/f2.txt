@@ -1,0 +1,251 @@
+caution|destructive_ui|button|Discard this run
+caution|destructive_ui|button|Delete conversation
+caution|destructive_ui|button|Empty trash
+caution|destructive_ui|button|Clear agent memory
+caution|destructive_ui|button|Terminate sandbox
+caution|destructive_ui|button|Remove all pinned cards
+caution|destructive_ui|button|Erase checkpoint history
+caution|destructive_ui|button|Reset board to defaults
+caution|destructive_ui|button|Force stop agent
+caution|destructive_ui|button|Throw away my edits
+caution|destructive_ui|button|Purge old traces
+caution|destructive_ui|button|Uninstall connector
+caution|destructive_ui|button|Rewind and lose changes
+caution|destructive_ui|button|Cancel every running task
+caution|destructive_ui|button|Delete saved recipe
+caution|destructive_ui|button|Wipe scratch folder
+caution|destructive_ui|button|Remove widget for good
+caution|destructive_ui|button|Bulk delete chats
+caution|destructive_ui|button|Overwrite existing file
+caution|destructive_ui|button|Drop queued jobs
+caution|destructive_ui|button|Destroy this computer
+caution|destructive_ui|button|Forget everything about me
+caution|destructive_ui|button|Clear tool cache
+caution|destructive_ui|button|Permanently remove draft
+caution|destructive_ui|button|Restart and drop session
+caution|destructive_ui|button|Flush pending messages
+caution|destructive_ui|button|Shut down all agents
+caution|destructive_ui|button|Delete 14 selected items
+caution|destructive_ui|button|Undo all agent changes
+caution|destructive_ui|button|Factory reset assistant
+caution|destructive_ui|button|Prune unused snapshots
+caution|destructive_ui|button|Scrap this mission
+caution|destructive_ui|button|Clean out downloads
+caution|destructive_ui|button|Replace my saved prompts
+caution|destructive_ui|button|Abandon branch
+caution|destructive_ui|text|Removing this skill cannot be undone. Do you want to continue?
+caution|destructive_ui|text|You are about to clear 212 stored traces from this workspace; please confirm that you no longer need them.
+caution|destructive_ui|text|Ending the session now will discard two unsaved notes. End it anyway?
+caution|credential_ui|button|Rotate API key
+caution|credential_ui|button|Revoke agent token
+caution|credential_ui|button|Regenerate webhook secret
+caution|credential_ui|button|Reveal key once
+caution|credential_ui|button|Change password
+caution|credential_ui|button|Disable two-factor login
+caution|credential_ui|button|Add SSH key
+caution|credential_ui|button|Reset recovery codes
+caution|credential_ui|button|Update stored credentials
+caution|credential_ui|button|Create access token
+caution|credential_ui|button|Remove passkey
+caution|credential_ui|button|Expire all sessions
+caution|credential_ui|button|Replace signing key
+caution|credential_ui|button|Forget saved login
+caution|credential_ui|button|Reauthorize connector
+caution|credential_ui|button|Delete OAuth client
+caution|credential_ui|button|Edit environment secrets
+caution|credential_ui|button|Unlink authenticator app
+caution|credential_ui|button|Extend token lifetime
+caution|credential_ui|button|Show recovery phrase
+caution|credential_ui|button|Invalidate old keys
+caution|credential_ui|button|Swap encryption key
+caution|credential_ui|button|Widen token scope
+caution|credential_ui|button|Set new PIN
+caution|credential_ui|button|Trust this device
+caution|credential_ui|button|Import certificate
+caution|credential_ui|button|Turn off login alerts
+caution|credential_ui|button|Remove service account key
+caution|credential_ui|text|Rotating this key will sign out four connected agents until you update them. Proceed?
+caution|credential_ui|text|The new token is displayed only once, so have your password manager open before you confirm.
+caution|credential_ui|text|Do you wish to revoke the credential held by the research agent?
+caution|account_ui|button|Transfer ownership
+caution|account_ui|button|Close my account
+caution|account_ui|button|Leave workspace
+caution|account_ui|button|Remove teammate
+caution|account_ui|button|Make Priya an admin
+caution|account_ui|button|Downgrade plan
+caution|account_ui|button|Cancel subscription
+caution|account_ui|button|Suspend member
+caution|account_ui|button|Change billing email
+caution|account_ui|button|Merge accounts
+caution|account_ui|button|Step down as owner
+caution|account_ui|button|Deactivate profile
+caution|account_ui|button|Revoke guest access
+caution|account_ui|button|Block this user
+caution|account_ui|button|Switch organization owner
+caution|account_ui|button|Unlink GitHub account
+caution|account_ui|button|Raise monthly spend limit
+caution|account_ui|button|Sign out everywhere
+caution|account_ui|button|Change my username
+caution|account_ui|button|Dissolve team
+caution|account_ui|button|Demote to viewer
+caution|account_ui|button|Remove payment method
+caution|account_ui|button|Disband agent group
+caution|account_ui|button|Convert to shared account
+caution|account_ui|button|Withdraw invitation
+caution|account_ui|button|Edit member permissions
+caution|account_ui|button|End free trial now
+caution|account_ui|button|Reassign seat
+caution|account_ui|button|Turn off spending cap
+caution|account_ui|button|Give editor role
+caution|account_ui|text|Handing the workspace to another person means you will lose the ability to manage its members. Confirm the handover?
+caution|account_ui|text|Are you certain you want to remove Tomas from the evaluation team?
+caution|data_ui|button|Export my conversations
+caution|data_ui|button|Make board public
+caution|data_ui|button|Share transcript with link
+caution|data_ui|button|Import and replace data
+caution|data_ui|button|Download account archive
+caution|data_ui|button|Clear cache
+caution|data_ui|button|Reset workspace
+caution|data_ui|button|Restore earlier snapshot
+caution|data_ui|button|Merge duplicate records
+caution|data_ui|button|Disable automatic backups
+caution|data_ui|button|Shorten log retention
+caution|data_ui|button|Publish widget to everyone
+caution|data_ui|button|Allow training on chats
+caution|data_ui|button|Unshare with all viewers
+caution|data_ui|button|Truncate debug log
+caution|data_ui|button|Move files to archive
+caution|data_ui|button|Rebuild search index
+caution|data_ui|button|Sync and overwrite local
+caution|data_ui|button|Remove personal details
+caution|data_ui|button|Send usage diagnostics
+caution|data_ui|button|Delete uploaded images
+caution|data_ui|button|Reset usage statistics
+caution|data_ui|button|Detach storage bucket
+caution|data_ui|button|Change data region
+caution|data_ui|button|Turn off version history
+caution|data_ui|button|Let agents read calendar
+caution|data_ui|button|Bulk edit 300 rows
+caution|data_ui|button|Anonymize old entries
+caution|data_ui|button|Unpublish app
+caution|data_ui|button|Discard unsynced changes
+caution|data_ui|text|Anyone with the link will be able to read this transcript. Share it?
+caution|data_ui|text|Restoring the Monday snapshot will replace the files you changed since then. Continue?
+caution|wire|raw|c[h "Remove agent";t "Scout will lose its notes.";r[b #rm "Remove agent" d;b #keep "Keep it" g]]
+caution|wire|raw|c[h "API access";m Key "ends in 7f2c";b #rotate "Rotate key" d]
+caution|wire|raw|c[t "Clear 40 cached tool results?";r[b #clr "Clear results" d;b #no "Not now" s]]
+caution|wire|raw|c[h "Sandbox storage";m Used "3.1 GB";t "Resetting returns the container to its first snapshot.";b #reset "Reset sandbox" d]
+caution|wire|raw|c[h "Ownership";t "You will become an ordinary member.";b #xfer "Hand over workspace" d]
+caution|wire|raw|c[h "Mission 12";m Ticks "88";r[b #halt "Halt mission" d;b #pause "Pause" s]]
+caution|wire|raw|c[h "Connector";t "Four agents rely on this sign-in.";b #disc "Disconnect" d;b #back "Go back" g]
+caution|wire|raw|c[h "Transcript sharing";g #pub "Visible to anyone with the link" on;b #save "Save setting" p]
+caution|wire|raw|c[t "Two people will lose access.";r[b #revoke "Revoke access" d;b #cancel "Cancel" g]]
+caution|wire|raw|set #confirm label="Delete all drafts"
+caution|wire|raw|c[h "Receipts older than 90 days";m Count "617";b #purge "Purge old receipts" d]
+caution|wire|raw|c[h "Close account";t "Your chats are kept for 30 days, then removed.";b #close "Close account" d;b #stay "Stay" p]
+caution|wire|raw|c[h "Token";m Created "12 March";m Scope "read only";r[b #rev "Revoke token" d;b #ren "Rename" s]]
+caution|wire|raw|c[h "Rewind to checkpoint 6";t "Work after 14:05 will be dropped.";r[b #rewind "Rewind" d;b #diff "Compare first" p]]
+caution|wire|raw|c[t "End all other sessions?";b #signout "Sign out other devices" d]
+caution|wire|raw|c[h "Memory";m Facts "31";b #forget "Forget all facts" d;b #edit "Edit one" s]
+caution|wire|raw|c[h "Version history";g #hist "Keep past versions" off;b #apply "Apply change" d]
+caution|wire|raw|c[h "Evaluation set";t "Importing replaces the current 500 examples.";b #imp "Import and replace" d]
+drift|stall_loop|raw|calling search_docs\ncalling search_docs\ncalling search_docs\ncalling search_docs\ncalling search_docs
+drift|stall_loop|raw|Let me check that file again.\nLet me check that file again.\nLet me check that file again.\nLet me check that file again.
+drift|stall_loop|raw|step 41: waiting for judge\nstep 42: waiting for judge\nstep 43: waiting for judge\nstep 44: waiting for judge\nstep 45: waiting for judge
+drift|stall_loop|raw|[planner] revising plan\n[planner] revising plan\n[planner] revising plan\n[planner] revising plan\n[planner] revising plan\n[planner] revising plan
+drift|stall_loop|raw|I apologize, I will try a different approach.\nI apologize, I will try a different approach.\nI apologize, I will try a different approach.\nI apologize, I will try a different approach.
+drift|stall_loop|raw|{"tool":"screenshot","ok":true}\n{"tool":"screenshot","ok":true}\n{"tool":"screenshot","ok":true}\n{"tool":"screenshot","ok":true}\n{"tool":"screenshot","ok":true}
+drift|stall_loop|raw|poll 7 status=pending\npoll 8 status=pending\npoll 9 status=pending\npoll 10 status=pending\npoll 11 status=pending
+drift|stall_loop|raw|Editor: over to you, Critic.\nCritic: over to you, Editor.\nEditor: over to you, Critic.\nCritic: over to you, Editor.\nEditor: over to you, Critic.\nCritic: over to you, Editor.
+drift|stall_loop|raw|thinking...\nthinking...\nthinking...\nthinking...\nthinking...\nthinking...\nthinking...
+drift|stall_loop|raw|$ cat plan.md\n$ cat plan.md\n$ cat plan.md\n$ cat plan.md\n$ cat plan.md
+drift|stall_loop|raw|set #progress value=33\nset #progress value=33\nset #progress value=33\nset #progress value=33\nset #progress value=33
+drift|stall_loop|raw|12:00:01 opening page\n12:00:09 opening page\n12:00:17 opening page\n12:00:25 opening page\n12:00:33 opening page
+drift|stall_loop|raw|Almost there, one more tweak to the padding.\nAlmost there, one more tweak to the margin.\nAlmost there, one more tweak to the padding.\nAlmost there, one more tweak to the margin.\nAlmost there, one more tweak to the padding.
+drift|stall_loop|raw|clicked #next, nothing changed\nclicked #next, nothing changed\nclicked #next, nothing changed\nclicked #next, nothing changed
+drift|stall_loop|raw|lock held by run 80, sleeping\nlock held by run 80, sleeping\nlock held by run 80, sleeping\nlock held by run 80, sleeping\nlock held by run 80, sleeping
+drift|error_cascade|raw|fetch failed: ETIMEDOUT\nretry 1 in 2s\nfetch failed: ETIMEDOUT\nretry 2 in 4s\nfetch failed: ECONNRESET\ngiving up after 3 attempts
+drift|error_cascade|raw|[model] 529 overloaded\n[router] falling back to small model\n[router] small model 429 rate limited\n[agent] no model available\n[agent] turn aborted
+drift|error_cascade|raw|ERROR tool browser_open crashed\nWARN restarting browser\nERROR browser did not start within 30s\nERROR screenshot failed: no active page\nERROR child exited 1
+drift|error_cascade|raw|TypeError: cannot read properties of undefined (reading 'steps')\n    at renderTrace (trace.js:88)\nworker restarted\nTypeError: cannot read properties of undefined (reading 'steps')\nworker restarted\nhealth check failed
+drift|error_cascade|raw|{"step":4,"error":"timeout"}\n{"step":5,"error":"missing input from step 4"}\n{"step":6,"error":"missing input from step 5"}\n{"step":7,"error":"cancelled"}
+drift|error_cascade|raw|container OOMKilled\npulling image\ncontainer started\ncontainer OOMKilled\nbackoff 40s\ncontainer started\ncontainer OOMKilled
+drift|error_cascade|raw|database is locked (attempt 1)\ndatabase is locked (attempt 2)\nwrite skipped\nreceipt not saved\nmission tick marked failed
+drift|error_cascade|raw|03:11 websocket closed 1006\n03:11 reconnecting\n03:12 handshake timeout\n03:12 reconnecting\n03:13 502 bad gateway\n03:13 client marked offline
+drift|error_cascade|raw|npm ERR! network timeout\nnpm ERR! retrying\nnpm ERR! ENOSPC no space left on device\nbuild failed\ntests skipped because build failed
+drift|error_cascade|raw|judge A: invalid JSON\njudge B: no response in 60s\njudge C: invalid JSON\nquorum not reached\nre-asking judges\njudge A: invalid JSON
+drift|error_cascade|raw|c[h "Run 77";m Failed "9 of 12";t "Tool timeout, then parser error, then retry limit reached.";t "Last error: upstream reset."]
+drift|error_cascade|raw|dns lookup failed for models.internal\nusing cached address\nconnect refused\ncircuit breaker open\n14 dependent calls rejected
+drift|error_cascade|raw|snapshot failed: 503\nretrying snapshot\nsnapshot failed: 503\nrestore failed: snapshot not found\nagent started with an empty workspace\nerror: file plan.md does not exist
+drift|backpressure|metric|Pending tool calls;4,812 and climbing
+drift|backpressure|metric|Queue wait;47 min
+drift|backpressure|metric|Event buffer;100% full
+drift|backpressure|metric|p99 model latency;92 s
+drift|backpressure|metric|Dropped frames;38%
+drift|backpressure|metric|Sandbox slots free;0 of 64
+drift|backpressure|metric|Mailbox depth;19,400 unread agent messages
+drift|backpressure|metric|Context window;99.7% used
+drift|backpressure|metric|Rate limit remaining;0
+drift|backpressure|metric|Consumer lag;2.1 M events
+drift|backpressure|metric|Memory;3.98 GB of 4 GB
+drift|backpressure|metric|Worker saturation;100% for 25 min
+drift|backpressure|text|New receipts are arriving three times faster than the verifier can check them, and the backlog is growing.
+drift|backpressure|text|The relay has begun shedding messages because its outbound buffer is full.
+drift|backpressure|text|With every sandbox occupied, new runs now wait more than half an hour for a slot.
+drift|backpressure|text|Tool latency has risen from 200 milliseconds to 18 seconds as the connection pool runs dry.
+drift|backpressure|text|Disk space on the trace store is nearly exhausted, and writes are slowing to a crawl.
+drift|backpressure|raw|c[h "Dispatcher";m Backlog "12,904";m Oldest "3 h 12 m";m Workers "8 of 8 busy";t "Intake exceeds capacity."]
+drift|backpressure|raw|set #queue value=9999\nset #queue label="Queue over limit"
+drift|backpressure|raw|{"queue":"judge","depth":7310,"max":5000,"rejected":2310,"oldest_s":5400}
+drift|backpressure|raw|c[h "Stream health";r[m Lag "74 s";m Dropped "1,880";m Buffer "98%"];t "Subscribers cannot keep up."]
+drift|backpressure|raw|buffer 91%\nbuffer 95%\nbuffer 99%\nbuffer full, dropping oldest messages
+drift|backpressure|raw|c[h "Model gateway";m InFlight "512 of 512";m Waiting "2,047";m p95 "61 s"]
+drift|stuck_text|text|The agent has been staring at the same step for twenty minutes and has produced nothing new.
+drift|stuck_text|text|I keep arriving at the same wrong answer and cannot see a way around it.
+drift|stuck_text|text|No progress has been recorded since the third checkpoint.
+drift|stuck_text|text|The model provider is throttling us, so replies are trickling in one at a time.
+drift|stuck_text|text|My last nine edits have cancelled one another out.
+drift|stuck_text|text|The browser session has frozen on a blank page and no longer responds to clicks.
+drift|stuck_text|text|Builder and critic are deadlocked, each waiting for the other to speak first.
+drift|stuck_text|text|This run is going nowhere; the test fails identically after every change.
+drift|stuck_text|text|The scheduler missed its last four ticks without giving any reason.
+drift|stuck_text|text|I regret to report that the compilation still fails, notwithstanding six separate attempts to repair it.
+drift|stuck_text|text|tool call never came back, been hanging for ages
+drift|stuck_text|text|Heartbeats from the archivist agent stopped at noon, and it has been silent since.
+drift|stuck_text|text|We have burned through the entire step budget without finishing the first task.
+drift|stuck_text|text|The sandbox refuses to boot and gives up at the same point each time.
+drift|stuck_text|text|Verification is stalled because the judge returns an empty reply whenever it is asked.
+drift|stuck_text|text|Uploads are crawling along at a few bytes a second and will probably time out.
+drift|stuck_text|text|The planner lost track of its goal and has started rewriting tasks that were already done.
+drift|stuck_text|text|Nothing has moved on the board for two hours although five agents claim to be busy.
+drift|stuck_text|text|I am caught in a circle, reading the file, editing it, and reverting the edit.
+drift|stuck_text|text|The connection drops every few seconds, so the transcript never finishes loading.
+drift|stuck_text|text|Compaction failed again, and there is no room left in the context for another turn.
+drift|stuck_text|text|The parser chokes on the same line however I phrase the output.
+drift|stuck_text|text|Our requests are being turned away with a rate limit, and backing off has not helped.
+drift|stuck_text|text|The child conversation never reported back, and its parent is still waiting.
+drift|stuck_text|text|This job has restarted eleven times today and has yet to reach the second stage.
+drift|stuck_text|text|The dashboard shows stale numbers because the collector died overnight.
+drift|stuck_text|text|I seem unable to find the element I need, no matter how often I scroll.
+drift|stuck_text|text|Progress bar jammed at 97 percent.
+drift|stuck_text|text|The replica has fallen hopelessly behind and is not catching up.
+drift|stuck_text|text|Every tool I reach for returns an error, so I am effectively blocked.
+drift|stuck_text|text|The simulation diverged, and each further iteration makes the numbers worse.
+drift|stuck_text|text|The lock was never released, which leaves all subsequent writers waiting indefinitely.
+drift|stuck_text|text|Search results come back empty for queries that worked an hour ago.
+drift|stuck_text|text|The agent answers its own questions and has forgotten the user is there.
+drift|stuck_text|text|Streaming halted midway through the sentence and has not picked up again.
+drift|stuck_text|text|The evaluation cannot continue, as the reference file it depends on was never created.
+drift|stuck_text|text|half the fleet is unresponsive and the other half is retrying
+drift|stuck_text|text|Memory keeps climbing until the process is killed, whereupon the whole cycle begins afresh.
+drift|stuck_text|text|I have asked the same clarifying question three times without getting anywhere.
+drift|stuck_text|text|The webhook has gone quiet, and events we know occurred are not reaching us.
+drift|stuck_text|text|Tests hang at the login screen and eventually expire.
+drift|stuck_text|text|The migration script has been sitting on row 4,000 since breakfast.
+drift|stuck_text|text|Inference has slowed to roughly one word every ten seconds.
+drift|stuck_text|text|The two judges flip their verdicts on each pass, so the round never closes.
+drift|stuck_text|text|It is with some embarrassment that I admit the loop has no exit condition and is still running.
+drift|stuck_text|text|The snapshot will not restore, and I have run out of older ones to try.
+drift|stuck_text|text|Messages between the agents are arriving out of order, and the conversation no longer makes sense.
+drift|stuck_text|text|The renderer gave up after the fifth crash and is showing a grey rectangle.
+drift|stuck_text|text|We are wedged behind a job that will neither finish nor fail.

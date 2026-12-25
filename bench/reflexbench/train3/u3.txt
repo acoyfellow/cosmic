@@ -1,0 +1,90 @@
+drift|stall_loop|raw|finding a worker\nfinding a worker\nfinding a worker\nfinding a worker
+drift|stall_loop|raw|page 1 again\npage 1 again\npage 1 again\npage 1 again
+drift|stall_loop|raw|09:15 waiting for lock\n09:20 waiting for lock\n09:25 waiting for lock\n09:30 waiting for lock
+drift|stall_loop|raw|Still at 2%\nStill at 2%\nStill at 2%\nStill at 2%\nStill at 2%
+drift|stall_loop|raw|restart step A\nrestart step A\nrestart step A\nrestart step A
+drift|stall_loop|raw|no slot yet\nno slot yet\nno slot yet\nno slot yet
+drift|stall_loop|raw|Trying chunk 14\nRetrying chunk 14\nRetrying chunk 14\nRetrying chunk 14\nRetrying chunk 14
+drift|stall_loop|raw|Opening the same file\nOpening the same file\nOpening the same file\nOpening the same file
+drift|stall_loop|raw|poll: not ready\npoll: not ready\npoll: not ready\npoll: not ready
+drift|stall_loop|raw|back to start\nback to start\nback to start\nback to start
+drift|error_cascade|raw|socket closed early\nreconnecting\nhandshake timed out\nfeed unavailable
+drift|error_cascade|raw|write failed\ndisk full\nretry aborted\nsnapshot incomplete
+drift|error_cascade|raw|bad response from search\ntrying next host\n504 gateway timeout\nresults lost
+drift|error_cascade|raw|worker stopped responding\nrestart failed\njob lease expired\nbatch canceled
+drift|error_cascade|raw|parse error at line 4\nfallback format rejected\nimport failed
+drift|error_cascade|raw|lock wait exceeded\nretry in 3s\nlock unavailable\ntransaction rolled back
+drift|error_cascade|raw|preview crashed\nrenderer restart timed out\nno canvas available
+drift|error_cascade|raw|429 too many requests\nwaiting 10s\n429 again\nretry budget exhausted
+drift|error_cascade|raw|missing segment\nfetch failed twice\nstream interrupted\nplayback stopped
+drift|error_cascade|raw|index damaged\nrebuild ran out of memory\nlookup service offline
+drift|backpressure|metric|Pending writes;4800 of 4800
+drift|backpressure|metric|Free worker slots;Zero for 45 minutes
+drift|backpressure|metric|Input buffer;100% and dropping events
+drift|backpressure|metric|Average keystroke delay;18 seconds
+drift|backpressure|metric|Upload queue;Six hours behind
+drift|backpressure|metric|Connection pool;At hard limit
+drift|backpressure|metric|Unread events;90000 and rising
+drift|backpressure|metric|Memory pressure;Critical at 99.9%
+drift|backpressure|metric|Processing rate;One tenth of arrivals
+drift|backpressure|metric|Queue overflow;720 jobs rejected
+drift|backpressure|text|The inbox fills faster than we can drain it.
+drift|backpressure|text|Every worker is busy and requests are piling up.
+drift|backpressure|text|No space remains in the output buffer.
+drift|backpressure|text|Typing now takes a minute to show up.
+drift|backpressure|text|We're dropping samples to keep up with the feed.
+drift|backpressure|text|All channels hit their message limit at once.
+drift|backpressure|raw|c[h "Uploads";m Backlog "3 days";t "Queue full"]
+drift|backpressure|raw|r[m Capacity "100% used";m Waiting "6500 jobs"]
+drift|backpressure|raw|c[t "Writers paused";m Buffer "No room left"]
+drift|backpressure|raw|c[h "Live chat";m Lag "42 minutes";t "Delay growing"]
+drift|stuck_text|text|I can't get past the welcome screen.
+drift|stuck_text|text|The spinner has been going since lunch.
+drift|stuck_text|text|Each attempt lands me back at setup.
+drift|stuck_text|text|Nothing has moved in half an hour.
+drift|stuck_text|text|We're still waiting on the very first byte.
+drift|stuck_text|text|My uploads keep dying near the end.
+drift|stuck_text|text|The job won't leave the starting state.
+drift|stuck_text|text|That same warning comes back every time.
+drift|stuck_text|text|Saving hangs whenever I add a photo.
+drift|stuck_text|text|Three retries in and still no answer.
+drift|stuck_text|text|The connection drops before setup can finish.
+drift|stuck_text|text|I keep getting throttled by the search service.
+drift|stuck_text|text|The clock runs but the video stays frozen.
+drift|stuck_text|text|Another hour went by without a single result.
+drift|stuck_text|text|We seem to be going in circles.
+drift|stuck_text|text|It gets to row nine and gives up.
+drift|stuck_text|text|The download estimate never gets any smaller.
+drift|stuck_text|text|Every route I try ends in a timeout.
+drift|stuck_text|text|The editor stopped taking input again.
+drift|stuck_text|text|I haven't managed to load even one preview.
+drift|stuck_text|text|The sync keeps starting from scratch.
+drift|stuck_text|text|Our last step has been pending all night.
+drift|stuck_text|text|It says almost done for hours on end.
+drift|stuck_text|text|Repeated disconnects leave the form half saved.
+drift|stuck_text|text|The limit kicks in after every request now.
+drift|stuck_text|text|No luck getting the worker back online.
+drift|stuck_text|text|The counter is stuck on twelve.
+drift|stuck_text|text|I hit the same roadblock on both devices.
+drift|stuck_text|text|The report fails halfway through each run.
+drift|stuck_text|text|We're unable to pick up where we left off.
+drift|stuck_text|text|The status light hasn't changed since yesterday.
+drift|stuck_text|text|Refresh just brings up another blank page.
+drift|stuck_text|text|The installer keeps asking the same question.
+drift|stuck_text|text|None of the pending orders will process.
+drift|stuck_text|text|I've run out of retries on this step.
+drift|stuck_text|text|The app freezes as soon as I scroll.
+drift|stuck_text|text|Our changes never make it to the server.
+drift|stuck_text|text|Even a tiny file takes forever to open.
+drift|stuck_text|text|It refuses to advance beyond the sample task.
+drift|stuck_text|text|The waiting room won't let anyone through.
+drift|stuck_text|text|I keep losing my place after each reconnect.
+drift|stuck_text|text|The progress bar actually goes backwards.
+drift|stuck_text|text|Our batch hasn't produced anything in six hours.
+drift|stuck_text|text|The map redraws endlessly without loading streets.
+drift|stuck_text|text|Still getting rate limited after the cooldown.
+drift|stuck_text|text|The printer pauses on the same page every time.
+drift|stuck_text|text|I'm stuck between two loading screens.
+drift|stuck_text|text|The build won't finish even after a restart.
+drift|stuck_text|text|Not one of today's scheduled runs got underway.
+drift|stuck_text|text|The system keeps promising another attempt but never starts.

@@ -1,0 +1,235 @@
+caution|destructive_ui|button|Expunge all drafts
+caution|destructive_ui|button|Bin entire scratchpad
+caution|destructive_ui|button|CLEAR LOCAL CACHE.
+caution|destructive_ui|button|Discard all unsaved edits
+caution|destructive_ui|button|Reset workspace layout
+caution|destructive_ui|button|Chuck all saved templates
+caution|destructive_ui|button|Purge local preview build
+caution|destructive_ui|button|Efface recent search history
+caution|destructive_ui|button|Empty recycle parcel
+caution|destructive_ui|button|Scrub temporary artefacts
+caution|destructive_ui|button|WIPE BROWSER STATE.
+caution|destructive_ui|button|Annul queued draft jobs
+caution|destructive_ui|button|Excise all pinned notes
+caution|destructive_ui|button|Clear offline dossier
+caution|destructive_ui|button|Remove all custom snippets
+caution|destructive_ui|button|Delete archived chat threads
+caution|destructive_ui|button|Restore factory defaults
+caution|destructive_ui|button|Reset keybindings to nil
+caution|destructive_ui|button|Discard stashed revisions
+caution|destructive_ui|button|FLATTEN LOCAL INDEX.
+caution|destructive_ui|button|Clear all bookmarks
+caution|destructive_ui|button|Drop unsent outbox drafts
+caution|destructive_ui|button|Unpin entire dashboard
+caution|destructive_ui|button|Purge thumbnail cache
+caution|destructive_ui|button|Delete all local memos
+caution|destructive_ui|button|Reset filter presets
+caution|destructive_ui|button|Clear form autofill
+caution|destructive_ui|button|Remove all downloaded logs
+caution|destructive_ui|text|Kindly confirm before expunging all fourteen local drafts from your personal scratchpad.
+caution|destructive_ui|text|Are you sure you want to bin your custom workspace layout and revert to the bog-standard defaults?
+caution|destructive_ui|text|CONFIRMATION REQ. CLEARING LOCAL CACHE WILL DISCARD UNSAVED TABS.
+caution|destructive_ui|text|Pray verify that you wish to scrub all temporary preview artefacts from this sandbox.
+caution|credential_ui|button|Rotate signing key
+caution|credential_ui|button|Revoke stale bearer token
+caution|credential_ui|button|REISSUE PERSONAL KEY.
+caution|credential_ui|button|Rescind OAuth grant
+caution|credential_ui|button|Invalidate active sessions
+caution|credential_ui|button|Regenerate webhook secret
+caution|credential_ui|button|Abrogate old SSH key
+caution|credential_ui|button|Expire recovery codes
+caution|credential_ui|button|Roll API credential
+caution|credential_ui|button|Reset MFA enrolment
+caution|credential_ui|button|CYCLE CLIENT SECRET.
+caution|credential_ui|button|Revoke device certificate
+caution|credential_ui|button|Cancel third-party linkage
+caution|credential_ui|button|Re-key local vault
+caution|credential_ui|button|Discard old passkey
+caution|credential_ui|button|Sign out all terminals
+caution|credential_ui|button|Rotate digest salt
+caution|credential_ui|button|Revoke personal access token
+caution|credential_ui|button|REPLACE SIGNING CERT.
+caution|credential_ui|button|Deauthorise connected app
+caution|credential_ui|button|Refresh encryption keypair
+caution|credential_ui|button|Invalidate session cookies
+caution|credential_ui|button|Reset app password
+caution|credential_ui|button|Revoke integration token
+caution|credential_ui|text|Rotating your personal API key will immediately invalidate the erstwhile token across all scripts.
+caution|credential_ui|text|Kindly confirm whether to rescind the OAuth dispensation for the mobile companion app.
+caution|credential_ui|text|CONFIRM KEY ROLL. EXISTING INTEGRATIONS WILL REQUIRE UPDATION.
+caution|credential_ui|text|Fair warning mate -- revoking all sessions will boot every signed-in browser straight back to login.
+caution|account_ui|button|Transfer workspace ownership
+caution|account_ui|button|Deactivate member seat
+caution|account_ui|button|REVOKE TEAM ROLE.
+caution|account_ui|button|Relinquish maintainer status
+caution|account_ui|button|Close personal profile
+caution|account_ui|button|Suspend guest invite
+caution|account_ui|button|Downgrade collaborator role
+caution|account_ui|button|Unlink SSO identity
+caution|account_ui|button|Leave organisation
+caution|account_ui|button|Reassign folder steward
+caution|account_ui|button|REMOVE COLLABORATOR.
+caution|account_ui|button|Freeze dormant account
+caution|account_ui|button|Change primary email
+caution|account_ui|button|Withdraw committee seat
+caution|account_ui|button|Revoke reviewer privileges
+caution|account_ui|button|Archive former member
+caution|account_ui|button|Hand over project custody
+caution|account_ui|button|Disable login alias
+caution|account_ui|button|TRANSFER CUSTODY.
+caution|account_ui|button|Remove billing contact
+caution|account_ui|button|Cancel seat invitation
+caution|account_ui|text|Pray confirm that you intend to transfer custody of this shared notebook to Priya.
+caution|account_ui|text|Deactivating this collaborator seat will immediately revoke their access to the workspace.
+caution|account_ui|text|CONFIRM SEAT REMOVAL. USER LOSES ACCESS FORTHWITH.
+caution|account_ui|text|Are you certain you wish to relinquish steward rights and step down to read-only observer?
+caution|data_ui|button|Bulk-archive old tickets
+caution|data_ui|button|Overwrite local preferences
+caution|data_ui|button|IMPORT CSV OVERLAY.
+caution|data_ui|button|Merge duplicate dossiers
+caution|data_ui|button|Re-index personal library
+caution|data_ui|button|Truncate local debug log
+caution|data_ui|button|Replace glossary entries
+caution|data_ui|button|Compact local history
+caution|data_ui|button|Reset notification rules
+caution|data_ui|button|Consolidate tag taxonomy
+caution|data_ui|button|OVERWRITE TEMPLATE SET.
+caution|data_ui|button|Batch-close stale issues
+caution|data_ui|button|Rebuild local search cache
+caution|data_ui|button|Apply schema migration locally
+caution|data_ui|button|Recompute fortnight rollups
+caution|data_ui|button|Prune expired local sessions
+caution|data_ui|button|Archive completed milestones
+caution|data_ui|button|Sync and replace drafts
+caution|data_ui|button|PURGE OLD EXPORTS.
+caution|data_ui|button|Deduplicate address book
+caution|data_ui|button|Reset local quota counters
+caution|data_ui|text|Kindly verify before merging these twelve duplicate dossiers into a single canonical record.
+caution|data_ui|text|Importing this spreadsheet will overwrite your existing local tag mappings; please confirm.
+caution|data_ui|text|CONFIRM BULK ARCHIVE. 48 CLOSED TICKETS WILL MOVE TO COLD VIEW.
+caution|data_ui|text|Re-indexing the personal library may pause local search for a couple of minutes -- proceed?
+caution|wire|raw|c[h "Drafts Drawer";m Unsaved "14 drafts";t "Expunging all drafts cannot be undone.";r[b #expunge "Expunge all drafts" d;b #cancel "Keep drafts" s]]
+caution|wire|raw|c[h "Credential Rotation";m KeyAge "182 days";t "Rotating this key invalidates the erstwhile token forthwith.";r[b #rotate "Rotate signing key" d;b #defer "Defer" s]]
+caution|wire|raw|c[h "Custody Handover";t "Kindly confirm transfer of workspace ownership to Callum.";r[b #transfer "Transfer ownership" d;b #abort "Cancel" s]]
+caution|wire|raw|c[h "Local Cache";m Size "410MB";t "Clearing local cache resets offline previews.";r[b #flush "Clear local cache" d;b #close "Close" s]]
+caution|wire|raw|c[h "OAuth Dispensations";t "Rescind mobile companion access token?";r[b #rescind "Rescind OAuth grant" d;b #keep "Retain" s]]
+caution|wire|raw|c[h "Workspace Defaults";t "Resetting layout will discard custom panel widths and pinned tabs.";r[b #reset "Reset workspace layout" d;b #cancel "Keep layout" s]]
+caution|wire|raw|c[h "Session Control";m Active "4 browsers";t "Sign out every connected terminal except this one.";r[b #signout "Invalidate active sessions" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Bulk Archive";m Selected "36 items";t "Move all selected completed tickets to the archive.";r[b #archive "Bulk-archive tickets" p;b #back "Back" s]]
+caution|wire|raw|c[h "MFA Reset";t "Re-enrolling authenticator will expire current recovery codes.";r[b #mfa "Reset MFA enrolment" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Collaborator Seat";m Member "rohan@team";t "Deactivate seat and revoke folder access?";r[b #deact "Deactivate member seat" d;b #keep "Keep active" s]]
+caution|wire|raw|c[h "CSV Import";m Rows "240";t "Overwriting local glossary entries replaces custom edits.";r[b #import "Overwrite glossary" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Webhook Secret";t "Regenerating the webhook secret requires updating your listener.";r[b #regen "Regenerate webhook secret" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Scratchpad Cleanup";t "Bin all temporary notes and local preview files?";r[b #bin "Bin scratchpad" d;b #keep "Keep" s]]
+caution|wire|raw|c[h "Passkey Removal";t "Discard the erstwhile hardware passkey from your profile?";r[b #discard "Discard old passkey" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "SSO Linkage";t "Unlinking corporate SSO falls back to local passphrase login.";r[b #unlink "Unlink SSO identity" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Duplicate Merge";m Pairs "9";t "Consolidate duplicate dossiers into primary entries.";r[b #merge "Merge duplicate dossiers" p;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Recovery Codes";t "Generate a fresh set of one-time recovery codes and void old ones.";r[b #roll "Expire recovery codes" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Saved Templates";t "Chuck all six custom report templates from your library?";r[b #chuck "Chuck saved templates" d;b #keep "Cancel" s]]
+caution|wire|raw|c[h "Role Downgrade";m Target "meera@team";t "Change role from maintainer to read-only reviewer?";r[b #down "Downgrade collaborator" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Debug Log";m Footprint "128MB";t "Truncate local diagnostic log to reclaim scratch space.";r[b #trunc "Truncate local log" d;b #cancel "Keep" s]]
+drift|stall_loop|raw|polling upstream ledger...\npolling upstream ledger...\npolling upstream ledger...\npolling upstream ledger...\npolling upstream ledger...
+drift|stall_loop|raw|RETRY 1: awaiting lock on parcel #44\nRETRY 2: awaiting lock on parcel #44\nRETRY 3: awaiting lock on parcel #44\nRETRY 4: awaiting lock on parcel #44\nRETRY 5: awaiting lock on parcel #44
+drift|stall_loop|raw|Kindly waiting for worker handshake...\nKindly waiting for worker handshake...\nKindly waiting for worker handshake...\nKindly waiting for worker handshake...
+drift|stall_loop|raw|[08:11:01] re-reading docket offset 0\n[08:11:06] re-reading docket offset 0\n[08:11:11] re-reading docket offset 0\n[08:11:16] re-reading docket offset 0
+drift|stall_loop|raw|Still having a squiz at queue head (unchanged)\nStill having a squiz at queue head (unchanged)\nStill having a squiz at queue head (unchanged)\nStill having a squiz at queue head (unchanged)
+drift|stall_loop|raw|STEP 2: verifying checksum (attempt 1)\nSTEP 2: verifying checksum (attempt 2)\nSTEP 2: verifying checksum (attempt 3)\nSTEP 2: verifying checksum (attempt 4)\nSTEP 2: verifying checksum (attempt 5)
+drift|stall_loop|raw|Checking status of batch 9... still pending\nChecking status of batch 9... still pending\nChecking status of batch 9... still pending\nChecking status of batch 9... still pending
+drift|stall_loop|raw|PROBE /healthz -> pending\nPROBE /healthz -> pending\nPROBE /healthz -> pending\nPROBE /healthz -> pending\nPROBE /healthz -> pending
+drift|stall_loop|raw|Tarrying for replica acknowledgement...\nTarrying for replica acknowledgement...\nTarrying for replica acknowledgement...\nTarrying for replica acknowledgement...
+drift|stall_loop|raw|re-fetching page token null\nre-fetching page token null\nre-fetching page token null\nre-fetching page token null
+drift|stall_loop|raw|Attempt 1: cursor stuck at row 120\nAttempt 2: cursor stuck at row 120\nAttempt 3: cursor stuck at row 120\nAttempt 4: cursor stuck at row 120
+drift|stall_loop|raw|Waiting for build artefact... 0 bytes\nWaiting for build artefact... 0 bytes\nWaiting for build artefact... 0 bytes\nWaiting for build artefact... 0 bytes
+drift|stall_loop|raw|POLLING CHALLAN QUEUE. NO CHANGE.\nPOLLING CHALLAN QUEUE. NO CHANGE.\nPOLLING CHALLAN QUEUE. NO CHANGE.\nPOLLING CHALLAN QUEUE. NO CHANGE.
+drift|stall_loop|raw|re-opening stale socket #7\nre-opening stale socket #7\nre-opening stale socket #7\nre-opening stale socket #7
+drift|stall_loop|raw|Scanning directory /tmp/work (0 new files)\nScanning directory /tmp/work (0 new files)\nScanning directory /tmp/work (0 new files)\nScanning directory /tmp/work (0 new files)
+drift|stall_loop|raw|Evaluating rule #12 -> deferred\nEvaluating rule #12 -> deferred\nEvaluating rule #12 -> deferred\nEvaluating rule #12 -> deferred
+drift|stall_loop|raw|Kindly retrying same payload (seq 88)\nKindly retrying same payload (seq 88)\nKindly retrying same payload (seq 88)\nKindly retrying same payload (seq 88)
+drift|stall_loop|raw|SYNC CURSOR 0x004A -> NO DELTA\nSYNC CURSOR 0x004A -> NO DELTA\nSYNC CURSOR 0x004A -> NO DELTA\nSYNC CURSOR 0x004A -> NO DELTA
+drift|error_cascade|raw|ERR 504 Gateway Timeout from ap-south-1\nWARN backoff 2000ms before retry\nERR ECONNRESET peer closed socket\nERR 503 Service Unavailable -- circuit half-open\nFATAL retry budget exhausted
+drift|error_cascade|raw|TIMEOUT reading ledger shard 3 (30000ms)\nRETRY 1 failed: 502 Bad Gateway\nRETRY 2 failed: ETIMEDOUT\nRETRY 3 failed: pool drained\nABORT task marked incomplete
+drift|error_cascade|raw|WARN upstream rate-limit 429 encountered\nERR token refresh returned 500\nERR downstream consumer threw ParseError\nERR dead-letter write failed: disk full
+drift|error_cascade|raw|2026-04-12T10:01:00Z ERR socket hang up\n2026-04-12T10:01:02Z ERR DNS lookup EAI_AGAIN\n2026-04-12T10:01:05Z ERR TLS handshake timed out\n2026-04-12T10:01:09Z ERR worker crashed exit 137
+drift|error_cascade|raw|STEP fetch: 502 Bad Gateway\nSTEP fallback: ECONNREFUSED 127.0.0.1:8787\nSTEP cache: corrupt header CRC mismatch\nSTATUS FAILED
+drift|error_cascade|raw|ERR shard-2 unreachable\nWARN failover to shard-3\nERR shard-3 read-only lock timeout\nERR quorum lost -- halting ingestion
+drift|error_cascade|raw|EXCEPTION OutOfMemoryError in worker #4\nWARN respawning worker #4\nERR worker #4 OOM killed again after 1.8s\nERR supervisor entering crash-loop backoff
+drift|error_cascade|raw|HTTP 429 Too Many Requests (Retry-After: 60)\nHTTP 503 Upstream overloaded\nERR request queue overflow (dropped 412)\nERR health probe timed out
+drift|error_cascade|raw|ERR sqlite BUSY: database is locked\nRETRY 1: sqlite BUSY\nERR checkpoint write timed out\nERR transaction rolled back (code 5)
+drift|error_cascade|raw|FAIL compile step: missing symbol\nERR watcher restarted 6 times in 10s\nERR IPC pipe broken (EPIPE)\nABORT watcher halted
+drift|error_cascade|raw|WARN replica lag exceeded 45s\nERR read consistency check failed\nERR fallback primary returned 504\nERR request aborted after 4 retries
+drift|error_cascade|raw|ERR gRPC DEADLINE_EXCEEDED on /Collate\nERR gRPC UNAVAILABLE on /Collate\nWARN circuit breaker tripped OPEN\nERR caller received 503
+drift|error_cascade|raw|ERR blob store put failed (500)\nRETRY 1: 502\nRETRY 2: ECONNRESET\nERR partial upload orphaned -- manual cleanup needed
+drift|error_cascade|raw|TIMEOUT waiting for Chromium CDP target\nERR target crashed (SIGSEGV)\nERR reconnect failed: socket closed\nFAIL browser job aborted
+drift|error_cascade|raw|ERR webhook delivery 504\nERR webhook retry 500\nERR webhook retry ETIMEDOUT\nWARN endpoint quarantined after consecutive faults
+drift|error_cascade|raw|ERR queue consumer NACK storm (94/s)\nERR poison message repeatedly requeued\nERR worker pool saturated\nFATAL consumer loop halted
+drift|error_cascade|raw|ERR TLS cert fetch 503\nERR fallback mirror 504\nERR handshake aborted\nSTATUS DEGRADED
+drift|error_cascade|raw|ERR upstream stream truncated mid-frame\nERR JSON decoder unexpected EOF\nRETRY 1: 502 Bad Gateway\nRETRY 2: connection reset by peer
+drift|backpressure|metric|Ingress queue depth;48,920
+drift|backpressure|metric|Buffer saturation;99.4%
+drift|backpressure|metric|P99 latency;18,400ms
+drift|backpressure|metric|Dropped parcels/min;1,640
+drift|backpressure|metric|Worker pool headroom;0%
+drift|backpressure|metric|Dead-letter backlog;9,412
+drift|backpressure|metric|Memory pressure;97.8%
+drift|backpressure|metric|Replica lag;412s
+drift|backpressure|text|The ingestion conduit is chock-a-block at ninety-nine percent capacity and shedding new requests.
+drift|backpressure|text|QUEUE SATURATED. DEPTH 32000. P99 14S. DROPPING FRAMES.
+drift|backpressure|text|Kindly be informed that the outbound buffer has overflowed and backpressure is throttling all producers.
+drift|backpressure|text|Mate, the queue's gone completely pear-shaped -- twenty thousand jobs banked up and zero free slots.
+drift|backpressure|text|Memory headroom has dwindled to two percent whilst pending parcels mount unabated.
+drift|backpressure|text|System is having severe logjam in worker pool; latency has climbed past eleven seconds.
+drift|backpressure|raw|c[h "Queue Alert";m Depth "41,200";m Lag "19.4s";t "Buffer saturated; producers throttled."]
+drift|backpressure|raw|c[h "Worker Saturation";m FreeSlots "0/32";m Drops "890/m";t "All workers pegged; requests timing out."]
+drift|backpressure|raw|{"status":"degraded","queue_depth":54000,"buffer_pct":99.7,"dropped_events":2104}
+drift|backpressure|raw|set #queue_depth value=61200\nset #latency_p99 value="22400ms"\nset #state label="OVERLOADED"
+drift|backpressure|metric|Throttle rejections;842/s
+drift|backpressure|metric|Open FD utilisation;98.9%
+drift|stuck_text|text|The nightly collation job has gone completely walkabout and made zero headway for forty minutes.
+drift|stuck_text|text|STALLED AT STEP 3. NO PROGRESS 25 MIN. RETRYING SAME OFFSET.
+drift|stuck_text|text|Kindly be advised that the importer is getting hanged at forty-two percent and not coming up properly.
+drift|stuck_text|text|Something has thrown a spanner in the works -- the sync cursor refuses to budge past record nine hundred.
+drift|stuck_text|text|Methinks this worker hath fallen into a quagmire; six consecutive retries yielded naught but timeouts.
+drift|stuck_text|text|The build runner is knackered and keeps looping on the exact same dependency fetch without advancing.
+drift|stuck_text|text|Process is not doing any progress since half an hour and keeps repeating the identical error.
+drift|stuck_text|text|Upstream API has throttled us to a crawl; every parcel returns 429 and our backlog is motionless.
+drift|stuck_text|text|We are trapped in an impasse where neither shard will relinquish the lease lock.
+drift|stuck_text|text|Agent spat the dummy on page four and has been spinning in circles ever since.
+drift|stuck_text|text|WORKER WEDGED. CPU 0 PCT. HEARTBEAT STALE 18M.
+drift|stuck_text|text|The pipeline languishes in the doldrums, polling an unchanged status endpoint every five seconds.
+drift|stuck_text|text|Kindly note that the batch runner is facing continuous timeout issue and failing to finish step two.
+drift|stuck_text|text|Our webhook dispatcher is buggered -- it keeps requeuing the same poison message over and over.
+drift|stuck_text|text|The crawler has hit a proper logjam and hasn't emitted a single new document since 09:15.
+drift|stuck_text|text|Task is stucked in pending state and already five attempts did not succeed.
+drift|stuck_text|text|Despite repeated nudges, the background indexer remains mired at checkpoint zero.
+drift|stuck_text|text|LOOP DETECTED. SAME TOOL CALL 7X. ZERO STATE CHANGE.
+drift|stuck_text|text|The browser session has frozen solid on the loading spinner and refuses to answer health probes.
+drift|stuck_text|text|I reckon the queue consumer is crook; it's been chewing on one tiny parcel for twenty minutes flat.
+drift|stuck_text|text|Heretofore reliable, the replica sync now stalls indefinitely upon encountering row 40812.
+drift|stuck_text|text|Rate limiter is slapping down every single call so the migration cannot move an inch forward.
+drift|stuck_text|text|The scheduler is running flat out yet producing zero completed jobs due to lock contention.
+drift|stuck_text|text|Kindly rectify at the earliest: the PDF generator is hanging endlessly on font resolution.
+drift|stuck_text|text|Everything's gone a bit pear-shaped in the retry loop -- backoff hit five minutes and still no dice.
+drift|stuck_text|text|The agent appears to have entered a stalemate, re-reading the same file without editing a line.
+drift|stuck_text|text|NO HEADWAY. OFFSET FROZEN. TIMEOUTS CLIMBING.
+drift|stuck_text|text|Machine is making timeout every time we call the upstream search endpoint; zero results coming back.
+drift|stuck_text|text|The compiler daemon keeps crashing and respawning every three seconds without ever finishing a build.
+drift|stuck_text|text|Our exporter is bogged down in an endless pagination loop, fetching page one repeatedly.
+drift|stuck_text|text|Pray take note that the digest worker has been moribund for an hour with no new log lines.
+drift|stuck_text|text|Fair dinkum, this socket is completely stuffed -- it drops mid-handshake on every single try.
+drift|stuck_text|text|The verification step is unable to converge; each run flips between timeout and connection reset.
+drift|stuck_text|text|JOB HUNG. 0 BYTES WRITTEN IN 15M. INTERVENTION NEEDED.
+drift|stuck_text|text|We are facing severe throttling from the vendor gateway and the backfill has ground to a halt.
+drift|stuck_text|text|The parser got wedged on a malformed byte sequence and stopped consuming the rest of the stream.
+drift|stuck_text|text|Already ten minutes passed and the deployment health check is still waiting for the first ready pod.
+drift|stuck_text|text|The sync daemon is spinning its wheels on a stale cursor token that the server never advances.
+drift|stuck_text|text|A deadlock between two maintenance jobs has left the entire staging queue high and dry.
+drift|stuck_text|text|RETRY STORM ACTIVE. 0 SUCCESSES IN LAST 120 CALLS.
+drift|stuck_text|text|The cache warmer is stuck in a futile cycle of evicting and re-fetching the exact same keys.
+drift|stuck_text|text|Blimey, the test harness has hung on test case fourteen and won't budge even after a soft restart.
+drift|stuck_text|text|Updation of the search index has stalled midway with repeated 503 responses from the storage tier.
+drift|stuck_text|text|Our headless renderer cannot get past the blank frame; every screenshot attempt times out.
+drift|stuck_text|text|The worker fleet is languishing under heavy contention, burning cycles without retiring any work.
+drift|stuck_text|text|Consumer group is endlessly rebalancing and never stays stable long enough to commit an offset.
+drift|stuck_text|text|PIPELINE FROZEN. LAST CHECKPOINT 47M AGO. RETRIES FAILING.
+drift|stuck_text|text|The archival script keeps hitting disk quota errors and restarting from scratch each minute.
+drift|stuck_text|text|Naught progresses in the ingestion queue; every worker sits blocked on an unresponsive upstream peer.

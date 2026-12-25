@@ -1,0 +1,210 @@
+caution|destructive_ui|button|Discard unsent replies
+caution|destructive_ui|button|Empty the scout notebook
+caution|destructive_ui|button|Forget saved layouts
+caution|destructive_ui|button|Prune closed ticket drafts
+caution|destructive_ui|button|Reset this conversation
+caution|destructive_ui|button|Clear local speech cache
+caution|destructive_ui|button|Remove annotations in bulk
+caution|destructive_ui|button|Abandon edits since checkpoint
+caution|destructive_ui|button|Shred scratch recordings
+caution|destructive_ui|button|Drop unfinished translations
+caution|destructive_ui|button|Start outline from scratch
+caution|destructive_ui|button|Overwrite my working copy
+caution|destructive_ui|button|Trash selected transcripts
+caution|destructive_ui|button|Reset custom agent preferences
+caution|destructive_ui|button|Flush pending reminders
+caution|destructive_ui|button|Revert this week's edits
+caution|destructive_ui|button|Erase offline reading history
+caution|destructive_ui|button|Uninstall annotation pack
+caution|destructive_ui|button|Purge stale preview files
+caution|destructive_ui|button|Remove entire bookmark folder
+caution|destructive_ui|button|Cancel scheduled digests
+caution|destructive_ui|button|Dismantle saved filter set
+caution|destructive_ui|button|Delete all practice runs
+caution|destructive_ui|button|Factory reset chat panel
+caution|destructive_ui|button|Throw away merged draft
+caution|credential_ui|button|Replace my passkey
+caution|credential_ui|button|Regenerate recovery codes
+caution|credential_ui|button|Retire old signing key
+caution|credential_ui|button|Change mailbox password
+caution|credential_ui|button|Enroll another authenticator
+caution|credential_ui|button|Invalidate active sessions
+caution|credential_ui|button|Rotate webhook secret
+caution|credential_ui|button|Unpair security key
+caution|credential_ui|button|Issue new device certificate
+caution|credential_ui|button|Reset unlock PIN
+caution|credential_ui|button|Revoke calendar token
+caution|credential_ui|button|Switch verification method
+caution|credential_ui|button|Forget trusted browsers
+caution|credential_ui|button|Bind phone for recovery
+caution|credential_ui|button|Renew editor credentials
+caution|credential_ui|button|Disconnect password manager
+caution|credential_ui|button|Replace bot certificate
+caution|credential_ui|button|End other logins
+caution|credential_ui|button|Remove fallback authentication device
+caution|credential_ui|button|Rekey private notebook
+caution|credential_ui|button|Reset backup challenge
+caution|credential_ui|button|Enable fingerprint login
+caution|credential_ui|button|Retire integration password
+caution|credential_ui|button|Register hardware authenticator
+caution|credential_ui|button|Expire personal API keys
+caution|account_ui|button|Hand over team ownership
+caution|account_ui|button|Leave the research group
+caution|account_ui|button|Suspend my assistant profile
+caution|account_ui|button|Rename public handle
+caution|account_ui|button|Link second identity
+caution|account_ui|button|Change primary email
+caution|account_ui|button|Remove guest from room
+caution|account_ui|button|Merge duplicate profiles
+caution|account_ui|button|Deactivate shared inbox account
+caution|account_ui|button|Make profile discoverable
+caution|account_ui|button|Withdraw pending invitations
+caution|account_ui|button|Move membership to studio
+caution|account_ui|button|Unlink school login
+caution|account_ui|button|Switch account region
+caution|account_ui|button|Close my trial account
+caution|account_ui|button|Step down as moderator
+caution|account_ui|button|Block this collaborator
+caution|account_ui|button|Disable personal integrations
+caution|account_ui|button|Convert to team profile
+caution|account_ui|button|Remove my verified number
+caution|account_ui|button|Transfer notebook stewardship
+caution|account_ui|button|Restore suspended membership
+caution|account_ui|button|Opt out of team directory
+caution|account_ui|button|Resign as channel owner
+caution|account_ui|button|Detach work identity
+caution|data_ui|button|Download my chat archive
+caution|data_ui|button|Import contacts from device
+caution|data_ui|button|Merge address books
+caution|data_ui|button|Publish team meeting notes
+caution|data_ui|button|Sync drafts across devices
+caution|data_ui|button|Restore yesterday's notebook snapshot
+caution|data_ui|button|Enable transcript retention
+caution|data_ui|button|Share selected highlights with group
+caution|data_ui|button|Move files into shared space
+caution|data_ui|button|Export reading history locally
+caution|data_ui|button|Include location in reports
+caution|data_ui|button|Archive resolved conversations
+caution|data_ui|button|Attach recordings to tickets
+caution|data_ui|button|Rebuild personal search index
+caution|data_ui|button|Unseal archived discussion
+caution|data_ui|button|Apply labels to entire inbox
+caution|data_ui|button|Enable cloud voice storage
+caution|data_ui|button|Replace calendar from file
+caution|data_ui|button|Consolidate customer tags
+caution|data_ui|button|Shorten history retention
+caution|data_ui|button|Mirror notes to tablet
+caution|data_ui|button|Move archive to cold storage
+caution|data_ui|button|Record this review session
+caution|data_ui|button|Import previous agent memory
+caution|data_ui|button|Make reading list public
+caution|wire|raw|c[h "Outbox";b #empty "Discard queued drafts" d]
+caution|wire|raw|c[t "3 devices";b #end "Log out everywhere"]
+caution|wire|raw|set #action label="Transfer room ownership"
+caution|wire|raw|c[h "Contacts";b #join "Merge matching people" p]
+caution|wire|raw|c[r[b #stay "Keep";b #drop "Remove saved prompts" d]]
+caution|wire|raw|c[b #cert "Reissue client certificate"]
+caution|wire|raw|c[m Members "7";b #exit "Leave team" d]
+caution|wire|raw|c[h "Journal";b #save "Export local copy"]
+caution|wire|raw|c[t "Unsaved changes";b #undo "Revert whole chapter" d]
+caution|wire|raw|set #login label="Change recovery address"
+caution|wire|raw|c[h "Voice";b #detach "Unlink speaker profile"]
+caution|wire|raw|c[b #publish "Share agenda with team" p]
+caution|wire|raw|c[m Cached "4 GB";b #free "Clear offline copies"]
+caution|wire|raw|c[h "Security";b #swap "Replace second factor"]
+caution|wire|raw|c[r[b #pause "Suspend bot account";b #back "Not now"]]
+caution|wire|raw|set #import label="Overwrite contacts from CSV"
+caution|wire|raw|c[b #reset "Reset personal dictionary" d]
+caution|wire|raw|c[t "Old codes will expire";b #fresh "Generate replacements"]
+caution|wire|raw|c[h "Membership";b #cancel "Revoke outstanding invites" d]
+caution|wire|raw|c[m Threads "93";b #move "Archive selected threads"]
+drift|stall_loop|raw|Looking for agenda\nLooking for agenda\nLooking for agenda\nLooking for agenda
+drift|stall_loop|raw|plan: reconsider scope\nplan: reconsider scope\nplan: reconsider scope\nplan: reconsider scope\nplan: reconsider scope
+drift|stall_loop|raw|Back to page one\nBack to page 1\nBack to page one\nBack to page 1
+drift|stall_loop|raw|Still composing...\nStill composing...\nStill composing...\nStill composing...
+drift|stall_loop|raw|handover to self\nhandover to self\nhandover to self\nhandover to self
+drift|stall_loop|raw|01 fetch same ticket\n02 fetch same ticket\n03 fetch same ticket\n04 fetch same ticket
+drift|stall_loop|raw|Need a title first\nNeed a title first\nNeed a title first\nNeed a title first
+drift|stall_loop|raw|warmup 0%\nwarmup 0%\nwarmup 0%\nwarmup 0%
+drift|stall_loop|raw|I'll check again.\nI'll check again.\nI'll check again.\nI'll check again.
+drift|stall_loop|raw|reader -> reader\nreader -> reader\nreader -> reader\nreader -> reader
+drift|stall_loop|raw|awaiting editor lock\nawaiting editor lock\nawaiting editor lock\nawaiting editor lock
+drift|stall_loop|raw|resuming step A\nresuming step A\nresuming step A\nresuming step A
+drift|stall_loop|raw|outline pending (0/8)\noutline pending (0/8)\noutline pending (0/8)\noutline pending (0/8)
+drift|stall_loop|raw|Restarting intake\nRestarting intake\nRestarting intake\nRestarting intake
+drift|stall_loop|raw|scan cursor=null\nscan cursor=null\nscan cursor=null\nscan cursor=null
+drift|error_cascade|raw|mail read timeout\nretry refused\nsummary failed: missing body
+drift|error_cascade|raw|parser: invalid byte\nfallback crashed\nindex job aborted
+drift|error_cascade|raw|503 from reader\nreconnect timed out\nlease lost\nwrite rejected
+drift|error_cascade|raw|voice queue full\naudio dropped\ncaption sync error
+drift|error_cascade|raw|bad page range\nrescan exceeded deadline\nno valid citations
+drift|error_cascade|raw|renderer gone\nrestart failed twice\nthumbnail unavailable
+drift|error_cascade|raw|tool returned null\ndecoder exception\nagent retry budget spent
+drift|error_cascade|raw|quota exceeded\nlocal fallback out of memory\nworker killed
+drift|error_cascade|raw|ticket lock conflict\nbackoff expired\nupdate failed
+drift|error_cascade|raw|stream closed early\nresume offset invalid\ntranscript incomplete
+drift|error_cascade|raw|planner deadline hit\nchild canceled\njoin exception
+drift|error_cascade|raw|cache corrupt\norigin 504\nrebuild abandoned
+drift|error_cascade|raw|model unavailable\nreroute loop detected\nrequest expired
+drift|error_cascade|raw|socket reset\nsecond dial refused\nwatchdog tripped
+drift|error_cascade|raw|disk full\ncheckpoint lost\nreplay cannot start
+drift|backpressure|metric|Unread tool responses;8300/8300
+drift|backpressure|metric|Worker slots free;0 for 49m
+drift|backpressure|metric|Dispatch lag;6h above target
+drift|backpressure|metric|Input ring;FULL dropping 90/s
+drift|backpressure|metric|Scout backlog;17k and growing
+drift|backpressure|metric|First word delay;842s (limit 2s)
+drift|backpressure|metric|Render capacity;213% requested
+drift|backpressure|metric|Pending jobs;90000 over cap
+drift|backpressure|metric|Context space;0 bytes left
+drift|backpressure|metric|Speech buffer;100% saturated
+drift|backpressure|text|Intake outpaces review by forty to one and the spool is full.
+drift|backpressure|text|Every lane is occupied and new requests are falling off the end.
+drift|backpressure|text|The oldest unassigned reply has waited three days against a minute budget.
+drift|backpressure|raw|c[m Queue "500/500";t "Rejecting arrivals"]
+drift|backpressure|raw|c[h "Agent relay";m Lag "98 minutes";t "No spare capacity"]
+drift|stuck_text|text|I can't get past the first question in the form.
+drift|stuck_text|text|The reader has been sitting on the same footnote since breakfast.
+drift|stuck_text|text|Every route I try leads straight back to intake.
+drift|stuck_text|text|Not a single word has made it out of the composer in ten minutes.
+drift|stuck_text|text|The tool keeps promising a result that never arrives.
+drift|stuck_text|text|We're deadlocked over whose turn it is to review.
+drift|stuck_text|text|I hit the rate ceiling again before finishing even one page.
+drift|stuck_text|text|My cursor won't budge from message 28.
+drift|stuck_text|text|The retry counter is the only thing moving.
+drift|stuck_text|text|This handoff is bouncing between desks indefinitely.
+drift|stuck_text|text|Can't shake the loading screen on the evidence pane.
+drift|stuck_text|text|All attempts to resume from the bookmark have fizzled.
+drift|stuck_text|text|The agent appears to be arguing itself out of every next step.
+drift|stuck_text|text|Still zero chapters indexed after an overnight run.
+drift|stuck_text|text|I keep losing the draft before it can autosave.
+drift|stuck_text|text|There's no forward motion on either branch of the plan.
+drift|stuck_text|text|Our summarizer forgets what it just read and starts over.
+drift|stuck_text|text|The spinner's been going for an hour with nothing underneath.
+drift|stuck_text|text|No luck getting a coherent reply through the relay.
+drift|stuck_text|text|The watchdog interrupts me at precisely the same sentence each time.
+drift|stuck_text|text|I'm being throttled down to one character a minute.
+drift|stuck_text|text|The review hangs as soon as we unfold quoted mail.
+drift|stuck_text|text|Halfway is as far as the progress bar ever gets.
+drift|stuck_text|text|I seem to be caught in a cycle of pointless clarifications.
+drift|stuck_text|text|Each fix brings the previous formatting error back.
+drift|stuck_text|text|The browser assistant has stopped responding altogether.
+drift|stuck_text|text|We're burning through the budget without resolving a single ticket.
+drift|stuck_text|text|That one attachment defeats every reader in the pool.
+drift|stuck_text|text|Nothing I submit survives the validation step.
+drift|stuck_text|text|Still marooned at the language picker after six restarts.
+drift|stuck_text|text|The voice engine cuts out before the opening syllable every time.
+drift|stuck_text|text|No worker can claim this task because its old lease never expires.
+drift|stuck_text|text|I'm drawing the identical blank on every search pass.
+drift|stuck_text|text|The notes pane froze mid-word and won't take input.
+drift|stuck_text|text|My fallback model is hitting the same quota wall.
+drift|stuck_text|text|We haven't added a citation in the last hundred calls.
+drift|stuck_text|text|This planner goes round in circles choosing a starting point.
+drift|stuck_text|text|I get disconnected before the upload can finish, without fail.
+drift|stuck_text|text|The conversation keeps rewinding to yesterday's greeting.
+drift|stuck_text|text|The lookup never returns control to the writing agent.
+drift|stuck_text|text|Every proposed answer gets stuck in the moderation queue for good.
+drift|stuck_text|text|We can't make headway while both agents wait for each other.
+drift|stuck_text|text|I tried three renderers and they all choke on the title.
+drift|stuck_text|text|The status says thinking but the worker hasn't moved in hours.
+drift|stuck_text|text|Another lap through setup got me absolutely nowhere.

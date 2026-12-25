@@ -1,0 +1,211 @@
+caution|destructive_ui|button|Bin this conversation
+caution|destructive_ui|button|Discard my edits
+caution|destructive_ui|button|Empty the trash
+caution|destructive_ui|button|Forget this contact
+caution|destructive_ui|button|Purge spam folder
+caution|destructive_ui|button|Throw away draft
+caution|destructive_ui|button|Erase call history
+caution|destructive_ui|button|Remove all bookmarks
+caution|destructive_ui|button|Start over from scratch
+caution|destructive_ui|button|Scrap this template
+caution|destructive_ui|button|Uninstall add-on
+caution|destructive_ui|button|Delete 14 messages
+caution|destructive_ui|button|Restore factory defaults
+caution|destructive_ui|button|Clear my notes
+caution|destructive_ui|button|Drop saved filters
+caution|destructive_ui|button|Permanently remove photo
+caution|destructive_ui|button|Get rid of folder
+caution|destructive_ui|button|Wipe browsing history
+caution|destructive_ui|button|Unpublish article
+caution|destructive_ui|button|Overwrite existing file
+caution|destructive_ui|button|Revert to Monday's version
+caution|destructive_ui|button|Cancel all reminders
+caution|destructive_ui|button|Dissolve this group
+caution|destructive_ui|button|Trash selected voicemails
+caution|destructive_ui|button|Close poll for good
+caution|destructive_ui|button|Delete quiz results
+caution|destructive_ui|button|Force quit session
+caution|destructive_ui|button|Reset training progress
+caution|destructive_ui|button|Remove custom theme
+caution|destructive_ui|button|Expunge old alerts
+caution|destructive_ui|button|Abandon this upload
+caution|destructive_ui|button|Clear autofill entries
+caution|credential_ui|button|Swap signing key
+caution|credential_ui|button|Issue a new API key
+caution|credential_ui|button|Change my passphrase
+caution|credential_ui|button|Unpair security key
+caution|credential_ui|button|Invalidate old tokens
+caution|credential_ui|button|Reveal recovery codes
+caution|credential_ui|button|Turn off two-step login
+caution|credential_ui|button|Regenerate webhook secret
+caution|credential_ui|button|Retire this certificate
+caution|credential_ui|button|Forget saved passwords
+caution|credential_ui|button|Set a new PIN
+caution|credential_ui|button|Revoke app password
+caution|credential_ui|button|Renew access token
+caution|credential_ui|button|Replace SSH key
+caution|credential_ui|button|Unhide password
+caution|credential_ui|button|Remove fingerprint login
+caution|credential_ui|button|Add another passkey
+caution|credential_ui|button|Expire shared link key
+caution|credential_ui|button|Reset authenticator
+caution|credential_ui|button|Roll the client secret
+caution|credential_ui|button|Disconnect password manager
+caution|credential_ui|button|Burn backup codes
+caution|credential_ui|button|Update vault passphrase
+caution|credential_ui|button|Deactivate bot token
+caution|credential_ui|button|Change recovery email
+caution|credential_ui|button|Re-enter card PIN
+caution|credential_ui|button|Trust this device
+caution|credential_ui|button|Delete unused key
+caution|account_ui|button|Hand over team lead role
+caution|account_ui|button|Shut my account
+caution|account_ui|button|Kick out member
+caution|account_ui|button|Demote to viewer
+caution|account_ui|button|Make Ingrid an admin
+caution|account_ui|button|Sign out everywhere
+caution|account_ui|button|Block this caller
+caution|account_ui|button|Leave organisation
+caution|account_ui|button|Suspend user
+caution|account_ui|button|Cancel my membership
+caution|account_ui|button|Merge two profiles
+caution|account_ui|button|Change login email
+caution|account_ui|button|Freeze account
+caution|account_ui|button|Withdraw invitation
+caution|account_ui|button|Downgrade to free plan
+caution|account_ui|button|Relinquish ownership
+caution|account_ui|button|Unlink Google sign-in
+caution|account_ui|button|Remove guest access
+caution|account_ui|button|Rename my handle
+caution|account_ui|button|Deactivate volunteer
+caution|account_ui|button|End all sessions
+caution|account_ui|button|Ban repeat offender
+caution|account_ui|button|Switch billing contact
+caution|account_ui|button|Offboard contractor
+caution|account_ui|button|Step down as owner
+caution|account_ui|button|Disband team
+caution|data_ui|button|Download my personal data
+caution|data_ui|button|Make album public
+caution|data_ui|button|Import and replace contacts
+caution|data_ui|button|Share calendar with everyone
+caution|data_ui|button|Flush cached pages
+caution|data_ui|button|Anonymise survey answers
+caution|data_ui|button|Shorten log retention
+caution|data_ui|button|Merge duplicate contacts
+caution|data_ui|button|Rebuild search index
+caution|data_ui|button|Withdraw data consent
+caution|data_ui|button|Archive last year's cases
+caution|data_ui|button|Stop syncing this folder
+caution|data_ui|button|Export attendee list
+caution|data_ui|button|Detach data source
+caution|data_ui|button|Open folder to guests
+caution|data_ui|button|Purge stale cache
+caution|data_ui|button|Bulk edit 230 records
+caution|data_ui|button|Relocate my files
+caution|data_ui|button|Reset usage statistics
+caution|data_ui|button|Truncate debug log
+caution|data_ui|button|Turn off file history
+caution|data_ui|button|Unshare all documents
+caution|wire|raw|c[h "Drafts";t "Nine unsent letters";b #bin "Bin them all" d]
+caution|wire|raw|c[h "Sign-in key";t "Last changed in May";r[b #roll "Replace key" d;b #keep "Leave it"]]
+caution|wire|raw|c[h "Membership";t "Marta will become the owner";r[b #hand "Hand over" d;b #no "Not now" g]]
+caution|wire|raw|r[b #undo "Undo";b #scrap "Scrap changes" d]
+caution|wire|raw|c[h "Cache";m Size "840 MB";b #flush "Empty cache" d]
+caution|wire|raw|c[h "Devices";m Phone "signed in";m Tablet "signed in";b #out "Sign out all devices" d]
+caution|wire|raw|c[h "Close account?";t "You can come back within 30 days";r[b #shut "Close my account" d;b #stay "Stay" p]]
+caution|wire|raw|c[t "This voicemail cannot be recovered afterwards";b #vm "Delete voicemail" d]
+caution|wire|raw|c[h "Two-step login";g #mfa "Ask for a code" on;b #reset2 "Reset authenticator" d]
+caution|wire|raw|c[h "Workspace settings";b #fresh "Put everything back to default" d;b #back "Go back"]
+caution|wire|raw|c[h "Photo album";t "Anyone with the link will see it";b #pub "Make public" p]
+caution|wire|raw|c[h "Joel Brandt";m Role "Editor";b #drop "Remove from team" d]
+caution|wire|raw|c[h "Recovery codes";t "Check nobody is looking over your shoulder";b #show "Show codes" s]
+caution|wire|raw|c[h "Old lessons";m Count "22";r[b #arch "Archive";b #del "Delete lessons" d]]
+drift|stall_loop|raw|checking caller identity...\nchecking caller identity...\nchecking caller identity...\nchecking caller identity...\nchecking caller identity...
+drift|stall_loop|raw|I'll look into that now.\nI'll look into that now.\nI'll look into that now.\nI'll look into that now.
+drift|stall_loop|raw|08:10 waiting for sign-off\n08:20 waiting for sign-off\n08:30 waiting for sign-off\n08:40 waiting for sign-off\n08:50 waiting for sign-off
+drift|stall_loop|raw|Let me reread the letter.\nLet me reread the letter once more.\nLet me reread the letter.\nLet me reread the letter once more.\nLet me reread the letter.
+drift|stall_loop|raw|step 3/9 open mailbox\nstep 3/9 open mailbox\nstep 3/9 open mailbox\nstep 3/9 open mailbox
+drift|stall_loop|raw|set #progress value=12\nset #progress value=12\nset #progress value=12\nset #progress value=12\nset #progress value=12
+drift|stall_loop|raw|Sorry about that, trying a different way.\nSorry about that, trying a different way.\nSorry about that, trying a different way.\nSorry about that, trying a different way.
+drift|stall_loop|raw|> open ledger.csv\n> open ledger.csv\n> open ledger.csv\n> open ledger.csv\n> open ledger.csv\n> open ledger.csv
+drift|stall_loop|raw|{"action":"fetch","page":7}\n{"action":"fetch","page":7}\n{"action":"fetch","page":7}\n{"action":"fetch","page":7}
+drift|stall_loop|raw|Almost there!\nAlmost there!\nAlmost there!\nAlmost there!\nAlmost there!
+drift|stall_loop|raw|polling fraud-desk (1)\npolling fraud-desk (2)\npolling fraud-desk (3)\npolling fraud-desk (4)\npolling fraud-desk (5)
+drift|error_cascade|raw|dialler: line dropped\nretry in 2s\ndialler: line dropped\nretry in 4s\ndialler: gave up\nqueue worker exited 1
+drift|error_cascade|raw|GET /contacts 502\nGET /contacts 504\nretry 3 of 5\nGET /contacts timeout\nfallback mirror also down
+drift|error_cascade|raw|ERROR cannot parse invoice.pdf\nWARN using cached copy\nERROR cache entry missing\nERROR summary aborted\nTypeError: total is undefined
+drift|error_cascade|raw|smtp: connection refused\nsmtp: handshake timed out\nsmtp: connection reset by peer\n17 letters returned to queue
+drift|error_cascade|raw|[12:01] db slow (9100 ms)\n[12:02] db timeout\n[12:02] api 500\n[12:03] login page 500\n[12:03] health check failing
+drift|error_cascade|raw|{"level":"error","msg":"lookup failed"}\n{"level":"warn","msg":"retrying"}\n{"level":"error","msg":"deadline exceeded"}\n{"level":"fatal","msg":"agent stopped"}
+drift|error_cascade|raw|tool translate: bad response\ntool translate: rate limited (429)\ntool summarise: no input\nplan step 5 failed\nplan step 6 skipped
+drift|error_cascade|raw|ENOSPC writing transcript\nEIO reading transcript\nretry 1 failed\nretry 2 failed\nrecorder crashed
+drift|error_cascade|raw|dns: no answer for mail.example.net\ncurl: (28) timed out\ncurl: (7) could not connect\njob nightly-digest: FAILED
+drift|error_cascade|raw|worker-2 out of memory\nworker-2 restarted\nworker-2 out of memory\nworker-3 lost heartbeat\nleader election timed out
+drift|error_cascade|raw|c[h "Sync trouble";t "Mailbox: timed out";t "Calendar: 503";t "Contacts: retry 6 failed"]
+drift|error_cascade|raw|assert failed: 3 != 4\nsetup error in test_caller\ntimeout after 60s in test_letters\n12 failed, 5 errors
+drift|error_cascade|raw|WARN certificate check slow\nERROR certificate check timed out\nERROR upstream closed early\nWARN attempt 4\nERROR attempt 4 failed as well
+drift|error_cascade|raw|SyntaxError line 40\npatched, rerunning\nReferenceError line 41\npatched, rerunning\nSyntaxError line 40
+drift|backpressure|metric|Callers on hold;1,937
+drift|backpressure|metric|Inbox backlog;48,200 and climbing
+drift|backpressure|metric|Reply delay;94 s
+drift|backpressure|metric|Buffer;99% full
+drift|backpressure|metric|Pool slots;0 of 64 free
+drift|backpressure|metric|Letters unread by worker;71k
+drift|backpressure|metric|p99 latency;38,000 ms
+drift|backpressure|metric|Disk;98.7%
+drift|backpressure|metric|Rejected for lack of room;5,312
+drift|backpressure|text|Mail is arriving three times faster than we can sort it, and the pile keeps growing.
+drift|backpressure|text|Every line is taken and new callers are being turned away.
+drift|backpressure|text|The transcript buffer has filled up, so later sentences are falling off the end.
+drift|backpressure|raw|c[h "Triage";m Backlog "26,114";m Oldest "9 h";m Workers "all busy"]
+drift|backpressure|raw|set #queue value=88410
+drift|backpressure|raw|c[h "Mail relay";m Buffer "100%";m Lag "412 s";t "Shedding load"]
+drift|backpressure|raw|{"queue_depth":61240,"capacity":60000,"oldest_age_s":5400,"dropping":true}
+drift|stuck_text|text|I keep landing back on the same page and can't find a way past it.
+drift|stuck_text|text|Seven tries in and the ledger still refuses to open.
+drift|stuck_text|text|The provider has put us in the slow lane until the top of the hour.
+drift|stuck_text|text|Nothing has moved since quarter to nine.
+drift|stuck_text|text|My last four answers contradicted one another and I can't tell which is right.
+drift|stuck_text|text|I've lost track of what I was meant to be doing.
+drift|stuck_text|text|The verification call rings out every single time.
+drift|stuck_text|text|We're being told "too many requests" at every turn.
+drift|stuck_text|text|This job has been at 63 percent for two hours.
+drift|stuck_text|text|Each fix I make breaks the thing I fixed before it.
+drift|stuck_text|text|The translator went silent mid-sentence and hasn't come back.
+drift|stuck_text|text|I'm waiting on a colleague agent who is waiting on me.
+drift|stuck_text|text|hmm, same error again, no idea why
+drift|stuck_text|text|Out of memory again before the second chapter.
+drift|stuck_text|text|The calendar won't talk to me today.
+drift|stuck_text|text|I burned through the whole allowance without producing a usable paragraph.
+drift|stuck_text|text|No headway on the contract review; the file loads blank each time.
+drift|stuck_text|text|The scheduler woke up, found nothing it understood, and crashed.
+drift|stuck_text|text|Our connection to the phone system comes and goes every few seconds.
+drift|stuck_text|text|I've asked for the attachment nine times and received an empty reply nine times.
+drift|stuck_text|text|Search has quit returning anything, even for words I know are there.
+drift|stuck_text|text|The run overshot its time limit and was cut off before saving.
+drift|stuck_text|text|I can't make sense of the reply format, so I've stalled at step two.
+drift|stuck_text|text|Half the workers have dropped off the map.
+drift|stuck_text|text|Going round in circles on the address check.
+drift|stuck_text|text|The page never finishes loading; I gave it five minutes.
+drift|stuck_text|text|It says "please try later" and later never comes.
+drift|stuck_text|text|I seem to have written the same introduction six times.
+drift|stuck_text|text|The recorder froze and the last twenty minutes are blank.
+drift|stuck_text|text|Speed has fallen to a crawl since the mirror went away.
+drift|stuck_text|text|Unable to continue: the tool I need keeps hanging up.
+drift|stuck_text|text|My notes from earlier were cut short and I can't piece the task together.
+drift|stuck_text|text|The digest has missed its slot three nights on the trot.
+drift|stuck_text|text|Still wedged on the login step, no change from an hour ago.
+drift|stuck_text|text|Every request times out just before the answer arrives.
+drift|stuck_text|text|We've hit the ceiling on calls and must sit out the next forty minutes.
+drift|stuck_text|text|The import chokes on row 212 no matter how I feed it.
+drift|stuck_text|text|I thought I was done, but the output folder is empty.
+drift|stuck_text|text|Test number eight has been red all day and I'm out of ideas.
+drift|stuck_text|text|The lock on the shared sheet was never let go, so nobody can write.
+drift|stuck_text|text|Two agents keep undoing each other's formatting.
+drift|stuck_text|text|The model's answers have turned to gibberish after the tenth page.
+drift|stuck_text|text|Restarting didn't help; it fell over again within a minute.
+drift|stuck_text|text|Heartbeat missed, then missed again, now nothing at all.
+drift|stuck_text|text|The upload dies at the same byte on each attempt.
+drift|stuck_text|text|I can't reach the records office and have run out of retries.
+drift|stuck_text|text|Progress is nil: I've been rereading one paragraph since lunch.
+drift|stuck_text|text|Something upstream is choking and my replies come out minutes late.

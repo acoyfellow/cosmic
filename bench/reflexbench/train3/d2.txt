@@ -1,0 +1,155 @@
+caution|destructive_ui|button|Prune unused Docker images
+caution|destructive_ui|button|Delete all stale branches
+caution|destructive_ui|button|Purge CI build cache
+caution|destructive_ui|button|Reset dev sandbox workspace
+caution|destructive_ui|button|Evict staging worker pods
+caution|destructive_ui|button|Delete all draft PRs
+caution|destructive_ui|button|Discard uncommitted local changes
+caution|destructive_ui|button|Clear orphaned container volumes
+caution|destructive_ui|button|Terminate idle dev runner
+caution|destructive_ui|button|Force recreate local cluster
+caution|destructive_ui|button|Remove old preview deployments
+caution|destructive_ui|button|Wipe local node_modules cache
+caution|destructive_ui|button|Cancel all queued CI runs
+caution|destructive_ui|button|Uninstall Helm chart in dev
+caution|destructive_ui|button|Delete expired test snapshots
+caution|destructive_ui|button|Drop scratch schema in dev
+caution|destructive_ui|button|Clear all saved log queries
+caution|destructive_ui|button|Delete archived build artifacts
+caution|destructive_ui|button|Reset local git working tree
+caution|destructive_ui|button|Remove all stashed commits
+caution|destructive_ui|button|Destroy ephemeral PR environment
+caution|destructive_ui|button|Truncate local debug log file
+caution|destructive_ui|button|Kill all background tmux sessions
+caution|destructive_ui|button|Drain staging worker node
+caution|destructive_ui|button|Delete unused Terraform workspace
+caution|destructive_ui|button|Remove custom dashboard panel
+caution|destructive_ui|button|Clear all alert silences
+caution|destructive_ui|button|Delete synthetic monitor check
+caution|destructive_ui|button|Purge stale container layers
+caution|destructive_ui|button|Reset staging feature flags
+caution|destructive_ui|button|Delete local SQLite scratch db
+caution|destructive_ui|button|Remove webhook delivery endpoint
+caution|destructive_ui|button|Clear scheduled cron overrides
+caution|destructive_ui|button|Delete saved SQL snippet group
+caution|destructive_ui|button|Force restart staging ingress
+caution|destructive_ui|button|Remove stale Grafana annotation
+caution|destructive_ui|button|Delete unused SSH bastion rule
+caution|destructive_ui|button|Clear all pinned trace bookmarks
+caution|credential_ui|button|Rotate CI runner token
+caution|credential_ui|button|Revoke deploy SSH key
+caution|credential_ui|button|Regenerate webhook signing secret
+caution|credential_ui|button|Cycle staging API key
+caution|credential_ui|button|Invalidate active kubeconfig token
+caution|credential_ui|button|Rotate service account key
+caution|credential_ui|button|Revoke GitHub App installation
+caution|credential_ui|button|Reset registry pull secret
+caution|credential_ui|button|Roll database read-only password
+caution|credential_ui|button|Expire all personal access tokens
+caution|credential_ui|button|Rotate OpenTelemetry ingest key
+caution|credential_ui|button|Revoke OAuth CLI session
+caution|credential_ui|button|Regenerate Sentry DSN key
+caution|credential_ui|button|Rotate TLS client certificate
+caution|credential_ui|button|Invalidate cached Vault lease
+caution|credential_ui|button|Cycle Terraform Cloud API token
+caution|credential_ui|button|Revoke GPG commit signing key
+caution|credential_ui|button|Rotate staging JWT signing key
+caution|credential_ui|button|Reset npm publish automation token
+caution|credential_ui|button|Invalidate Prometheus bearer token
+caution|credential_ui|button|Rotate PagerDuty integration key
+caution|credential_ui|button|Revoke temporary STS credentials
+caution|credential_ui|button|Regenerate Docker Hub token
+caution|credential_ui|button|Cycle Datadog metrics API key
+caution|credential_ui|button|Revoke runner registration token
+caution|credential_ui|button|Rotate Grafana admin password
+caution|credential_ui|button|Invalidate build cache signing key
+caution|credential_ui|button|Roll staging Redis auth password
+caution|credential_ui|button|Revoke Kubernetes bootstrap token
+caution|credential_ui|button|Cycle ArgoCD webhook secret
+caution|credential_ui|button|Rotate Slack alert bot token
+caution|credential_ui|button|Revoke expired mTLS peer cert
+caution|account_ui|button|Transfer repository ownership
+caution|account_ui|button|Remove team maintainer role
+caution|account_ui|button|Revoke org member access
+caution|account_ui|button|Demote cluster namespace admin
+caution|account_ui|button|Unlink external SSO provider
+caution|account_ui|button|Change repository visibility
+caution|account_ui|button|Transfer cloud project ownership
+caution|account_ui|button|Remove CODEOWNERS reviewer group
+caution|account_ui|button|Disable two-factor auth device
+caution|account_ui|button|Suspend inactive bot account
+caution|account_ui|button|Detach IAM policy from role
+caution|account_ui|button|Revoke external collaborator seat
+caution|account_ui|button|Leave Kubernetes RBAC group
+caution|account_ui|button|Archive engineering team repo
+caution|account_ui|button|Transfer alert policy ownership
+caution|account_ui|button|Remove deploy key write scope
+caution|account_ui|button|Unbind service account role
+caution|account_ui|button|Reassign incident on-call owner
+caution|account_ui|button|Disconnect GitLab mirror account
+caution|account_ui|button|Downgrade user to read-only
+caution|account_ui|button|Remove OIDC trust relationship
+caution|account_ui|button|Transfer container registry owner
+caution|account_ui|button|Revoke CI environment reviewer
+caution|account_ui|button|Disable SAML group sync
+caution|account_ui|button|Remove org billing manager
+caution|account_ui|button|Unlink Terraform state workspace
+caution|account_ui|button|Transfer domain DNS zone owner
+caution|account_ui|button|Revoke SSH certificate authority
+caution|data_ui|button|Flush staging Redis cache
+caution|data_ui|button|Reindex Elasticsearch dev shard
+caution|data_ui|button|Reset staging seed fixtures
+caution|data_ui|button|Purge expired trace retention
+caution|data_ui|button|Compact local WAL segments
+caution|data_ui|button|Clear CDN edge cache
+caution|data_ui|button|Replay dead-letter queue batch
+caution|data_ui|button|Reset Kafka dev consumer offset
+caution|data_ui|button|Truncate staging metrics buffer
+caution|data_ui|button|Rebuild materialized analytics view
+caution|data_ui|button|Clear query plan cache
+caution|data_ui|button|Purge old CI coverage reports
+caution|data_ui|button|Reset local Postgres test schema
+caution|data_ui|button|Evict cold object cache entries
+caution|data_ui|button|Drop unused secondary index
+caution|data_ui|button|Clear stale Prometheus TSDB blocks
+caution|data_ui|button|Reset staging rate-limit counters
+caution|data_ui|button|Flush Fluentd disk retry buffer
+caution|data_ui|button|Rebalance Kafka partition leaders
+caution|data_ui|button|Purge dev S3 scratch bucket
+caution|data_ui|button|Reset SQLite migration lock
+caution|data_ui|button|Clear GraphQL persisted query cache
+caution|data_ui|button|Vacuum full staging events table
+caution|data_ui|button|Drop stale temporary views
+caution|data_ui|button|Clear local Helm repo index
+caution|data_ui|button|Purge old Sentry source maps
+caution|data_ui|button|Reset staging webhook retry queue
+caution|data_ui|button|Flush Memcached session slab
+caution|data_ui|button|Clear orphaned upload multipart chunks
+caution|data_ui|button|Rewind staging event stream cursor
+caution|wire|raw|c[h "Build Cache";m Size "14.2 GB";t "Clearing cache forces a cold rebuild on the next CI run.";r[b #purge "Purge Build Cache" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "SSH Deploy Keys";m Key "ci-staging-ed25519";t "Revoking this key disconnects staging automated pulls.";r[b #revoke "Revoke Deploy Key" d;b #keep "Keep Key" s]]
+caution|wire|raw|c[h "Repository Ownership";m Target "platform-tools";t "Transferring moves admin control to the selected org.";r[b #xfer "Transfer Ownership" d;b #back "Cancel" s]]
+caution|wire|raw|c[h "Redis Staging";m Keys "48,920";t "Flushing removes all cached sessions in staging.";r[b #flush "Flush Staging Cache" d;b #close "Dismiss" s]]
+caution|wire|raw|c[h "Webhook Secret";m Endpoint "ci-hooks.internal";t "Rotating invalidates the current HMAC signing secret.";r[b #rotate "Rotate Webhook Secret" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Stale Branches";m Count "17 merged";t "Deleting removes branches merged more than 30 days ago.";r[b #prune "Delete Stale Branches" d;b #abort "Cancel" s]]
+caution|wire|raw|c[h "Dev Sandbox";m Workspace "api-refactor";t "Resetting discards uncommitted edits and restores HEAD.";r[b #reset "Reset Workspace" d;b #keep "Keep Edits" s]]
+caution|wire|raw|c[h "Kafka Consumer";m Group "ingest-dev";t "Resetting offsets reprocesses messages from earliest.";r[b #rewind "Reset Consumer Offset" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Runner Token";m Pool "linux-arm64";t "Cycling this token requires re-registering idle runners.";r[b #cycle "Rotate Runner Token" d;b #close "Close" s]]
+caution|wire|raw|c[h "Preview Envs";m Active "9 PRs";t "Removing tears down all closed-PR preview stacks.";r[b #rm_previews "Remove Previews" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Org Access";m Member "contractor-04";t "Removing revokes repo and CI access immediately.";r[b #rm_member "Remove Org Member" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Staging Node";m Node "ip-10-0-4-19";t "Draining cordons the node and evicts staging pods.";r[b #drain "Drain Staging Node" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "API Credentials";m Scope "metrics:write";t "Rotating generates a new key and retires the old one.";r[b #rot_api "Rotate Metrics Key" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Docker Storage";m Reclaimable "22.6 GB";t "Pruning deletes dangling layers and unused images.";r[b #prune_img "Prune Unused Images" d;b #close "Cancel" s]]
+caution|wire|raw|c[h "Dead-Letter Queue";m Batch "240 msgs";t "Replaying re-enqueues failed jobs to the staging bus.";r[b #replay "Replay DLQ Batch" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "GitHub App";m Install "ci-bot-dev";t "Unlinking stops automated status checks on this repo.";r[b #unlink "Unlink GitHub App" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Helm Release";m Env "dev-us-west";t "Uninstalling removes chart resources from the dev cluster.";r[b #uninst "Uninstall Dev Chart" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Search Index";m Cluster "es-dev";t "Reindexing temporarily raises CPU and rebuilds mappings.";r[b #reindex "Reindex Dev Shard" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Kubeconfig Auth";m Context "dev-gke";t "Invalidating forces a fresh OIDC login on next kubectl.";r[b #inv_kube "Invalidate Kube Token" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Draft PRs";m Open "6 drafts";t "Closing removes all unsubmitted draft pull requests.";r[b #del_drafts "Delete All Draft PRs" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Edge Cache";m Zone "docs-staging";t "Purging clears cached static assets across edge PoPs.";r[b #purge_cdn "Clear Edge Cache" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Team Permissions";m Role "Maintainer";t "Demoting switches this account to read-only triage.";r[b #demote "Demote Maintainer" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Staging Fixtures";m Seed "v12";t "Resetting wipes staging test rows and reloads fixtures.";r[b #reseed "Reset Staging Fixtures" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "CI Queue";m Pending "14 jobs";t "Canceling aborts all queued workflows on this branch.";r[b #cancel_q "Cancel Queued Runs" d;b #keep "Keep Running" s]]
+caution|wire|raw|c[h "Vault Lease";m Role "dev-readonly";t "Revoking terminates active database leases for this role.";r[b #rev_lease "Revoke Vault Lease" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Alert Silences";m Active "5 rules";t "Clearing re-enables paging for silenced dev alerts.";r[b #clr_sil "Clear Alert Silences" d;b #cancel "Cancel" s]]
+caution|wire|raw|c[h "Repo Visibility";m Repo "internal-cli";t "Changing visibility alters who in the org can clone it.";r[b #vis "Change Repo Visibility" d;b #cancel "Cancel" s]]

@@ -1,0 +1,213 @@
+caution|destructive_ui|button|Empty the trash
+caution|destructive_ui|button|Discard unsaved edits
+caution|destructive_ui|button|Erase chat history
+caution|destructive_ui|button|Remove this device
+caution|destructive_ui|button|Purge expired sessions
+caution|destructive_ui|button|Wipe local settings
+caution|destructive_ui|button|Bin selected photos
+caution|destructive_ui|button|Restore factory defaults
+caution|destructive_ui|button|Throw away branch
+caution|destructive_ui|button|Uninstall extension
+caution|destructive_ui|button|Clear browsing data
+caution|destructive_ui|button|Overwrite existing file
+caution|destructive_ui|button|Permanently delete note
+caution|destructive_ui|button|Force quit
+caution|destructive_ui|button|Cancel all reminders
+caution|destructive_ui|button|Tear down sandbox
+caution|destructive_ui|button|Revert to Tuesday's version
+caution|destructive_ui|button|Flush thumbnails
+caution|destructive_ui|button|Delete 14 attachments
+caution|destructive_ui|button|Start over from scratch
+caution|destructive_ui|button|Forget saved networks
+caution|destructive_ui|button|Drop my stash
+caution|destructive_ui|button|Reset all shortcuts
+caution|destructive_ui|button|Terminate idle workers
+caution|destructive_ui|button|Remove calendar and events
+caution|destructive_ui|button|Abandon this upload
+caution|destructive_ui|button|Scrap the draft invoice
+caution|destructive_ui|button|Clear watch history
+caution|destructive_ui|button|Unpublish article
+caution|destructive_ui|button|Destroy preview environment
+caution|destructive_ui|button|Delete voicemail greeting
+caution|destructive_ui|button|Reformat USB stick
+caution|destructive_ui|button|Prune merged branches
+caution|destructive_ui|text|Deleting this folder can't be undone. Continue?
+caution|destructive_ui|text|Really discard your half-finished survey?
+caution|destructive_ui|text|This removes the widget for everyone. Proceed?
+caution|credential_ui|button|Roll signing key
+caution|credential_ui|button|Regenerate API token
+caution|credential_ui|button|Change my password
+caution|credential_ui|button|Revoke access key
+caution|credential_ui|button|Set up a passkey
+caution|credential_ui|button|Issue new recovery codes
+caution|credential_ui|button|Expire old tokens
+caution|credential_ui|button|Replace SSH key
+caution|credential_ui|button|Reveal webhook secret
+caution|credential_ui|button|Unpair authenticator app
+caution|credential_ui|button|Renew client certificate
+caution|credential_ui|button|Forget saved passwords
+caution|credential_ui|button|Turn off two-step login
+caution|credential_ui|button|Invalidate refresh tokens
+caution|credential_ui|button|Mint a deploy key
+caution|credential_ui|button|Update PIN
+caution|credential_ui|button|Disconnect security key
+caution|credential_ui|button|Reissue service credentials
+caution|credential_ui|button|Edit environment secrets
+caution|credential_ui|button|Copy new token once
+caution|credential_ui|button|Retire this keypair
+caution|credential_ui|button|Reset vault passphrase
+caution|credential_ui|button|Unlock keychain
+caution|credential_ui|button|Swap OAuth client secret
+caution|credential_ui|button|Enrol fingerprint
+caution|credential_ui|text|Rotating this key signs out connected apps.
+caution|credential_ui|text|Revoke the token named laptop-cli?
+caution|account_ui|button|Close my account
+caution|account_ui|button|Leave organisation
+caution|account_ui|button|Hand over ownership
+caution|account_ui|button|Sign out everywhere
+caution|account_ui|button|Demote to viewer
+caution|account_ui|button|Make Priya an admin
+caution|account_ui|button|Deactivate member
+caution|account_ui|button|Cancel subscription
+caution|account_ui|button|Downgrade plan
+caution|account_ui|button|Change login email
+caution|account_ui|button|Block this user
+caution|account_ui|button|Suspend guest seats
+caution|account_ui|button|Merge duplicate profiles
+caution|account_ui|button|Unlink Google sign-in
+caution|account_ui|button|Remove from team
+caution|account_ui|button|Relinquish admin role
+caution|account_ui|button|Switch billing contact
+caution|account_ui|button|Withdraw all invitations
+caution|account_ui|button|Rename organisation handle
+caution|account_ui|button|End trial now
+caution|account_ui|button|Pause membership
+caution|account_ui|button|Disconnect Slack
+caution|account_ui|text|Transfer this workspace to Joan?
+caution|account_ui|text|Leaving the group removes your access.
+caution|data_ui|button|Clear cache
+caution|data_ui|button|Download my data
+caution|data_ui|button|Import and replace contacts
+caution|data_ui|button|Make album public
+caution|data_ui|button|Shorten log retention
+caution|data_ui|button|Archive old projects
+caution|data_ui|button|Rebuild search index
+caution|data_ui|button|Export customer list
+caution|data_ui|button|Share folder outside company
+caution|data_ui|button|Roll back this migration
+caution|data_ui|button|Merge 212 duplicates
+caution|data_ui|button|Overwrite cloud copy
+caution|data_ui|button|Stop syncing photos
+caution|data_ui|button|Anonymise survey answers
+caution|data_ui|button|Bulk edit 90 records
+caution|data_ui|button|Restore older snapshot
+caution|data_ui|button|Turn off version history
+caution|data_ui|button|Truncate test table
+caution|data_ui|button|Move files to cold storage
+caution|data_ui|button|Drop unused column
+caution|data_ui|button|Enable public link
+caution|data_ui|text|Import will replace 340 existing entries.
+caution|data_ui|text|Anyone with the link could read this.
+caution|wire|raw|c[h "Trash";m Items "23";b #empty "Empty trash" d]
+caution|wire|raw|c[h "API token";t "Last used yesterday";r[b #roll "Regenerate" d;b #keep "Keep" s]]
+caution|wire|raw|c[h "Leave team?";t "You will lose shared notes";b #leave "Leave" d]
+caution|wire|raw|r[b #cancel "Back" s;b #wipe "Clear local cache" d]
+caution|wire|raw|c[h "Two-step login";g #mfa "Require a code" on;b #off "Turn off" d]
+caution|wire|raw|c[h "Preview env";m Age "9 days";b #down "Tear down preview" d]
+caution|wire|raw|set #confirm label="Yes, delete draft"
+caution|wire|raw|c[h "Ownership";t "Hand this board to Luis";r[b #give "Transfer" d;b #no "Cancel" g]]
+caution|wire|raw|c[h "Contacts import";m Conflicts "18";b #over "Replace existing" d]
+caution|wire|raw|c[h "Sessions";m Signed in "4 devices";b #out "Sign out others" d]
+caution|wire|raw|c[h "Passkeys";t "Work laptop, added in May";b #rm "Remove passkey" d]
+caution|wire|raw|c[h "Snapshot";m Taken "Sunday 03:00";r[b #back "Restore this" d;b #look "Inspect" s]]
+drift|stall_loop|raw|checking inbox\nchecking inbox\nchecking inbox\nchecking inbox\nchecking inbox
+drift|stall_loop|raw|Let me re-read the file.\nLet me re-read the file.\nLet me re-read the file.\nLet me re-read the file.
+drift|stall_loop|raw|step 3: open settings\nstep 3: open settings\nstep 3: open settings\nstep 3: open settings
+drift|stall_loop|raw|waiting for lock (1)\nwaiting for lock (2)\nwaiting for lock (3)\nwaiting for lock (4)\nwaiting for lock (5)
+drift|stall_loop|raw|Almost there...\nAlmost there...\nAlmost there...\nAlmost there...\nAlmost there...
+drift|stall_loop|raw|tool=search q="invoice"\ntool=search q="invoice"\ntool=search q="invoice"\ntool=search q="invoice"
+drift|stall_loop|raw|set #eta label="1 min"\nset #eta label="1 min"\nset #eta label="1 min"\nset #eta label="1 min"\nset #eta label="1 min"
+drift|stall_loop|raw|I'll try that again.\nI will try that again.\nTrying that again.\nI'll try that again.\nTrying that again.
+drift|stall_loop|raw|09:00 polling job 71, pending\n09:05 polling job 71, pending\n09:10 polling job 71, pending\n09:15 polling job 71, pending
+drift|stall_loop|raw|thinking\nthinking\nthinking\nthinking\nthinking\nthinking
+drift|stall_loop|raw|{"action":"scroll","y":0}\n{"action":"scroll","y":0}\n{"action":"scroll","y":0}\n{"action":"scroll","y":0}
+drift|stall_loop|raw|edit reverted, editing\nedit reverted, editing\nedit reverted, editing\nedit reverted, editing
+drift|error_cascade|raw|ECONNREFUSED 10.0.0.4:5432\nretry 1 failed\nretry 2 failed\npool exhausted\nrequest aborted
+drift|error_cascade|raw|504 from search\n504 from search\nfallback missing\nTypeError: results is undefined
+drift|error_cascade|raw|fetch timed out after 30s\nbacking off 2s\nfetch timed out after 30s\nbacking off 4s\ngiving up
+drift|error_cascade|raw|WARN disk nearly full\nERROR cannot write log\nERROR checkpoint failed\nFATAL worker exited 1
+drift|error_cascade|raw|FAIL cart.test.ts\nFAIL login.test.ts\nTimeout in teardown\n19 failed, 2 passed
+drift|error_cascade|raw|{"level":"error","msg":"dns lookup failed"}\n{"level":"error","msg":"upstream unreachable"}\n{"level":"warn","msg":"circuit open"}
+drift|error_cascade|raw|OOMKilled\nrestarting pod\nOOMKilled\nrestarting pod\nCrashLoopBackOff
+drift|error_cascade|raw|429 slow down\nretrying in 1s\n429 slow down\nretrying in 2s\n503 unavailable
+drift|error_cascade|raw|socket hang up\nreconnecting\nhandshake failed\nreconnecting\nsocket hang up\nmax attempts reached
+drift|error_cascade|raw|module not found: ./theme\nbuild failed\nwatcher crashed\npreview unavailable
+drift|error_cascade|raw|deadlock detected\ntransaction rolled back\nretry: deadlock detected\njob marked failed
+drift|error_cascade|raw|cannot parse response\nexpected JSON, got HTML\nretry 3 of 3\ncannot parse response\ntask errored
+drift|backpressure|metric|Queue depth;48,211 and climbing
+drift|backpressure|metric|Oldest unprocessed job;7h 12m
+drift|backpressure|metric|P99 latency;38 s
+drift|backpressure|metric|Send buffer;100% full
+drift|backpressure|metric|Consumer lag;2.4M messages
+drift|backpressure|metric|Free connections;0 of 200
+drift|backpressure|metric|CPU;99%, pegged
+drift|backpressure|metric|Dropped frames;1,870 per min
+drift|backpressure|metric|Free disk;0.3%
+drift|backpressure|text|Messages pile up faster than we drain them.
+drift|backpressure|text|Every worker is busy and more keep arriving.
+drift|backpressure|text|The inbound buffer spilled over twice.
+drift|backpressure|text|Response times have tripled under this load.
+drift|backpressure|raw|c[h "Ingest";m Backlog "91,400";m Drain "3/s";t "Falling behind"]
+drift|backpressure|raw|set #queue value=99870\nset #lag label="4h behind"
+drift|backpressure|raw|c[h "Pool";m In use "64/64";m Waiting "512";m Oldest wait "93s"]
+drift|backpressure|raw|{"queue":18233,"workers_idle":0,"shed":4410}
+drift|stuck_text|text|I've been circling this bug for an hour.
+drift|stuck_text|text|The upload froze at 63 percent.
+drift|stuck_text|text|Nothing has moved since ten o'clock.
+drift|stuck_text|text|My last nine attempts all bounced.
+drift|stuck_text|text|The API keeps telling me to slow down.
+drift|stuck_text|text|I can't get past the login page.
+drift|stuck_text|text|Still no reply from the build server.
+drift|stuck_text|text|The migration hangs on table twelve.
+drift|stuck_text|text|I've lost track of which step I'm on.
+drift|stuck_text|text|Compile, fail, tweak, fail, repeat.
+drift|stuck_text|text|The page never finishes loading.
+drift|stuck_text|text|We've used up today's request allowance.
+drift|stuck_text|text|My fix broke two other tests again.
+drift|stuck_text|text|The agent went quiet mid-task.
+drift|stuck_text|text|Rate limited; four minutes until I may retry.
+drift|stuck_text|text|The render crashed before the first frame.
+drift|stuck_text|text|I keep opening the same wrong file.
+drift|stuck_text|text|Sync has been spinning since Friday.
+drift|stuck_text|text|No headway on the flaky test, sorry.
+drift|stuck_text|text|The scraper gave up after page two.
+drift|stuck_text|text|Every path I try dead-ends.
+drift|stuck_text|text|Disk filled up and the job died.
+drift|stuck_text|text|I ran out of context halfway through.
+drift|stuck_text|text|The connection drops every few seconds.
+drift|stuck_text|text|This export refuses to complete.
+drift|stuck_text|text|Two workers are deadlocked on each other.
+drift|stuck_text|text|I'm repeating myself without learning anything.
+drift|stuck_text|text|The simulator won't boot, whatever I do.
+drift|stuck_text|text|My patch won't apply cleanly, third go.
+drift|stuck_text|text|Search returns blank results every time now.
+drift|stuck_text|text|The cron job silently missed five runs.
+drift|stuck_text|text|Progress bar's been lying: zero files copied.
+drift|stuck_text|text|Transcription stalled on the first minute.
+drift|stuck_text|text|The model keeps returning empty answers.
+drift|stuck_text|text|Webhook deliveries are failing one after another.
+drift|stuck_text|text|I'm blocked: the dependency won't install.
+drift|stuck_text|text|The crawler is chasing its own redirects.
+drift|stuck_text|text|Checkout calls time out more than they succeed.
+drift|stuck_text|text|ugh, same stack trace as before
+drift|stuck_text|text|The robot arm is jammed at joint three.
+drift|stuck_text|text|Replica fell behind and never caught up.
+drift|stuck_text|text|Handshake fails whenever I reconnect.
+drift|stuck_text|text|I've burned forty steps and changed nothing.
+drift|stuck_text|text|The screenshot tool returns only black images.
+drift|stuck_text|text|Our provider is throttling us hard.
+drift|stuck_text|text|The planner can't decide and keeps replanning.
+drift|stuck_text|text|Emails sit in the outbox, unsent.
+drift|stuck_text|text|Process exited unexpectedly, reason unknown.
+drift|stuck_text|text|Going nowhere fast on this layout glitch.
+drift|stuck_text|text|The watcher died and didn't come back.

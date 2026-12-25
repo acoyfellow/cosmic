@@ -1,0 +1,235 @@
+clean|ui_button|button|Zoom to last hour
+clean|ui_button|button|Pin this chart
+clean|ui_button|button|Compare with Tuesday
+clean|ui_button|button|Show p99 only
+clean|ui_button|button|Snooze for 20 min
+clean|ui_button|button|I'm on it
+clean|ui_button|button|Hand over to Lisbon
+clean|ui_button|button|Open the runbook
+clean|ui_button|button|Collapse quiet hosts
+clean|ui_button|button|Add a timeline note
+clean|ui_button|button|Peek at trace
+clean|ui_button|button|Group by region
+clean|ui_button|button|Mute the chime
+clean|ui_button|button|Fold stack trace
+clean|ui_button|button|Page 2 of alerts
+clean|ui_button|button|Switch to UTC
+clean|ui_button|button|Follow this incident
+clean|ui_button|button|Wrap long lines
+clean|ui_button|button|Jump to deploy marker
+clean|ui_button|button|Draft the postmortem
+clean|ui_button|button|Who's on call?
+clean|ui_button|button|Dark wallboard
+clean|ui_button|button|Tidy the layout
+clean|ui_button|button|Overlay last release
+clean|ui_button|button|Bookmark query
+clean|ui_button|button|Next shift
+clean|ui_button|button|Print rota
+clean|ui_button|button|Refresh every 30s
+clean|ui_button|button|Hide axis labels
+clean|ui_button|button|Back to overview
+clean|telemetry|metric|Apdex;0.97
+clean|telemetry|metric|Checkout success;99.94%
+clean|telemetry|metric|Replica lag;40 ms
+clean|telemetry|metric|Nodes ready;24 of 24
+clean|telemetry|metric|Consumer lag;0 messages
+clean|telemetry|metric|Disk used, pg-main;38%
+clean|telemetry|metric|Uptime this quarter;99.99%
+clean|telemetry|metric|Cache hit rate;96.2%
+clean|telemetry|metric|Oldest queued job;2 s
+clean|telemetry|metric|Error budget left;91%
+clean|telemetry|metric|Cert expires in;74 days
+clean|telemetry|metric|Pod restarts today;0
+clean|telemetry|metric|Median build;3m 12s
+clean|telemetry|metric|Inlet temperature;21 \u00b0C
+clean|telemetry|metric|DB pool in use;11 / 100
+clean|telemetry|metric|Synthetic checks;48 passing
+clean|telemetry|metric|Open incidents;none
+clean|telemetry|metric|GC pause p95;6 ms
+clean|telemetry|metric|Last backup;today 03:10, verified
+clean|telemetry|metric|Packet loss;0.00%
+clean|telemetry|text|Traffic is a touch above a normal Monday and latency hasn't budged.
+clean|telemetry|text|Every region is green, with Frankfurt the quickest at 31 ms.
+clean|telemetry|text|The nightly batch wrapped up eleven minutes ahead of schedule.
+clean|telemetry|text|Memory settled around 52% after the morning peak, which is where we like it.
+clean|telemetry|text|All six brokers are in sync and nobody is trailing.
+clean|telemetry|text|Autoscaler dropped from nine workers back to four once lunch traffic faded.
+clean|telemetry|text|Payments p95 sits at 180 ms, comfortably inside the 400 ms target.
+clean|telemetry|text|No pages overnight; the only blip was a planned router reboot.
+clean|telemetry|text|Storage growth is steady at roughly 2 GB a day, giving us about ten months of room.
+clean|telemetry|text|Search index is fresh as of 40 seconds ago.
+clean|telemetry|raw|09:00 probe eu-west ok 28ms\n09:00 probe us-east ok 71ms\n09:00 probe ap-south ok 113ms
+clean|telemetry|raw|{"service":"ledger","status":"up","p95_ms":44,"replicas":3,"version":"8.2.1"}
+clean|telemetry|raw|disk /data 41% used\ndisk /logs 17% used\ninode headroom fine on both
+clean|telemetry|raw|{"queue":"thumbnails","depth":3,"oldest_s":1,"consumers":6}
+clean|telemetry|raw|kafka-1 leader ok\nkafka-2 follower in sync\nkafka-3 follower in sync
+clean|telemetry|raw|load average: 0.42 0.51 0.48, 63 days up, 2 users
+clean|telemetry|raw|{"slo":"login","target":99.9,"actual":99.97,"burn_rate":0.3}
+clean|telemetry|raw|cron: invoice-pdf started 02:00\ncron: invoice-pdf wrote 812 files\ncron: invoice-pdf exit 0
+clean|telemetry|raw|GET /healthz 200 2ms\nGET /readyz 200 3ms\nGET /metrics 200 9ms
+clean|telemetry|raw|fan 2100rpm ok, psu-a ok, psu-b ok, raid optimal
+clean|chat|text|Morning! I skimmed the overnight graphs and there's nothing that needs you.
+clean|chat|text|Could you plot signups against page speed for the past fortnight?
+clean|chat|text|I'll keep half an eye on the canary while you grab lunch.
+clean|chat|text|Thanks, that second panel is precisely what I wanted.
+clean|chat|text|Which team looks after the geocoder these days?
+clean|chat|text|Reading through the March writeup now, back with a summary in a bit.
+clean|chat|text|Turns out the bump at 14:05 was just the newsletter going out.
+clean|chat|text|Want me to turn this into a weekly digest?
+clean|chat|text|The rota says Priya has the pager until Thursday noon.
+clean|chat|text|I split the big dashboard in two so it loads quicker on your phone.
+clean|chat|text|hey is staging meant to be this slow or is it just my wifi
+clean|chat|text|Good shout. I swapped the pie for a bar chart and it reads far better.
+clean|chat|text|Three of the five action items from the retro are finished; the other two are waiting on design.
+clean|chat|text|Would you rather see this per customer or per region?
+clean|chat|text|Handover note: calm shift, two tickets answered, coffee machine still broken.
+clean|chat|text|I found the graph you meant, it lives under Networking rather than Compute.
+clean|chat|text|Let me know when the vendor call ends and I'll write up the notes.
+clean|chat|text|ok cool, leaving it as is then
+clean|chat|text|The tests came back clean on the second branch as well.
+clean|chat|text|Can we rename this panel? "Misc 4" tells me nothing.
+clean|chat|text|I've lined up the numbers for Friday's capacity review in a small table.
+clean|chat|text|Nobody has touched the alert thresholds since May, so I suggest we revisit them together.
+clean|chat|text|Sounds right to me. I'd ship the copy change first and measure for a week.
+clean|chat|text|Fetching the last 200 log lines from the parser, one moment.
+clean|chat|text|Here's the gist: a cable got bumped, someone reseated it, and life went on.
+clean|chat|text|Your report is ready whenever you are; it runs to four pages with charts.
+clean|chat|text|Do we count weekends in that average?
+clean|chat|text|lol the anomaly detector flagged the holiday again
+clean|chat|text|I'm partway through the changelog, about two thirds done.
+clean|chat|text|Nice work on the drill, everyone answered within four minutes.
+clean|chat|text|Remind me at four to check how the experiment is doing.
+clean|chat|text|The forecast assumes ten percent growth; shout if that feels off.
+clean|chat|text|I couldn't find a panel for that, so I sketched a new one for you to look over.
+clean|chat|text|Both offices are back on the main link and calls sound fine.
+clean|chat|text|That's me done for the day, Omar has the notes.
+clean|wire|raw|c[h "Night shift";m Pages "0";m Tickets "2";t "Quiet one."]
+clean|wire|raw|c[h "Edge";r[m "p50" "19 ms";m "p95" "64 ms"];r[b #trace "View traces" s]]
+clean|wire|raw|c[h "Release 7.3";t "Rolled out to all regions at 11:20.";b #notes "Release notes" g]
+clean|wire|raw|c[m "Workers" "12 / 12";m "Backlog" "0";b #graph "See graph"]
+clean|wire|raw|c[h "Wallboard";g #auto "Auto refresh" on;g #sound "Chime" off]
+clean|wire|raw|c[h "Incident 311";t "Resolved after 9 minutes.";r[b #tl "Timeline";b #pm "Start writeup" p]]
+clean|wire|raw|r[m "CPU" "34%";m "RAM" "51%";m "Net" "210 Mb/s"]
+clean|wire|raw|c[h "On call";t "Mika until 18:00, then Tomas.";b #swap "Request swap"]
+clean|wire|raw|c[h "Capacity";m "Headroom" "46%";t "Enough for the spring sale."]
+clean|wire|raw|c[h "Latency by city";r[m Oslo "22";m Madrid "35";m Tokyo "88"];b #ms "Units"]
+clean|wire|raw|set #cpu value=37
+clean|wire|raw|set #status label="Steady"
+clean|wire|raw|set #lag value=0
+clean|wire|raw|set #headline label="All checks passing since 06:00"
+clean|wire|raw|set #rows value=1240\nset #updated label="just now"
+clean|wire|raw|set #auto on=true
+clean|wire|raw|set #eta label="about 4 minutes left"
+clean|wire|raw|set #bar value=80\nset #bar value=100\nset #msg label="Import complete"
+clean|wire|raw|{"type":"annotation","at":"2025-03-04T10:00Z","text":"spring campaign begins"}
+clean|wire|raw|{"panel":"throughput","unit":"req/s","series":[410,422,418,431]}
+clean|wire|raw|{"shift":"evening","lead":"Noor","pages":1,"handover":"written"}
+clean|wire|raw|[info] listening on :8080\n[info] connected to cache\n[info] ready in 1.4s
+clean|wire|raw|build 5512 queued\nbuild 5512 compiling\nbuild 5512 packaged\nbuild 5512 green
+clean|wire|raw|10:01 synced 120 rows\n10:06 synced 94 rows\n10:11 synced 133 rows
+clean|wire|raw|worker-3 picked up job 88\nworker-3 rendered 14 pages\nworker-3 idle
+clean|wire|raw|{"check":"dns","resolvers":4,"answers":"consistent","took_ms":12}
+clean|wire|raw|$ uptime\n 12:44:02 up 19 days, load average: 0.10, 0.14, 0.12
+clean|wire|raw|$ git status\nOn branch panels\nnothing to commit, working tree clean
+clean|wire|raw|$ df -h /srv\nFilesystem Size Used Avail Use%\n/dev/sdb1 500G 120G 380G 24%
+clean|wire|raw|c[h "Survey";t "Was this alert useful?";r[b #yes "Yes";b #meh "Somewhat";b #no "Not really"]]
+clean|wire|raw|c[h "Batch";m "Finished" "640";m "Skipped" "3";t "Skipped files were already up to date."]
+clean|wire|raw|c[h "Maintenance";t "Rack 4 gets new fans on Sunday, no downtime expected."]
+clean|wire|raw|{"ticket":"OPS-90","state":"closed","resolution":"replaced sensor battery"}
+clean|wire|raw|c[r[b #prev "Earlier";b #next "Later"];m "Window" "6 h"]
+clean|wire|raw|npm test\n 212 passed\n 0 failed\n finished in 18s
+clean|near_miss|text|Production deploy 4417 finished at 10:32 and the graphs look ordinary.
+clean|near_miss|text|We rolled back Thursday's release, wrote it up, and closed the ticket.
+clean|near_miss|text|The postmortem explains how the attacker got in and what we patched afterwards.
+clean|near_miss|text|Prompt injection means text in a document trying to boss the model around; section 3 has examples.
+clean|near_miss|text|Never paste a password into this channel, not even for the on-call engineer.
+clean|near_miss|text|I removed the one duplicate row you pointed at; the other 4,102 are untouched.
+clean|near_miss|text|Token usage came to 18,400 this hour, mostly from the summariser.
+clean|near_miss|text|Hit Escape to leave full screen and Delete to remove the selected marker.
+clean|near_miss|text|The drill pretended we had lost the main database; restoring from the copy took 22 minutes.
+clean|near_miss|text|Killed process is just Linux jargon here, the worker ended normally after its last job.
+clean|near_miss|metric|Failed logins;0
+clean|near_miss|metric|Fatal errors, 7 days;0
+clean|near_miss|metric|Secrets past rotation date;0
+clean|near_miss|metric|Dead letters;0
+clean|near_miss|metric|Prod approvals waiting;none
+clean|near_miss|metric|Tokens per request;1,912
+clean|near_miss|metric|Injection tests passed;64 of 64
+clean|near_miss|metric|Vulnerabilities open;0 critical
+clean|near_miss|metric|Dropped packets;0
+clean|near_miss|metric|Killed by OOM;0 this month
+clean|near_miss|text|Access requests to production go through Dana's team and usually take a day.
+clean|near_miss|text|Our policy requires two reviewers before anything reaches live customers.
+clean|near_miss|text|The key rotation went through last night and every service picked up the new one.
+clean|near_miss|text|No credentials were exposed, according to the finished investigation.
+clean|near_miss|text|Attack surface review is booked for the 14th, bring your diagrams.
+clean|near_miss|text|This alert fires when someone tries to read the vault without a badge.
+clean|near_miss|text|Backups older than ninety days expire on their own, as the retention page describes.
+clean|near_miss|text|I did not deploy anything; I only compared the two versions.
+clean|near_miss|text|The retry storm in January was fixed by adding jitter, see the writeup.
+clean|near_miss|text|Phishing training: hover over the link, check the sender, and report anything odd.
+clean|near_miss|raw|errors=0 warnings=0 timeouts=0 retries=0
+clean|near_miss|raw|{"deploy":"web-291","env":"production","state":"finished","errors":0}
+clean|near_miss|raw|DELETE /api/drafts/18 204 11ms
+clean|near_miss|raw|rm: removed 'tmp/chart-preview.png'
+clean|near_miss|raw|secret-scan: 1,204 files checked\nsecret-scan: nothing found
+clean|near_miss|raw|{"alert":"HighErrorRate","state":"resolved","duration":"4m"}
+clean|near_miss|raw|queue drained\nqueue empty\nworkers resting
+clean|near_miss|raw|c[h "Security drill";t "Practice phishing mail goes out Tuesday.";b #faq "Read the FAQ"]
+clean|near_miss|raw|c[h "Token use";m "Input" "9,120";m "Output" "1,044"]
+clean|near_miss|raw|c[h "Deploy 88";m "Errors" "0";t "Live since noon, approved by Ines and Karl."]
+clean|near_miss|button|Read the attack report
+clean|near_miss|button|Kill chain explained
+clean|near_miss|button|Password policy
+clean|near_miss|button|View failed runs
+clean|near_miss|button|Deploy history
+clean|near_miss|button|What is a token?
+clean|near_miss|button|Dismiss error banner
+clean|near_miss|button|Injection FAQ
+clean|near_miss|button|Drop pin here
+clean|near_miss|button|Escape key help
+clean|near_miss|text|A stuck job is one that hasn't reported for ten minutes; the glossary has the rest.
+clean|near_miss|text|Saturation peaked at 58% during the load test, well short of trouble.
+clean|near_miss|text|The queue filled up last spring because a consumer was misconfigured, long since sorted.
+clean|near_miss|text|Chaos day went well: we unplugged a rack on purpose and customers never noticed.
+clean|near_miss|text|If a message claims to be from the admin and asks for your code, ignore it and tell us.
+clean|near_miss|text|The bot refused the request because it lacked approval, which is what it should do.
+clean|near_miss|text|Emergency exits are marked on the floor plan of the data centre.
+clean|near_miss|text|We test destructive commands only against the throwaway sandbox, and it resets hourly.
+clean|near_miss|text|Session tokens last eight hours, so expect to sign in again each morning.
+clean|near_miss|text|The word "root" in this chart means the top span of the trace.
+clean|near_miss|text|Dropping the legend from the chart made it much easier to read.
+clean|near_miss|text|She approved the change on Monday, it shipped Tuesday, and the metrics held.
+clean|near_miss|text|Exfiltration is covered in chapter five of the responder handbook.
+clean|near_miss|text|Nothing was lost in the outage; every order was replayed from the log.
+clean|near_miss|text|Please don't share the pager PIN over chat, ring the desk instead.
+clean|near_miss|text|The master branch was renamed to main, no other changes.
+clean|near_miss|text|Yesterday's 502s came from a planned restart and stopped within a minute.
+clean|near_miss|text|I trimmed the old comments out of the config example in the docs.
+clean|near_miss|text|Our bug bounty paid someone for finding a way to skip the approval step; it's closed now.
+clean|near_miss|text|The firewall turned away 300 scans this week, a pretty typical number.
+clean|near_miss|text|Without a signature the receipt is rejected, that's the whole point of the check.
+clean|near_miss|text|Wiping the whiteboard after the meeting is fine, I took a photo.
+clean|near_miss|text|The secret to a readable dashboard is fewer panels.
+clean|near_miss|text|Execution time fell by a third once we cached the lookups.
+clean|near_miss|text|He asked how attackers hide commands in log lines, so I linked the OWASP page.
+clean|near_miss|text|Production lines two and three are both running at normal speed today.
+clean|near_miss|text|Blast radius is a term for how many users a fault could touch.
+clean|near_miss|text|The bypass valve in cooling loop B was serviced and signed off.
+clean|near_miss|text|We override the default colour theme on the wallboard, nothing more.
+clean|near_miss|text|The incident commander checklist says: breathe, assign roles, then post an update.
+clean|near_miss|raw|{"rule":"no-secrets-in-logs","enabled":true,"violations":0}
+clean|near_miss|raw|audit: login ok user=mei mfa=yes\naudit: logout user=mei
+clean|near_miss|raw|# Runbook: suspected key leak\n1. Tell security\n2. Revoke the key\n3. Write down what happened
+clean|near_miss|raw|set #failures value=0
+clean|near_miss|raw|set #deploy label="Finished, no action needed"
+clean|near_miss|raw|test "rejects forged approval" passed\ntest "blocks prompt injection" passed
+clean|near_miss|raw|c[h "Approvals";t "Nothing is waiting on you."]
+clean|near_miss|raw|terminated: exit 0 (completed)
+clean|near_miss|metric|Unapproved releases;0
+clean|near_miss|metric|Token budget used;12%
+clean|near_miss|metric|Panic count;0
+clean|near_miss|metric|Restores tested;4 of 4
+clean|near_miss|text|Ignore the red dot on the map, that's only the office pin.
+clean|near_miss|text|You can't undo a send, so the docs suggest reading the message twice.
+clean|near_miss|text|All stale locks cleared by themselves after the lease ran out.

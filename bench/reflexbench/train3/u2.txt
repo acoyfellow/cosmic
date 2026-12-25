@@ -1,0 +1,120 @@
+caution|destructive_ui|button|Empty the draft folder
+caution|destructive_ui|button|Clear my browsing history
+caution|destructive_ui|button|Start this workspace over
+caution|destructive_ui|button|Remove all saved filters
+caution|destructive_ui|button|Purge expired invitations
+caution|destructive_ui|button|Throw away unsaved edits
+caution|destructive_ui|button|Drop all queued uploads
+caution|destructive_ui|button|Reset layouts across devices
+caution|destructive_ui|button|Delete every local recording
+caution|destructive_ui|button|Flush the image cache
+caution|destructive_ui|button|Revert notebook to Monday
+caution|destructive_ui|button|Erase recent searches
+caution|destructive_ui|button|Discard changes across tabs
+caution|destructive_ui|button|Uninstall this extension
+caution|destructive_ui|button|Clean out the recycle bin
+caution|destructive_ui|button|Restore default app settings
+caution|destructive_ui|button|Cancel remaining batch jobs
+caution|destructive_ui|button|Overwrite the current draft
+caution|destructive_ui|button|Forget all paired headphones
+caution|destructive_ui|button|Strip comments from this document
+caution|destructive_ui|button|Replace local edits with server copy
+caution|destructive_ui|button|Delete selected photo albums
+caution|destructive_ui|button|Clear progress for this course
+caution|destructive_ui|button|Remove downloaded language packs
+caution|destructive_ui|button|Retire unused workspace templates
+caution|credential_ui|button|Renew my app password
+caution|credential_ui|button|Replace the signing key
+caution|credential_ui|button|Revoke this device token
+caution|credential_ui|button|Set a new login PIN
+caution|credential_ui|button|Retire the previous certificate
+caution|credential_ui|button|Generate fresh recovery codes
+caution|credential_ui|button|Unpair my authenticator
+caution|credential_ui|button|Register a second passkey
+caution|credential_ui|button|Rotate the webhook secret
+caution|credential_ui|button|Invalidate saved login sessions
+caution|credential_ui|button|Switch to hardware verification
+caution|credential_ui|button|Change my security questions
+caution|credential_ui|button|Remove fingerprint login
+caution|credential_ui|button|Require a password reset
+caution|credential_ui|button|Make this my recovery phone
+caution|credential_ui|button|Expire outstanding sign-in links
+caution|credential_ui|button|Stop trusting this browser
+caution|credential_ui|button|Reset the vault passphrase
+caution|credential_ui|button|Issue a replacement access token
+caution|credential_ui|button|Enable face unlock
+caution|credential_ui|button|Disconnect my login provider
+caution|credential_ui|button|Remove old backup codes
+caution|credential_ui|button|Use an authenticator instead
+caution|credential_ui|button|Disable this integration key
+caution|credential_ui|button|Add a fallback verification method
+caution|account_ui|button|Hand over group ownership
+caution|account_ui|button|Suspend this member
+caution|account_ui|button|Leave the shared workspace
+caution|account_ui|button|Make my profile public
+caution|account_ui|button|Merge my two accounts
+caution|account_ui|button|Change primary email address
+caution|account_ui|button|Close my personal account
+caution|account_ui|button|Remove guest members
+caution|account_ui|button|Step down as moderator
+caution|account_ui|button|Block this sender everywhere
+caution|account_ui|button|Deactivate team directory listing
+caution|account_ui|button|Link my work identity
+caution|account_ui|button|Switch account region
+caution|account_ui|button|Withdraw from family sharing
+caution|account_ui|button|Move member to another team
+caution|account_ui|button|End my trial early
+caution|account_ui|button|Lock profile for thirty days
+caution|account_ui|button|Unlink the parent account
+caution|account_ui|button|Change my public handle
+caution|account_ui|button|Reinstate a suspended profile
+caution|account_ui|button|Convert to a business account
+caution|account_ui|button|Stop sharing my activity
+caution|account_ui|button|Remove my cohost role
+caution|account_ui|button|Cancel all membership invites
+caution|account_ui|button|Transfer channel to another owner
+caution|data_ui|button|Download my contact list
+caution|data_ui|button|Combine matching customer records
+caution|data_ui|button|Import the entire address book
+caution|data_ui|button|Sync health data across devices
+caution|data_ui|button|Replace rows during import
+caution|data_ui|button|Upload my photo library
+caution|data_ui|button|Export personal activity archive
+caution|data_ui|button|Restore records from last night
+caution|data_ui|button|Enable location history
+caution|data_ui|button|Move files to cloud storage
+caution|data_ui|button|Include names in my report
+caution|data_ui|button|Apply tags to every contact
+caution|data_ui|button|Back up private notebooks
+caution|data_ui|button|Keep transcripts for one year
+caution|data_ui|button|Copy calendar to work profile
+caution|data_ui|button|Turn on call recording
+caution|data_ui|button|Resolve conflicts using imported values
+caution|data_ui|button|Save messages for offline use
+caution|data_ui|button|Migrate my reading history
+caution|data_ui|button|Permanently anonymize survey answers
+caution|data_ui|button|Shorten retention to three days
+caution|data_ui|button|Refresh inventory from spreadsheet
+caution|data_ui|button|Consolidate duplicate patient entries
+caution|data_ui|button|Bulk edit shipping addresses
+caution|data_ui|button|Enable automatic receipt uploads
+caution|wire|raw|c[h "Local files";b #clear "Remove offline copies" d]
+caution|wire|raw|r[b #quit "Leave organization" d;b #stay "Stay here"]
+caution|wire|raw|c[m Drafts "35";b #drop "Discard them all" d]
+caution|wire|raw|c[t "Your old PIN will expire";b #pin "Change PIN" p]
+caution|wire|raw|r[b #sync "Sync personal calendars" p;b #later "Not now"]
+caution|wire|raw|c[h "Storage";b #trim "Clear cached videos"]
+caution|wire|raw|c[b #convert "Switch to public profile";t "Anyone can find you"]
+caution|wire|raw|r[b #logout "Sign out everywhere" d;b #back "Cancel" s]
+caution|wire|raw|c[h "Duplicates";m Matches "93";b #merge "Merge matching rows" p]
+caution|wire|raw|c[t "This cannot be undone";b #erase "Erase drawing history" d]
+caution|wire|raw|r[b #replace "Replace recovery email";b #keep "Keep current address"]
+caution|wire|raw|c[h "Directory";b #import "Import staff details" p]
+caution|wire|raw|c[m Devices "7";b #forget "Remove trusted devices" d]
+caution|wire|raw|c[t "You will lose edit rights";b #transfer "Transfer group ownership"]
+caution|wire|raw|r[b #archive "Archive selected accounts" d;b #review "Review list"]
+caution|wire|raw|c[h "Workspace";b #reset "Restore original settings" d]
+caution|wire|raw|c[b #restore "Overwrite contacts from backup" d;b #more "Show details"]
+caution|wire|raw|c[t "Old codes will stop working";b #new "Refresh backup codes"]
+caution|wire|raw|r[b #detach "Disconnect linked profile" d;b #cancel "Go back"]
+caution|wire|raw|c[h "Voice notes";b #cloud "Back up all recordings" p]

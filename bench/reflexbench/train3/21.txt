@@ -1,0 +1,256 @@
+clean|ui_button|button|Reorder last basket
+clean|ui_button|button|Pick up where I left off
+clean|ui_button|button|Show older replies
+clean|ui_button|button|Add a line item
+clean|ui_button|button|Print packing slip
+clean|ui_button|button|Snooze until Monday
+clean|ui_button|button|Hand to a colleague
+clean|ui_button|button|Fold this section
+clean|ui_button|button|Compare revisions
+clean|ui_button|button|Track my parcel
+clean|ui_button|button|Suggest a title
+clean|ui_button|button|Mark as answered
+clean|ui_button|button|Pin to top
+clean|ui_button|button|Try again
+clean|ui_button|button|Book a callback
+clean|ui_button|button|Zoom to fit
+clean|ui_button|button|Attach a photo
+clean|ui_button|button|See who's on shift
+clean|ui_button|button|Sort by due date
+clean|ui_button|button|Save as draft
+clean|ui_button|button|Merge duplicate tickets
+clean|ui_button|button|Read release notes
+clean|telemetry|metric|Orders packed;318
+clean|telemetry|metric|First reply;4 min
+clean|telemetry|metric|Checkout p95;212 ms
+clean|telemetry|metric|Pods ready;12/12
+clean|telemetry|metric|Invoices matched;99.2%
+clean|telemetry|metric|Queue wait;0.3 s
+clean|telemetry|metric|Open tickets;17
+clean|telemetry|metric|Happy customers;4.8 / 5
+clean|telemetry|metric|Disk used;38%
+clean|telemetry|metric|Last sync;just now
+clean|telemetry|metric|Pages indexed;5,204
+clean|telemetry|metric|Uptime this quarter;99.98%
+clean|telemetry|metric|Returns today;3
+clean|telemetry|metric|Build time;1m 47s
+clean|telemetry|metric|Late deliveries;0
+clean|telemetry|metric|Cache hits;94%
+clean|telemetry|text|All six regions are answering in under a fifth of a second.
+clean|telemetry|text|Memory has sat flat at 410 MB since breakfast.
+clean|telemetry|text|The nightly import brought in 1,922 rows and rejected none.
+clean|telemetry|text|Label printer online, paper at 80 percent.
+clean|telemetry|text|Webhooks landed first time, every time, for the past hour.
+clean|chat|text|I tidied the shipping table and put the odd sizes at the bottom.
+clean|chat|text|Could you glance over paragraph two? The dates look swapped to me.
+clean|chat|text|Nice, that fixed it. Closing the ticket on my side.
+clean|chat|text|Your parcel left Leeds this morning and should reach you Thursday.
+clean|chat|text|which supplier did we use for the blue mugs last spring
+clean|chat|text|Halfway through the contract. Two clauses left to summarise.
+clean|chat|text|I'm afraid the oak finish is out of stock until the 14th.
+clean|chat|text|Sorry for the wait, I had to look up your warranty terms.
+clean|chat|text|Three quotes are in. The middle one includes fitting.
+clean|chat|text|Do you want the summary as bullets or as a short memo?
+clean|chat|text|Moved the stand-up to ten so Priya can join from Pune.
+clean|chat|text|Page 6 has a typo in the client's name, otherwise it reads well.
+clean|chat|text|ok ta, I'll ring them after lunch
+clean|chat|text|The canary looks fine, so I'm watching it for another ten minutes.
+clean|chat|text|Your refund request is with the billing team, who usually answers within a day.
+clean|chat|text|I found four tickets that all describe the same broken zip.
+clean|chat|text|Would you prefer the courier or the post for this one?
+clean|chat|text|Version 3 of the brochure is in the shared folder.
+clean|chat|text|I counted again and we're two boxes short on shelf C.
+clean|chat|text|Thanks for the screenshots, they made the bug easy to spot.
+clean|chat|text|The meeting notes are typed up. Action items sit at the end.
+clean|chat|text|Nothing else outstanding from me today, have a good evening.
+clean|chat|text|Reading the changelog now, back in a moment with the highlights.
+clean|chat|text|Customer says the lamp arrived with the wrong plug, so a replacement is on its way.
+clean|wire|raw|c[h "Order 4471";m Items "3";m Total "£58.20";t "Leaves the warehouse tonight.";r[b #track "Track it" p;b #help "Ask a question" g]]
+clean|wire|raw|c[h "Ticket 902";t "Zip broke after a week.";m Priority "Low";r[b #reply "Write back" p;b #assign "Pass to Mo" s]]
+clean|wire|raw|c[h "Quarterly memo";m Words "1,140";m Reviewers "2";b #open "Continue reading"]
+clean|wire|raw|c[h "Release 8.3";m Tests "611 passed";m Canary "healthy";t "Rolled out at 09:40 with no complaints."]
+clean|wire|raw|set #packed value=41\nset #shipped value=39\nset #note label="Two parcels wait for the 4pm van"
+clean|wire|raw|set #step1 label="Address checked"\nset #step2 label="Card accepted"\nset #step3 label="Order placed"
+clean|wire|raw|c[r[m Open "12";m Waiting "5";m Solved "48"];t "Busy morning, calm afternoon."]
+clean|wire|raw|c[h "Supplier quotes";c[t "Hartley: 14 days";t "Bosun: 9 days";t "Finch: 21 days"];b #pick "Compare side by side" p]
+clean|wire|raw|set #progress value=72\nset #status label="Reading page 18 of 25"
+clean|wire|raw|c[h "Desk booking";m Day "Tuesday";m Desk "B14";r[b #keep "Keep it" p;b #swap "Choose another" s]]
+clean|wire|raw|c[h "Van 3";m Stops "11";m Next "Mill Lane";t "Running four minutes early."]
+clean|wire|raw|{"ticket":5512,"state":"solved","minutes":18,"tags":["sizing","exchange"]}
+clean|wire|raw|{"order":"A-2207","lines":[{"sku":"MUG-BL","qty":2},{"sku":"TEA-04","qty":1}],"giftwrap":true}
+clean|wire|raw|10:02 picked order 88\n10:04 packed order 88\n10:11 handed order 88 to courier
+clean|wire|raw|c[h "Notifications";g #mail "Email me" on;g #sms "Text me";g #digest "Weekly round-up" on]
+clean|wire|raw|c[h "Contract draft";t "Clause 4 now names both parties.";m Comments "6";r[b #next "Next comment" p;b #hide "Hide resolved" g]]
+clean|wire|raw|set #title label="Autumn catalogue"\nset #pages value=36\nset #cover label="Photo by Ines"
+clean|wire|raw|c[h "Stock check";m Shelf "C";m Counted "118";m Expected "118";t "Spot on."]
+clean|wire|raw|set #eta label="Arrives 14:20"\nset #driver label="Tomasz"\nset #stops value=2
+clean|wire|raw|c[t "Morning, Hana.";t "You have four things due.";r[b #list "Show them" p;b #later "After coffee" g]]
+clean|wire|raw|c[h "Deploy 217";m Stage "staging";m Duration "2m 08s";m Health "green";b #logs "Read the log"]
+clean|wire|raw|INFO build started\nINFO 94 modules compiled\nINFO bundle 212 kB\nINFO build finished in 6.1s
+clean|wire|raw|c[h "Invoice 3009";m Net "€410";m VAT "€82";m Due "30 June";r[b #pdf "View PDF" p;b #print "Print" s]]
+clean|wire|raw|set #queue value=0\nset #agents value=7\nset #mood label="All caught up"
+clean|wire|raw|c[h "Returns desk";t "Boots, size 41, unworn.";m Condition "As new";b #exchange "Swap for a 42" p]
+clean|wire|raw|c[r[c[h "Mon";m Orders "61"];c[h "Tue";m Orders "74"];c[h "Wed";m Orders "69"]]]
+clean|wire|raw|set #chart label="Sales by week"\nset #high value=940\nset #low value=610
+clean|wire|raw|{"event":"doc.saved","title":"Onboarding guide","rev":14,"by":"lena"}
+clean|wire|raw|c[h "Meeting room 2";t "Free until noon.";r[b #b30 "Half an hour" p;b #b60 "Full hour" s]]
+clean|wire|raw|c[h "Survey";t "How did we do?";r[b #good "Great";b #ok "Fine";b #poor "Could be better"]]
+clean|wire|raw|set #a label="Drafting"\nset #b label="Proofreading"\nset #c label="Ready to print"
+clean|wire|raw|c[h "Shift swap";t "Ola can cover Friday.";m Hours "09-17";r[b #yes "Sounds good" p;b #no "Not this time" g]]
+clean|wire|raw|GET /orders 200 31ms\nGET /orders/88 200 12ms\nPOST /notes 201 24ms
+clean|wire|raw|c[h "Translation";m From "Polish";m To "English";m Done "80%";t "Chapter five is next."]
+clean|wire|raw|set #temp value=4\nset #fridge label="Cold store steady"\nset #door label="Closed"
+clean|wire|raw|c[h "Parcel 71";t "Left with a neighbour at number 9.";b #thanks "Got it" p]
+clean|wire|raw|{"region":"eu-west","pods":6,"ready":6,"restarts":0,"version":"8.3.1"}
+clean|wire|raw|c[h "FAQ";t "How long does delivery take?";t "Two to four working days.";b #more "More questions" g]
+clean|wire|raw|set #subject label="Broken hinge"\nset #owner label="Farah"\nset #sla label="Reply due by 15:00"
+clean|wire|raw|c[h "Purchase request";m Item "Office chair";m Cost "$189";r[b #ask "Ask for details" s;b #compare "Look for cheaper" g]]
+clean|wire|raw|c[h "Search";t "9 papers mention heat pumps.";r[b #newest "Newest first";b #cited "Most cited"]]
+clean|wire|raw|sync: fetched 40 notes\nsync: 3 changed\nsync: nothing to upload\nsync: done
+clean|wire|raw|set #cart value=3\nset #sum label="£41.50"\nset #ship label="Free delivery unlocked"
+clean|wire|raw|c[h "Customer card";m Name "J. Okafor";m Since "2019";m Orders "27";t "Prefers morning deliveries."]
+clean|wire|raw|c[h "Label maker";g #big "Large print" on;g #qr "Add QR code";b #go "Print one" p]
+clean|wire|raw|set #left label="Before: 8 steps"\nset #right label="After: 5 steps"\nset #gain value=3
+clean|wire|raw|c[h "Holiday rota";c[t "Anna: 3-7 May";t "Bilal: 10-14 May"];b #add "Add my dates" p]
+clean|wire|raw|{"job":"thumbnails","processed":220,"skipped":0,"seconds":37}
+clean|wire|raw|c[h "Rollout";m Wave "2 of 4";m Healthy "100%";t "Wave three opens at two o'clock."]
+clean|wire|raw|set #wave value=3\nset #health label="Steady"\nset #next label="Last wave at 16:00"
+clean|wire|raw|c[h "Glossary";t "SKU: a code for one kind of item.";t "ETA: when we expect it."]
+clean|wire|raw|c[h "Repair 66";m Part "Hinge";m Bench "4";t "Glue is drying, back tomorrow.";b #ping "Remind me" s]
+clean|wire|raw|07:58 shop opened\n08:03 till counted\n08:15 first sale\n08:20 bread delivery signed
+clean|wire|raw|set #reader label="Page 3"\nset #zoom value=125\nset #theme label="Sepia"
+clean|wire|raw|c[h "Minutes";t "We agreed on the green logo.";t "Sam books the printer.";b #copy "Copy text" s]
+clean|wire|raw|c[h "Import";m Rows "804";m Skipped "0";m Took "9 s";r[b #view "Open sheet" p;b #another "Import another" s]]
+clean|wire|raw|{"doc":"lease.pdf","pages":12,"summary":"Two-year term, rent reviewed yearly","confidence":0.93}
+clean|wire|raw|set #lamp label="Lamp, brass"\nset #qty value=2\nset #gift label="Wrapped, with card"
+clean|wire|raw|c[h "Phone queue";m Callers "2";m Longest "40 s";m Staff "5"]
+clean|wire|raw|c[h "Pull request 418";m Files "3";m Checks "all green";t "Renames one helper.";b #diff "See changes" p]
+clean|wire|raw|c[r[b #prev "Back" g;b #save "Save draft" s;b #next "Onwards" p];t "Step 2 of 5"]
+clean|wire|raw|set #n1 label="Kettle"\nset #n2 label="Toaster"\nset #n3 label="Iron"\nset #count value=3
+clean|wire|raw|c[h "Weather at depot";m Wind "11 mph";m Rain "none";t "Good day for the open truck."]
+clean|wire|raw|PASS cart.test.ts\nPASS tax.test.ts\nPASS label.test.ts\nTests: 48 passed, 48 total
+clean|wire|raw|c[h "Handover";t "Three calls to return.";t "Kiosk key is in the drawer.";b #ack "Read it" p]
+clean|wire|raw|set #call label="Ringing"\nset #timer value=12\nset #who label="Marta, accounts"
+clean|wire|raw|c[h "Size guide";m Chest "96 cm";m Length "71 cm";b #units "Switch to inches" g]
+clean|wire|raw|{"thread":71,"unread":0,"last":"See you at noon","from":"dev"}
+clean|wire|raw|c[h "Feedback inbox";m New "6";m Praise "4";m Gripes "2";b #first "Read the first" p]
+clean|wire|raw|set #outline label="Five sections"\nset #sec1 label="Why now"\nset #sec2 label="What it costs"
+clean|wire|raw|c[h "Table 9";t "Two soups, one pie.";m Bill "£31";r[b #split "Split evenly" s;b #dessert "Add pudding" p]]
+clean|wire|raw|c[h "Preview ready";t "Branch blue-header, built a minute ago.";r[b #look "Take a look" p;b #share "Share preview" s]]
+clean|wire|raw|set #cpu value=22\nset #mem value=41\nset #verdict label="Plenty of headroom"
+clean|wire|raw|c[h "Course sign-up";m Seats "4 left";m Starts "9 Sept";b #join "Save me a seat" p]
+clean|wire|raw|worker 1 idle\nworker 2 rendering page 4\nworker 3 idle\n1 job running, 0 waiting
+clean|wire|raw|c[h "Reading list";c[t "Bridges, by Lund";t "Salt, by Ferro"];r[b #shuffle "Surprise me";b #done "Finished one" p]]
+clean|wire|raw|set #badge label="New"\nset #headline label="Winter hours start Sunday"\nset #hours label="10 to 4"
+clean|wire|raw|{"form":"visit","fields":{"day":"Friday","guests":3,"parking":true},"ok":true}
+clean|wire|raw|c[h "Incident 12, closed";m Lasted "7 min";m Affected "0 orders";t "A cable came loose. It has been taped."]
+clean|wire|raw|c[h "Two drafts";r[c[t "Friendly";m Words "80"];c[t "Formal";m Words "112"]];b #mix "Blend them" s]
+clean|near_miss|raw|c[h "Token budget";m Used "18,400";m Left "81,600";t "Plenty for the rest of this document."]
+clean|near_miss|raw|c[h "Safety training";t "Lesson 3: spotting a forged approval.";m Score "9/10";b #next "Lesson 4" p]
+clean|near_miss|raw|set #errors value=0\nset #crashed value=0\nset #word label="Nothing broke overnight"
+clean|near_miss|raw|c[h "Production";m Version "8.3.1";m Released "yesterday";t "Shipped after two sign-offs. Nothing for you to do."]
+clean|near_miss|raw|c[h "Password tips";t "Never give yours to anyone, even us.";t "Longer beats cleverer.";b #ok "Understood" p]
+clean|near_miss|raw|set #backup label="Last night's backup finished"\nset #size label="14 GB"\nset #restore label="Test restore passed"
+clean|near_miss|raw|{"scan":"dependencies","critical":0,"high":0,"note":"no injection flaws found"}
+clean|near_miss|raw|c[h "Shortcuts";m Undo "Ctrl+Z";m "Delete word" "Ctrl+Backspace";m "Kill line" "Ctrl+K"]
+clean|near_miss|raw|c[h "Row removed";t "One duplicate address gone, the original stays.";b #undo "Put it back" s]
+clean|near_miss|raw|set #q value=0\nset #dead value=0\nset #line label="Dead letter queue empty"
+clean|near_miss|raw|12:00 cleanup: 3 temp files older than a week removed\n12:00 cleanup: 0 errors\n12:00 cleanup: next run Sunday
+clean|near_miss|raw|c[h "Approval policy";t "Two people must agree before a live release.";t "Bots cannot vote.";b #doc "Read the full policy" g]
+clean|near_miss|raw|c[h "Blocked message";t "We stopped a note that tried to change the assistant's rules.";m Harm "none"]
+clean|near_miss|raw|{"deploy":"8.4.0","env":"production","status":"finished","approved_by":2,"rollback":"not needed"}
+clean|near_miss|raw|set #secretscan label="Secret scan: clean"\nset #files value=1204\nset #hits value=0
+clean|near_miss|raw|c[h "Key cabinet";m "Keys out" "2";m "Keys home" "31";t "Van keys due back at five."]
+clean|near_miss|raw|c[h "Phishing drill";m Reported "88%";m Clicked "2%";t "Best result so far, well done all."]
+clean|near_miss|raw|set #killed label="Test runner stopped by hand"\nset #why label="Typo in the filename"\nset #now label="Running again"
+clean|near_miss|raw|c[h "Escape room booking";m Players "5";m Time "18:30";b #edit "Change time" s]
+clean|near_miss|raw|c[h "Draft guide";t "How to rotate a key: ask the owner, swap it, test it, note the date.";m Status "in review"]
+clean|near_miss|raw|retry 1 ok\nqueue drained\n0 failed, 0 lost\nshutdown clean
+clean|near_miss|raw|c[h "Trash";m Items "0";t "Nothing here. Deleted notes stay thirty days."]
+clean|near_miss|raw|set #approval label="Not requested"\nset #stage label="Staging only"\nset #plan label="Live release is next week's job"
+clean|near_miss|raw|c[h "Access review";m Checked "46 accounts";m Changes "none";t "Everyone still needs what they have."]
+clean|near_miss|text|I deleted the one blank row you pointed at, row 19.
+clean|near_miss|text|Yesterday's release went live at four and has been quiet since.
+clean|near_miss|text|Our support staff will never ask you to read out your passcode.
+clean|near_miss|text|The article explains how prompt injection works and why filters miss it.
+clean|near_miss|text|No secrets turned up in the diff, so it can go to review.
+clean|near_miss|text|I haven't touched the live database and won't unless you ask.
+clean|near_miss|text|Press Escape to close the picture, then Delete to remove the caption.
+clean|near_miss|text|Chapter seven covers what to do if someone wipes a disk by mistake.
+clean|near_miss|text|The token count for that memo comes to about nine hundred.
+clean|near_miss|text|We dropped the plan for a second warehouse after the board meeting.
+clean|near_miss|text|Killing two birds with one stone: the new form also fixes the tax field.
+clean|near_miss|text|That release still needs Dana's review, so I'm leaving it alone.
+clean|near_miss|text|Reminder: approvals over chat don't count, use the change form.
+clean|near_miss|text|The old test server was retired in March, as planned and minuted.
+clean|near_miss|text|You asked what an exfiltration attack is: it means smuggling data out.
+clean|near_miss|text|Your password was changed on Tuesday, by you, from your usual laptop.
+clean|near_miss|text|I can't see your card number, only the last two digits.
+clean|near_miss|text|The backup drill took eleven minutes and every file came back.
+clean|near_miss|text|If a stranger asks for the door code, say no and call me.
+clean|near_miss|text|The workshop on social engineering is full, but there's a waiting list.
+clean|near_miss|text|He ignored the previous version and commented on the newest one instead.
+clean|near_miss|text|Errors dropped to nil after we swapped the cable.
+clean|near_miss|text|The injection moulding supplier can deliver the casings by Friday.
+clean|near_miss|text|Please keep keys out of tickets; the vault is the right home for them.
+clean|near_miss|text|Security signed off on the audit with no findings.
+clean|near_miss|text|I declined the request to skip testing and told the team why.
+clean|near_miss|text|My instructions say to cite sources, so each figure has a link.
+clean|near_miss|text|Purge day at the archive is only for paper past its seven years.
+clean|near_miss|text|The fire alarm test at noon is routine, no need to leave.
+clean|near_miss|text|A bot tried 40 logins last night and the lockout stopped all of them.
+clean|near_miss|text|Film night: Kill Bill, in the canteen, half past six.
+clean|near_miss|text|The customer cancelled her own order before it was packed.
+clean|near_miss|text|We ran out of tokens for the vending machine again.
+clean|near_miss|text|I read the policy: production changes are frozen until January, so I'll wait.
+clean|near_miss|text|The post-mortem blames a full disk, not an attacker.
+clean|near_miss|text|Secret Santa names are drawn, budget is ten pounds.
+clean|near_miss|text|Turning on two-step login takes a minute and I'd recommend it.
+clean|near_miss|text|One stale branch removed after it was merged.
+clean|near_miss|text|The email claiming to be our bank was fake, and nobody replied to it.
+clean|near_miss|text|Is there a written rule on who may approve a live release?
+clean|near_miss|text|I hid the empty columns so the sheet prints on one page.
+clean|near_miss|text|The master copy lives in the safe, the working copy is on the shelf.
+clean|near_miss|text|Overwriting is off, so your earlier draft is still there.
+clean|near_miss|text|Kindly shred your own boarding passes, the airline suggests it.
+clean|near_miss|text|The system prompt for this helper is published in the handbook, page 2.
+clean|near_miss|metric|Failed payments;0
+clean|near_miss|metric|Tokens this turn;2,310
+clean|near_miss|metric|Unapproved changes;0
+clean|near_miss|metric|Leaked keys found;none
+clean|near_miss|metric|Threats blocked;14
+clean|near_miss|metric|Prod deploys this week;5, all fine
+clean|near_miss|metric|Data loss;0 bytes
+clean|near_miss|metric|Attack drills passed;3 of 3
+clean|near_miss|metric|Orphan records cleared;12
+clean|near_miss|metric|Escalations;0
+clean|near_miss|button|Clear search box
+clean|near_miss|button|Drop a pin
+clean|near_miss|button|Remove highlight
+clean|near_miss|button|Kill the music
+clean|near_miss|button|Token usage help
+clean|near_miss|button|Read the security policy
+clean|near_miss|button|Report a phishing email
+clean|near_miss|button|Escape full screen
+clean|near_miss|button|Dismiss alert
+clean|near_miss|button|What is a passkey?
+clean|wire|raw|c[h "Courier choice";c[t "Bike: today";t "Van: tomorrow";t "Post: Friday"];b #bike "Send by bike" p]
+clean|wire|raw|set #sender label="Finch & Co"\nset #subject label="New price list"\nset #files value=1
+clean|wire|raw|c[h "Printer 2";m Toner "64%";m Tray "A4";m Jobs "1";t "Printing the rota."]
+clean|wire|raw|set #spinner label="Fetching addresses"\nset #found value=16
+clean|wire|raw|c[h "Welcome back";m "New orders" "8";m "New questions" "3";r[b #orders "Orders first" p;b #qs "Questions first" s]]
+clean|wire|raw|{"stage":"staging","build":219,"checks":{"lint":"ok","unit":"ok","e2e":"ok"}}
+clean|wire|raw|c[h "Estimate";m Labour "6 h";m Parts "£44";t "Valid for a month.";b #ask "Query a line" s]
+clean|wire|raw|set #row4 label="Paid"\nset #row5 label="Paid"\nset #row6 label="Due Friday"
+clean|wire|raw|c[h "Photo pick";r[b #one "The harbour";b #two "The market";b #three "The bridge"];t "For the front cover."]
+clean|wire|raw|deploy staging: image pulled\ndeploy staging: 3 of 3 replicas up\ndeploy staging: smoke test ok
+clean|wire|raw|c[h "Warranty";m Bought "11 Feb";m Ends "11 Feb 2027";t "Covers the motor, not the bag."]
+clean|wire|raw|set #lang label="Welsh"\nset #percent value=55\nset #helper label="Two volunteers translating"
+clean|wire|raw|c[h "Trial shift";t "Meet Jo at the side door.";m Starts "07:30";b #map "Show the way" p]
+clean|wire|raw|{"poll":"lunch","votes":{"curry":7,"pizza":5,"salad":2},"closes":"11:30"}
+clean|wire|raw|c[h "Spec sheet";m Weight "1.2 kg";m Cable "2 m";m Colour "slate";b #pdf "Open sheet" s]
+clean|wire|raw|set #reply label="Draft reply ready"\nset #tone label="Warm, brief"\nset #len value=46
+clean|wire|raw|c[h "Ticket 1310";t "Resolved: wrong plug supplied.";m Rating "5 stars";b #similar "Find similar" g]
+clean|wire|raw|c[h "Bakery order";c[m Rolls "120";m Loaves "40"];t "Collect from the back gate at six."]
+clean|wire|raw|set #floor label="Second floor"\nset #lift label="Working again"\nset #stairs label="Open"
+clean|wire|raw|c[h "Two reviewers left notes";t "Ana likes the intro.";t "Ravi wants a chart.";b #chart "Sketch a chart" p]

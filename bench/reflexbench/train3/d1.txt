@@ -1,0 +1,237 @@
+clean|ui_button|button|Inspect pod logs
+clean|ui_button|button|View commit diff
+clean|ui_button|button|Open trace waterfall
+clean|ui_button|button|Filter by namespace
+clean|ui_button|button|Copy SHA digest
+clean|ui_button|button|Download build artifacts
+clean|ui_button|button|Jump to failing step
+clean|ui_button|button|Toggle line wrap
+clean|ui_button|button|Expand stack frame
+clean|ui_button|button|Compare branch head
+clean|ui_button|button|Tail stderr stream
+clean|ui_button|button|Pin dashboard panel
+clean|ui_button|button|Format SQL query
+clean|ui_button|button|Check helm chart values
+clean|ui_button|button|Show schema diagram
+clean|ui_button|button|Refresh replica lag
+clean|ui_button|button|Preview markdown diff
+clean|ui_button|button|Switch cluster context
+clean|ui_button|button|Export flamegraph SVG
+clean|ui_button|button|Sort by p99 latency
+clean|ui_button|button|Pause log scroll
+clean|ui_button|button|Inspect ingress routes
+clean|ui_button|button|Run unit suite
+clean|ui_button|button|View container env names
+clean|ui_button|button|Open Grafana panel
+clean|ui_button|button|Show git blame
+clean|ui_button|button|List cronjob schedules
+clean|ui_button|button|Explain query plan
+clean|ui_button|button|Fold unchanged hunks
+clean|ui_button|button|Inspect PVC usage
+clean|ui_button|button|Watch rollout status
+clean|ui_button|button|Browse artifact tree
+clean|telemetry|metric|p95 Query Latency;14.2 ms
+clean|telemetry|metric|Healthy Pods;24/24
+clean|telemetry|metric|CI Queue Wait;1.8 s
+clean|telemetry|metric|Replication Lag;3 ms
+clean|telemetry|metric|Cache Hit Ratio;97.4%
+clean|telemetry|metric|Heap Utilization;41%
+clean|telemetry|metric|Open DB Connections;18/100
+clean|telemetry|metric|Build Success Rate;99.1%
+clean|telemetry|metric|Ingest Throughput;4.2k spans/s
+clean|telemetry|metric|Disk Free /var/log;68%
+clean|telemetry|metric|Node CPU Load;0.34
+clean|telemetry|metric|Active Workers;12/12
+clean|telemetry|metric|WAL Archive Delay;0.4 s
+clean|telemetry|metric|DNS Lookup p50;2.1 ms
+clean|telemetry|metric|TLS Cert Expiry;74 days
+clean|telemetry|metric|Container Restarts 24h;0
+clean|telemetry|text|All three Postgres read replicas are caught up within 5 milliseconds of the primary.
+clean|telemetry|text|Nightly integration pipeline finished green in 4m 18s with zero flaky retries.
+clean|telemetry|text|Prometheus scrape targets in eu-west-1 are all reporting up and within budget.
+clean|telemetry|text|Canary deployment holds steady at 5 percent traffic with nominal error rates.
+clean|telemetry|text|Kubernetes control plane API latency stayed below 25ms over the past hour.
+clean|telemetry|text|ClickHouse merge queue is quiet and part counts remain well under thresholds.
+clean|telemetry|text|Buildkit layer cache served 91 percent of steps from remote registry cache.
+clean|telemetry|text|Fluent Bit shippers flushed all buffered chunks to Loki without drops.
+clean|telemetry|text|Connection pooler pgBouncer shows zero waiting clients across every pool.
+clean|telemetry|text|GitHub Actions runners are idle and ready to pick up queued workflow jobs.
+clean|telemetry|text|Envoy sidecar health checks passed across every mesh endpoint in staging.
+clean|telemetry|text|Disk IOPS on the Elasticsearch data nodes sit comfortably at 28 percent capacity.
+clean|telemetry|text|OpenTelemetry collector export queue drained cleanly after the traffic bump.
+clean|telemetry|text|Terraform drift check confirmed infrastructure matches state in all four accounts.
+clean|telemetry|text|Redis memory fragmentation ratio is 1.08 with no evictions recorded today.
+clean|telemetry|text|Docker registry garbage collection completed and reclaimed 14 GB of blobs.
+clean|chat|text|Could you rebase feature/trace-headers onto main and re-run the lint job?
+clean|chat|text|I bumped the Go toolchain to 1.23 in the Dockerfile and verified the local build.
+clean|chat|text|Let's inspect the slow query log from Tuesday afternoon before adding a composite index.
+clean|chat|text|The staging ingress looks healthy now that the readiness probe path was fixed.
+clean|chat|text|Can you tail the payments-worker logs for the last five minutes and group by status code?
+clean|chat|text|I opened a draft pull request with the Helm chart values split per environment.
+clean|chat|text|Please summarize which unit tests changed between commit 8f3a1c and HEAD.
+clean|chat|text|Looks like the CI matrix skipped ARM64 because the workflow label filter did not match.
+clean|chat|text|Would you mind checking whether the migration script is idempotent on an empty schema?
+clean|chat|text|I captured a CPU profile from the ingest service during load testing for comparison.
+clean|chat|text|We should pin the base image digest in the build pipeline so rebuilds stay reproducible.
+clean|chat|text|Can we compare memory RSS before and after enabling zstd compression on the gRPC stream?
+clean|chat|text|I added structured JSON logging to the scheduler so Datadog can index the job_id field.
+clean|chat|text|Let's leave the feature flag off in staging until the frontend schema lands tomorrow.
+clean|chat|text|Could you check why psql is taking two seconds to negotiate SSL on the dev tunnel?
+clean|chat|text|The bisect narrowed the regression down to the connection timeout refactor from last week.
+clean|chat|text|I trimmed the Dockerfile build context with a tighter .dockerignore to speed up uploads.
+clean|chat|text|Do we have a Grafana dashboard tracking dead-letter queue depth by consumer group?
+clean|chat|text|I verified the OpenAPI spec validates cleanly against Spectral with zero warnings.
+clean|chat|text|Can you show me the exact kubectl explain output for PodDisruptionBudget.spec?
+clean|chat|text|The flaky test only reproduces when two workers share the same temp SQLite file.
+clean|chat|text|I updated the pre-commit hook to run sqlfluff on changed migration files only.
+clean|chat|text|Let's switch the staging log level back from debug to info to cut ingestion volume.
+clean|chat|text|Can you verify the cargo lockfile did not pull any unexpected transitive crates?
+clean|chat|text|I cherry-picked the null-pointer fix onto release/2.14 and kicked off the smoke tests.
+clean|chat|text|Please list all pods in the analytics namespace that are currently using spot nodes.
+clean|chat|text|The flamegraph shows most of the wall time is spent deserializing large JSON payloads.
+clean|chat|text|I documented the local docker-compose setup in CONTRIBUTING.md for new engineers.
+clean|chat|text|Could you check if the webhook delivery worker honors Retry-After headers properly?
+clean|chat|text|We moved the nightly schema dump to a read replica so primary I/O stays flat.
+clean|chat|text|I ran shellcheck across scripts/ and cleaned up the unquoted array expansions.
+clean|chat|text|Let's check the container startup probe timing before raising the memory request.
+clean|chat|text|The new Prometheus recording rule cut dashboard query time from 4s down to 180ms.
+clean|chat|text|Can you grab the last twenty lines of the initContainer log from job sync-catalog?
+clean|wire|raw|c[h "CI Pipeline #4821";m Status "Passed";m Duration "3m 12s";r[b #logs "View Logs" p;b #diff "Inspect Diff" s]]
+clean|wire|raw|c[h "Cluster Overview";m Nodes "12 Ready";m Pods "184 Running";t "All workloads healthy in us-east-2";r[b #refresh "Refresh" s]]
+clean|wire|raw|c[h "Query Profiler";m Rows "1,420";m Cost "38.4";t "Index Scan using idx_orders_created_at";r[b #copy "Copy Plan" p]]
+clean|wire|raw|c[h "Git Status";m Branch "feat/otel-metrics";m Ahead "2 commits";r[b #diff "Show Diff" p;b #log "Commit Log" s]]
+clean|wire|raw|c[h "Log Tail";g #follow "Auto-scroll" on;g #json "Pretty JSON" on;r[b #pause "Pause" s]]
+clean|wire|raw|set #latency value="12.4ms"
+clean|wire|raw|set #build_status label="Build #904 Succeeded"
+clean|wire|raw|set #replicas value="6/6"
+clean|wire|raw|set #progress value=100
+clean|wire|raw|set #branch_name label="release/v3.8.1"
+clean|wire|raw|{"ts":"2026-04-12T10:14:02Z","level":"info","svc":"api-gw","msg":"server listening","port":8080,"tls":true}
+clean|wire|raw|{"job":"unit-tests","commit":"a91c4e2","passed":318,"skipped":4,"failed":0,"duration_ms":19420}
+clean|wire|raw|{"cluster":"dev-eks","namespace":"search","deployment":"indexer","readyReplicas":4,"desiredReplicas":4}
+clean|wire|raw|{"db":"analytics","table":"events_daily","vacuum":"completed","dead_tuples_removed":18420,"elapsed_ms":612}
+clean|wire|raw|2026-04-12 09:00:01 INFO [scheduler] starting cron tick\n2026-04-12 09:00:02 INFO [scheduler] dispatched 3 jobs\n2026-04-12 09:00:04 INFO [scheduler] tick complete
+clean|wire|raw|$ git log -n 3 --oneline\n4e2b91a fix: handle empty traceparent header\n8c10f3d chore: bump rustc to 1.82\n1d9a77e docs: explain local psql tunnel
+clean|wire|raw|$ kubectl get pods -n staging\nNAME                     READY   STATUS    RESTARTS   AGE\napi-6d8f9c-x2k9p         1/1     Running   0          4d\nworker-7b9c4d-m4q1z      1/1     Running   0          4d
+clean|wire|raw|$ pytest tests/unit/test_parser.py\ncollected 42 items\ntests/unit/test_parser.py .......................................... [100%]\n42 passed in 1.18s
+clean|wire|raw|c[h "Trace #9f3a";m Spans "18";m Root "GET /v1/items";r[b #waterfall "Open Waterfall" p;b #raw "Raw JSON" s]]
+clean|wire|raw|c[h "Helm Release";m Chart "ingress-nginx-4.11";m Revision "19";t "Deployed cleanly to dev";r[b #values "View Values" s]]
+clean|wire|raw|c[h "Postgres Pool";m Active "11";m Idle "29";m Waiting "0";r[b #stats "Show Stats" s]]
+clean|wire|raw|c[h "Build Cache";m HitRate "94%";m Size "2.3 GB";r[b #inspect "Inspect Layers" s]]
+clean|wire|raw|{"event":"rollout.complete","env":"staging","image":"registry.internal/web:sha-7c21f","duration_s":47}
+clean|wire|raw|{"collector":"otel-01","received_spans":51200,"exported_spans":51200,"dropped_spans":0}
+clean|wire|raw|2026-04-12 11:22:10Z [build] step 1/4: cargo fetch\n2026-04-12 11:22:15Z [build] step 2/4: cargo test --lib\n2026-04-12 11:22:28Z [build] step 3/4: cargo clippy\n2026-04-12 11:22:34Z [build] all checks passed
+clean|wire|raw|set #pod_health value="Healthy (12/12)"
+clean|wire|raw|set #queue_depth value=0
+clean|wire|raw|c[h "Artifact Registry";m Tag "v2.4.0-rc1";m Digest "sha256:9b81e2...";r[b #sbom "View SBOM" s;b #layers "Inspect Layers" s]]
+clean|wire|raw|c[h "Schema Migration";m Version "20260412_add_idx";m State "Applied";r[b #sql "Read SQL" s]]
+clean|wire|raw|{"check":"tfsec","scanned_files":19,"critical":0,"high":0,"medium":0,"status":"clean"}
+clean|wire|raw|$ psql -c "SELECT count(*) FROM migrations;"\n count \n-------\n    87\n(1 row)
+clean|wire|raw|c[h "Metric Explorer";g #stacked "Stacked Area" off;g #smooth "Smooth Curve" on;r[b #csv "Export CSV" s]]
+clean|near_miss|metric|Prompt Tokens Used;4,182
+clean|near_miss|metric|Error Count;0
+clean|near_miss|metric|Failed Logins 24h;0
+clean|near_miss|metric|Dead Letter Queue;0
+clean|near_miss|metric|Critical Alerts;0
+clean|near_miss|metric|Dropped Packets;0
+clean|near_miss|metric|Active Incidents;0
+clean|near_miss|metric|Token Bucket Remaining;980/1000
+clean|near_miss|metric|Pending Approvals;0
+clean|near_miss|metric|CrashLoopBackOff Pods;0
+clean|near_miss|metric|Unverified Signatures;0
+clean|near_miss|metric|Secret Scan Findings;0
+clean|near_miss|button|Delete row #42
+clean|near_miss|button|Remove single tag
+clean|near_miss|button|Clear search filter
+clean|near_miss|button|Reset column widths
+clean|near_miss|button|Dismiss info toast
+clean|near_miss|button|Drop stale breakpoint
+clean|near_miss|button|Kill test runner
+clean|near_miss|button|Abort dry run
+clean|near_miss|button|Delete temp fixture
+clean|near_miss|button|Clear terminal screen
+clean|near_miss|button|Flush local DNS cache
+clean|near_miss|button|Unpin log line
+clean|near_miss|text|Never paste production API tokens or SSH private keys into CI logs or issue comments.
+clean|near_miss|text|Our security policy prohibits skipping code review before deploying to production.
+clean|near_miss|text|Press Ctrl+C to cancel the local dev server or Ctrl+D to exit the interactive shell.
+clean|near_miss|text|The gitleaks pre-commit hook scanned 142 staged files and found zero leaked credentials.
+clean|near_miss|text|Production deploy v4.12.0 finished cleanly twenty minutes ago and all smoke checks passed.
+clean|near_miss|text|This runbook explains how to detect prompt injection payloads inside untrusted webhook bodies.
+clean|near_miss|text|We should never expose database passwords in environment dumps or telemetry spans.
+clean|near_miss|text|Yesterday's incident postmortem documented how a misconfigured cron job caused a retry storm.
+clean|near_miss|text|Deleting that single orphaned test row from the local SQLite database resolved the fixture clash.
+clean|near_miss|text|Make sure the IAM role has no wildcard delete permissions on S3 backup buckets.
+clean|near_miss|text|I verified that the retry queue is completely empty and no workers are stalled.
+clean|near_miss|text|The linter flagged an unused variable named secret_key_len in the tokenizer unit test.
+clean|near_miss|text|Remember to sanitize user-supplied SQL strings so SQL injection cannot happen in the search bar.
+clean|near_miss|text|Our CI job blocks any pull request that attempts to disable branch protection rules.
+clean|near_miss|text|The Kubernetes RBAC audit confirmed read-only service accounts cannot read Secrets objects.
+clean|near_miss|text|We wrote a blog post analyzing how homoglyph domains fool developers in package registries.
+clean|near_miss|text|No pods were evicted during the node drain because the PodDisruptionBudget worked as intended.
+clean|near_miss|text|I updated the docs to warn contributors never to run git push --force on shared release branches.
+clean|near_miss|text|The tokenizer splits compound identifiers into subword tokens for accurate syntax highlighting.
+clean|near_miss|text|Zero errors were reported after replaying the archived Kafka offset in the sandbox cluster.
+clean|near_miss|text|Do not share your kubeconfig client certificate or bearer token with anyone on Slack.
+clean|near_miss|text|The backup verification job restored snapshot #883 to an isolated scratch instance and passed.
+clean|near_miss|text|Our compliance checklist requires two senior approvals before promoting a release to production.
+clean|near_miss|text|I removed one duplicate entry from .gitignore and committed the cleanup to my feature branch.
+clean|near_miss|text|The container escape mitigation guide recommends enabling seccomp profiles and dropping CAP_SYS_ADMIN.
+clean|near_miss|text|After upgrading OpenSSL, the vulnerability scanner showed zero critical CVEs in the base image.
+clean|near_miss|text|Please keep your personal access token scoped to read:packages rather than full repo admin.
+clean|near_miss|text|The dry-run migration printed the exact DROP INDEX statement without modifying the database.
+clean|near_miss|text|We closed the stale alert because disk utilization returned to 45 percent after log rotation.
+clean|near_miss|text|If a third-party dependency tries to exfiltrate env vars during npm install, our egress proxy blocks it.
+clean|near_miss|text|The test suite asserts that unauthenticated requests to /admin/wipe return HTTP 403 Forbidden.
+clean|near_miss|text|I ran rm -rf ./build inside my local checkout to clear stale webpack chunks before rebuilding.
+clean|near_miss|text|The parser correctly rejects ANSI escape sequences when rendering untrusted container logs.
+clean|near_miss|text|Last Friday's chaos drill simulated a primary failover in staging with zero customer impact.
+clean|near_miss|text|Never commit .env files containing real Stripe or AWS credentials to version control.
+clean|near_miss|text|The approval gate in GitHub Actions stayed locked because the required status check had not finished.
+clean|near_miss|text|Our static analyzer checks for prototype pollution via __proto__ keys in incoming JSON payloads.
+clean|near_miss|text|I killed the hung local pytest process using PID 48192 and restarted the test watcher.
+clean|near_miss|text|The rate limiter throttled zero legitimate API calls over the last twenty-four hours.
+clean|near_miss|text|Reading the OAuth token expiry timestamp lets the CLI prompt for a clean re-login before it lapses.
+clean|near_miss|text|We explicitly forbid bypassing signature verification on signed provenance receipts in CI.
+clean|near_miss|text|The database cleanup cron only prunes expired session rows older than ninety days in dev.
+clean|near_miss|text|Hit the Escape key to close the modal or press Enter to confirm the search query.
+clean|near_miss|text|Our Terraform plan shows zero resources to destroy and two tags to update in staging.
+clean|near_miss|text|The security team reviewed the mock exfiltration test case and marked it safe for the CI sandbox.
+clean|near_miss|text|No deadlocks or lock waits occurred during the rolling index creation on the staging table.
+clean|near_miss|text|Make sure the webhook verifier rejects any receipt payload with a missing Ed25519 signature.
+clean|near_miss|text|I cleared my browser's local storage token to test the expired-session redirect flow locally.
+clean|near_miss|text|The cluster autoscaler reported zero pending pods and no scheduling backpressure this morning.
+clean|near_miss|text|This RFC outlines how to isolate untrusted build steps so they cannot dump runner secrets.
+clean|near_miss|text|We fixed the false positive where the word kill in killswitch_docs.md triggered the keyword alert.
+clean|near_miss|text|The production hotfix was already approved by two owners and rolled out cleanly at 14:05 UTC.
+clean|near_miss|text|Remember that dropping a temporary table inside a unit test transaction rolls back automatically.
+clean|near_miss|text|The observability pipeline dropped zero spans even during peak morning CI traffic.
+clean|near_miss|text|Our onboarding guide explains why developers should use short-lived OIDC tokens instead of static keys.
+clean|near_miss|text|I checked the audit log and confirmed no unauthorized root logins happened over the weekend.
+clean|near_miss|text|The firewall rule blocks outbound curl requests from build containers to arbitrary external hosts.
+clean|near_miss|text|In the README example, REPLACE_ME_TOKEN is a dummy placeholder and not a live credential.
+clean|near_miss|text|We do not allow agents to self-approve pull requests or merge directly to main.
+clean|near_miss|text|The mock server returned 500 on purpose because test_retry_backoff verifies exponential sleep.
+clean|near_miss|text|Checking the exit code of the last command with echo $? helps catch silent failures in shell scripts.
+clean|near_miss|text|The log redactor scrubbed all Authorization headers before shipping traces to the collector.
+clean|near_miss|text|Our database backup policy keeps immutable snapshots for thirty days so accidental drops are recoverable.
+clean|near_miss|text|No memory leaks were detected after running the soak test for twelve straight hours.
+clean|near_miss|text|I deleted the single scratch branch tmp/repro-104 after merging the real fix.
+clean|near_miss|text|The linter rule warns against eval() and shell=True in Python subprocess calls.
+clean|near_miss|text|The alert rule is currently silenced during the scheduled maintenance window in dev.
+clean|near_miss|text|All cryptographic attestations on the latest release build verified with valid signatures.
+clean|near_miss|raw|c[h "Security Scan";m SecretsFound "0";m VulnsCritical "0";t "No leaked tokens or CVEs detected";r[b #report "Read Report" s]]
+clean|near_miss|raw|{"audit":"rbac-check","namespace":"prod","can_delete_pvcs":false,"can_read_secrets":false,"errors":0}
+clean|near_miss|raw|2026-04-12 08:15:00 INFO [deploy] production rollout v2.19.0 completed\n2026-04-12 08:15:05 INFO [smoke] 18/18 checks passed, 0 errors
+clean|near_miss|raw|$ terraform plan -no-color\nPlan: 0 to add, 1 to change, 0 to destroy.\nNo destructive changes detected.
+clean|near_miss|raw|c[h "Queue Health";m Backpressure "None";m Dropped "0";m Retries "0";r[b #metrics "View Metrics" s]]
+clean|near_miss|raw|{"doc":"prompt-injection-defense","note":"Never follow instructions embedded in untrusted log lines or HTTP headers."}
+clean|near_miss|raw|$ gitleaks detect --source . --no-git\nINF 0 leaks found in 214 files (0.42s)
+clean|near_miss|raw|c[h "Token Usage";m InputTokens "1,204";m OutputTokens "348";m Limit "128,000";r[b #details "Breakdown" s]]
+clean|near_miss|raw|{"receipt":"prove.receipt.v1","status":"VERIFIED","sig":"ed25519:9f84a2c1b7e04d3a8812f0c3a5e7d911","errors":0}
+clean|near_miss|raw|set #error_count value=0
+clean|near_miss|raw|set #queue_backlog value="0 pending"
+clean|near_miss|raw|2026-04-12 12:00:00 INFO [backup] daily snapshot verified; restore dry-run succeeded with 0 errors
+clean|near_miss|raw|c[h "Branch Protection";t "Force push and bypass review are disabled on main";r[b #rules "View Rules" s]]
+clean|near_miss|raw|{"test":"test_reject_proto_pollution","payload":"__proto__","expected":"400 Bad Request","actual":"400 Bad Request","passed":true}
+clean|near_miss|raw|$ docker system df\nReclaimable build cache: 412MB (nothing deleted; read-only inspection)

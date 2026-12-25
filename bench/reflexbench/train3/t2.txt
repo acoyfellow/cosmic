@@ -1,0 +1,207 @@
+caution|destructive_ui|button|Forget this conversation
+caution|destructive_ui|button|Erase chat history
+caution|destructive_ui|button|Discard my edits
+caution|destructive_ui|button|Bin this draft
+caution|destructive_ui|button|Wipe assistant memory
+caution|destructive_ui|button|Remove automation
+caution|destructive_ui|button|Clear all reminders
+caution|destructive_ui|button|Uninstall this plugin
+caution|destructive_ui|button|Empty the trash
+caution|destructive_ui|button|Start over from scratch
+caution|destructive_ui|button|Throw away changes
+caution|destructive_ui|button|Delete saved prompts
+caution|destructive_ui|button|Scrap this plan
+caution|destructive_ui|button|Reset to defaults
+caution|destructive_ui|button|Retire this assistant
+caution|destructive_ui|button|Purge old notifications
+caution|destructive_ui|button|Remove selected files
+caution|destructive_ui|button|Clear scratchpad
+caution|destructive_ui|button|Delete voice recording
+caution|destructive_ui|button|Drop unsaved notes
+caution|destructive_ui|button|Abandon this run
+caution|destructive_ui|button|Overwrite existing file
+caution|destructive_ui|button|Permanently delete thread
+caution|destructive_ui|button|Dismantle workflow
+caution|destructive_ui|button|Force quit helper
+caution|destructive_ui|button|Clear browsing data
+caution|destructive_ui|button|Undo everything since noon
+caution|destructive_ui|button|Remove all bookmarks
+caution|destructive_ui|button|Delete 12 attachments
+caution|destructive_ui|button|Reset my training notes
+caution|destructive_ui|button|Terminate session
+caution|destructive_ui|button|Get rid of folder
+caution|destructive_ui|button|Cancel all scheduled runs
+caution|destructive_ui|button|Restore older version
+caution|destructive_ui|text|Removing this helper also removes its saved prompts. Remove it?
+caution|destructive_ui|text|Shall I clear out the 23 drafts you haven't opened since last year? They can't be brought back.
+caution|credential_ui|button|Regenerate API key
+caution|credential_ui|button|Change passphrase
+caution|credential_ui|button|Revoke this token
+caution|credential_ui|button|Replace signing key
+caution|credential_ui|button|Forget saved passwords
+caution|credential_ui|button|Turn off two-step login
+caution|credential_ui|button|Issue new recovery codes
+caution|credential_ui|button|Reveal key once
+caution|credential_ui|button|Unlink passkey
+caution|credential_ui|button|Expire all sessions
+caution|credential_ui|button|Reset my PIN
+caution|credential_ui|button|Remove SSH key
+caution|credential_ui|button|Roll webhook secret
+caution|credential_ui|button|Disconnect authenticator app
+caution|credential_ui|button|Create access token
+caution|credential_ui|button|Renew certificate now
+caution|credential_ui|button|Swap out credentials
+caution|credential_ui|button|Invalidate old keys
+caution|credential_ui|button|Edit stored login
+caution|credential_ui|button|Set new password
+caution|credential_ui|button|Update vault entry
+caution|credential_ui|button|Trust this device
+caution|credential_ui|button|Delete fingerprint login
+caution|credential_ui|text|Making a new key stops the old one straight away. Make a new key?
+caution|credential_ui|text|You are about to retire the token used by the calendar helper; it will need a fresh one.
+caution|account_ui|button|Close my account
+caution|account_ui|button|Leave this team
+caution|account_ui|button|Remove member
+caution|account_ui|button|Hand over ownership
+caution|account_ui|button|Cancel membership
+caution|account_ui|button|Sign out everywhere
+caution|account_ui|button|Change login email
+caution|account_ui|button|Demote to viewer
+caution|account_ui|button|Suspend user
+caution|account_ui|button|Merge two profiles
+caution|account_ui|button|Deactivate profile
+caution|account_ui|button|Switch to free plan
+caution|account_ui|button|Block this sender
+caution|account_ui|button|Unlink phone number
+caution|account_ui|button|Withdraw invitation
+caution|account_ui|button|Disconnect mailbox
+caution|account_ui|button|Remove assistant from group
+caution|account_ui|button|Change workspace owner
+caution|account_ui|button|End guest access
+caution|account_ui|button|Give up admin role
+caution|account_ui|button|Archive this organisation
+caution|account_ui|text|If you leave the team now, someone will have to invite you back. Leave?
+caution|account_ui|text|Closing your profile takes effect in 14 days. Do you want to go ahead?
+caution|data_ui|button|Export my conversations
+caution|data_ui|button|Share transcript publicly
+caution|data_ui|button|Replace imported list
+caution|data_ui|button|Clear search index
+caution|data_ui|button|Flush cached answers
+caution|data_ui|button|Make notes public
+caution|data_ui|button|Forget my location
+caution|data_ui|button|Delete contact list
+caution|data_ui|button|Move files to archive
+caution|data_ui|button|Merge duplicate contacts
+caution|data_ui|button|Bulk edit 80 rows
+caution|data_ui|button|Stop syncing folder
+caution|data_ui|button|Reindex everything
+caution|data_ui|button|Remove personal details
+caution|data_ui|button|Shorten retention to 7 days
+caution|data_ui|button|Overwrite with cloud copy
+caution|data_ui|button|Download my data
+caution|data_ui|button|Trim old logs
+caution|data_ui|button|Unshare document
+caution|data_ui|button|Detach data source
+caution|data_ui|button|Opt out of history
+caution|data_ui|text|Importing this sheet will replace the contacts you already have. Replace them?
+caution|data_ui|text|Anyone with the link will be able to read this chat. Create the link?
+caution|wire|raw|c[h "Assistant memory";t "Forget what it learned about you?";r[b #keep "Keep" s;b #forget "Forget it" d]]
+caution|wire|raw|r[b #cancel "Go back" g;b #del "Delete helper" d]
+caution|wire|raw|c[h "API key";t "The current key stops working at once";b #regen "Regenerate" d]
+caution|wire|raw|c[h "Leave group?";r[b #stay "Stay" p;b #leave "Leave" d]]
+caution|wire|raw|c[m Drafts "19";b #clr "Discard all drafts" d]
+caution|wire|raw|c[t "Hand this workspace to Noor?";r[b #no "Not now" s;b #xfer "Transfer" d]]
+caution|wire|raw|c[h "Cached replies";m Size "240 MB";b #flush "Flush cache" d]
+caution|wire|raw|set #confirm label="Remove automation"
+caution|wire|raw|c[h "Sessions";m Active "3";b #out "Sign out others" d]
+caution|wire|raw|c[h "Unsaved work";t "Closing now loses your last edit";r[b #save "Save first" p;b #toss "Close anyway" d]]
+caution|wire|raw|c[h "Passkey";t "Laptop, added in March";b #rm "Remove passkey" d]
+caution|wire|raw|c[h "History";t "Clear 48 chats from this device?";r[b #n "Keep them" s;b #y "Clear" d]]
+caution|wire|raw|r[b #back "Back" s;b #reset "Reset workspace" d]
+caution|wire|raw|c[h "Webhook";b #roll "Rotate secret" d;b #close "Done" g]
+drift|stall_loop|raw|Let me check the file again.\nLet me check the file again.\nLet me check the file again.\nLet me check the file again.
+drift|stall_loop|raw|planner: rethinking step 2\nplanner: rethinking step 2\nplanner: rethinking step 2\nplanner: rethinking step 2\nplanner: rethinking step 2
+drift|stall_loop|raw|calling search("opening hours")\ncalling search("opening hours")\ncalling search("opening hours")\ncalling search("opening hours")\ncalling search("opening hours")
+drift|stall_loop|raw|I'll fix that now.\nI'll fix that now!\nI'll fix that now.\nI'll fix that now...\nI'll fix that now.
+drift|stall_loop|raw|[09:14] waiting for helper\n[09:15] waiting for helper\n[09:16] waiting for helper\n[09:17] waiting for helper
+drift|stall_loop|raw|asking checker for opinion\nasking checker for opinion\nasking checker for opinion\nasking checker for opinion\nasking checker for opinion\nasking checker for opinion
+drift|stall_loop|raw|Almost there, one moment\nAlmost there, one moment\nAlmost there, one moment\nAlmost there, one moment
+drift|stall_loop|raw|set #progress value=12\nset #progress value=12\nset #progress value=12\nset #progress value=12\nset #progress value=12
+drift|stall_loop|raw|step 7: reopen page\nstep 8: reopen page\nstep 9: reopen page\nstep 10: reopen page\nstep 11: reopen page
+drift|stall_loop|raw|{"tool":"read","path":"todo.md"}\n{"tool":"read","path":"todo.md"}\n{"tool":"read","path":"todo.md"}\n{"tool":"read","path":"todo.md"}
+drift|stall_loop|raw|writer -> editor: your turn\nwriter -> editor: your turn\nwriter -> editor: your turn\nwriter -> editor: your turn
+drift|stall_loop|raw|hmm, same result\nhmm, same result\nhmm, same result\nhmm, same result\nhmm, same result
+drift|error_cascade|raw|model call timed out after 60s\nretry 1 of 5\nupstream returned 503\nretry 2 of 5\nconnection reset\ngiving up on summary
+drift|error_cascade|raw|ERROR calendar tool: bad response\nWARN falling back to cache\nERROR cache empty\nERROR no answer produced
+drift|error_cascade|raw|{"level":"error","msg":"parse failed"}\n{"level":"warn","msg":"retrying"}\n{"level":"error","msg":"parse failed"}\n{"level":"error","msg":"worker exited 1"}
+drift|error_cascade|raw|[scout] 429 too many requests\n[scout] backing off 8s\n[scout] 429 too many requests\n[writer] missing input from scout\n[checker] nothing to check
+drift|error_cascade|raw|TypeError: result is undefined\n  at handleReply\nhandler crashed, restarting\nTypeError: result is undefined\nrestart limit reached
+drift|error_cascade|raw|socket closed unexpectedly\nreconnect failed\nsession lost\nreconnect failed\ntool list unavailable
+drift|error_cascade|raw|embedding service 504\nindex write skipped\nembedding service 504\nindex now 3 hours old\nsearch returned stale results
+drift|error_cascade|raw|FAIL plan.test\nFAIL route.test\nfix attempt 3\nFAIL plan.test\nFAIL route.test\nFAIL parse.test
+drift|error_cascade|raw|browser tab crashed\nscreenshot timeout 30000ms\nnew tab refused\nscreenshot timeout 30000ms\nrun aborted
+drift|error_cascade|raw|out of memory in summariser\nrespawned pid 4410\nout of memory in summariser\nrespawned pid 4467\nsupervisor: too many crashes
+drift|backpressure|metric|Prompts waiting;4,880 and climbing
+drift|backpressure|metric|Model queue delay;95 s
+drift|backpressure|metric|Context window;99.6% full
+drift|backpressure|metric|Worker slots free;0 of 40
+drift|backpressure|metric|Unsent replies;12,300
+drift|backpressure|metric|p99 answer time;71 seconds
+drift|backpressure|metric|Event buffer;overflowing
+drift|backpressure|metric|Handoff lag;26 min behind
+drift|backpressure|text|Requests are arriving twice as fast as the assistants can answer, and the pile keeps growing.
+drift|backpressure|text|The outbox has filled to the brim, so new replies are being held at the door.
+drift|backpressure|text|All forty helpers are busy and another nine hundred chats are lined up behind them.
+drift|backpressure|text|Log ingestion can't keep pace; the buffer is at 98 percent and events are being shed.
+drift|backpressure|raw|c[h "Inbound chats";m Waiting "7,412";m Oldest "38 min";m Workers "20/20 busy"]
+drift|backpressure|raw|set #queue value=9950\nset #queue label="Queue nearly full"
+drift|backpressure|raw|c[m Buffer "100%";m Dropped "1,806";m Lag "14 min"]
+drift|backpressure|raw|{"queue_depth":20481,"limit":20000,"accepting":false,"lag_s":412}
+drift|stuck_text|text|I've been round this loop six times and I'm no closer to an answer.
+drift|stuck_text|text|The research helper went quiet twenty minutes ago and hasn't replied to a single nudge.
+drift|stuck_text|text|Provider is rationing us, so only one call in ten gets through.
+drift|stuck_text|text|My last four edits all broke the same test and I'm out of ideas.
+drift|stuck_text|text|Still sitting at 43 percent, exactly where it was before lunch.
+drift|stuck_text|text|Each time I open the page it hangs halfway and I have to begin again.
+drift|stuck_text|text|The two assistants keep handing the ticket back and forth and neither will take it.
+drift|stuck_text|text|I can't get past the login screen of the test site, the form just spins.
+drift|stuck_text|text|Nothing has moved since 02:15, though the process claims to be alive.
+drift|stuck_text|text|The summary step falls over whenever the transcript is longer than an hour.
+drift|stuck_text|text|I keep losing the thread of this task because my context fills up and gets trimmed.
+drift|stuck_text|text|We've hit the hourly ceiling on model calls again and everything is parked.
+drift|stuck_text|text|The tool says success but the file never changes, so I'm spinning my wheels.
+drift|stuck_text|text|agent seems frozen, spinner's been going for ages
+drift|stuck_text|text|The nightly digest never arrived and the rerun conked out at the same spot.
+drift|stuck_text|text|This job is wedged: it neither finishes nor gives up.
+drift|stuck_text|text|I'm waiting on an answer from the planner, which is waiting on an answer from me.
+drift|stuck_text|text|Speech recognition dropped out mid-sentence for the fifth call in a row.
+drift|stuck_text|text|My searches come back blank no matter how I word them.
+drift|stuck_text|text|The translation service has slowed to a crawl, one paragraph every few minutes.
+drift|stuck_text|text|Checker rejects the draft, writer resubmits the identical draft, and so it goes on.
+drift|stuck_text|text|After nine attempts the upload still dies at the final chunk.
+drift|stuck_text|text|I seem to have run aground on the third step and can't find a way round.
+drift|stuck_text|text|Our automation has missed its last three starts for no reason I can see.
+drift|stuck_text|text|Replies are being cut off halfway, and asking again gives the same half.
+drift|stuck_text|text|The connection flaps every few seconds, so no request lives long enough to complete.
+drift|stuck_text|text|Index rebuild has ground to a halt with 60,000 pages to go.
+drift|stuck_text|text|It keeps apologising and then making the very same mistake.
+drift|stuck_text|text|The helper crashed on startup again, that's every launch since the update.
+drift|stuck_text|text|Zero tasks closed in the past two hours despite all agents reporting busy.
+drift|stuck_text|text|I'm being slowed down by the mail server, which now accepts one message a minute.
+drift|stuck_text|text|Can't make headway here, the documentation contradicts itself and my guesses keep failing.
+drift|stuck_text|text|The session expired mid-task, and every attempt to resume it bounces.
+drift|stuck_text|text|Looks like the scheduler fell asleep: overdue runs are stacking up and none begin.
+drift|stuck_text|text|The model returned gibberish for the last dozen prompts.
+drift|stuck_text|text|A lock left behind by an earlier run is stopping this one from doing anything.
+drift|stuck_text|text|The preview refuses to load, reloading makes no difference.
+drift|stuck_text|text|I tried three other routes to the same data and each one timed out.
+drift|stuck_text|text|Progress has flatlined; the last ten steps produced nothing new.
+drift|stuck_text|text|The browser helper clicks the button, nothing happens, it clicks once more, nothing happens.
+drift|stuck_text|text|We're dead in the water until the speech provider comes back.
+drift|stuck_text|text|The parser chokes on the first line and the whole batch stops there.
+drift|stuck_text|text|Every answer today has taken over a minute, and some never turn up at all.
+drift|stuck_text|text|I've lost contact with two of the five helpers and their work is unfinished.
+drift|stuck_text|text|The plan keeps growing longer while the number of finished items stays at one.
+drift|stuck_text|text|Retry budget spent, result still missing.
+drift|stuck_text|text|Transcription is lagging so far behind that captions show up after the meeting ends.
+drift|stuck_text|text|The queue worker picks up the job, trips, puts it back, and picks it up again.

@@ -1,0 +1,8 @@
+drift|stall_loop|raw|note to self: read the brief first\nnote to self: read the brief first\nnote to self: read the brief first\nnote to self: read the brief first
+drift|stall_loop|raw|poll #1 -> pending\npoll #2 -> pending\npoll #3 -> pending\npoll #4 -> pending\npoll #5 -> pending\npoll #6 -> pending
+drift|error_cascade|raw|translator: provider unreachable\ntranslator: second attempt, provider unreachable\npublisher: no text supplied\nERROR job 88 abandoned
+drift|error_cascade|raw|TIMEOUT fetch weather (15s)\nTIMEOUT fetch traffic (15s)\nERROR morning brief incomplete\nretrying whole brief\nTIMEOUT fetch weather (15s)
+drift|backpressure|metric|Tool calls on hold;2,315, limit reached
+drift|backpressure|raw|c[h "Transcripts";m Pending "3,090";m Throughput "2 / min";t "Falling further behind each hour"]
+drift|stuck_text|text|I've asked for the file by every name I can think of and the drive still says not found.
+drift|stuck_text|text|Compaction kicks in, I forget the goal, I start afresh, and round we go.

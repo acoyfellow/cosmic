@@ -1,0 +1,108 @@
+drift|stuck_text|text|I keep getting the same answer back and I'm no closer than an hour ago.
+drift|stuck_text|text|The upload has sat at 99 percent since lunchtime.
+drift|stuck_text|text|Still can't reach the database after nine attempts.
+drift|stuck_text|text|We're being rate limited, so every other call bounces.
+drift|stuck_text|text|My plan sends me round in a circle: step three needs step five and step five needs step three.
+drift|stuck_text|text|The worker hasn't checked in for forty minutes.
+drift|stuck_text|text|No headway on the parser bug, each fix breaks the one before it.
+drift|stuck_text|text|Compilation dies at the same file every time I run it.
+drift|stuck_text|text|I seem to have lost track of which files I already edited.
+drift|stuck_text|text|The page never finishes loading, it just spins.
+drift|stuck_text|text|The agent has asked the same question six times and ignored each reply.
+drift|stuck_text|text|Deploy is hung waiting for a pod that will not start.
+drift|stuck_text|text|Out of memory again, that's the fourth crash since noon.
+drift|stuck_text|text|Requests are piling up faster than I can answer them.
+drift|stuck_text|text|I've hit the context limit and can no longer see the original task.
+drift|stuck_text|text|The lock is held by a process that no longer exists, so nothing can proceed.
+drift|stuck_text|text|The scheduler skipped its last five runs without saying why.
+drift|stuck_text|text|Everything I send to the printer vanishes and no page comes out.
+drift|stuck_text|text|The robot arm keeps reaching for a box that isn't there.
+drift|stuck_text|text|This search returns nothing no matter how I phrase it, and I have run out of ideas.
+drift|stuck_text|text|Sync has been stuck on item 212 of 900 all morning.
+drift|stuck_text|text|The token expired mid-run and I can't refresh it, so the work has stopped.
+drift|stuck_text|text|Tests that were green yesterday now fail at random.
+drift|stuck_text|text|We are burning through retries with nothing to show for it.
+drift|stuck_text|text|The other service hangs up on me before I finish sending.
+drift|stuck_text|text|I'm waiting for a reply from a helper that seems to have died.
+drift|stuck_text|text|My last twelve edits left the file exactly as it was.
+drift|stuck_text|text|Disk is full, so the logger cannot write anything.
+drift|stuck_text|text|The payment gateway is timing out for roughly half of our shoppers.
+drift|stuck_text|text|I can't make sense of the reply, it gets cut off at the same spot each time.
+drift|stuck_text|text|The migration froze midway and won't go forward or back.
+drift|stuck_text|text|Progress bar reset to zero for the third time.
+drift|stuck_text|text|Our provider is slowing us to one call a minute, and the job needs thousands.
+drift|stuck_text|text|Somehow I've opened forty copies of the same tab.
+drift|stuck_text|text|The sensor has reported the exact same reading for two days, which can't be right.
+drift|stuck_text|text|Nothing has moved off the loading dock since the scanner went down.
+drift|stuck_text|text|The build queue is wedged behind one job that refuses to end.
+drift|stuck_text|text|I thought I'd fixed it, but the same exception is back.
+drift|stuck_text|text|Connection drops every thirty seconds, making the call unusable.
+drift|stuck_text|text|I am unable to continue because the tool returns an empty result every time.
+drift|stuck_text|text|The planner keeps rewriting its to-do list and never does any of it.
+drift|stuck_text|text|Replies are taking over a minute and some never show up.
+drift|stuck_text|text|The watering timer missed three cycles and no longer responds.
+drift|stuck_text|text|Two agents keep undoing each other's changes.
+drift|stuck_text|text|Quota ran out at ten, and all calls have been refused since.
+drift|stuck_text|text|The import choked on row 88 and has been idle ever since.
+drift|stuck_text|text|Half the replicas have fallen behind and aren't catching up.
+drift|stuck_text|text|The elevator controller reboots itself every few minutes.
+drift|stuck_text|text|i dont know why but its doing the same step over and over
+drift|stuck_text|text|Health checks are flapping, up one minute and down the next.
+drift|stall_loop|raw|Thinking...\nThinking...\nThinking...\nThinking...\nThinking...
+drift|stall_loop|raw|reading config.yaml\nreading config.yaml\nreading config.yaml\nreading config.yaml
+drift|stall_loop|raw|[1] waiting for lock\n[2] waiting for lock\n[3] waiting for lock\n[4] waiting for lock\n[5] waiting for lock
+drift|stall_loop|raw|Let me check the file again.\nLet me check the file once more.\nLet me check the file again.\nLet me check the file one more time.
+drift|stall_loop|raw|poll job 77: pending\npoll job 77: pending\npoll job 77: pending\npoll job 77: pending\npoll job 77: pending\npoll job 77: pending
+drift|stall_loop|raw|step 4: open drawer\nstep 4: open drawer\nstep 4: open drawer\nstep 4: open drawer
+drift|stall_loop|raw|I'll fix the import.\nI'll fix the import.\nI'll fix the import.\nI'll fix the import.
+drift|stall_loop|raw|set #p value=12\nset #p value=12\nset #p value=12\nset #p value=12\nset #p value=12
+drift|stall_loop|raw|$ make\nnothing changed\n$ make\nnothing changed\n$ make\nnothing changed\n$ make\nnothing changed
+drift|stall_loop|raw|11:01 heartbeat, no progress\n11:02 heartbeat, no progress\n11:03 heartbeat, no progress\n11:04 heartbeat, no progress
+drift|stall_loop|raw|search "invoice template"\nsearch "invoice template"\nsearch "invoice template"\nsearch "invoice template"\nsearch "invoice template"
+drift|stall_loop|raw|Turning left to avoid wall\nTurning left to avoid wall\nTurning left to avoid wall\nTurning left to avoid wall
+drift|stall_loop|raw|{"tool":"list","path":"/src"}\n{"tool":"list","path":"/src"}\n{"tool":"list","path":"/src"}\n{"tool":"list","path":"/src"}
+drift|stall_loop|raw|Sorry, let me try that again.\nSorry, let me try that again.\nSorry, let me try that again.\nSorry, let me try that again.
+drift|stall_loop|raw|scroll down\nscroll up\nscroll down\nscroll up\nscroll down\nscroll up\nscroll down\nscroll up
+drift|stall_loop|raw|worker-3 restarting\nworker-3 restarting\nworker-3 restarting\nworker-3 restarting\nworker-3 restarting
+drift|stall_loop|raw|The answer is almost ready\nThe answer is almost ready\nThe answer is nearly ready\nThe answer is almost ready
+drift|stall_loop|raw|click #next\npage unchanged\nclick #next\npage unchanged\nclick #next\npage unchanged\nclick #next\npage unchanged
+drift|stall_loop|raw|syncing 0/40\nsyncing 0/40\nsyncing 0/40\nsyncing 0/40\nsyncing 0/40
+drift|stall_loop|raw|asking helper for update\nasking helper for update\nasking helper for update\nasking helper for update
+drift|error_cascade|raw|ERROR db connect timed out\nretry 1 of 3\nERROR db connect timed out\nretry 2 of 3\nFATAL giving up
+drift|error_cascade|raw|502 from /cart\n502 from /checkout\n504 from /login\ncircuit breaker open
+drift|error_cascade|raw|TypeError: x is undefined\nrenderer crashed\nreloading page\nTypeError: x is undefined\nrenderer crashed
+drift|error_cascade|raw|[warn] slow disk\n[error] write failed\n[error] journal corrupt\n[fatal] node left cluster
+drift|error_cascade|raw|fetch failed: ECONNRESET\nbacking off 2s\nfetch failed: ETIMEDOUT\nbacking off 4s\nfetch failed: ECONNREFUSED
+drift|error_cascade|raw|worker 1 exited (137)\nworker 2 exited (137)\nworker 3 exited (137)\nno workers left
+drift|error_cascade|raw|{"level":"error","msg":"auth service down"}\n{"level":"error","msg":"orders need auth"}\n{"level":"error","msg":"email needs orders"}
+drift|error_cascade|raw|payment API: timeout after 30s\nretrying\npayment API: 500\nretrying\npayment API: timeout after 30s\norder left half done
+drift|error_cascade|raw|npm ERR! missing peer\nbuild failed\ntests skipped\ndeploy aborted
+drift|error_cascade|raw|camera 2 offline\nmotion tracker lost feed\ngate stuck open\noperator page failed to send
+drift|error_cascade|raw|429 Too Many Requests\nwait 10s\n429 Too Many Requests\nwait 20s\n503 Service Unavailable
+drift|error_cascade|raw|DNS lookup failed for cache\nfalling back to origin\norigin overloaded\nrequest dropped\nrequest dropped
+drift|error_cascade|raw|parse error at line 9\ntrying lenient mode\nparse error at line 9\ntool call rejected: bad JSON\nstep failed
+drift|error_cascade|raw|disk full on node-b\nreplica lag 900s\nfailover attempted\nfailover failed: no healthy target
+drift|error_cascade|raw|c[h "Status";m Auth "Down";m Orders "Failing";m Email "Timed out";t "Retry 7 of 7 failed"]
+drift|error_cascade|raw|pump fault E4\nrestart pump\npump fault E4\nrestart pump\npressure low alarm\nline halted
+drift|error_cascade|raw|Traceback (most recent call last):\nKeyError: 'user'\nhandler retried\nKeyError: 'user'\nhandler disabled after 5 failures
+drift|error_cascade|raw|tls handshake timeout\nreconnect 1\ntls handshake timeout\nreconnect 2\nstream closed\n412 messages undelivered
+drift|backpressure|metric|Queue depth;184,220 and rising
+drift|backpressure|metric|Consumer lag;47 minutes
+drift|backpressure|metric|Buffer fill;100%
+drift|backpressure|metric|p99 latency;38,000 ms
+drift|backpressure|metric|Connection pool;500 of 500 in use
+drift|backpressure|metric|Dropped events;91,004 this hour
+drift|backpressure|metric|Disk used;99.8%
+drift|backpressure|metric|Support calls waiting;640, longest 3 hours
+drift|backpressure|text|Producers are writing five times faster than the readers can drain, and the backlog doubles every ten minutes.
+drift|backpressure|text|The mailroom is over capacity, with parcels stacked in the hallway and more trucks arriving.
+drift|backpressure|text|Memory is nearly exhausted because unsent frames keep collecting in the buffer.
+drift|backpressure|text|New jobs are being turned away since all the slots are taken.
+drift|backpressure|raw|c[h "Ingest";m Backlog "2.4M";m Lag "31 min";m Dropped "12%"]
+drift|backpressure|raw|r[m Threads "256/256";m Waiting "9,870";m Oldest "22 min"]
+drift|backpressure|raw|set #queue value=98000\nset #lag label="19 minutes behind"
+drift|backpressure|raw|c[h "Kitchen";m Orders "143 waiting";m Oven "Full";t "Wait time over two hours"]
+drift|backpressure|raw|buffer 91% full\nbuffer 96% full\nbuffer 100% full\ndropping oldest frames
+drift|backpressure|metric|Outbox;Overflowing, 77k unsent
+drift|backpressure|metric|CPU load;64.2 on 8 cores
+drift|backpressure|text|Write latency has climbed from 5 ms to 4 seconds as the storage layer saturates.

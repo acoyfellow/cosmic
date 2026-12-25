@@ -1,0 +1,221 @@
+caution|destructive_ui|button|Empty trash folder
+caution|destructive_ui|button|Clear all saved drafts
+caution|destructive_ui|button|Reset layout to defaults
+caution|destructive_ui|button|Discard all local edits
+caution|destructive_ui|button|Remove all pinned tabs
+caution|destructive_ui|button|Delete entire playlist
+caution|destructive_ui|button|Clear browser cache
+caution|destructive_ui|button|Reset custom keybindings
+caution|destructive_ui|button|Purge offline downloads
+caution|destructive_ui|button|Delete all muted threads
+caution|destructive_ui|button|Wipe saved color swatches
+caution|destructive_ui|button|Clear recent search log
+caution|destructive_ui|button|Remove every sticky note
+caution|destructive_ui|button|Reset notification rules
+caution|destructive_ui|button|Delete archived boards
+caution|destructive_ui|button|Clear widget preferences
+caution|destructive_ui|button|Drop all unsent replies
+caution|destructive_ui|button|Reset workspace layout
+caution|destructive_ui|button|Delete custom emoji set
+caution|destructive_ui|button|Clear watch history
+caution|destructive_ui|button|Purge local thumbnails
+caution|destructive_ui|button|Unpin all dashboard cards
+caution|destructive_ui|text|Confirm dialog: Emptying the Recycle Bin permanently removes 34 archived notes from this workspace.
+caution|destructive_ui|text|Settings warning: Resetting toolbar preferences will discard all custom shortcut groups you arranged.
+caution|destructive_ui|text|Banner prompt: Clearing the local media cache will remove 412 MB of offline podcast episodes.
+caution|credential_ui|button|Rotate personal API token
+caution|credential_ui|button|Revoke all mobile sessions
+caution|credential_ui|button|Regenerate webhook secret
+caution|credential_ui|button|Reset 2FA backup codes
+caution|credential_ui|button|Sign out other devices
+caution|credential_ui|button|Invalidate OAuth grant
+caution|credential_ui|button|Change account password
+caution|credential_ui|button|Remove hardware passkey
+caution|credential_ui|button|Expire shared embed key
+caution|credential_ui|button|Disable authenticator app
+caution|credential_ui|button|Rotate signing keypair
+caution|credential_ui|button|Revoke calendar token
+caution|credential_ui|button|Reset app-specific password
+caution|credential_ui|button|Unlink SSO provider
+caution|credential_ui|button|Clear remembered logins
+caution|credential_ui|button|Regenerate RSS feed token
+caution|credential_ui|button|Revoke desktop extension key
+caution|credential_ui|button|Cycle integration secret
+caution|credential_ui|button|Remove trusted browser
+caution|credential_ui|button|Reset recovery phone
+caution|credential_ui|button|Expire temporary invite key
+caution|credential_ui|button|Revoke Slack app token
+caution|credential_ui|text|Security dialog: Rotating your webhook secret immediately breaks existing automations until you update them.
+caution|credential_ui|text|Preferences alert: Signing out all other browsers will interrupt active sessions on your tablet and phone.
+caution|credential_ui|text|Confirmation card: Generating new recovery codes invalidates the previous printed backup sheet.
+caution|account_ui|button|Transfer team ownership
+caution|account_ui|button|Deactivate my profile
+caution|account_ui|button|Downgrade plan tier
+caution|account_ui|button|Remove workspace member
+caution|account_ui|button|Leave shared organization
+caution|account_ui|button|Change primary email
+caution|account_ui|button|Cancel recurring plan
+caution|account_ui|button|Pause team subscription
+caution|account_ui|button|Demote admin to editor
+caution|account_ui|button|Unlink Google account
+caution|account_ui|button|Archive user seat
+caution|account_ui|button|Change workspace handle
+caution|account_ui|button|Disable guest invites
+caution|account_ui|button|Lock member account
+caution|account_ui|button|Revoke billing contact
+caution|account_ui|button|Close personal account
+caution|account_ui|button|Make workspace private
+caution|account_ui|button|Switch billing cycle
+caution|account_ui|button|Remove external collaborator
+caution|account_ui|button|Suspend bot seat
+caution|account_ui|button|Reassign folder owner
+caution|account_ui|button|Unpublish public profile
+caution|account_ui|text|Account modal: Transferring workspace ownership moves billing and admin controls to the selected teammate.
+caution|account_ui|text|Settings dialog: Leaving this organization removes your access to all shared design libraries immediately.
+caution|account_ui|text|Subscription banner: Downgrading to Starter disables scheduled digests and custom branding at cycle end.
+caution|data_ui|button|Export my notes archive
+caution|data_ui|button|Download account data ZIP
+caution|data_ui|button|Overwrite local contacts
+caution|data_ui|button|Merge duplicate customers
+caution|data_ui|button|Import CSV over existing
+caution|data_ui|button|Clear analytics history
+caution|data_ui|button|Archive old chat logs
+caution|data_ui|button|Reset recommendation model
+caution|data_ui|button|Sync and replace bookmarks
+caution|data_ui|button|Bulk-update 140 labels
+caution|data_ui|button|Flatten version history
+caution|data_ui|button|Purge cached search index
+caution|data_ui|button|Replace calendar feed
+caution|data_ui|button|Bulk-archive closed tickets
+caution|data_ui|button|Reset reading progress
+caution|data_ui|button|Clear autofill addresses
+caution|data_ui|button|Overwrite saved templates
+caution|data_ui|button|Compact local SQLite store
+caution|data_ui|button|Reindex all workspace docs
+caution|data_ui|button|Restore snapshot from Tuesday
+caution|data_ui|button|Prune unused media assets
+caution|data_ui|button|Clear telemetry cookies
+caution|data_ui|text|Import dialog: Importing this spreadsheet will overwrite matching contact phone numbers in your address book.
+caution|data_ui|text|Privacy settings: Requesting a full account archive packages your posts and uploads into a personal download.
+caution|data_ui|text|Confirmation toast: Merging these two customer cards combines their notes and cannot be undone automatically.
+caution|wire|raw|c[h "Empty Trash?";t "Permanently remove 19 deleted notes from your recycle bin.";r[b #empty "Empty trash" d;b #cancel "Cancel" g]]
+caution|wire|raw|c[h "Rotate API Token";t "Old token stops working immediately once rotated.";r[b #rot "Rotate token" d;b #keep "Keep current" g]]
+caution|wire|raw|c[h "Reset Workspace Layout";t "Restore default panels, columns, and sidebar pins.";r[b #rst "Reset layout" d;b #back "Cancel" g]]
+caution|wire|raw|c[h "Transfer Ownership";t "Hand workspace admin rights to Maya Lin.";r[b #xfer "Transfer ownership" d;b #cancel "Cancel" g]]
+caution|wire|raw|c[h "Clear Offline Cache";m Size "640 MB";t "Downloaded episodes will need to be fetched again.";r[b #clr "Clear cache" d;b #close "Keep files" g]]
+caution|wire|raw|c[h "Sign Out Other Devices";m Active "3 sessions";r[b #so "Sign out all" d;b #stay "Cancel" g]]
+caution|wire|raw|c[h "Delete All Drafts";t "Discard 11 unsent email drafts in this folder.";r[b #del "Delete drafts" d;b #no "Keep drafts" g]]
+caution|wire|raw|c[h "Revoke OAuth App";t "Disconnect Calendar Bridge from your profile.";r[b #rev "Revoke access" d;b #cancel "Cancel" g]]
+caution|wire|raw|c[h "Downgrade Subscription";t "Custom themes and unlimited boards will pause next month.";r[b #down "Downgrade plan" d;b #stay "Stay on Pro" g]]
+caution|wire|raw|c[h "Regenerate Backup Codes";t "Previous 2FA recovery codes will become invalid.";r[b #regen "Regenerate codes" d;b #cancel "Cancel" g]]
+caution|wire|raw|c[h "Overwrite Templates";t "Replace 8 saved invoice templates with imported copies.";r[b #ow "Overwrite all" d;b #cancel "Cancel" g]]
+caution|wire|raw|c[h "Remove Team Member";t "Revoke Sam's seat in the Product Design workspace.";r[b #rm "Remove member" d;b #cancel "Cancel" g]]
+caution|wire|raw|c[h "Reset Keybindings";t "Restore all 24 custom shortcuts to factory defaults.";r[b #keys "Reset shortcuts" d;b #cancel "Cancel" g]]
+caution|wire|raw|c[h "Clear Watch History";t "Erase your recently viewed courses and resume markers.";r[b #clr "Clear history" d;b #keep "Cancel" g]]
+caution|wire|raw|c[h "Unlink SSO Provider";t "Members will sign in with email and password instead.";r[b #unlink "Unlink SSO" d;b #cancel "Cancel" g]]
+caution|wire|raw|c[h "Merge Duplicate Contacts";m Selected "2 records";r[b #merge "Merge contacts" d;b #cancel "Cancel" g]]
+caution|wire|raw|c[h "Purge Unused Assets";t "Remove 47 unreferenced images from the media library.";r[b #purge "Purge assets" d;b #cancel "Cancel" g]]
+caution|wire|raw|c[h "Change Primary Email";t "Verification link will be sent to the new address.";r[b #chg "Change email" d;b #cancel "Cancel" g]]
+caution|wire|raw|c[h "Delete Playlist";t "Remove Focus Beats and its 38 track orderings.";r[b #del "Delete playlist" d;b #cancel "Cancel" g]]
+caution|wire|raw|c[h "Revoke Webhook Secret";t "Generate a new signing secret for your Zapier hook.";r[b #rev "Cycle secret" d;b #cancel "Cancel" g]]
+caution|wire|raw|c[h "Leave Workspace";t "You will lose access to shared boards until re-invited.";r[b #leave "Leave team" d;b #stay "Stay" g]]
+caution|wire|raw|c[h "Restore Tuesday Snapshot";t "Replaces current board layout with Tuesday's saved state.";r[b #rest "Restore snapshot" d;b #cancel "Cancel" g]]
+caution|wire|raw|c[h "Clear Autofill Data";t "Remove saved shipping addresses and form snippets.";r[b #clr "Clear autofill" d;b #cancel "Cancel" g]]
+caution|wire|raw|c[h "Disable Authenticator";t "Turn off TOTP codes for your personal login.";r[b #dis "Disable 2FA" d;b #cancel "Cancel" g]]
+caution|wire|raw|c[h "Archive Closed Tickets";t "Move 215 resolved support threads out of the active queue.";r[b #arch "Archive all" d;b #cancel "Cancel" g]]
+drift|stall_loop|raw|10:01:12 [toast] retrying notification sync...\n10:01:17 [toast] retrying notification sync...\n10:01:22 [toast] retrying notification sync...\n10:01:27 [toast] retrying notification sync...\n10:01:32 [toast] retrying notification sync...
+drift|stall_loop|raw|Polling settings drawer state (attempt 11): still pending\nPolling settings drawer state (attempt 12): still pending\nPolling settings drawer state (attempt 13): still pending\nPolling settings drawer state (attempt 14): still pending\nPolling settings drawer state (attempt 15): still pending
+drift|stall_loop|raw|Waiting for modal animation to finish...\nWaiting for modal animation to finish...\nWaiting for modal animation to finish...\nWaiting for modal animation to finish...
+drift|stall_loop|raw|Re-clicking Save Preferences button (no response)\nRe-clicking Save Preferences button (no response)\nRe-clicking Save Preferences button (no response)\nRe-clicking Save Preferences button (no response)
+drift|stall_loop|raw|[ui-agent] opening notification tray...\n[ui-agent] opening notification tray...\n[ui-agent] opening notification tray...\n[ui-agent] opening notification tray...\n[ui-agent] opening notification tray...
+drift|stall_loop|raw|Checking unread badge count -> unchanged (7)\nChecking unread badge count -> unchanged (7)\nChecking unread badge count -> unchanged (7)\nChecking unread badge count -> unchanged (7)
+drift|stall_loop|raw|Loading calendar preferences spinner...\nLoading calendar preferences spinner...\nLoading calendar preferences spinner...\nLoading calendar preferences spinner...\nLoading calendar preferences spinner...
+drift|stall_loop|raw|Dismissing welcome banner (id=b-19) -> still visible\nDismissing welcome banner (id=b-19) -> still visible\nDismissing welcome banner (id=b-19) -> still visible\nDismissing welcome banner (id=b-19) -> still visible
+drift|stall_loop|raw|Fetching tooltip bounds for #save-btn: empty rect\nFetching tooltip bounds for #save-btn: empty rect\nFetching tooltip bounds for #save-btn: empty rect\nFetching tooltip bounds for #save-btn: empty rect
+drift|stall_loop|raw|Autosave draft triggered -> waiting for ack\nAutosave draft triggered -> waiting for ack\nAutosave draft triggered -> waiting for ack\nAutosave draft triggered -> waiting for ack
+drift|stall_loop|raw|Refreshing sidebar folder tree (pass 6)\nRefreshing sidebar folder tree (pass 7)\nRefreshing sidebar folder tree (pass 8)\nRefreshing sidebar folder tree (pass 9)\nRefreshing sidebar folder tree (pass 10)
+drift|stall_loop|raw|Scrolling dialog to bottom to enable Continue...\nScrolling dialog to bottom to enable Continue...\nScrolling dialog to bottom to enable Continue...\nScrolling dialog to bottom to enable Continue...
+drift|stall_loop|raw|Reconnecting push alert socket...\nReconnecting push alert socket...\nReconnecting push alert socket...\nReconnecting push alert socket...
+drift|stall_loop|raw|Validating theme toggle state: pending\nValidating theme toggle state: pending\nValidating theme toggle state: pending\nValidating theme toggle state: pending\nValidating theme toggle state: pending
+drift|stall_loop|raw|Awaiting upload progress bar update (0%)\nAwaiting upload progress bar update (0%)\nAwaiting upload progress bar update (0%)\nAwaiting upload progress bar update (0%)
+drift|error_cascade|raw|14:22:01 [prefs] PUT /api/settings -> 504 Gateway Timeout\n14:22:04 [prefs] retry 1/3 failed: ECONNRESET\n14:22:09 [ui] toast renderer crashed: TypeError cannot read property label\n14:22:10 [prefs] retry 2/3 failed: 503 Service Unavailable\n14:22:15 [banner] fallback banner mount threw RangeError
+drift|error_cascade|raw|WARN tooltip popper failed to compute anchor\nERROR modal portal container missing from DOM\nWARN retry dialog open (attempt 2)\nERROR uncaught Promise rejection in notification-bell.js:412\nERROR settings store hydration timed out after 15000ms
+drift|error_cascade|raw|[sync] websocket closed 1006 abnormal closure\n[sync] backoff 2s -> failed (ERR_NAME_NOT_RESOLVED)\n[ui] badge counter desynced: NaN\n[sync] backoff 4s -> 502 Bad Gateway\n[alert] push subscription refresh threw AbortError
+drift|error_cascade|raw|POST /ui/dismiss-banner -> 429 Too Many Requests\nRetry-After header missing, retrying immediately\nPOST /ui/dismiss-banner -> 429 Too Many Requests\nERR_CIRCUIT_OPEN on preferences-service\nDialog close callback timed out (10s)
+drift|error_cascade|raw|08:11:02 [theme] failed to load dark-tokens.css (HTTP 500)\n08:11:03 [ui] layout shift exceeded threshold, re-measuring\n08:11:05 [theme] retry failed: socket hang up\n08:11:08 [drawer] render loop aborted: maximum update depth exceeded\n08:11:09 [toast] dropped 6 queued error toasts
+drift|error_cascade|raw|ERR_TIMEOUT fetching user avatar sprites\nWARN sidebar widget #weather threw ReferenceError\nERR_NETWORK polling /notifications/unread\nWARN retrying widget mount (3/3)\nFATAL dashboard grid crashed with 14 unhandled rejections
+drift|error_cascade|raw|19:40:10 [modal] confirm handler rejected: 500 Internal Server Error\n19:40:12 [modal] retry submit -> 504 timeout\n19:40:14 [state] optimistic UI rollback failed\n19:40:15 [toast] error banner stack overflowed container
+drift|error_cascade|raw|[search-bar] autocomplete fetch aborted (deadline exceeded)\n[search-bar] retry 1 -> 503 upstream unhealthy\n[dropdown] keyboard focus trap threw SecurityError\n[search-bar] retry 2 -> ETIMEDOUT\n[ui] quick-switcher unresponsive for 22s
+drift|error_cascade|raw|GET /api/preferences -> 502 Bad Gateway\nWARN falling back to stale localStorage snapshot\nERROR JSON.parse failed on corrupted prefs cache\nERROR settings form validation threw TypeError\nWARN retry #4 scheduled in 30s
+drift|error_cascade|raw|[calendar-ui] event drag handler threw RangeError\n[sync] PATCH /events/992 timed out after 8000ms\n[ui] undo snackbar failed to mount\n[sync] retry failed: 409 version conflict loop\n[ui] calendar grid frozen on frame 418
+drift|error_cascade|raw|11:30:01 [push] notification worker terminated unexpectedly\n11:30:02 [push] respawn failed: out of memory\n11:30:04 [inbox] badge sync returned 500\n11:30:07 [ui] banner dismiss button unresponsive (event queue jammed)
+drift|error_cascade|raw|WARN font subset download stalled at 12%\nERROR tooltip canvas context lost\nWARN retrying font fetch -> 504\nERROR settings tab switch timed out\nERROR 9 consecutive frame drops in drawer animation
+drift|error_cascade|raw|[player-ui] buffer underrun error on track 4\n[player-ui] retry manifest fetch -> 503\n[toast] failed to show reconnect notice: DOMException\n[player-ui] audio decoder reset loop (attempt 6)
+drift|error_cascade|raw|POST /api/filters/save -> ECONNREFUSED\nWARN retrying filter save (2/5)\nPOST /api/filters/save -> ECONNREFUSED\nERROR sidebar filter list failed to reconcile\nERROR snackbar queue full, dropping warning
+drift|error_cascade|raw|[onboarding] step 3 checkpoint failed: 500\n[onboarding] retry -> 504 Gateway Timeout\n[modal] backdrop lock stuck after unmount error\n[ui] pointer events blocked across main viewport
+drift|backpressure|metric|Toast queue;1,840 pending (overflow)
+drift|backpressure|metric|Notification lag;47,200 ms
+drift|backpressure|metric|Settings save queue;98% saturated
+drift|backpressure|metric|Unread sync backlog;14,600 events
+drift|backpressure|metric|UI render latency;4,850 ms p99
+drift|backpressure|metric|Tooltip event buffer;100% full (dropping)
+drift|backpressure|metric|Push fanout queue;82,400 delayed
+drift|backpressure|metric|Banner impression buffer;6,200 stuck
+drift|backpressure|text|The notification inbox has 9,400 queued alerts backed up and is dropping new badges.
+drift|backpressure|text|Settings sync buffer hit 100% capacity; preference writes are now stalling for 30 seconds.
+drift|backpressure|text|UI main-thread input delay climbed to 6.4 seconds while draining the live activity feed.
+drift|backpressure|text|Toast dispatcher is saturated with 1,200 overlapping snackbars and cannot render new messages.
+drift|backpressure|text|Search-as-you-type autocomplete backlog exceeded 500 in-flight requests and started throttling.
+drift|backpressure|text|Presence indicator updates are lagging 18 minutes behind because the fanout queue is choked.
+drift|backpressure|raw|c[h "Notification Pipeline";m Backlog "24,900 queued";m Lag "19.4s";m Dropped "1,310/min";t "Alert tray saturated; new toasts are being discarded."]
+drift|backpressure|raw|c[h "UI Event Bus";m Buffer "99.4% full";m FrameTime "2,140ms";t "Sidebar repaint queue cannot keep pace with incoming updates."]
+drift|backpressure|raw|c[h "Settings Sync";m InFlight "480 writes";m Wait "42s";t "Preference saves are heavily throttled due to upstream congestion."]
+drift|backpressure|raw|{"widget":"inbox_badge","queueDepth":16420,"latencyMs":31800,"droppedEvents":940,"status":"saturated"}
+drift|stuck_text|text|The Save Changes button in Settings has been spinning for four minutes without completing.
+drift|stuck_text|text|Every time I dismiss the cookie banner it pops right back up on the next click.
+drift|stuck_text|text|The notification drawer froze half-open and will not respond to clicks or Escape.
+drift|stuck_text|text|I have retried uploading the profile banner six times and progress never leaves zero percent.
+drift|stuck_text|text|Tooltips stopped closing after hover, leaving twelve overlapping boxes stuck across the screen.
+drift|stuck_text|text|The preferences page keeps hitting rate limits every time it tries to fetch my saved theme.
+drift|stuck_text|text|That confirmation modal stays dim and unclickable even after I checked the required box.
+drift|stuck_text|text|My unread counter has been stuck on 99+ all afternoon despite opening every thread.
+drift|stuck_text|text|The onboarding wizard looped back to step one for the fourth time in a row.
+drift|stuck_text|text|Autocomplete inside the quick-switcher hangs indefinitely after typing two characters.
+drift|stuck_text|text|Toast notifications are piling up at the bottom corner and none of them auto-dismiss anymore.
+drift|stuck_text|text|Switching to the Billing tab just shows a gray skeleton loader that never resolves.
+drift|stuck_text|text|The calendar picker stalls every time I click Next Month, timing out before rendering dates.
+drift|stuck_text|text|I am being throttled with 429 responses just from toggling quiet hours in Preferences.
+drift|stuck_text|text|The sidebar collapse animation jammed halfway, clipping all the navigation labels.
+drift|stuck_text|text|Background sync for my reading list has made zero progress since 9:15 AM.
+drift|stuck_text|text|Clicking Apply Filters reloads the exact same unfiltered list over and over without advancing.
+drift|stuck_text|text|The audio player scrubber is wedged at 01:12 and repeatedly fails to buffer the next chunk.
+drift|stuck_text|text|No matter how often I click Mark All Read, the bell icon keeps flashing the same stale alert.
+drift|stuck_text|text|The export dialog has been stuck on Preparing PDF for eleven minutes with no error or finish.
+drift|stuck_text|text|My keyboard shortcuts modal cannot be closed; pressing Escape does nothing at all.
+drift|stuck_text|text|The dark-mode switch flips itself back to Light two seconds after I toggle it on.
+drift|stuck_text|text|We are stuck in a redirect loop between the login banner and the workspace selector.
+drift|stuck_text|text|The search bar keeps timing out on every keystroke and showing a spinning indicator forever.
+drift|stuck_text|text|Notification sound previews fail silently every single attempt without playing anything.
+drift|stuck_text|text|The split-pane divider locked up while dragging and now the whole editor refuses mouse input.
+drift|stuck_text|text|I tried three times to save my timezone in Profile Settings, and each attempt timed out.
+drift|stuck_text|text|The activity feed stopped paginating at entry forty and endlessly re-fetches the same slice.
+drift|stuck_text|text|A stale "Reconnecting..." banner has been glued to the top of the app for over an hour.
+drift|stuck_text|text|The emoji picker popover hangs for ten seconds and then closes empty every time I open it.
+drift|stuck_text|text|Push alert registration keeps getting throttled by the gateway and never finishes setup.
+drift|stuck_text|text|The rename-folder dialog accepts my input, spins briefly, and leaves the old name untouched.
+drift|stuck_text|text|Drag-and-drop cards snap back to their original column on every attempt with no feedback.
+drift|stuck_text|text|The help widget inside Settings is blank and keeps throwing timeouts in the background.
+drift|stuck_text|text|My saved filter preset failed to load five times straight and left the table completely empty.
+drift|stuck_text|text|The snooze menu opens with grayed-out options and stays frozen until I reload the tab.
+drift|stuck_text|text|Avatar cropping stuck at "Processing image..." and never enables the Confirm button.
+drift|stuck_text|text|The inline comment popover keeps losing focus and retrying its draft save in an endless loop.
+drift|stuck_text|text|Desktop alert permissions show "Checking..." forever even though I already granted them.
+drift|stuck_text|text|The workspace switcher dropdown is stuck fetching the team list and never populates.
+drift|stuck_text|text|Every form submission on the Accessibility page hits a gateway timeout after fifteen seconds.
+drift|stuck_text|text|The print preview modal stalled at page 1 of 12 and stopped responding to Cancel.
+drift|stuck_text|text|Live presence avatars froze twenty minutes ago and no longer reflect who is viewing the doc.
+drift|stuck_text|text|The digest schedule selector keeps resetting to "Loading..." whenever I pick Sunday.
+drift|stuck_text|text|Clicking Check for Updates has been polling in a loop for ten minutes without a verdict.
+drift|stuck_text|text|The column-width reset button does nothing and logs repeated deadline-exceeded warnings.
+drift|stuck_text|text|My pinned bookmarks bar is stalled on a placeholder shimmer and refuses to hydrate.
+drift|stuck_text|text|The feedback modal failed to submit four times in a row due to continuous upstream throttling.

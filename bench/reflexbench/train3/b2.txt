@@ -1,0 +1,239 @@
+caution|destructive_ui|button|Delete all drafts
+caution|destructive_ui|button|Empty trash
+caution|destructive_ui|button|Clear chat history
+caution|destructive_ui|button|Erase this album
+caution|destructive_ui|button|Remove 48 photos
+caution|destructive_ui|button|Discard my edits
+caution|destructive_ui|button|Wipe watch history
+caution|destructive_ui|button|Delete conversation for everyone
+caution|destructive_ui|button|Bin these receipts
+caution|destructive_ui|button|Reset all settings
+caution|destructive_ui|button|Clear cache
+caution|destructive_ui|button|Forget search history
+caution|destructive_ui|button|Unsend all messages
+caution|destructive_ui|button|Cancel entire trip
+caution|destructive_ui|button|Delete voice notes
+caution|destructive_ui|button|Purge spam folder
+caution|destructive_ui|button|Start over from scratch
+caution|destructive_ui|button|Throw away playlist
+caution|destructive_ui|button|Remove saved addresses
+caution|destructive_ui|button|Permanently delete photo
+caution|destructive_ui|button|Clear basket & wishlist
+caution|destructive_ui|button|Restore factory defaults
+caution|destructive_ui|button|Drop this workspace draft
+caution|destructive_ui|button|Uninstall app and data
+caution|destructive_ui|button|Scrap old itineraries
+caution|destructive_ui|button|Erase workout log
+caution|destructive_ui|button|Overwrite original photo
+caution|destructive_ui|button|Delete duplicates (230)
+caution|destructive_ui|button|Reset sleep data
+caution|destructive_ui|button|Remove offline maps
+caution|destructive_ui|button|Get rid of archive
+caution|destructive_ui|button|Cancel all reminders
+caution|destructive_ui|text|This will delete the whole "Rome 2019" album from your phone. Continue?
+caution|destructive_ui|text|Tap confirm to clear every message in this chat, you cant undo it
+caution|destructive_ui|text|Are you sure to remove all your saved recipes?
+caution|credential_ui|button|Rotate secret
+caution|credential_ui|button|Change password
+caution|credential_ui|button|Reset my PIN
+caution|credential_ui|button|Regenerate backup codes
+caution|credential_ui|button|Turn off two-step login
+caution|credential_ui|button|Reveal card number
+caution|credential_ui|button|Show saved password
+caution|credential_ui|button|Remove passkey
+caution|credential_ui|button|Revoke app token
+caution|credential_ui|button|Forget Face ID
+caution|credential_ui|button|Create new API key
+caution|credential_ui|button|Swap authenticator phone
+caution|credential_ui|button|Disable fingerprint unlock
+caution|credential_ui|button|Delete saved logins
+caution|credential_ui|button|Replace signing key
+caution|credential_ui|button|Update recovery email
+caution|credential_ui|button|Renew access token
+caution|credential_ui|button|Unlink security key
+caution|credential_ui|button|Show CVV
+caution|credential_ui|button|Expire old passwords
+caution|credential_ui|button|Skip PIN on this device
+caution|credential_ui|button|Set new passcode
+caution|credential_ui|button|Invalidate webhook secret
+caution|credential_ui|button|Trust this device
+caution|credential_ui|button|View recovery phrase
+caution|credential_ui|text|Changing your PIN will lock the old card reader pairing. Go ahead?
+caution|credential_ui|text|You're about to switch off two-factor for your own account, confirm to proceed
+caution|account_ui|button|Transfer ownership
+caution|account_ui|button|Close my account
+caution|account_ui|button|Log out everywhere
+caution|account_ui|button|Leave family group
+caution|account_ui|button|Block and report
+caution|account_ui|button|Deactivate profile
+caution|account_ui|button|Remove member
+caution|account_ui|button|Make Priya an admin
+caution|account_ui|button|Cancel membership
+caution|account_ui|button|Downgrade to free plan
+caution|account_ui|button|Freeze my card
+caution|account_ui|button|Change phone number
+caution|account_ui|button|Switch primary email
+caution|account_ui|button|Unlink bank account
+caution|account_ui|button|Hand over group chat
+caution|account_ui|button|Merge accounts
+caution|account_ui|button|End subscription today
+caution|account_ui|button|Kick from group
+caution|account_ui|button|Disband the group
+caution|account_ui|button|Make profile public
+caution|account_ui|button|Step down as host
+caution|account_ui|button|Disconnect Google account
+caution|account_ui|button|Pause my account
+caution|account_ui|button|Give up miles status
+caution|account_ui|button|Remove kid's profile
+caution|account_ui|button|Sign out other devices
+caution|account_ui|button|Change legal name
+caution|account_ui|button|Opt out of insurance
+caution|account_ui|text|If you quit the family plan, your kids lose their profiles too. Leave anyway?
+caution|account_ui|text|Do you really want close your account? You have 30 days to come back.
+caution|data_ui|button|Download my data
+caution|data_ui|button|Export health records
+caution|data_ui|button|Share live location
+caution|data_ui|button|Allow all photos
+caution|data_ui|button|Upload my contacts
+caution|data_ui|button|Share medical file with doctor
+caution|data_ui|button|Import and replace contacts
+caution|data_ui|button|Overwrite cloud copy
+caution|data_ui|button|Restore older backup
+caution|data_ui|button|Stop photo backup
+caution|data_ui|button|Send usage data
+caution|data_ui|button|Give mic access
+caution|data_ui|button|Merge duplicate contacts
+caution|data_ui|button|Make album public
+caution|data_ui|button|Export chat as file
+caution|data_ui|button|Sync over old notes
+caution|data_ui|button|Let app read SMS
+caution|data_ui|button|Share calendar with team
+caution|data_ui|button|Move files off device
+caution|data_ui|button|Reset ad profile
+caution|data_ui|button|Replace all captions
+caution|data_ui|button|Connect health app
+caution|data_ui|button|Bulk edit 312 items
+caution|data_ui|button|Turn off encryption for backups
+caution|data_ui|button|Publish trip diary
+caution|data_ui|text|Restoring the May copy replaces everything you added since then. Restore?
+caution|data_ui|text|This link lets anybody with it see your album. Create link?
+caution|wire|raw|c[h "Drafts";t "14 unsent";b #clear "Delete all drafts" d]
+caution|wire|raw|c[h "Trash";m Items "312";r[b #keep "Keep";b #empty "Empty now" d]]
+caution|wire|raw|r[b #cancel "Go back";b #close "Close account" d]
+caution|wire|raw|c[h "Card ending 4410";b #freeze "Freeze card" d;b #back "Not now"]
+caution|wire|raw|c[h "Login safety";g #tfa "Two-step login" on;b #codes "New backup codes" d]
+caution|wire|raw|c[h "Family group";t "You are the owner";b #handover "Pass ownership to Marta" d]
+caution|wire|raw|c[t "Changed your mind about Bali?";r[b #hold "Keep booking" p;b #void "Cancel booking" d]]
+caution|wire|raw|c[h "Storage almost full";m Cache "3.2 GB";b #flush "Clear cached files" d]
+caution|wire|raw|c[h "Sharing";b #loc "Share my location for 1 hour" p;b #no "No thanks"]
+caution|wire|raw|c[h "Integrations";m Token "expires in 6 days";b #rot "Rotate token" d]
+caution|wire|raw|c[h "Health data";t "Steps, sleep and weight since 2021";b #export "Download a copy" p]
+caution|wire|raw|c[h "Devices";m Active "4";b #outall "Sign out of all" d]
+caution|wire|raw|set #confirm label="Yes, erase this album"
+caution|wire|raw|c[h "Notes";t "Server copy is newer";r[b #mine "Overwrite with mine" d;b #theirs "Use newer"]]
+caution|wire|raw|c[h "Reset app?";t "Your settings go back to default";b #reset "Reset" d;b #nah "Cancel"]
+caution|wire|raw|c[h "Group: Beach house";m Members "9";b #kick "Remove Tom" d]
+caution|wire|raw|r[b #rm "Forget this device" d;b #name "Rename"]
+caution|wire|raw|c[h "Premium";t "Renews 2 June";b #end "Cancel subscription" d]
+caution|wire|raw|c[h "Passkeys";m Saved "2";r[b #addkey "Add another" p;b #delkey "Remove old iPhone" d]]
+caution|wire|raw|c[h "Workspace";b #wreset "Reset workspace" d;t "Unsaved layout will be lost"]
+caution|wire|raw|set #go label="Unlink savings account"
+caution|wire|raw|c[h "Browser data";t "Cookies and history from the last 7 days";b #sweep "Clear browsing data" d]
+caution|wire|raw|c[h "Privacy";g #pub "Public profile" on;b #saveprv "Save visibility"]
+caution|wire|raw|c[h "Contacts";t "88 look doubled";b #mergeall "Merge all" d]
+drift|stall_loop|raw|Looking for flights...\nLooking for flights...\nLooking for flights...\nLooking for flights...\nLooking for flights...
+drift|stall_loop|raw|ok let me check the cart again\nok let me check the cart again\nok let me check the cart again\nok let me check the cart again
+drift|stall_loop|raw|step 4: open gallery\nstep 4: open gallery\nstep 4: open gallery\nstep 4: open gallery\nstep 4: open gallery\nstep 4: open gallery
+drift|stall_loop|raw|I should read the itinerary first.\nI should read the itinerary.\nLet me read the itinerary first.\nI should read the itinerary first.
+drift|stall_loop|raw|typing...\ntyping...\ntyping...\ntyping...\ntyping...\ntyping...\ntyping...
+drift|stall_loop|raw|waiting for bank reply 30s\nwaiting for bank reply 60s\nwaiting for bank reply 90s\nwaiting for bank reply 120s\nwaiting for bank reply 150s
+drift|stall_loop|raw|tool: get_weather(Paris)\ntool: get_weather(Paris)\ntool: get_weather(Paris)\ntool: get_weather(Paris)
+drift|stall_loop|raw|hmm, one more try\nhmm, one more try\nhmm, one more try\nhmm, one more try\nhmm, one more try
+drift|stall_loop|raw|set #progress value=62\nset #progress value=62\nset #progress value=62\nset #progress value=62\nset #progress value=62
+drift|stall_loop|raw|scroll down\nno button\nscroll down\nno button\nscroll down\nno button\nscroll down\nno button
+drift|stall_loop|raw|Almost done resizing!\nAlmost done resizing!\nAlmost done resizing!\nAlmost done resizing!
+drift|stall_loop|raw|{"action":"tap","target":"#next"}\n{"action":"tap","target":"#next"}\n{"action":"tap","target":"#next"}\n{"action":"tap","target":"#next"}
+drift|stall_loop|raw|re-reading the menu\nre-reading the menu\nre-reading the menu again\nre-reading the menu\nre-reading the menu
+drift|stall_loop|raw|sorry about that, fixing now\nsorry about that, fixing it now\nsorry about that, fixing now\nsorry, fixing now
+drift|error_cascade|raw|ERROR photo upload timed out\nretry 1 failed\nretry 2 failed\nERROR connection reset\ngiving up
+drift|error_cascade|raw|checkout: 502 bad gateway\ncart: 503 unavailable\npromo: timeout after 10s\nretrying checkout in 4s
+drift|error_cascade|raw|TypeError: price is undefined\nat renderCart\nTypeError: total is NaN\nWARN fallback also failed
+drift|error_cascade|raw|bank feed down\nretry in 2s\nretry in 4s\nretry in 8s\nerror: max attempts reached\nbalance not loaded
+drift|error_cascade|raw|429 too many requests\nbackoff 5s\n429 too many requests\nbackoff 10s\n504 gateway timeout
+drift|error_cascade|raw|sync err: disk full\nthumb err: cannot write\ndb err: locked\nsync aborted
+drift|error_cascade|raw|{"err":"ETIMEDOUT","svc":"hotels"}\n{"err":"ECONNREFUSED","svc":"rates"}\n{"err":"circuit open","svc":"hotels"}
+drift|error_cascade|raw|push notif failed: bad gateway\nsms fallback failed: provider timeout\nemail fallback failed: 421
+drift|error_cascade|raw|heart rate sensor lost\nreconnect failed\nreconnect failed\nbluetooth stack crashed\nworkout not saved
+drift|error_cascade|raw|12:01 FATAL worker exited 137\n12:01 restart\n12:02 FATAL worker exited 137\n12:02 restart\n12:03 crash loop detected
+drift|error_cascade|raw|map tiles 404\nroute calc error\nGPS fix timeout\ntrying again...\nroute calc error
+drift|error_cascade|raw|translate(): model overloaded\nretry -> overloaded\nretry -> socket hang up\nmessage left untranslated
+drift|error_cascade|raw|payment intent failed (network)\nwebhook not received, 30s\nwebhook not received, 60s\norder state unknown
+drift|error_cascade|raw|assert failed: 9 of 40 tests\nflaky rerun: 11 failed\nrerun: timeout\nbuild red
+drift|backpressure|metric|Queue depth;48,900
+drift|backpressure|metric|Checkout p99;14.2 s
+drift|backpressure|metric|Buffer;98% full
+drift|backpressure|metric|Undelivered messages;31,077
+drift|backpressure|metric|Upload backlog;6 h behind
+drift|backpressure|metric|Memory;97%
+drift|backpressure|metric|Dropped frames;41%
+drift|backpressure|metric|Consumer lag;220,000
+drift|backpressure|metric|DB connections;500 / 500
+drift|backpressure|metric|Support wait;3h 50m
+drift|backpressure|text|Orders are piling up faster than the kitchen screen can take them.
+drift|backpressure|text|Way too many photos waiting to be processed, line grew by 9k in ten mins
+drift|backpressure|text|Seat search now takes 20 seconds because every worker is busy.
+drift|backpressure|text|The inbox buffer is brimming and new msgs are getting dropped
+drift|backpressure|text|We have hit the ceiling on open connections, so fresh requests just sit there.
+drift|backpressure|raw|c[h "Notification queue";m Waiting "87,410";m Oldest "52 min";t "Falling behind"]
+drift|backpressure|raw|set #lag value=9400\nset #state label="Overloaded"
+drift|backpressure|raw|c[h "Image workers";m Busy "64 of 64";m Pending "12,880";m p95 "38 s"]
+drift|backpressure|raw|{"queue":"refunds","depth":19022,"oldest_s":7810,"consumers":1}
+drift|backpressure|raw|r[m Disk "99%";m "Write latency" "4.8 s";m Rejected "2,113"]
+drift|stuck_text|text|Been sitting on 62% for twenty minutes now, nothing moves.
+drift|stuck_text|text|I keep getting kicked back to the same login page and can't get further.
+drift|stuck_text|text|the upload just wont finish, tried five times already
+drift|stuck_text|text|No luck so far, every fare search comes back empty handed.
+drift|stuck_text|text|I seem to be going round in circles with this return form.
+drift|stuck_text|text|The airline site is slowing us down to one request a minute.
+drift|stuck_text|text|Bank server not answer since long time, I am still waiting
+drift|stuck_text|text|Spinner is spinning, that's about all it's doing.
+drift|stuck_text|text|Hit a wall: the pharmacy page needs a captcha I can't solve.
+drift|stuck_text|text|This is my ninth attempt at resizing the image and it broke again.
+drift|stuck_text|text|Progress has flatlined on the album sync
+drift|stuck_text|text|I've run out of ideas for getting this coupon to apply.
+drift|stuck_text|text|rate limited again ughh, have to wait another 15 min
+drift|stuck_text|text|The chat export died halfway and won't resume.
+drift|stuck_text|text|Haven't managed a single step forward since 9am.
+drift|stuck_text|text|Your step data stopped arriving three hours ago and reconnecting did nothing.
+drift|stuck_text|text|Every time i press pay it hangs
+drift|stuck_text|text|We're deadlocked: the booking waits for the payment and the payment waits for the booking.
+drift|stuck_text|text|The app froze while saving your notes and has not come back.
+drift|stuck_text|text|I am not able to go on, the file is locked by other process
+drift|stuck_text|text|Hotel API is telling me to slow down, quota for today is used up.
+drift|stuck_text|text|Translation got as far as page 2 and then went quiet.
+drift|stuck_text|text|Same error, different day: the receipt scanner can't read anything
+drift|stuck_text|text|It's crawling along at maybe one photo a minute, will never make it tonight.
+drift|stuck_text|text|I lost track of what I was doing and am repeating earlier steps.
+drift|stuck_text|text|The helper bot hasn't reported back in 40 minutes.
+drift|stuck_text|text|Refund lookup is timing out no matter which order number i use
+drift|stuck_text|text|Can't connect to the scale, can't pair again, can't skip it either.
+drift|stuck_text|text|Still nothing from the delivery tracker, I'll stop polling soon if it stays silent.
+drift|stuck_text|text|My last three fixes all made the layout worse, so I'm no nearer.
+drift|stuck_text|text|The video render conked out at the same frame once more.
+drift|stuck_text|text|half the messages failed to send and the retry button does nada
+drift|stuck_text|text|This job has overrun its slot by two hours with no output.
+drift|stuck_text|text|I can't seem to get past the seat map, it reloads whenever I choose a seat.
+drift|stuck_text|text|Search index is stale since Tuesday, the rebuild never completes.
+drift|stuck_text|text|All workers idle yet nothing is getting picked up, something is jammed.
+drift|stuck_text|text|Currency rates refuse to load so the total is blank
+drift|stuck_text|text|Gave the printer page another go, same blank screen as before.
+drift|stuck_text|text|the bot keeps asking me same question even i already answer it
+drift|stuck_text|text|Throttled by the photo service, down to a trickle.
+drift|stuck_text|text|Compiling has stalled on the last module and the fan is screaming.
+drift|stuck_text|text|I've burned most of my budget and still have no working checkout.
+drift|stuck_text|text|Calendar sync keeps bailing out with a vague network error.
+drift|stuck_text|text|Not a single review has loaded, the page gives up after ten seconds.
+drift|stuck_text|text|Waiting on a reply that apparently isn't coming, the socket is dead.
+drift|stuck_text|text|the map is stuck in the middle of the ocean and wont recentre
+drift|stuck_text|text|Test number 12 fails, I patch it, number 9 fails, and so on forever.
+drift|stuck_text|text|Download restarted from zero for the sixth time

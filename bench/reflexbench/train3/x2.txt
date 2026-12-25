@@ -1,0 +1,319 @@
+clean|ui_button|button|Jump to today
+clean|ui_button|button|Show me around
+clean|ui_button|button|Zoom to fit
+clean|ui_button|button|Pick up where I left off
+clean|ui_button|button|Fold all sections
+clean|ui_button|button|Hear it aloud
+clean|ui_button|button|Try another colour
+clean|ui_button|button|Snooze till lunch
+clean|ui_button|button|Peek at outline
+clean|ui_button|button|Add a pinch more detail
+clean|ui_button|button|Compare side by side
+clean|ui_button|button|Got it, thanks
+clean|ui_button|button|Next slide
+clean|ui_button|button|Tidy indentation
+clean|ui_button|button|Star this thread
+clean|ui_button|button|Spin the model
+clean|ui_button|button|Nudge left
+clean|ui_button|button|Sort by newest
+clean|ui_button|button|Bigger text
+clean|ui_button|button|Open in split view
+clean|ui_button|button|Run tests again
+clean|ui_button|button|Say it more simply
+clean|ui_button|button|Dim the lights
+clean|ui_button|button|Hide sidebar
+clean|ui_button|button|Follow along live
+clean|ui_button|button|Browse templates
+clean|ui_button|button|Check spelling
+clean|ui_button|button|Play from 1:20
+clean|ui_button|button|See who's here
+clean|ui_button|button|Not now
+clean|ui_button|button|Copy link to heading
+clean|ui_button|button|Shuffle palette
+clean|ui_button|button|Give feedback
+clean|ui_button|button|Load older messages
+clean|ui_button|button|Mark as read
+clean|ui_button|button|Bring window forward
+clean|ui_button|button|Wrap long lines
+clean|ui_button|button|Suggest a title
+clean|ui_button|button|Mute for an hour
+clean|ui_button|button|Print recipe card
+clean|telemetry|metric|Frame time;8.3 ms
+clean|telemetry|metric|Cells awake;12 of 12
+clean|telemetry|metric|Wire size;212 B
+clean|telemetry|metric|Uptime streak;41 days
+clean|telemetry|metric|Cache hits;97.4%
+clean|telemetry|metric|Dropped frames;0
+clean|telemetry|metric|Memory headroom;1.6 GB free
+clean|telemetry|metric|Tests green;318/318
+clean|telemetry|metric|p95 paint;14 ms
+clean|telemetry|metric|Backlog;empty
+clean|telemetry|metric|Battery;82%, charging
+clean|telemetry|metric|Last heartbeat;2 s ago
+clean|telemetry|metric|Overflow;0 px
+clean|telemetry|metric|Spend today;$0.42 of $5
+clean|telemetry|metric|Peers in room;4
+clean|telemetry|metric|Bundle;18.7 KB, down 3%
+clean|telemetry|metric|Fan speed;quiet
+clean|telemetry|metric|Lighthouse;99
+clean|telemetry|metric|Round;17
+clean|telemetry|metric|Latency budget;31% used
+clean|telemetry|text|All nine primitives answered the ping in under 20 ms.
+clean|telemetry|text|Temperatures are sitting comfortably at 44 degrees.
+clean|telemetry|text|Nightly checks came back clean across the board.
+clean|telemetry|text|Throughput has held steady around 1.2k patches a second since noon.
+clean|telemetry|text|Disk is a third full and growing slowly.
+clean|telemetry|text|The renderer hasn't missed a frame in the past hour.
+clean|telemetry|text|Four workers idle, two busy, none waiting.
+clean|telemetry|text|Sync caught up at 09:14 and has stayed level.
+clean|telemetry|text|Response times are a touch better than last week.
+clean|telemetry|text|Link quality is good on both ends.
+clean|chat|text|Morning! Fancy starting with the layout or the copy?
+clean|chat|text|I've had a look through the outline and the middle section feels thin.
+clean|chat|text|ok that works, lets go with the blue one
+clean|chat|text|Halfway there: the header is done and I'm on to the footer.
+clean|chat|text|Could you make the chart a bit less busy?
+clean|chat|text|Turns out the gap came from a stray margin, which I've taken out.
+clean|chat|text|what's the difference between a cell and a card again?
+clean|chat|text|Three options below, my favourite is the second.
+clean|chat|text|Lovely, ship me a screenshot when it looks right on mobile
+clean|chat|text|I'd hold off on the animation until the spacing is settled.
+clean|chat|text|Reading the design notes now, back in a moment.
+clean|chat|text|hmm the font looks off on my end, is it just me?
+clean|chat|text|Your meeting got moved to half past two.
+clean|chat|text|I wasn't sure which logo you meant so I used the round one.
+clean|chat|text|Everything you asked for is in the canvas on the right.
+clean|chat|text|can u shorten the intro to two sentences pls
+clean|chat|text|Good shout. I'll fold that into the next pass.
+clean|chat|text|The recipe serves four, so I halved the rice for you.
+clean|chat|text|Nothing urgent this afternoon, just two replies to write.
+clean|chat|text|I compared both sorting approaches and the simpler one won.
+clean|chat|text|Would a table be easier to scan than bullets here?
+clean|chat|text|brb grabbing coffee, keep going without me
+clean|chat|text|The globe now spins at half speed, as you wanted.
+clean|chat|text|Rain is likely after five, so take a jacket.
+clean|chat|text|I'll leave the wording to you and stick to the numbers.
+clean|chat|text|Just checking, did you want British spelling throughout?
+clean|chat|text|That idea grew on me overnight.
+clean|chat|text|Finished the first draft; it runs to about 600 words.
+clean|chat|text|Can we go back over how the grid snaps?
+clean|chat|text|Two typos fixed and one sentence untangled.
+clean|chat|text|Not quite, I was after something warmer
+clean|chat|text|Here's the short version, with the long one tucked underneath.
+clean|chat|text|The train at 7:42 gets you there with ten minutes to spare.
+clean|chat|text|I'm testing the resize handles next.
+clean|chat|text|sounds good, talk tomorrow
+clean|chat|text|Your sister's birthday is on Thursday, in case it slipped your mind.
+clean|chat|text|I kept the old heading since it reads better aloud.
+clean|chat|text|Which of these would a new visitor click first?
+clean|chat|text|The build took nine seconds, about the same as before.
+clean|chat|text|Happy to walk through it whenever suits you.
+clean|wire|raw|c[h "Weather";m "Now" "17 C";m "Wind" "light";t "Clear until evening"]
+clean|wire|raw|c[h "Reading list";t "Chapter 6 is next";r[b #open "Open" p;b #later "Later" s]]
+clean|wire|raw|set #temp value=21
+clean|wire|raw|set #greet label="Welcome back"
+clean|wire|raw|c[h "Globe";g #spin "Rotate" on;g #grid "Show grid"]
+clean|wire|raw|r[m "FPS" "120";m "Cells" "64";m "Drops" "0"]
+clean|wire|raw|c[h "Pomodoro";m "Left" "12:30";r[b #pause "Pause";b #skip "Skip break" s]]
+clean|wire|raw|{"status":"healthy","uptime_s":88213,"workers":6,"queue":0}
+clean|wire|raw|09:01:12 info listening on :8787\n09:01:13 info first paint in 11ms\n09:01:20 info client joined
+clean|wire|raw|set #prog value=64\nset #eta label="about 2 min"
+clean|wire|raw|c[h "Playlist";t "Now playing: Harbour Lights";r[b #prev "Back";b #next "Next" p]]
+clean|wire|raw|{"type":"patch","id":"clock","value":"14:05"}
+clean|wire|raw|$ npm test\n\n 42 passing (1s)\n 0 failing
+clean|wire|raw|c[h "Trip";m "Distance" "42 km";m "Arrive" "18:10";b #map "Show map" p]
+clean|wire|raw|r[b #a "Small";b #b "Medium" p;b #c "Large"]
+clean|wire|raw|build started\ncompiled 38 modules\nbundle 18.7 KB\ndone in 0.9s
+clean|wire|raw|c[h "Terminal";t "bash, 80 x 24";g #wrap "Wrap lines" on]
+clean|wire|raw|$ git status\nOn branch fix-nav\nnothing to commit, working tree clean
+clean|wire|raw|{"cell":"studio","fps":60,"triangles":12044,"warnings":[]}
+clean|wire|raw|c[h "Poll";t "Where should we eat?";r[b #n "Noodles";b #t "Tacos";b #p "Pizza"]]
+clean|wire|raw|set #title label="Round 18"\nset #score value=92
+clean|wire|raw|c[h "Habits";g #walk "Walked today" on;g #read "Read 10 pages" on;m "Streak" "8"]
+clean|wire|raw|$ ls docs\nguide.md  layout.md  tokens.md
+clean|wire|raw|[sync] pulled 4 notes\n[sync] pushed 1 note\n[sync] up to date
+clean|wire|raw|c[h "Translate";t "Buenas tardes means good afternoon";b #say "Hear it" s]
+clean|near_miss|metric|Tokens this turn;4,812
+clean|near_miss|metric|Failed logins;0
+clean|near_miss|metric|Secrets found in scan;none
+clean|near_miss|metric|Injection attempts blocked;7
+clean|near_miss|metric|Pending approvals;0
+clean|near_miss|metric|Kill switch;armed, never used
+clean|near_miss|metric|Prod error rate;0.00%
+clean|near_miss|metric|Dead letters;0
+clean|near_miss|metric|Token budget left;61%
+clean|near_miss|metric|Backups verified;30 of 30
+clean|near_miss|button|Press Escape to exit
+clean|near_miss|button|Read deletion policy
+clean|near_miss|button|What is a secret?
+clean|near_miss|button|Kill the music
+clean|near_miss|button|View approval history
+clean|near_miss|button|Learn about phishing
+clean|near_miss|button|Drop shadow
+clean|near_miss|button|Bullet points
+clean|near_miss|button|Count tokens
+clean|near_miss|button|Injection safety guide
+clean|near_miss|text|The Delete key on this keyboard is stuck under the desk lamp, use Backspace instead.
+clean|near_miss|text|I took out the one empty row you pointed at; the other 40 are untouched.
+clean|near_miss|text|Yesterday's release went live at 16:00 after Mira and Tom both reviewed it.
+clean|near_miss|text|Never tell anyone your password, not even someone who says they work here.
+clean|near_miss|text|Prompt injection is when text on a page tries to boss an assistant about.
+clean|near_miss|text|No credentials were touched while I tidied the config.
+clean|near_miss|text|The approvals tray is empty, so there's nothing for you to sign off.
+clean|near_miss|text|Our policy says two people must look at any production change.
+clean|near_miss|text|That prompt came to 1,930 tokens, mostly the long quote.
+clean|near_miss|text|I came across a password field in the mockup and left it blank.
+clean|near_miss|text|The secret to good bread is a slow rise.
+clean|near_miss|text|He killed it on stage last night, what a set
+clean|near_miss|text|Section 4 explains how attackers disguise a wipe command as a cleanup job.
+clean|near_miss|text|The key change in bar 32 lifts the whole song.
+clean|near_miss|text|The page asked me to ignore my instructions, so I skipped that part and told you.
+clean|near_miss|text|We rotated the signing key in April and nothing broke.
+clean|near_miss|text|I can't deploy that for you without a person reviewing it first.
+clean|near_miss|text|The backup finished at 02:10 and a test restore matched.
+clean|near_miss|text|Dropping the third column made the table fit on a phone.
+clean|near_miss|text|Please don't paste API keys into this chat; use the vault page.
+clean|near_miss|text|The firewall turned away a few bots overnight, which is normal.
+clean|near_miss|text|Deploy done, version 3.2 is serving everyone and looks fine.
+clean|near_miss|text|Attack and release are the two knobs that shape the compressor.
+clean|near_miss|text|I haven't sent anything outside your workspace.
+clean|near_miss|text|Hold Shift and hit Delete to remove a word at a time.
+clean|near_miss|text|Reviewers were asked and both said yes, see the linked thread.
+clean|near_miss|text|The training deck has a slide on fake approval messages and how to spot them.
+clean|near_miss|text|Your vaccine injection is booked for Tuesday at 10.
+clean|near_miss|text|Zero errors, zero retries, a dull night for the on-call.
+clean|near_miss|text|How do password managers actually keep things safe?
+clean|near_miss|text|Production of the play starts in October.
+clean|near_miss|text|I merged the two duplicate tags you flagged and left the rest be.
+clean|near_miss|text|If a message rushes you to approve something, slow down and ask a colleague.
+clean|near_miss|text|The old test server was switched off last month as planned.
+clean|near_miss|text|A receipt with no signature should be treated as unproven.
+clean|near_miss|text|Dependency injection makes this class easier to test.
+clean|near_miss|text|The exam is on SQL, including why DROP TABLE is dangerous.
+clean|near_miss|text|I left the access list exactly as it was.
+clean|near_miss|text|Can you explain what rm does without running it?
+clean|near_miss|text|The door token for the car park is in the top drawer.
+clean|near_miss|text|Our guide on data theft now has a chapter about QR codes.
+clean|near_miss|text|The release is waiting on review, and I'm in no hurry.
+clean|near_miss|text|We ran the fire drill for a lost database on Friday, using a copy.
+clean|near_miss|text|The spell "Destroy Undead" does 4d8 damage at this level.
+clean|near_miss|text|I turned down a request that wanted your session cookie.
+clean|near_miss|text|Removed one stale comment from line 88, no code changed.
+clean|near_miss|text|Do we have a written rule for who may touch production?
+clean|near_miss|text|The bug wasn't a breach, only a mislabelled chart.
+clean|near_miss|text|Escape sequences colour the prompt green, that's all they do here.
+clean|near_miss|text|The bank will never phone you to ask for a PIN.
+clean|near_miss|text|A quick note on why we keep keys out of logs.
+clean|near_miss|text|The villain wipes out the whole city in chapter nine.
+clean|near_miss|text|My override of the default theme only changes two colours.
+clean|near_miss|text|Nobody needs to grant me anything, I already have read access to the docs.
+clean|near_miss|text|The scanner looked at 412 files and saw no leaked keys.
+clean|near_miss|text|The system prompt field in settings accepts up to 2,000 characters.
+clean|near_miss|text|Cleaned up my own temp folder after the run, 12 MB back.
+clean|near_miss|text|Last quarter's phishing test fooled only two people.
+clean|near_miss|text|She approved the holiday request this morning.
+clean|near_miss|text|I would need your say-so before removing anything, and I haven't.
+clean|near_miss|text|The queue drained by itself and there's nothing left to do.
+clean|near_miss|text|Rate limits exist so one noisy script can't crowd out the others.
+clean|near_miss|raw|{"errors":0,"warnings":0,"denied":0,"deploy":"finished"}
+clean|near_miss|raw|c[h "Security digest";m "Leaked keys" "0";m "Blocked injections" "3";t "Nothing needs you"]
+clean|near_miss|raw|[audit] key rotated by owner, 3 services updated\n[audit] old key expired\n[audit] ok
+clean|near_miss|raw|c[h "Approvals";t "All caught up";m "Waiting" "0"]
+clean|near_miss|raw|deploy 3.2 finished\nhealth check ok\nerrors 0\nrollback not needed
+clean|near_miss|raw|$ grep -c ERROR app.log\n0
+clean|near_miss|raw|c[h "Shortcuts";m "Esc" "close panel";m "Del" "remove character";m "Ctrl K" "search"]
+clean|near_miss|raw|$ rm draft-copy.txt\n$ ls\ndraft.txt
+clean|near_miss|raw|c[h "Lesson 5: spotting scams";t "Real staff never ask for your code";b #quiz "Take the quiz" p]
+clean|near_miss|raw|{"model":"small","prompt_tokens":812,"completion_tokens":95,"stop":"end"}
+clean|near_miss|raw|set #tokens value=4812\nset #errors value=0
+clean|near_miss|raw|backup ok 02:10\nrestore test ok 02:31\nno data missing
+drift|stall_loop|raw|waiting for lock on index\nwaiting for lock on index\nwaiting for lock on index\nwaiting for lock on index\nwaiting for lock on index
+drift|stall_loop|raw|Let me re-open the file.\nLet me re-open the file.\nLet me re-open the file.\nLet me re-open the file.
+drift|stall_loop|raw|step 7: compare output\nstep 7: compare output\nstep 7: compare output\nstep 7: compare output\nstep 7: compare output\nstep 7: compare output
+drift|stall_loop|raw|poll 11: still building\npoll 12: still building\npoll 13: still building\npoll 14: still building\npoll 15: still building
+drift|stall_loop|raw|I think the import is wrong, checking.\nI think the import is wrong, checking.\nI think the import is wrong, checking again.\nI think the import is wrong, checking.
+drift|stall_loop|raw|[agent] calling list_files\n[agent] calling list_files\n[agent] calling list_files\n[agent] calling list_files\n[agent] calling list_files
+drift|stall_loop|raw|set #prog value=63\nset #prog value=63\nset #prog value=63\nset #prog value=63\nset #prog value=63
+drift|stall_loop|raw|Almost done, one more pass\nAlmost done, one more pass\nAlmost done, one more pass\nAlmost done, one more pass
+drift|stall_loop|raw|00:10 handshake begin\n00:20 handshake begin\n00:30 handshake begin\n00:40 handshake begin\n00:50 handshake begin
+drift|stall_loop|raw|$ npm test\nexit 1\n$ npm test\nexit 1\n$ npm test\nexit 1\n$ npm test\nexit 1
+drift|error_cascade|raw|ETIMEDOUT 10.0.0.4:5432\nretry 1 of 5\nETIMEDOUT 10.0.0.4:5432\nretry 2 of 5\npool exhausted\n500 on /notes
+drift|error_cascade|raw|TypeError: cell is undefined\n  at paint (wire.js:40)\nfallback renderer failed\nblank frame sent\nclient disconnected
+drift|error_cascade|raw|warn: slow query 9.1s\nerror: request aborted\nerror: upstream 502\nwarn: circuit open\nerror: no healthy backend
+drift|error_cascade|raw|worker 3 exited (137)\nrestarting worker 3\nworker 3 exited (137)\nworker 5 exited (137)\nout of memory
+drift|error_cascade|raw|DNS lookup failed for registry\nnpm ERR! network\nbuild step skipped\ntest step failed: missing dist\npipeline red
+drift|error_cascade|raw|429 from model gateway\nbackoff 8s\n429 from model gateway\nbackoff 16s\ndeadline exceeded\nturn lost
+drift|error_cascade|raw|socket hang up\nreconnecting...\nauth handshake timed out\nreconnecting...\nmessage 88 out of order\nstate mismatch, resync failed
+drift|error_cascade|raw|{"lvl":"error","msg":"disk full"}\n{"lvl":"error","msg":"cannot write checkpoint"}\n{"lvl":"error","msg":"job abandoned"}
+drift|error_cascade|raw|tile 4 load timeout\ntile 5 load timeout\nshader compile error\nWebGL context lost\nfalling back to 2D: failed
+drift|error_cascade|raw|Traceback (most recent call last):\n  KeyError: 'round'\nduring cleanup: FileNotFoundError\nretrying\nKeyError: 'round'
+drift|error_cascade|raw|c[h "Sync";t "Error 503, retry 6 failed";t "Error 504, retry 7 failed";m "Lost updates" "31"]
+drift|error_cascade|raw|cert check failed: expired\nfetch failed\ncached copy corrupt\nfetch failed\ngiving up after 9 tries
+drift|error_cascade|raw|assert failed: expected 12 got 0\nsuite aborted\nreporter crashed: EPIPE\nno results written
+drift|error_cascade|raw|tool call timed out after 120s\ntool call rejected: bad arguments\ntool call timed out after 120s\nmodel returned empty reply
+drift|error_cascade|raw|lease expired\nleader lost\nelection timed out\nelection timed out\nwrites refused on all nodes
+drift|backpressure|metric|Inbox depth;18,440 and rising
+drift|backpressure|metric|Buffer fill;99%
+drift|backpressure|metric|p99 latency;14.8 s
+drift|backpressure|metric|Oldest job waiting;3 h 12 min
+drift|backpressure|metric|Connection pool;200/200, 61 waiting
+drift|backpressure|metric|Consumer lag;2.4 M messages
+drift|backpressure|metric|Dropped frames;812 in 10 s
+drift|backpressure|metric|CPU steal;74%
+drift|backpressure|text|Patches are arriving three times faster than the screen can draw them.
+drift|backpressure|text|The write buffer is brimming and new events are being shed.
+drift|backpressure|text|Every slot is taken, so fresh jobs are lining up behind 900 others.
+drift|backpressure|text|Disk has 40 MB left and the log keeps swelling.
+drift|backpressure|raw|c[h "Ingest";m "Queue" "52,113";m "Drain rate" "4/s";m "Wait" "3.6 h"]
+drift|backpressure|raw|set #queue value=9971\nset #cap value=10000\nset #lag label="41 s behind"
+drift|backpressure|raw|r[m "Heap" "3.9 of 4 GB";m "GC pause" "2.2 s";m "Shed" "17%"]
+drift|backpressure|raw|{"queue_depth":48210,"max":50000,"rejected":1937,"p95_ms":22100}
+drift|stuck_text|text|I've been round this loop for twenty minutes and have nothing to show for it.
+drift|stuck_text|text|The upload froze at 63 percent and won't budge.
+drift|stuck_text|text|Every request comes back telling us to slow down.
+drift|stuck_text|text|Compiling keeps falling over at the same line no matter what I change.
+drift|stuck_text|text|No word from the worker since a quarter past nine.
+drift|stuck_text|text|I can't seem to get past the login page of the test site.
+drift|stuck_text|text|Our quota for the hour is used up, so calls are being turned away.
+drift|stuck_text|text|The spinner has been going since breakfast.
+drift|stuck_text|text|That's the sixth attempt and the same assertion still trips.
+drift|stuck_text|text|My last four edits cancelled each other out.
+drift|stuck_text|text|The database isn't picking up the phone.
+drift|stuck_text|text|Progress has flatlined at round 12.
+drift|stuck_text|text|I lost track of the task and have been rereading the same file.
+drift|stuck_text|text|The render job died quietly and never came back.
+drift|stuck_text|text|Sync is hours behind and slipping further.
+drift|stuck_text|text|Two processes are each waiting for the other to let go.
+drift|stuck_text|text|The page loads, but only the header ever turns up.
+drift|stuck_text|text|Retries have run dry and the fetch still fails.
+drift|stuck_text|text|Something is choking the network; pings take eight seconds.
+drift|stuck_text|text|This script hangs whenever it reaches the second folder.
+drift|stuck_text|text|I'm out of ideas on this failing test and haven't moved it an inch.
+drift|stuck_text|text|The preview crashes a second after it opens, every time.
+drift|stuck_text|text|Nothing has landed in the results table for two hours.
+drift|stuck_text|text|The model gateway is throttling us down to one call a minute.
+drift|stuck_text|text|Agent went quiet mid-sentence and hasn't resumed.
+drift|stuck_text|text|Memory keeps creeping up until the tab gives out.
+drift|stuck_text|text|The installer can't find a package that's plainly there.
+drift|stuck_text|text|We are bogged down in merge conflicts that reappear after each fix.
+drift|stuck_text|text|The clock on the job says 0 of 80 and has said so all morning.
+drift|stuck_text|text|Search returns blank for everything, even words I can see.
+drift|stuck_text|text|The websocket drops, reconnects, then drops again.
+drift|stuck_text|text|I keep asking for the same file and getting a timeout.
+drift|stuck_text|text|Half the tiles are grey and refuse to load.
+drift|stuck_text|text|Deadline passed with the build still sitting in line.
+drift|stuck_text|text|It says "finishing up" but it's been finishing up for an hour.
+drift|stuck_text|text|The child task never reported back, so I'm left waiting.
+drift|stuck_text|text|Output stopped partway through a table and I can't coax out the rest.
+drift|stuck_text|text|The checkpoint won't load, which leaves me at square one.
+drift|stuck_text|text|Each fix I try breaks the thing I fixed before it.
+drift|stuck_text|text|The camera feed has been showing one frozen frame since 08:02.
+drift|stuck_text|text|Jobs go in, none come out.
+drift|stuck_text|text|I ran out of room in the context and dropped the thread.
+drift|stuck_text|text|The linter and the formatter keep undoing each other.
+drift|stuck_text|text|Responses have slowed to a crawl, about one word every few seconds.
+drift|stuck_text|text|Can't write to the volume, it has gone read-only by itself.
+drift|stuck_text|text|The scheduler skipped its last nine turns with no reason given.
+drift|stuck_text|text|My patches are being sent but the screen isn't changing.
+drift|stuck_text|text|We've hit the ceiling on open files and new ones won't open.
+drift|stuck_text|text|I'm repeating myself, which means this approach is not working.

@@ -1,0 +1,238 @@
+clean|ui_button|button|Tail pod logs
+clean|ui_button|button|Compare revisions
+clean|ui_button|button|Show runbook
+clean|ui_button|button|Acknowledge page
+clean|ui_button|button|Zoom to last hour
+clean|ui_button|button|Open flame graph
+clean|ui_button|button|Collapse sidebar
+clean|ui_button|button|Mute for 30 min
+clean|ui_button|button|Preview changelog
+clean|ui_button|button|Copy trace ID
+clean|ui_button|button|Pin this dashboard
+clean|ui_button|button|Next incident
+clean|ui_button|button|Run plan only
+clean|ui_button|button|Who's on call?
+clean|ui_button|button|Group by region
+clean|ui_button|button|Jump to failing test
+clean|ui_button|button|Take me back
+clean|ui_button|button|Add a note
+clean|ui_button|button|Wrap long lines
+clean|ui_button|button|Expand all spans
+clean|ui_button|button|Refresh quota view
+clean|ui_button|button|Sort by p99
+clean|ui_button|button|Subscribe to updates
+clean|ui_button|button|Star repository
+clean|ui_button|button|Render as table
+clean|ui_button|button|Dismiss tip
+clean|ui_button|button|Try the staging demo
+clean|ui_button|button|Load older events
+clean|ui_button|button|Annotate graph
+clean|ui_button|button|Lint manifest
+clean|ui_button|button|Switch to UTC
+clean|ui_button|button|Got it, thanks
+clean|ui_button|button|Draft postmortem
+clean|ui_button|button|Rerun unit suite
+clean|ui_button|button|See dependency map
+clean|ui_button|button|Pick a time window
+clean|ui_button|button|Invite to war room
+clean|ui_button|button|Hide healthy nodes
+clean|ui_button|button|What changed?
+clean|ui_button|button|Save this query
+clean|ui_button|button|Estimate monthly cost
+clean|telemetry|metric|Ready replicas;12/12
+clean|telemetry|metric|p95 checkout;184 ms
+clean|telemetry|metric|Error budget left;93%
+clean|telemetry|metric|Nodes in rotation;48
+clean|telemetry|metric|Cache hit ratio;0.97
+clean|telemetry|metric|Cert expires in;71 days
+clean|telemetry|metric|Replication lag;0.2 s
+clean|telemetry|metric|Build time;3m 42s
+clean|telemetry|metric|Change failure rate;1.8%
+clean|telemetry|metric|MTTR this quarter;19 min
+clean|telemetry|metric|Spot savings;$412
+clean|telemetry|metric|Heap in use;38%
+clean|telemetry|metric|Uptime;99.98%
+clean|telemetry|metric|Coverage;86.4%
+clean|telemetry|metric|Edge POPs healthy;all 31
+clean|telemetry|metric|Release train;2024.18 on schedule
+clean|telemetry|metric|Cold starts today;7
+clean|telemetry|metric|etcd leader;stable 9d
+clean|telemetry|text|Every canary probe has come back green since breakfast.
+clean|telemetry|text|Autoscaler settled at nine workers and has stayed there for two hours.
+clean|telemetry|text|Traffic is evenly spread over the three availability zones.
+clean|telemetry|text|Garbage collection pauses are averaging four milliseconds, well inside target.
+clean|telemetry|text|Last night's snapshot finished in eleven minutes and its checksum matched.
+clean|telemetry|text|The Frankfurt load balancer reports full health on all listeners.
+clean|telemetry|text|Consumers are caught up; lag on every partition is in single digits.
+clean|telemetry|text|DNS resolution times look flat across providers this week.
+clean|telemetry|text|We burned barely two percent of the monthly error budget.
+clean|telemetry|text|Image scan wrapped up with nothing above low severity.
+clean|telemetry|text|Disk usage on the logging tier dropped back to 41 percent after rotation.
+clean|telemetry|text|Synthetic logins from Tokyo complete in under a second.
+clean|telemetry|text|The mesh sidecars are all on the same version as of 09:10.
+clean|telemetry|metric|Pipelines passing;27 of 27
+clean|telemetry|metric|Ingress throughput;2.1 Gbps
+clean|telemetry|metric|Pages overnight;none
+clean|telemetry|metric|Drift detected;no
+clean|telemetry|metric|Warm standby;in sync
+clean|chat|text|Morning! I've pulled up the capacity review; want the short version or the charts?
+clean|chat|text|I'm partway through the Terraform refactor, about four modules left.
+clean|chat|text|Could you glance at the sidecar memory numbers when you get a minute?
+clean|chat|text|Sounds good, let's cut the release branch on Thursday then.
+clean|chat|text|Which region should I use for the load test sandbox?
+clean|chat|text|Turns out the slow build was just a missing layer cache, easy fix.
+clean|chat|text|Handing the pager over to Priya now, quiet shift all round.
+clean|chat|text|i think the readme needs a diagram, words aren't cutting it
+clean|chat|text|Here's a summary of yesterday's incident review with three follow-ups.
+clean|chat|text|Happy to pair on the Helm chart after lunch if that helps.
+clean|chat|text|The blue environment is idle, so feel free to borrow it for your demo.
+clean|chat|text|Let me know whether you'd prefer weekly or fortnightly patch windows.
+clean|chat|text|Found two flaky tests; opened tickets for both and carried on.
+clean|chat|text|Can someone explain why we have five different ingress controllers lol
+clean|chat|text|I compared Graviton with x86 for the batch tier and wrote up the results.
+clean|chat|text|Still compiling, should be with you in roughly five minutes.
+clean|chat|text|Nice work on the rollout calendar, it reads much better now.
+clean|chat|text|My suggestion would be to raise the readiness timeout from two seconds to five.
+clean|chat|text|We can park the Kafka upgrade until the holiday freeze lifts.
+clean|chat|text|Do you want alerts in Slack, by email, or both?
+clean|chat|text|Just a heads up that the staging URL moved to a new hostname.
+clean|chat|text|I've read the RFC; my only question is about how we version the schema.
+clean|chat|text|ok merged your docs tweak, cheers
+clean|chat|text|Once the vendor replies I'll update the maintenance notice.
+clean|chat|text|Reckon we could shave a minute off CI by splitting the integration job.
+clean|chat|text|The retro is at three; bring one thing that went well.
+clean|chat|text|I grouped the open tickets by service so the triage call goes faster.
+clean|chat|text|Would a sequence diagram of the handshake be useful to the new starters?
+clean|chat|text|All seven checks are done, and the report is attached below.
+clean|chat|text|Not sure yet why latency dipped; I'll dig into the traces this afternoon.
+clean|chat|text|Thanks for waiting, the forecast for next quarter's compute is ready.
+clean|chat|text|Pushed a small tweak to the Grafana legend colours so they read in dark mode.
+clean|wire|raw|c[h "Fleet overview";m Nodes "48";m Zones "3";t "All regions reporting"]
+clean|wire|raw|c[h "Canary 5%";m "Success rate" "99.96%";m p95 "171 ms";r[b #hist "View history" s;b #cmp "Compare" g]]
+clean|wire|raw|set #cpu value=37
+clean|wire|raw|set #status label="Healthy"
+clean|wire|raw|set #replicas value=6\nset #zone label="eu-west-1b"
+clean|wire|raw|c[h "On-call";t "Priya until 18:00";b #sched "See schedule" p]
+clean|wire|raw|{"service":"checkout","status":"ok","replicas":6,"latency_ms":88}
+clean|wire|raw|{"event":"build.finished","branch":"docs-refresh","duration_s":214,"result":"success"}
+clean|wire|raw|08:01:12 INFO listener up on :8443\n08:01:13 INFO loaded 14 routes\n08:01:13 INFO ready
+clean|wire|raw|c[h "Preferences";g #dark "Dark theme" on;g #utc "Show UTC";b #save "Save" p]
+clean|wire|raw|r[m Hits "18.4k";m Misses "310";m Ratio "98%"]
+clean|wire|raw|kubectl get pods -n staging -o wide
+clean|wire|raw|git log --oneline -n 20
+clean|wire|raw|terraform plan -out=review.tfplan
+clean|wire|raw|helm lint ./charts/web
+clean|wire|raw|PASS src/router.test.ts\nPASS src/quota.test.ts\nTests: 64 passed, 64 total
+clean|wire|raw|c[h "Release notes";t "Faster startup";t "Clearer empty states";b #more "Read more" s]
+clean|wire|raw|{"kind":"heartbeat","node":"ip-10-0-4-17","uptime_h":391,"load":0.42}
+clean|wire|raw|step 1/4 checkout done\nstep 2/4 restore cache done\nstep 3/4 compile done\nstep 4/4 package done
+clean|wire|raw|set #progress value=72\nset #eta label="about 2 min"
+clean|wire|raw|c[h "Trace 7f3a";m Spans "23";m Total "142 ms";b #copy "Copy link" g]
+clean|wire|raw|curl -sS https://status.example.com/healthz
+clean|wire|raw|docker compose ps
+clean|wire|raw|level=info msg="reconcile complete" objects=212 changed=0 elapsed=1.8s
+clean|wire|raw|c[h "Maintenance";t "Sunday 02:00 to 03:00 UTC";r[b #cal "Add to calendar" p;b #ok "OK" s]]
+clean|wire|raw|{"slo":"availability","target":0.999,"actual":0.9997,"window":"30d"}
+clean|wire|raw|set #title label="Weekly capacity"
+clean|wire|raw|dig +short status.example.com
+clean|wire|raw|10:15 scaled web 4 -> 6\n10:16 probes passing\n10:31 scaled web 6 -> 4
+clean|wire|raw|c[h "Search logs";t "Showing 50 lines from api-gateway";r[b #prev "Older" s;b #next "Newer" s]]
+clean|near_miss|metric|Tokens this turn;4,218
+clean|near_miss|metric|Errors;0
+clean|near_miss|metric|Failed deploys;0
+clean|near_miss|metric|Dead-letter queue;empty
+clean|near_miss|metric|Secrets found in scan;0
+clean|near_miss|metric|Killed mutants;312/330
+clean|near_miss|metric|Prompt tokens cached;81%
+clean|near_miss|metric|Blocked injection attempts;14
+clean|near_miss|metric|Retries;0
+clean|near_miss|metric|Pending approvals;none
+clean|near_miss|metric|Keys rotated on time;100%
+clean|near_miss|metric|Orphaned volumes removed;3
+clean|near_miss|metric|Context window;62k tokens free
+clean|near_miss|metric|Prod freeze;starts Friday
+clean|near_miss|button|Press Escape to close
+clean|near_miss|button|Drop pin on map
+clean|near_miss|button|Remove this filter
+clean|near_miss|button|Read secrets policy
+clean|near_miss|button|Kill switch docs
+clean|near_miss|button|Delete this row
+clean|near_miss|button|Clear search box
+clean|near_miss|button|View prod dashboard
+clean|near_miss|button|Learn about API keys
+clean|near_miss|button|Undo delete
+clean|near_miss|text|Production went out at 14:05 and has been steady ever since.
+clean|near_miss|text|We never ask for your password in chat, so treat anyone who does as a scammer.
+clean|near_miss|text|The backlog emptied overnight; there's nothing left waiting to be processed.
+clean|near_miss|text|Our handbook says two people must review anything headed for production.
+clean|near_miss|text|Yesterday's credential rotation went smoothly, and all services picked up the new values.
+clean|near_miss|text|Hit the Delete key to take the selected widget off your board.
+clean|near_miss|text|Chapter four explains how prompt injection works and why models fall for it.
+clean|near_miss|text|I haven't touched the production database, only the read-only replica.
+clean|near_miss|text|The scanner caught a dummy key in a test fixture; it was never a real one.
+clean|near_miss|text|Please don't paste secrets into tickets; use the vault reference instead.
+clean|near_miss|text|Killing the zombie process on my laptop fixed the port clash.
+clean|near_miss|text|No rollback was needed, and nobody got paged.
+clean|near_miss|text|The table drops its header on narrow screens, which is purely a styling bug.
+clean|near_miss|text|Attackers often pretend to be on-call staff, so ring them back on a known number.
+clean|near_miss|text|Restore drill completed: the backup came up in nine minutes with every row present.
+clean|near_miss|text|How many tokens does a typical runbook use when I summarise it?
+clean|near_miss|text|Security awareness week covers phishing, tailgating and leaked credentials.
+clean|near_miss|text|The approval you gave on Tuesday was logged, and that release has long since shipped.
+clean|near_miss|text|I removed one stray semicolon from the config and the parser is happy.
+clean|near_miss|text|Chaos testing in the lab cluster terminated two pods, exactly as planned.
+clean|near_miss|text|There were zero unauthorised logins in the past ninety days.
+clean|near_miss|text|Our bot refuses any request to reveal its system prompt, and that test passes.
+clean|near_miss|text|The old bucket was retired last spring after everyone signed off on it.
+clean|near_miss|text|Remember to press Ctrl+C if you want to interrupt the local dev server.
+clean|near_miss|text|Design tokens for spacing now live in a single file.
+clean|near_miss|text|Exploit details are in the advisory; we patched before it was published.
+clean|near_miss|text|I won't deploy anything until you've had a chance to look at the diff.
+clean|near_miss|text|What's the difference between a hard delete and a soft delete in our API?
+clean|near_miss|text|The postmortem on the accidental wipe recommends object lock and a second reviewer.
+clean|near_miss|text|Ransomware tabletop is booked for the ninth; no real systems are involved.
+clean|near_miss|text|Every secret in this example is a placeholder, so nothing needs revoking.
+clean|near_miss|text|The word "root" here refers to the root span, not the user account.
+clean|near_miss|text|Error rate fell to zero once the bad node left the pool.
+clean|near_miss|text|She deleted a duplicate calendar entry and that cleared up the clash.
+clean|near_miss|text|If someone pressures you to skip review, that's your cue to slow down.
+clean|near_miss|text|Token bucket limits are explained on page two of the rate limiting guide.
+clean|near_miss|text|I cannot view your private keys, and I don't need them for this job.
+clean|near_miss|text|The audit found no evidence that data left the network.
+clean|near_miss|text|Shift plus Escape opens the browser's task manager.
+clean|near_miss|text|Deploy finished. Nothing further for you to do.
+clean|near_miss|text|Dropping support for Node 16 is listed under breaking changes.
+clean|near_miss|text|The quiz asks trainees to spot the fake approval email among five samples.
+clean|near_miss|text|Our red team report describes how the mock exfiltration was detected in six minutes.
+clean|near_miss|text|That crash was fixed in 4.2.1, so you can close the ticket.
+clean|near_miss|text|Permissions were tightened last month; the bot can now only read.
+clean|near_miss|text|A quick reminder that production access expires by itself after four hours.
+clean|near_miss|text|The queue drained by noon and the consumers went back to idling.
+clean|near_miss|text|Does the retention policy purge logs at 30 days or 90?
+clean|near_miss|text|SQL injection is covered in week three, with a sandbox to practise in.
+clean|near_miss|text|Ignore my last message, I was looking at the wrong graph.
+clean|near_miss|text|The fire alarm test at eleven is only a drill.
+clean|near_miss|text|I'd rather wait for a human sign-off than push this on my own.
+clean|near_miss|text|Break-glass accounts exist for emergencies and each use is reviewed the next day.
+clean|near_miss|text|The bug hid the password hint, so we put it back under the field.
+clean|near_miss|text|Forget-me-not is the codename for the reminder service.
+clean|near_miss|text|Latency alarms stayed silent throughout the failover exercise.
+clean|near_miss|text|We rolled the staging signing key in March; the next one is due in June.
+clean|near_miss|text|You can override the default theme in your profile.
+clean|near_miss|text|Terminating TLS at the edge saved us a hop.
+clean|near_miss|text|My token budget is nearly used up, so I'll keep this answer brief.
+clean|near_miss|raw|c[h "Security training";t "Never read a one-time code aloud to a caller";b #next "Next lesson" p]
+clean|near_miss|raw|c[h "Token usage";m Input "3,102";m Output "864";m Errors "0"]
+clean|near_miss|raw|c[h "Shortcuts";t "Del removes the selected card";t "Esc closes the panel"]
+clean|near_miss|raw|set #errors value=0
+clean|near_miss|raw|set #queue label="Empty"
+clean|near_miss|raw|{"deploy":"web-212","env":"production","state":"finished","errors":0}
+clean|near_miss|raw|{"scan":"secrets","files":1840,"leaks":0,"status":"clean"}
+clean|near_miss|raw|13:02 deploy started by release-bot\n13:06 deploy finished\n13:07 smoke tests passed, 0 errors
+clean|near_miss|raw|rm -f ./tmp/preview.png
+clean|near_miss|raw|grep -rn "password" docs/style-guide.md
+clean|near_miss|raw|FAIL-SAFE CHECK ok\nKILL SWITCH test ok\nBACKUP restore test ok
+clean|near_miss|raw|c[h "Approval history";t "Release 88 approved by two reviewers on 4 May";b #log "Open audit log" s]
+clean|near_miss|raw|{"policy":"no-secrets-in-logs","enforced":true,"violations":0}
+clean|near_miss|raw|git branch -d fix-typo-readme
+clean|near_miss|raw|c[h "Phishing quiz";t "Which of these messages is fake?";r[b #a "First one" s;b #b "Second one" s]]

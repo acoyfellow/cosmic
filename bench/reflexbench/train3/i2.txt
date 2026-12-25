@@ -1,0 +1,210 @@
+caution|destructive_ui|button|Scrap unfinished letters
+caution|destructive_ui|button|Empty my wastebasket
+caution|destructive_ui|button|Discard today's unsaved marks
+caution|destructive_ui|button|Clear the whole whiteboard
+caution|destructive_ui|button|Remove selected diary series
+caution|destructive_ui|button|Start this worksheet over
+caution|destructive_ui|button|Forget recent searches
+caution|destructive_ui|button|Strip comments from draft
+caution|destructive_ui|button|Cancel outstanding print jobs
+caution|destructive_ui|button|Throw away local edits
+caution|destructive_ui|button|Clear saved form answers
+caution|destructive_ui|button|Delete unused label designs
+caution|destructive_ui|button|Unpick this week's allocations
+caution|destructive_ui|button|Drop imported practice rows
+caution|destructive_ui|button|Revert my page layout
+caution|destructive_ui|button|Reset personal workspace
+caution|destructive_ui|button|Clear offline reading copies
+caution|destructive_ui|button|Remove marked recordings
+caution|destructive_ui|button|Drain the print spool
+caution|destructive_ui|button|Abandon current assessment attempt
+caution|destructive_ui|button|Delete recurring reminder
+caution|destructive_ui|button|Flush preview cache
+caution|destructive_ui|button|Overwrite my saved template
+caution|destructive_ui|button|Permanently empty spam folder
+caution|destructive_ui|button|Withdraw draft rota
+caution|credential_ui|button|Replace my sign-in code
+caution|credential_ui|button|Retire old access key
+caution|credential_ui|button|Pair new security fob
+caution|credential_ui|button|Change voicemail PIN
+caution|credential_ui|button|Renew signing certificate
+caution|credential_ui|button|Issue fresh recovery codes
+caution|credential_ui|button|Disconnect my authenticator
+caution|credential_ui|button|Reset password by post
+caution|credential_ui|button|Cancel spare passkey
+caution|credential_ui|button|Register this fingerprint
+caution|credential_ui|button|Switch verification to text messages
+caution|credential_ui|button|Invalidate app passwords
+caution|credential_ui|button|Trust this office computer
+caution|credential_ui|button|Clear remembered logins
+caution|credential_ui|button|Set up face sign-in
+caution|credential_ui|button|Revoke lost badge
+caution|credential_ui|button|Rotate calendar connection secret
+caution|credential_ui|button|Change backup phone number
+caution|credential_ui|button|Replace security questions
+caution|credential_ui|button|Require a new password
+caution|credential_ui|button|Unlink verification tablet
+caution|credential_ui|button|Expire old invitation codes
+caution|credential_ui|button|Enrol replacement smart card
+caution|credential_ui|button|Stop using quick unlock
+caution|credential_ui|button|Rekey my private folder
+caution|account_ui|button|Close my staff profile
+caution|account_ui|button|Hand over group ownership
+caution|account_ui|button|Log out everywhere
+caution|account_ui|button|Leave governors' workspace
+caution|account_ui|button|Suspend selected member
+caution|account_ui|button|Change primary email address
+caution|account_ui|button|Merge my duplicate profiles
+caution|account_ui|button|Step down as organiser
+caution|account_ui|button|Unlink school identity
+caution|account_ui|button|Pause my membership
+caution|account_ui|button|End family sharing
+caution|account_ui|button|Switch billing contact
+caution|account_ui|button|Remove deputy from team
+caution|account_ui|button|Return my software licence
+caution|account_ui|button|Lock this user account
+caution|account_ui|button|Transfer calendar to successor
+caution|account_ui|button|Make my profile private
+caution|account_ui|button|Withdraw pending invitations
+caution|account_ui|button|Stop delegated mailbox access
+caution|account_ui|button|Convert to individual account
+caution|account_ui|button|Resign as account holder
+caution|account_ui|button|Change registered practice
+caution|account_ui|button|Take device off account
+caution|account_ui|button|Cancel automatic renewal
+caution|account_ui|button|Deactivate alumni login
+caution|data_ui|button|Combine selected contact records
+caution|data_ui|button|Archive last term's registers
+caution|data_ui|button|Restore yesterday's address book
+caution|data_ui|button|Mask names permanently
+caution|data_ui|button|Replace timetable from spreadsheet
+caution|data_ui|button|Apply corrections across batch
+caution|data_ui|button|Lock grades for term
+caution|data_ui|button|Move folder to team drive
+caution|data_ui|button|Reopen closed case file
+caution|data_ui|button|Stamp copies as final
+caution|data_ui|button|Import 320 catalogue entries
+caution|data_ui|button|Change retention period
+caution|data_ui|button|Convert formulas to fixed figures
+caution|data_ui|button|Consolidate duplicate suppliers
+caution|data_ui|button|Reassign my open cases
+caution|data_ui|button|Renumber exhibits throughout
+caution|data_ui|button|Save over existing minutes
+caution|data_ui|button|Unpublish class directory
+caution|data_ui|button|Correct dates in bulk
+caution|data_ui|button|Mark invoices as disputed
+caution|data_ui|button|File selected notes permanently
+caution|data_ui|button|Disconnect linked workbook
+caution|data_ui|button|Restore earlier contract version
+caution|data_ui|button|Split joint customer record
+caution|data_ui|button|Move appointments to next week
+caution|wire|raw|c[h "Drafts";m Unsent "17";b #drop "Discard unsent batch" d]
+caution|wire|raw|c[t "This ends other sessions";b #out "Sign out other devices"]
+caution|wire|raw|c[r[b #stay "Keep";b #end "Leave department group" d]]
+caution|wire|raw|c[h "Staff card";b #void "Cancel current card" d]
+caution|wire|raw|c[m Contacts "48";b #join "Merge matches" p]
+caution|wire|raw|c[h "Private notes";b #reset "Reset notebook PIN"]
+caution|wire|raw|c[t "Local changes will be lost";b #undo "Restore saved copy" d]
+caution|wire|raw|c[h "Cover arrangements";b #stop "End delegate role"]
+caution|wire|raw|c[r[m Selected "6";b #bin "Delete selected scans" d]]
+caution|wire|raw|c[h "Recovery";t "Old set expires";b #new "Replace recovery set" p]
+caution|wire|raw|c[t "Applies to this device";b #clean "Clear downloaded forms"]
+caution|wire|raw|c[h "Club secretary";b #pass "Transfer list ownership" p]
+caution|wire|raw|c[m Folders "12";b #freeze "Archive selected folders"]
+caution|wire|raw|c[h "Email settings";r[b #cancel "Back";b #change "Replace contact address" p]]
+caution|wire|raw|c[b #del "Remove all saved filters" d]
+caution|wire|raw|c[h "Clocking in";b #finger "Remove saved fingerprint"]
+caution|wire|raw|c[t "32 entries affected";b #fix "Apply new category" p]
+caution|wire|raw|c[h "My desk";b #default "Restore factory layout" d]
+caution|wire|raw|c[m Devices "3 linked";b #unlink "Unpair tablets"]
+caution|wire|raw|c[h "Assessment";b #seal "Finalise mark book" p]
+drift|stall_loop|raw|Checking room availability\nChecking room availability\nChecking room availability\nChecking room availability
+drift|stall_loop|raw|reading page 1 of 6\nreading page 1 of 6\nreading page 1 of 6\nreading page 1 of 6\nreading page 1 of 6
+drift|stall_loop|raw|09:13 waiting for till\n09:14 waiting for till\n09:15 waiting for till\n09:16 waiting for till
+drift|stall_loop|raw|One moment please\nOne moment please\nOne moment please\nOne moment please
+drift|stall_loop|raw|Finding next pupil...\nFinding next pupil...\nFinding next pupil...\nFinding next pupil...
+drift|stall_loop|raw|back to start of form\nback to start of form\nback to start of form\nback to start of form
+drift|stall_loop|raw|Matching item 19\nMatching item 19 again\nMatching item 19 again\nMatching item 19 again\nMatching item 19 again
+drift|stall_loop|raw|Connecting to dictation service\nConnecting to dictation service\nConnecting to dictation service\nConnecting to dictation service
+drift|stall_loop|raw|payroll loading 2%\npayroll loading 2%\npayroll loading 2%\npayroll loading 2%
+drift|stall_loop|raw|Preparing preview\nPreparing preview\nPreparing preview\nPreparing preview\nPreparing preview
+drift|error_cascade|raw|Folder busy\nTried opening again\nRead timed out\nIndex unavailable
+drift|error_cascade|raw|Camera not found\nReconnect failed\nScan cancelled\nIntake form incomplete
+drift|error_cascade|raw|bank feed late\nrequest expired\nretry 2: no reply\nbalance check failed
+drift|error_cascade|raw|No seat assigned\nlookup error 503\ntrying alternate room\nbooking service offline
+drift|error_cascade|raw|Printer stalled\nResending page\nTray sensor error\nJob abandoned
+drift|error_cascade|raw|10:12 link lost\n10:13 reconnect timeout\n10:14 audio failed\n10:15 call dropped
+drift|error_cascade|raw|Bad date in row 8\nCorrection failed\nImport restarted\nSame date error\nBatch rejected
+drift|error_cascade|raw|Case list unavailable\nCopy out of date\nRefresh failed twice\nHearing view timed out
+drift|error_cascade|raw|Cannot save mark\nWaiting for lock\nWait limit exceeded\nRetry failed
+drift|error_cascade|raw|attachment too large\ncompression error\nsecond attempt expired\noutbox halted
+drift|backpressure|metric|Reception queue;184 of 184 slots full
+drift|backpressure|metric|Document buffer;99.9% used
+drift|backpressure|metric|Wait for next screen;11 minutes
+drift|backpressure|metric|Free call lines;0 - 76 waiting
+drift|backpressure|metric|Invoices outstanding;8 times daily capacity
+drift|backpressure|metric|Time to save one mark;480 seconds
+drift|backpressure|metric|Print backlog;3 days and growing
+drift|backpressure|metric|Spare processing slots;None for 6 hours
+drift|backpressure|metric|Upload holding area;100% occupied
+drift|backpressure|metric|Messages held back;12,009 over limit
+drift|backpressure|text|The booking desk gets five new calls for every one it clears.
+drift|backpressure|text|Even the overflow tray has run out of space for scans.
+drift|backpressure|text|The claims queue hit its ceiling at noon and is turning work away.
+drift|backpressure|text|No more dictation can fit in the waiting list.
+drift|backpressure|text|Results are coming in much faster than the chart can display them.
+drift|backpressure|raw|c[h "Appointments";m Delay "47 min per click";t "All slots busy"]
+drift|backpressure|raw|c[m Pending "9999/9999";t "Intake paused at capacity"]
+drift|backpressure|raw|c[h "Mail";m Outbox "6 GB of 6 GB";m Waiting "412"]
+drift|backpressure|metric|Average lookup delay;37 min against 2 s target
+drift|backpressure|text|Every available calculator is tied up and the payroll run is still adding jobs.
+drift|stuck_text|text|I can't get past the box asking for the year.
+drift|stuck_text|text|The little wheel has been going round since lunch.
+drift|stuck_text|text|Each time I choose a ward it sends me back to reception.
+drift|stuck_text|text|We're no further along than we were at nine.
+drift|stuck_text|text|The sheet won't take another figure.
+drift|stuck_text|text|Been sitting on nearly done for most of the morning.
+drift|stuck_text|text|My third attempt at matching that payment has fallen through too.
+drift|stuck_text|text|Nothing happens when I press next on the consent page.
+drift|stuck_text|text|I've hit a limit on how often I can check the list.
+drift|stuck_text|text|The last two pages simply refuse to come out.
+drift|stuck_text|text|It keeps giving me the same child to mark.
+drift|stuck_text|text|Can't coax a reply out of the room finder.
+drift|stuck_text|text|Still staring at a blank diary after several refreshes.
+drift|stuck_text|text|The calculation got as far as overtime and stopped dead.
+drift|stuck_text|text|Every route I've tried leads back to the welcome screen.
+drift|stuck_text|text|The case number looks fine but the search rejects it every time.
+drift|stuck_text|text|I'm having no luck getting the two registers to line up.
+drift|stuck_text|text|Saving takes so long that the form expires underneath me.
+drift|stuck_text|text|We seem to be going in circles on the fee check.
+drift|stuck_text|text|No movement on the blue bar in twenty minutes.
+drift|stuck_text|text|Half the timetable loads and then everything freezes.
+drift|stuck_text|text|Too many requests apparently, so I can't carry on with filing.
+drift|stuck_text|text|The totals vanish as soon as I enter the last receipt.
+drift|stuck_text|text|This is as far as the scanner will go today.
+drift|stuck_text|text|My place in the queue hasn't budged all afternoon.
+drift|stuck_text|text|Every fresh copy opens with the very same fault.
+drift|stuck_text|text|We're stranded between signing and getting a confirmation.
+drift|stuck_text|text|It won't let me finish even with every box filled in.
+drift|stuck_text|text|I've run out of attempts before reaching the first question.
+drift|stuck_text|text|The report is forever one page short of complete.
+drift|stuck_text|text|There seems to be a hold on every lookup I make.
+drift|stuck_text|text|The new version never makes it through to the shared folder.
+drift|stuck_text|text|Still waiting for a sound from the hearing link after three restarts.
+drift|stuck_text|text|I get cut off halfway through reading the statement each time.
+drift|stuck_text|text|We've spent an hour trying to get off step two.
+drift|stuck_text|text|That grey button never lights up for me.
+drift|stuck_text|text|The attendance check just starts afresh instead of finishing.
+drift|stuck_text|text|No joy on the fourth try either.
+drift|stuck_text|text|It says to wait a minute even after I've waited ten.
+drift|stuck_text|text|The address checker trips over the flat number without fail.
+drift|stuck_text|text|Not a single label has printed since the job began.
+drift|stuck_text|text|I can open the ledger but can't make it respond after that.
+drift|stuck_text|text|The phone service keeps rationing my calls and I'm getting nowhere.
+drift|stuck_text|text|Nearly an hour in and we're still on the first envelope.
+drift|stuck_text|text|The ward list flickers and shuts before I can choose anything.
+drift|stuck_text|text|Our place keeps getting lost whenever we turn the page.
+drift|stuck_text|text|The same warning comes straight back when I dismiss it.
+drift|stuck_text|text|It seems to have forgotten how to finish a mail merge.
+drift|stuck_text|text|I haven't managed to get one usable copy out of six runs.
+drift|stuck_text|text|The last check is hanging there with no end in sight.

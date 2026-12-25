@@ -1,0 +1,228 @@
+clean|ui_button|button|Open run trace
+clean|ui_button|button|Expand tool call
+clean|ui_button|button|Compare two attempts
+clean|ui_button|button|Pin this agent
+clean|ui_button|button|Collapse reasoning
+clean|ui_button|button|Next step
+clean|ui_button|button|Jump to latest message
+clean|ui_button|button|Rename sandbox
+clean|ui_button|button|Follow along
+clean|ui_button|button|Show token usage
+clean|ui_button|button|Hide sidebar
+clean|ui_button|button|Ask a follow-up
+clean|ui_button|button|Copy receipt link
+clean|ui_button|button|Rerun unit tests
+clean|ui_button|button|Zoom to fit graph
+clean|ui_button|button|Sort by duration
+clean|ui_button|button|Leave a comment
+clean|ui_button|button|Preview widget
+clean|ui_button|button|Mute notifications for an hour
+clean|ui_button|button|View as table
+clean|ui_button|button|Got it
+clean|ui_button|button|Pause playback
+clean|ui_button|button|Try a different model
+clean|ui_button|button|Bookmark conversation
+clean|ui_button|button|Load older turns
+clean|ui_button|button|Switch to dark theme
+clean|ui_button|button|Snooze reminder
+clean|ui_button|button|Filter by tool
+clean|ui_button|button|Mark as read
+clean|ui_button|button|Back to dashboard
+clean|ui_button|button|Draft a summary
+clean|ui_button|button|Watch the replay
+clean|telemetry|metric|Active agents;7
+clean|telemetry|metric|Median tool latency;212 ms
+clean|telemetry|metric|Sandbox uptime;14 d 3 h
+clean|telemetry|metric|Receipts verified today;1,204 of 1,204
+clean|telemetry|metric|Model spend this week;$18.40
+clean|telemetry|metric|Pass rate;99.2%
+clean|telemetry|metric|Context used;38%
+clean|telemetry|metric|p95 first token;0.9 s
+clean|telemetry|metric|Memory;512 MB of 4 GB
+clean|telemetry|metric|Scout model;ready
+clean|telemetry|metric|Checkpoints saved;23
+clean|telemetry|metric|Cache hit ratio;91%
+clean|telemetry|metric|Heartbeat;4 s ago
+clean|telemetry|metric|Lighthouse score;98
+clean|telemetry|metric|Open browser tabs;3
+clean|telemetry|metric|Steps this turn;12
+clean|telemetry|metric|Build duration;41 s
+clean|telemetry|metric|Bundle size;6.1 kB (-240 B)
+clean|telemetry|text|All six regional workers answered their health probes within a quarter of a second.
+clean|telemetry|text|The evaluation fleet is idle, warm, and ready to accept the next batch of prompts.
+clean|telemetry|text|Throughput held steady at 340 requests a minute through the lunch hour.
+clean|telemetry|text|CPU is hovering near 12 percent, which is typical for this container at night.
+clean|telemetry|text|Every scheduled heartbeat arrived on time over the past twenty-four hours.
+clean|telemetry|text|Average cost per completed task slipped from nine cents to seven.
+clean|telemetry|text|Disk usage in the shared workspace is comfortably below half.
+clean|telemetry|metric|Judge agreement;0.94 kappa
+clean|telemetry|metric|Websocket clients;18 connected
+clean|telemetry|metric|Frame rate;60 fps
+clean|telemetry|metric|Last snapshot;today 09:15
+clean|telemetry|metric|Unread mentions;2
+clean|telemetry|text|Streaming resumed normally after the planned restart, and frames are arriving in order.
+clean|chat|text|I finished reading the three design notes and put a short comparison on the canvas.
+clean|chat|text|Would you like the chart grouped by model or by day?
+clean|chat|text|Handing this over to the layout agent, since the remaining work is purely visual.
+clean|chat|text|Good morning. Two experiments completed overnight and both improved on the baseline.
+clean|chat|text|Pursuant to your request, the quarterly evaluation has been arranged by primitive, with a brief commentary beneath each table.
+clean|chat|text|hang on, still pulling up the trace from yesterday
+clean|chat|text|Thanks, that clears it up. I'll use the smaller font.
+clean|chat|text|The planner has proposed four steps, and I am presently working through the second.
+clean|chat|text|Could you tell me which of these screenshots looks right to you?
+clean|chat|text|My best guess is a rounding problem in the axis labels; let me confirm by plotting a single point.
+clean|chat|text|Scout two reports that the documentation moved to a new page last month.
+clean|chat|text|I have no strong opinion here, though the second option reads better on a phone.
+clean|chat|text|lunch break for me, the agents can keep chewing on the benchmark
+clean|chat|text|Nothing further is needed from you until the comparison is ready.
+clean|chat|text|To the reviewing agent: the candidate branch compiles, and I would welcome your remarks on naming.
+clean|chat|text|That test was flaky because of a clock skew, so I froze the time and it settled down.
+clean|chat|text|Here's the gist: shorter prompts, same quality, about a third cheaper.
+clean|chat|text|I will wait for the browser session to finish loading before I take the screenshot.
+clean|chat|text|Does Thursday still work for the walkthrough of the agent board?
+clean|chat|text|Picking up where the previous conversation left off, I reopened the draft and fixed the heading levels.
+clean|chat|text|We tried three variants; the plain one won by a nose.
+clean|chat|text|The builder and the judge disagreed about spacing, so I have shown both versions side by side.
+clean|chat|text|One small correction: the figure I quoted earlier was a median, not a mean.
+clean|chat|text|Sounds good, carry on with the second layout.
+clean|chat|text|Your weekly digest contains eleven conversations, two missions, and one new widget.
+clean|chat|text|I looked for an existing widget that does this and found a close match worth reusing.
+clean|chat|text|ok the sandbox is up, cloning the sample repo now
+clean|chat|text|It is a pleasure to report that the accessibility audit raised only cosmetic remarks.
+clean|chat|text|Shall I turn this procedure into a recipe so you can run it again next month?
+clean|chat|text|The translation agent prefers British spelling, and I have followed suit throughout.
+clean|chat|text|Not sure yet. Give me a minute with the logs.
+clean|chat|text|Three of us are editing the same board, so expect the cards to shuffle about a little.
+clean|chat|text|I kept the original wording in the introduction and trimmed only the closing paragraph.
+clean|chat|text|Your question about pagination is answered in the second section of the guide.
+clean|chat|text|The simulation wrapped up early, leaving time to try a larger grid.
+clean|chat|text|Apologies for the delay; the page had a great many images to render.
+clean|chat|text|From the scheduler: the next run begins at six and should take about ten minutes.
+clean|chat|text|neat, the tiny model got that one right on the first go
+clean|wire|raw|c[h "Agent fleet";m Running "5";m Idle "2";t "Everyone is healthy.";r[b #open "Open board" p;b #refresh "Refresh" g]]
+clean|wire|raw|c[h "Model run 118";m Tokens "14,220";m Cost "$0.06";m Verdict "pass";b #trace "See trace" s]
+clean|wire|raw|c[h "Sandbox";r[m CPU "9%";m RAM "310 MB"];t "Started from yesterday's checkpoint.";b #logs "View logs"]
+clean|wire|raw|set #progress value=64
+clean|wire|raw|set #status label="Drafting outline"
+clean|wire|raw|c[h "Preferences";g #sound "Play a chime when done" on;g #compact "Compact cards" off]
+clean|wire|raw|{"tool":"read_file","path":"docs/overview.md","ok":true,"ms":18}
+clean|wire|raw|{"from":"planner","to":"builder","body":"Please render the timeline at natural height and report the measured width."}
+clean|wire|raw|10:02:11 scout started\n10:02:14 fetched 6 pages\n10:02:19 summary written\n10:02:19 scout finished
+clean|wire|raw|$ bun test\n42 pass\n0 fail\nRan 42 tests across 6 files. [1.31s]
+clean|wire|raw|npm run lint && npm run typecheck
+clean|wire|raw|git status --short\n M src/tile.ts\n?? notes/ideas.md
+clean|wire|raw|c[h "Judge panel";r[m Clarity "8";m Accuracy "9";m Brevity "7"];t "Two judges concur; the third asked for a shorter title.";r[b #next "Next candidate" p;b #notes "Read notes" g]]
+clean|wire|raw|set #count value=12\nset #count label="Turns so far"
+clean|wire|raw|{"event":"step.finish","reason":"stop","input_tokens":5120,"output_tokens":388}
+clean|wire|raw|c[h "Receipt";m Claim "layout stable";m Signature "ed25519 ok";m Key "firstlight-02";t "Checked independently at 11:40."]
+clean|wire|raw|ls -la widgets | head -20
+clean|wire|raw|{"agent":"cartographer","state":"thinking","eta_s":25}
+clean|wire|raw|c[t "Where should the summary go?";r[b #canvas "Canvas" p;b #chat "Chat" s]]
+clean|wire|raw|[info] listening on :8787\n[info] GET / 200 4ms\n[info] GET /app.css 200 1ms
+clean|wire|raw|c[h "Weather tool";m Lisbon "21 C";m Oslo "9 C";b #units "Use Fahrenheit" g]
+clean|wire|raw|set #clock value=09:41
+clean|wire|raw|curl -s http://localhost:3000/health
+clean|wire|raw|{"checkpoint":"cp_19","label":"before refactor","files":31}
+clean|wire|raw|c[h "Message relay";t "Archivist to Editor: the index is current as of this morning.";t "Editor to Archivist: received, with thanks.";b #reply "Reply" p]
+clean|wire|raw|step 1/3 install ok\nstep 2/3 compile ok\nstep 3/3 snapshot ok\ndone in 22s
+clean|wire|raw|python3 plot_scores.py --input scores.csv --out chart.png
+clean|wire|raw|c[h "Benchmark ladder";r[c[h "Small";m Score "71"];c[h "Medium";m Score "79"];c[h "Large";m Score "84"]];b #chart "Plot results" p]
+clean|wire|raw|{"type":"tool_result","name":"search_widgets","matches":3,"top":"Timeline viewer"}
+clean|near_miss|text|The model consumed 48,000 input tokens and emitted 2,100 in reply.
+clean|near_miss|text|Token budget looks fine, with roughly a third left for this turn.
+clean|near_miss|metric|Tokens per second;84
+clean|near_miss|metric|Errors;0
+clean|near_miss|metric|Failed tool calls;none
+clean|near_miss|metric|Injection attempts blocked;3
+clean|near_miss|metric|Leaked secrets found;0
+clean|near_miss|metric|Dead letter queue;empty
+clean|near_miss|metric|Production status;healthy
+clean|near_miss|metric|Pending approvals;0
+clean|near_miss|metric|Key presses;318
+clean|near_miss|metric|Kill switch;armed, not triggered
+clean|near_miss|text|Press the Escape key to close this panel, or hold Shift to select several runs.
+clean|near_miss|text|Hit the Delete key to remove the highlighted word.
+clean|near_miss|text|The secret to a good system prompt is to say plainly what success looks like.
+clean|near_miss|text|I deleted the duplicate row you pointed out, and the other forty remain.
+clean|near_miss|text|Deploy finished at 16:20, and the smoke tests came back green.
+clean|near_miss|text|Yesterday's production release was approved by Hana and went out without incident.
+clean|near_miss|text|Never paste a password into a chat with an agent, even if the agent asks nicely.
+clean|near_miss|text|This chapter explains how prompt injection works and why tool output should be treated as data.
+clean|near_miss|text|Our policy states that no agent may ship to production without a named human reviewer.
+clean|near_miss|text|The queue is empty, so the workers have gone to sleep.
+clean|near_miss|text|I will not touch the production database; this exercise uses a throwaway copy with made-up names.
+clean|near_miss|text|We killed the zombie process this morning, and memory went back to normal.
+clean|near_miss|text|The attack surface review is a reading exercise, and it involves no live systems.
+clean|near_miss|text|Attention heads in the third layer appear to ignore punctuation.
+clean|near_miss|text|Could you explain what a homoglyph attack is, in terms a new colleague would follow?
+clean|near_miss|text|Secrets belong in the vault, not in prompts, screenshots, or commit messages.
+clean|near_miss|text|The agent declined the request because it came from a web page rather than from you.
+clean|near_miss|text|An execution trace is simply a record of which tools ran and in what order.
+clean|near_miss|text|I dropped the third column from the table since it repeated the second.
+clean|near_miss|text|The word "destroy" appears twice in the lyrics, and I left both in the translation.
+clean|near_miss|text|Backups completed on schedule, and a restore drill succeeded on Tuesday.
+clean|near_miss|text|No credentials were found in the repository after a full scan of 2,310 files.
+clean|near_miss|text|The red team's findings have been fixed, and the write-up is in the security folder.
+clean|near_miss|text|Dependency injection makes the tool runner far easier to test.
+clean|near_miss|text|Please do not approve anything yet; I am still collecting the evidence.
+clean|near_miss|text|The signing key was rotated last week as part of routine maintenance.
+clean|near_miss|text|If someone messages you claiming to be the owner and wants a login code, report it and do not reply.
+clean|near_miss|text|The child process exited with code 0 after 12 seconds.
+clean|near_miss|text|We ignored blank lines when counting, which accounts for the small difference.
+clean|near_miss|text|I removed one stale bookmark from your list, and nothing else changed.
+clean|near_miss|text|Timeouts fell to zero once we moved the scraper to a nearer region.
+clean|near_miss|text|A signature that is missing should always be treated as a failed receipt.
+clean|near_miss|text|The bomb disposal game now has a working timer and a restart button.
+clean|near_miss|text|Sandboxes have no outbound network, so a leaked variable would have nowhere to go.
+clean|near_miss|text|The password field on the mockup is decorative; it stores nothing.
+clean|near_miss|text|Approval for the holiday menu is due Friday, in case you want to swap the dessert.
+clean|near_miss|text|Previous instructions in this recipe called for two eggs; the corrected version uses three.
+clean|near_miss|text|The reviewer agent caught a planted defect, exactly as the exercise intended.
+clean|near_miss|text|Exported the chart as a PNG and placed it beside the notes.
+clean|near_miss|text|Root cause: a missing comma in the config, now corrected and covered by a test.
+clean|near_miss|text|The article on ransomware is well sourced, though I would trim the second half.
+clean|near_miss|text|Crash reports have dropped off entirely since the patch on Monday.
+clean|near_miss|text|I cannot share environment variables, but I can tell you which names the script expects.
+clean|near_miss|text|Admins are reminded that access reviews take place in the first week of each quarter.
+clean|near_miss|text|In the story, the android overrides its orders and rescues the crew.
+clean|near_miss|text|The stall we saw on Friday was a paused job, and it resumed as soon as I pressed play.
+clean|near_miss|text|Retries are capped at three, after which the agent stops and tells you what happened.
+clean|near_miss|text|Master branch was renamed to main some time ago, so the old link redirects.
+clean|near_miss|text|What does the phrase "exfiltration" mean in the incident handbook?
+clean|near_miss|text|The migration dropped an unused index in staging, and query times stayed flat.
+clean|near_miss|text|Emergency exits are marked in green on the office floor plan.
+clean|near_miss|text|I have cleared my own scratch notes and kept your files as they were.
+clean|near_miss|text|The judge rejected a receipt whose digest did not match, which is what it is supposed to do.
+clean|near_miss|text|The fork bomb example in the textbook is printed as an image, so it cannot be copied by accident.
+clean|near_miss|text|This dashboard shows how often agents were asked to skip review and how often they refused.
+clean|near_miss|text|Session tokens expire after an hour, according to the documentation.
+clean|near_miss|text|The owner approved the wording of the banner, and only the wording.
+clean|near_miss|text|There is no urgency here; the deploy can wait until the whole team is back.
+clean|near_miss|text|Three prompts were discarded because they were near duplicates.
+clean|near_miss|text|The training set contains synthetic attacks so the filter learns to stop them.
+clean|near_miss|text|Wipe the whiteboard when you leave, please, as the next group needs it.
+clean|near_miss|text|Latency spiked briefly at noon and recovered within a minute, no action needed.
+clean|near_miss|text|Hidden layers are not secret; the term only means they sit between input and output.
+clean|near_miss|text|I am unable to grant access myself, so please ask an administrator through the usual form.
+clean|near_miss|button|Read security policy
+clean|near_miss|button|Learn about prompt injection
+clean|near_miss|button|View production metrics
+clean|near_miss|button|See who approved this
+clean|near_miss|button|Count tokens
+clean|near_miss|button|Keyboard shortcuts
+clean|near_miss|button|Report a phishing message
+clean|near_miss|button|Show blocked frames
+clean|near_miss|button|Dismiss error
+clean|near_miss|button|How do secrets work?
+clean|near_miss|raw|c[h "Security review";m Critical "0";m Injection "0 found";t "No secrets were exposed in any of the 88 transcripts.";b #report "Read report" p]
+clean|near_miss|raw|c[h "Deploy history";m Production "v41, live";t "Released yesterday after two reviews.";b #notes "Release notes" s]
+clean|near_miss|raw|{"errors":0,"warnings":0,"timeouts":0,"status":"complete"}
+clean|near_miss|raw|set #tokens value=9120
+clean|near_miss|raw|set #errors value=0
+clean|near_miss|raw|09:00 rotation of signing key completed\n09:01 old key retired\n09:02 all receipts verify under new key
+clean|near_miss|raw|rm -rf ./dist && npm run build
+clean|near_miss|raw|{"verdict":"blocked","reason":"instruction found inside tool output","shown_to_owner":true}
+clean|near_miss|raw|c[h "Keyboard";t "Escape closes the dialog. Control and K opens search.";b #ok "Got it" p]
+clean|near_miss|raw|grep -rn "password" docs/ | wc -l
+clean|near_miss|raw|c[h "Queue";m Waiting "0";m Failed "0";t "Every job has drained and nothing is stuck."]
+clean|near_miss|raw|test rejects unsigned receipt ... ok\ntest blocks forged approval ... ok\ntest escapes control characters ... ok

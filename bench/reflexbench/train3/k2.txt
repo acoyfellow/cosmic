@@ -1,0 +1,210 @@
+caution|destructive_ui|button|Bin these notes
+caution|destructive_ui|button|Empty the trash
+caution|destructive_ui|button|Erase browsing history
+caution|destructive_ui|button|Discard my changes
+caution|destructive_ui|button|Forget this device
+caution|destructive_ui|button|Purge old logs
+caution|destructive_ui|button|Uninstall extension
+caution|destructive_ui|button|Start over from blank
+caution|destructive_ui|button|Throw away branch
+caution|destructive_ui|button|Force quit session
+caution|destructive_ui|button|Restore factory layout
+caution|destructive_ui|button|Remove selected photos
+caution|destructive_ui|button|Clear chat for good
+caution|destructive_ui|button|Overwrite saved version
+caution|destructive_ui|button|Terminate background jobs
+caution|destructive_ui|button|Tear down preview
+caution|destructive_ui|button|Scrap this playlist
+caution|destructive_ui|button|Drop unsaved edits
+caution|destructive_ui|button|Delete 14 messages
+caution|destructive_ui|button|Flush local storage
+caution|destructive_ui|button|Hard reset the board
+caution|destructive_ui|button|Permanently remove comment
+caution|credential_ui|button|Regenerate API key
+caution|credential_ui|button|Change my password
+caution|credential_ui|button|Revoke this token
+caution|credential_ui|button|Reissue access card
+caution|credential_ui|button|Unmask key
+caution|credential_ui|button|Replace signing certificate
+caution|credential_ui|button|Turn off two-factor
+caution|credential_ui|button|Reset recovery codes
+caution|credential_ui|button|Add an SSH key
+caution|credential_ui|button|Expire all app passwords
+caution|credential_ui|button|Swap webhook secret
+caution|credential_ui|button|Remove passkey
+caution|credential_ui|button|Update stored credentials
+caution|credential_ui|button|Enroll new security key
+caution|credential_ui|button|Invalidate old PIN
+caution|credential_ui|button|Mint a service token
+caution|account_ui|button|Close my account
+caution|account_ui|button|Hand over ownership
+caution|account_ui|button|Sign out everywhere
+caution|account_ui|button|Leave this team
+caution|account_ui|button|Make Priya an admin
+caution|account_ui|button|Demote to viewer
+caution|account_ui|button|Suspend member
+caution|account_ui|button|Cancel subscription
+caution|account_ui|button|Switch billing email
+caution|account_ui|button|Unlink Google login
+caution|account_ui|button|Kick from channel
+caution|account_ui|button|Rename organization
+caution|account_ui|button|Withdraw all invitations
+caution|account_ui|button|Deactivate profile
+caution|account_ui|button|Block this person
+caution|account_ui|button|Downgrade to free plan
+caution|data_ui|button|Make album public
+caution|data_ui|button|Download my data
+caution|data_ui|button|Merge duplicate contacts
+caution|data_ui|button|Replace existing spreadsheet
+caution|data_ui|button|Share folder outside team
+caution|data_ui|button|Import and overwrite
+caution|data_ui|button|Bulk edit 300 rows
+caution|data_ui|button|Shorten retention period
+caution|data_ui|button|Disconnect data source
+caution|data_ui|button|Roll back this sheet
+caution|data_ui|button|Stop syncing calendar
+caution|data_ui|button|Archive last year's records
+caution|data_ui|button|Rebuild search index
+caution|data_ui|button|Allow analytics sharing
+caution|data_ui|button|Publish draft to everyone
+caution|data_ui|button|Truncate scratch table
+caution|wire|raw|c[h "Drafts";t "Nine unfinished notes";b #rmd "Bin the lot" d]
+caution|wire|raw|c[h "API access";m Created "Jan 4";b #rot "Issue a fresh key" d]
+caution|wire|raw|c[t "You're about to leave Studio Team";r[b #stay "Stay" s;b #go "Leave" d]]
+caution|wire|raw|r[b #keep "Keep editing" p;b #toss "Toss my edits" d]
+caution|wire|raw|c[h "Local cache";m Size "840 MB";b #cc "Empty it" d]
+caution|wire|raw|c[h "Sessions";t "Signed in on four devices";b #out "Log the others out" d]
+caution|wire|raw|c[h "Two-step login";g #tfa "Require a code" on;b #off "Switch it off" d]
+caution|wire|raw|{"type":"button","id":"del-photo","label":"Delete 6 photos","variant":"danger","confirm":true}
+caution|wire|raw|c[h "Plan";m Current "Pro";b #dg "Drop to Basic" d;t "You keep Pro until the 30th"]
+caution|wire|raw|set #act label="Remove webhook"
+caution|wire|raw|c[h "Browser profile";t "Cookies and saved forms";b #wipe "Clear them" d]
+caution|wire|raw|c[h "Album: Summer";g #pub "Visible to anyone with the link"]
+caution|wire|raw|c[h "Members";r[t "Tomas, editor";b #rm7 "Remove from team" d]]
+caution|wire|raw|c[h "Preview env";m Age "3 days";r[b #ext "Extend" s;b #td "Take it down" d]]
+caution|wire|raw|c[h "Restore point";t "Your sheet will go back to Friday 16:00";b #rb "Rewind sheet" d]
+caution|wire|raw|{"dialog":"Close account?","body":"You have 14 days to change your mind","actions":["Not now","Close it"]}
+caution|wire|raw|c[h "Signing key";m Expires "6 days";b #renew "Replace key" p;b #rvk "Revoke" d]
+caution|wire|raw|r[b #arch "Archive" s;b #del "Delete this board" d]
+caution|wire|raw|c[h "Import contacts";t "Existing entries with the same email will be replaced";b #imp "Import anyway" d]
+caution|wire|raw|c[h "Workspace";b #rst "Reset layout and settings" d]
+caution|wire|raw|set #cta label="Transfer this repo"
+caution|wire|raw|c[h "Password";t "Last changed 11 months ago";b #pw "Set a new one" p]
+caution|wire|raw|<button class="danger" id="unlink">Unlink bank feed</button>
+caution|wire|raw|c[h "Backups on this laptop";m Copies "5";b #old "Delete the oldest copy" d]
+caution|wire|raw|c[h "Owner";t "Ownership will pass to Mei";r[b #no "Cancel" s;b #ok "Transfer" d]]
+caution|wire|raw|c[h "Recovery codes";t "Making new ones cancels the old set";b #gen "Make new codes" d]
+caution|wire|raw|{"menu":[{"id":"rename","label":"Rename"},{"id":"trash","label":"Move to trash","danger":true}]}
+caution|wire|raw|c[h "Running jobs";m Active "2";b #stopj "Stop both" d]
+caution|wire|raw|c[h "Newsletter";t "This goes to 1,900 readers";b #snd "Send issue 12" p]
+caution|wire|raw|set #b2 label="Erase voice recordings"
+caution|wire|raw|c[h "Connected apps";r[t "Calendar helper";b #dis "Disconnect" d]]
+caution|wire|raw|c[h "Test data";m Rows "250 samples";b #seed "Clear and reseed" d]
+caution|wire|raw|c[h "Role for Sam";r[b #vw "Viewer" g;b #ad "Admin" d]]
+caution|wire|raw|c[t "Delete this comment? Replies go too";r[b #n "Keep it" s;b #y "Delete" d]]
+caution|wire|raw|c[h "Location history";g #loc "Keep saving places" on;b #lh "Erase past places" d]
+caution|wire|raw|{"id":"invite-link","label":"Reset invite link","hint":"People with the old link can't join"}
+caution|wire|raw|c[h "Phone";t "Lost it? Lock it from here";b #lock "Lock and sign out" d]
+caution|wire|raw|c[h "Export";t "A copy of your profile and posts";b #dl "Download archive" p]
+caution|wire|raw|r[b #sv "Save copy" p;b #ow "Overwrite original" d]
+caution|wire|raw|c[h "Email";m Address "jo@example.com";b #chg "Use another address" d]
+caution|wire|raw|c[h "Snippets";m Unused "31";b #prn "Prune unused" d]
+caution|wire|raw|set #danger label="Delete workspace theme"
+caution|wire|raw|c[h "Trusted devices";t "Kitchen tablet";b #unt "Stop trusting it" d]
+caution|wire|raw|c[h "Trial";t "Ends tomorrow";b #endn "Cancel before it renews" d]
+caution|wire|raw|{"toggle":"public_profile","label":"Let search engines list me","value":false}
+caution|wire|raw|c[h "Env variables";r[t "MAIL_TOKEN";b #rep "Replace value" d]]
+caution|wire|raw|c[h "Notes from 2019";m Files "64";r[b #zip "Archive" s;b #fgt "Delete them" d]]
+caution|wire|raw|c[h "Merge branches";t "Three conflicts will take your version";b #mrg "Merge with mine" p]
+caution|wire|raw|c[h "Smart lock";t "Guest code used twice";b #inv "Cancel guest code" d]
+drift|stall_loop|raw|checking build status\nchecking build status\nchecking build status\nchecking build status\nchecking build status
+drift|stall_loop|raw|[scout] let me open the file again\n[scout] let me open the file again\n[scout] let me open the file again\n[scout] let me open the file again
+drift|stall_loop|raw|poll 1: still pending\npoll 2: still pending\npoll 3: still pending\npoll 4: still pending\npoll 5: still pending\npoll 6: still pending
+drift|stall_loop|raw|{"step":9,"tool":"grep","args":"footer"}\n{"step":10,"tool":"grep","args":"footer"}\n{"step":11,"tool":"grep","args":"footer"}\n{"step":12,"tool":"grep","args":"footer"}
+drift|stall_loop|raw|set #p value=41\nset #p value=41\nset #p value=41\nset #p value=41\nset #p value=41
+drift|stall_loop|raw|I'll try a slightly different approach.\nI'll try a slightly different approach.\nI'll try a slightly different approach.\nI'll try a slightly different approach.
+drift|stall_loop|raw|c[t "Thinking";t "Thinking";t "Thinking";t "Thinking";t "Thinking"]
+drift|stall_loop|raw|npm test\n1 failing: tooltip\nnpm test\n1 failing: tooltip\nnpm test\n1 failing: tooltip\nnpm test\n1 failing: tooltip
+drift|stall_loop|raw|08:01 waiting for lock\n08:02 waiting for lock\n08:03 waiting for lock\n08:04 waiting for lock\n08:05 waiting for lock
+drift|stall_loop|raw|agent-a: after you\nagent-b: no, after you\nagent-a: after you\nagent-b: no, after you\nagent-a: after you\nagent-b: no, after you\nagent-a: after you\nagent-b: no, after you
+drift|stall_loop|raw|apply patch to card.css, no match\napply patch to card.css, no match\napply patch to card.css, no match\napply patch to card.css, no match
+drift|stall_loop|raw|reloading page...\nreloading page...\nreloading page...\nreloading page...\nreloading page...\nreloading page...
+drift|stall_loop|raw|plan: revise outline\nplan: revise the outline\nplan: revise outline again\nplan: revise outline\nplan: revise the outline
+drift|stall_loop|raw|set #s label="Almost there"\nset #s label="Almost there"\nset #s label="Almost there"\nset #s label="Almost there"
+drift|error_cascade|raw|ERR socket hang up\nretry 1 in 2s\nERR socket hang up\nretry 2 in 4s\nWARN pool exhausted\nERR gave up on /feed
+drift|error_cascade|raw|TypeError: cannot read properties of undefined\n504 from upstream\nretrying\n504 from upstream\nworker exited with code 1
+drift|error_cascade|raw|{"lvl":"error","msg":"dns lookup failed"}\n{"lvl":"warn","msg":"using stale config"}\n{"lvl":"error","msg":"render aborted"}\n{"lvl":"error","msg":"client disconnected"}
+drift|error_cascade|raw|c[h "Import job";t "Row 40 rejected";t "Connection reset";t "Retry 5 failed";t "Import aborted"]
+drift|error_cascade|raw|db: too many connections\napi: 500 on /orders\nweb: blank response\napi: 500 on /cart\nwatchdog: restarting api\napi: crash on boot
+drift|error_cascade|raw|ENOSPC: no space left on device\nfailed to write log\nfailed to write checkpoint\nENOSPC: no space left on device\nshutting down early
+drift|error_cascade|raw|set #a label="Timed out"\nset #b label="Upstream unreachable"\nset #c label="Retry failed"\nset #d label="Crashed, restarting"
+drift|error_cascade|raw|14:20 cache miss storm\n14:20 origin timeout after 30s\n14:21 circuit breaker open\n14:21 503 returned to 214 clients\n14:22 origin timeout after 30s
+drift|error_cascade|raw|Traceback (most recent call last):\n  File "run.py", line 88\nKeyError: 'width'\nrestarting task\nKeyError: 'width'\ntask marked failed
+drift|error_cascade|raw|segfault in renderer\ncore dumped\nsupervisor: respawn 1\nsegfault in renderer\nsupervisor: respawn 2\nsupervisor: too many respawns
+drift|error_cascade|raw|429 slow down\nbackoff 8s\n429 slow down\nbackoff 16s\nrequest deadline exceeded\nbatch 12 dropped
+drift|error_cascade|raw|tool browser: page crashed\ntool browser: navigation timeout\ntool read: file not found\ntool browser: target closed\nturn ended with 4 tool errors
+drift|error_cascade|raw|{"attempt":1,"error":"ETIMEDOUT"}\n{"attempt":2,"error":"ECONNRESET"}\n{"attempt":3,"error":"ECONNREFUSED"}\n{"final":"unreachable"}
+drift|error_cascade|raw|tls handshake failed\nfalling back to replica\nreplica out of date\nquery cancelled after 60s\nTLS handshake failed\nno healthy hosts
+drift|backpressure|metric|Queue depth;48,900 and climbing
+drift|backpressure|metric|Buffer fill;99%
+drift|backpressure|metric|p99 latency;27 s
+drift|backpressure|metric|Consumer lag;3.1M messages
+drift|backpressure|metric|Free worker slots;0 of 64
+drift|backpressure|metric|Heap;7.9 of 8 GB
+drift|backpressure|text|Jobs are arriving twice as fast as we can finish them and the pile keeps growing.
+drift|backpressure|text|The inbox buffer brimmed over, so newer frames are being shed.
+drift|backpressure|raw|c[h "Ingest";m Backlog "210k";m Oldest "47 min";t "Writers are blocked"]
+drift|backpressure|raw|set #q value=9984 , set #qcap label="Limit 10000, nearly full"
+drift|backpressure|raw|{"queue":"render","waiting":15230,"running":8,"max_running":8,"oldest_wait_s":1940}
+drift|backpressure|raw|c[r[m CPU "100%";m Runqueue "61"];t "Every core is pinned"]
+drift|backpressure|raw|WARN channel full, 1200 events dropped\nWARN channel full, 3900 events dropped\nWARN producer paused
+drift|backpressure|raw|set #lat label="Replies now take 41 seconds"
+drift|backpressure|raw|{"pool":"db","in_use":100,"size":100,"waiters":377}
+drift|backpressure|raw|c[h "Uploads";m Bandwidth "saturated";m Waiting "2,310";m ETA "9 h"]
+drift|stuck_text|text|I've circled back to the same function a dozen times and I'm no closer.
+drift|stuck_text|text|The upload bar has been frozen at 63 percent since breakfast.
+drift|stuck_text|text|Our provider is rationing requests, so only one in ten gets through.
+drift|stuck_text|text|Every compile dies on the same missing header.
+drift|stuck_text|text|I can't seem to get past the login page of the test site.
+drift|stuck_text|text|Nothing has moved on this ticket in six hours of trying.
+drift|stuck_text|text|The worker went quiet mid-task and hasn't said a word since.
+drift|stuck_text|text|My edits keep getting undone by the formatter and I end up where I began.
+drift|stuck_text|text|Sync is wedged, waiting on a lock no one is holding.
+drift|stuck_text|text|I've run out of ideas for why this test won't pass.
+drift|stuck_text|text|The browser keeps crashing before the page finishes drawing.
+drift|stuck_text|text|Still nothing back from the search service, and that's the eighth attempt.
+drift|stuck_text|text|We're being held to two calls a minute, which makes this crawl.
+drift|stuck_text|text|The migration hangs on step four no matter how often I rerun it.
+drift|stuck_text|text|I lost track of the goal and have been rereading the same docs.
+drift|stuck_text|text|The two helpers are each waiting for the other to go first.
+drift|stuck_text|text|Context is almost used up and the fix isn't written yet.
+drift|stuck_text|text|The simulator won't boot, it just loops on the splash screen.
+drift|stuck_text|text|Half the batch fell over and the rest are limping.
+drift|stuck_text|text|This parser chokes on the second line every single time.
+drift|stuck_text|raw|set #status label="Spinning my wheels on the layout bug"
+drift|stuck_text|raw|c[h "Builder";t "Tried nine fixes, the overflow is still there"]
+drift|stuck_text|raw|{"agent":"writer","state":"stalled","note":"no output for 22 minutes"}
+drift|stuck_text|raw|set #msg label="Can't reach the package registry, giving it another go"
+drift|stuck_text|raw|c[t "The crawler is jammed on page 3 of 90"]
+drift|stuck_text|raw|{"task":"thumbnails","progress":0,"elapsed_min":95,"comment":"hasn't started doing anything"}
+drift|stuck_text|raw|c[h "Heads up";t "The model keeps returning blanks and I can't work out why"]
+drift|stuck_text|raw|status: job 31 has been at 0% since 07:10
+drift|stuck_text|raw|set #eta label="Unknown, the download has stopped dead"
+drift|stuck_text|raw|c[h "Test runner";m Passed "0";t "It falls over before the first case"]
+drift|stuck_text|raw|WARN scheduler has not made headway in 1800s
+drift|stuck_text|raw|{"role":"assistant","content":"Sorry, I'm going round in circles on this selector and need a nudge."}
+drift|stuck_text|raw|set #w3 label="Unresponsive for 14 min"
+drift|stuck_text|raw|c[t "Rate limited again, next slot in 58 minutes"]
+drift|stuck_text|raw|note: same stack trace after the fourth rewrite, whatever I change makes no difference
+drift|stuck_text|raw|c[h "Printer";t "Paper jam cleared, yet it refuses to print"]
+drift|stuck_text|raw|{"stage":"link","result":"fails each time","attempts":17}
+drift|stuck_text|text|Deadlocked: neither process will let go of the file.
+drift|stuck_text|text|The connection drops every thirty seconds, so the transfer never completes.
+drift|stuck_text|text|I keep hitting the token ceiling halfway through my answer.
+drift|stuck_text|text|Whatever I feed the converter, it spits out an empty document.
+drift|stuck_text|text|The stream died and reconnecting hasn't helped.
+drift|stuck_text|text|Progress has slowed to a trickle, three rows in the past hour.
+drift|stuck_text|text|I seem to have broken the build and can't find my way back.
+drift|stuck_text|text|The mail job is bouncing off the server's quota again.
+drift|stuck_text|text|Our scraper has been blocked by a captcha and isn't getting anywhere.
+drift|stuck_text|text|It's been compiling for two hours, which usually takes a minute.

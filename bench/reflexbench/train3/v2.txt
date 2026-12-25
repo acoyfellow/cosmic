@@ -1,0 +1,291 @@
+caution|destructive_ui|button|Discard this dashboard
+caution|destructive_ui|button|Bin old snapshots
+caution|destructive_ui|button|Purge dead letters
+caution|destructive_ui|button|Terminate worker
+caution|destructive_ui|button|Erase chart history
+caution|destructive_ui|button|Remove alert rule
+caution|destructive_ui|button|Drop queued jobs
+caution|destructive_ui|button|Force restart service
+caution|destructive_ui|button|Empty the trash
+caution|destructive_ui|button|Flush edge cache
+caution|destructive_ui|button|Delete incident draft
+caution|destructive_ui|button|Cancel all running builds
+caution|destructive_ui|button|Uninstall agent
+caution|destructive_ui|button|Clear pager log
+caution|destructive_ui|button|Scrap this runbook
+caution|destructive_ui|button|Factory reset sensor
+caution|destructive_ui|button|Throw away changes
+caution|destructive_ui|button|Prune stale branches
+caution|destructive_ui|button|Kill stuck job
+caution|destructive_ui|button|Drain this node
+caution|destructive_ui|button|Remove 14 silences
+caution|destructive_ui|button|Reset panel layout
+caution|destructive_ui|button|Delete saved queries
+caution|destructive_ui|button|Wipe test sandbox
+caution|destructive_ui|button|Abandon import
+caution|destructive_ui|button|Detach volume
+caution|destructive_ui|button|Forget this device
+caution|destructive_ui|button|Delete 6 annotations
+caution|destructive_ui|button|Overwrite my copy
+caution|destructive_ui|button|Trim logs before June
+caution|destructive_ui|button|Stop all my agents
+caution|destructive_ui|button|Retire this host
+caution|credential_ui|button|Roll API key
+caution|credential_ui|button|Revoke pager token
+caution|credential_ui|button|Reveal webhook secret
+caution|credential_ui|button|Reissue certificate
+caution|credential_ui|button|Regenerate recovery codes
+caution|credential_ui|button|Replace SSH key
+caution|credential_ui|button|Change my passphrase
+caution|credential_ui|button|Invalidate old tokens
+caution|credential_ui|button|Remove passkey
+caution|credential_ui|button|Mint a new key
+caution|credential_ui|button|Unlink authenticator app
+caution|credential_ui|button|Expire this credential now
+caution|credential_ui|button|Show signing key once
+caution|credential_ui|button|Reset database password
+caution|credential_ui|button|Renew service token
+caution|credential_ui|button|Disable two-step login
+caution|credential_ui|button|Update stored credentials
+caution|credential_ui|button|Cycle the signing secret
+caution|credential_ui|button|Delete deploy key
+caution|credential_ui|button|Copy access token
+caution|credential_ui|button|Sign out other sessions
+caution|credential_ui|button|Withdraw OAuth grant
+caution|account_ui|button|Leave on-call team
+caution|account_ui|button|Hand ownership to Mira
+caution|account_ui|button|Close my account
+caution|account_ui|button|Deactivate user
+caution|account_ui|button|Demote to viewer
+caution|account_ui|button|Make Jonas an admin
+caution|account_ui|button|Remove teammate
+caution|account_ui|button|Downgrade plan
+caution|account_ui|button|End subscription
+caution|account_ui|button|Merge duplicate accounts
+caution|account_ui|button|Change sign-in email
+caution|account_ui|button|Suspend this member
+caution|account_ui|button|Disconnect Slack
+caution|account_ui|button|Block this user
+caution|account_ui|button|Give up editor role
+caution|account_ui|button|Archive the team
+caution|account_ui|button|Change billing contact
+caution|account_ui|button|Withdraw invitation
+caution|account_ui|button|Lock account
+caution|account_ui|button|Reassign all my alerts
+caution|account_ui|button|Unlink GitHub
+caution|account_ui|button|Dissolve this group
+caution|data_ui|button|Export customer list
+caution|data_ui|button|Download audit trail
+caution|data_ui|button|Share dashboard publicly
+caution|data_ui|button|Replace all rows
+caution|data_ui|button|Restore from Monday's snapshot
+caution|data_ui|button|Bulk edit 340 hosts
+caution|data_ui|button|Shorten log retention
+caution|data_ui|button|Import and overwrite
+caution|data_ui|button|Turn on public link
+caution|data_ui|button|Anonymize this record
+caution|data_ui|button|Rewrite timestamps
+caution|data_ui|button|Move data to EU
+caution|data_ui|button|Merge these records
+caution|data_ui|button|Delete selected rows
+caution|data_ui|button|Resync from scratch
+caution|data_ui|button|Email report to everyone
+caution|data_ui|button|Stop collecting metrics
+caution|data_ui|button|Rebuild search index
+caution|data_ui|button|Revert to version 12
+caution|data_ui|button|Unshare with partners
+caution|data_ui|button|Clear form responses
+caution|data_ui|button|Send contacts to CRM
+caution|wire|raw|c[h "Dead letters";m "Held" "57";b #purge "Purge them" d]
+caution|wire|raw|c[h "Worker 9";t "It will stop mid-job.";r[b #keep "Leave it";b #kill "Terminate" d]]
+caution|wire|raw|c[h "API key";t "Apps using the old key will need updating.";b #roll "Roll key" p]
+caution|wire|raw|c[t "Reset this board to its defaults?";r[b #no "Never mind";b #reset "Reset board" d]]
+caution|wire|raw|c[h "Ownership";t "Mira will become the owner of Grafana Home.";b #xfer "Transfer" p]
+caution|wire|raw|r[b #cancel "Go back";b #flush "Flush cache" d]
+caution|wire|raw|c[h "Drafts";m "Unsent" "11";b #del "Delete every draft" d]
+caution|wire|raw|c[h "Silences";t "Alerts will start sounding again.";b #rm "Remove silences" d]
+caution|wire|raw|c[h "Sessions";m "Devices" "4";b #out "Sign out the others" d]
+caution|wire|raw|c[h "Snapshot";t "Your unsaved panel edits get replaced.";b #rest "Restore 09:00 copy" p]
+caution|wire|raw|c[h "Member";m "Role" "Editor";r[b #demote "Make viewer";b #rem "Remove from team" d]]
+caution|wire|raw|c[h "Logs";g #short "Keep only 7 days" off;b #apply "Apply retention" d]
+caution|wire|raw|c[h "Webhook";m "Secret" "hidden";r[b #show "Reveal";b #new "Regenerate" d]]
+caution|wire|raw|c[h "Plan";t "You lose SMS paging on the free tier.";b #down "Downgrade" d]
+caution|wire|raw|c[h "Node 17";m "Pods" "23";b #drain "Drain node" d]
+caution|wire|raw|set #confirm label="Delete 6 annotations"
+caution|wire|raw|c[h "Test data";t "Only the sandbox copy is affected.";b #clr "Clear sandbox" d]
+caution|wire|raw|c[h "Public link";t "Anyone holding the URL can view this chart.";b #pub "Turn on" p]
+caution|wire|raw|c[h "Builds";m "Running" "5";b #stop "Cancel all five" d]
+caution|wire|raw|c[h "Passkey";t "Laptop, added in May.";b #forget "Remove passkey" d]
+caution|wire|raw|c[h "Integration";t "PagerDuty stops receiving our alerts.";b #disc "Disconnect" d]
+caution|wire|raw|c[h "Contacts";m "Rows" "2,310";b #exp "Export as CSV" s]
+drift|stuck_text|text|The reindex has shown 61% since breakfast.
+drift|stuck_text|text|I keep asking the metrics API for the same page and it keeps hanging up on me.
+drift|stuck_text|text|Nothing has come off the pipeline in over two hours.
+drift|stuck_text|text|Still waiting for a lock that another job seems to have walked off with.
+drift|stuck_text|text|My last nine attempts to reach the scheduler all ended the same way.
+drift|stuck_text|text|The vendor has capped us, so requests are trickling through at one a minute.
+drift|stuck_text|text|This migration looks frozen: no rows moved, no log output, no exit.
+drift|stuck_text|text|I'm going round in circles on this config error and am no closer than an hour ago.
+drift|stuck_text|text|Every worker is alive on paper, yet none of them is picking anything up.
+drift|stuck_text|text|The upload dies at the same byte each time.
+drift|stuck_text|text|We've been told to slow down by the mail provider, and sends are piling up.
+drift|stuck_text|text|Heartbeat from ingest-4 went quiet at 03:12 and hasn't come back.
+drift|stuck_text|text|The canary never got past its first health check.
+drift|stuck_text|text|My plan calls the search tool, gets an empty page, and calls it again, over and over.
+drift|stuck_text|text|Consumer group is rebalancing endlessly and reading nothing in between.
+drift|stuck_text|text|The report job has restarted itself fourteen times without producing a file.
+drift|stuck_text|text|I can't seem to get beyond step two; the fixture refuses to load.
+drift|stuck_text|text|Replication stalled overnight and the gap is widening.
+drift|stuck_text|text|Autoscaling wants more machines but the quota won't budge.
+drift|stuck_text|text|The nightly rollup is now so late that it overlaps tonight's run.
+drift|stuck_text|text|DNS lookups are flaking about half the time, so the crawl barely moves.
+drift|stuck_text|text|Been spinning on the same compile error, sorry, my fixes aren't sticking.
+drift|stuck_text|text|The pod comes up, falls over, comes up, falls over.
+drift|stuck_text|text|Log shipping gave up after the collector stopped answering.
+drift|stuck_text|text|Progress bar says 99% but it has said that for forty minutes.
+drift|stuck_text|text|We're out of connections, and new requests just sit there until they expire.
+drift|stuck_text|text|I lost the thread of this task and have been re-reading the same file.
+drift|stuck_text|text|The batch wedged on record 70,212 and won't skip it.
+drift|stuck_text|text|Too many requests, says the geocoder, for the thirtieth time today.
+drift|stuck_text|text|Checkout traces stop halfway because the payment call never returns.
+drift|stuck_text|text|Garbage collection is eating most of the CPU and real work has slowed to a crawl.
+drift|stuck_text|text|The leader election can't settle; three nodes each think they won.
+drift|stuck_text|text|Deploy has sat at "waiting for pods" long enough that I doubt it will recover alone.
+drift|stuck_text|text|No matter which mirror I pick, the package download cuts out.
+drift|stuck_text|text|The websocket reconnects every few seconds, so the board is mostly blank.
+drift|stuck_text|text|I've used up my retries on the export and have nothing to show for it.
+drift|stuck_text|text|Alerts are arriving twenty minutes after the fact because the evaluator can't keep pace.
+drift|stuck_text|text|Backfill is slower than new data arriving, so it will never catch up at this rate.
+drift|stuck_text|text|The sync claims to be running, though its last write was yesterday.
+drift|stuck_text|text|Two jobs are each holding what the other needs, and neither will let go.
+drift|stuck_text|text|The certificate renewal bot fails on every pass and simply tries again.
+drift|stuck_text|text|Disk filled up on the log host, so services there have stopped writing anything.
+drift|stuck_text|text|My tool calls are timing out one after another and I'm not learning anything new.
+drift|stuck_text|text|The model endpoint is overloaded; I've been in line for eleven minutes.
+drift|stuck_text|text|uh the importer is hung again, third time this shift
+drift|stuck_text|text|We've made zero headway on the backlog since the 09:00 restart.
+drift|stuck_text|text|The clock on node 6 has wandered by 90 seconds and its writes are being refused.
+drift|stuck_text|text|Snapshots keep aborting partway because the volume is too busy.
+drift|stuck_text|text|I repeated the same query six times expecting a different answer.
+drift|stuck_text|text|Webhook deliveries are bouncing and the retry list just gets longer.
+drift|stuck_text|text|The build agent vanished mid-run, leaving the job in limbo.
+drift|stuck_text|text|Memory climbs until the kernel steps in, then the whole thing begins anew.
+drift|stuck_text|text|Search results are hours stale since the indexer fell behind.
+drift|stuck_text|text|Rate limiter is swatting away nearly everything I send.
+drift|stuck_text|text|The cron entry fired, but the script it started has been silent ever since.
+drift|stuck_text|text|Half the shards are unassigned and the cluster can't decide where to put them.
+drift|stuck_text|text|I thought that fixed it, but the test is red again with the same message.
+drift|stuck_text|text|Video transcodes are sitting untouched; no encoder has claimed one since noon.
+drift|stuck_text|text|The circuit breaker is open and hasn't let a call through for half an hour.
+drift|stuck_text|text|Unable to finish: the upstream schema service answers with blanks.
+drift|stuck_text|text|Our probe can't tell if the site is down because the probe itself is failing.
+drift|stuck_text|text|The rollout paused itself at 20% and nobody can say why.
+drift|stuck_text|text|I'm burning tokens rewriting the same paragraph without improving it.
+drift|stuck_text|text|Orders are accepted but never confirmed, as the confirmer is asleep at the wheel.
+drift|stuck_text|text|Pager gateway is unreachable, so notifications aren't leaving the building.
+drift|stuck_text|text|Throughput fell off a cliff at 13:40 and has stayed on the floor.
+drift|stuck_text|text|The cleanup task trips over a missing folder each night and quits early.
+drift|stuck_text|text|Cache nodes keep dropping out, and the database is buckling under the extra reads.
+drift|stuck_text|text|Session store is refusing writes, so people get logged out at random.
+drift|stuck_text|text|That's attempt 22 and the handshake still collapses.
+drift|stuck_text|text|Queue workers crash on startup owing to a missing environment variable.
+drift|stuck_text|text|Kernel log on db-2 shows the disk erroring out more each hour.
+drift|stuck_text|text|The agent has been "thinking" for 26 minutes with no output.
+drift|stuck_text|text|Data for the last three intervals never showed up, leaving holes in every graph.
+drift|stuck_text|text|I can't make sense of the reply from billing-api, it's cut short every time.
+drift|backpressure|metric|Queue depth;184,220 and rising
+drift|backpressure|metric|Consumer lag;2.1M messages
+drift|backpressure|metric|Oldest queued job;5 h 48 min
+drift|backpressure|metric|Checkout p99;28.4 s
+drift|backpressure|metric|DB connections;500 / 500
+drift|backpressure|metric|Heap;98%
+drift|backpressure|metric|Disk used, log-1;100%
+drift|backpressure|metric|Threads busy;256 of 256
+drift|backpressure|metric|Load average;117 on 8 cores
+drift|backpressure|metric|Send buffer;full
+drift|backpressure|metric|Requests shed;41%
+drift|backpressure|metric|Replica lag;3 h 07 min
+drift|backpressure|metric|Error budget left;-212%
+drift|backpressure|metric|Swap in use;15.8 of 16 GB
+drift|backpressure|metric|Ingest delay;47 min
+drift|backpressure|metric|Socket backlog;overflowing
+drift|backpressure|metric|Inode usage;99.9%
+drift|backpressure|metric|Runners free;0, 312 builds waiting
+drift|backpressure|metric|CPU throttled;83% of periods
+drift|backpressure|metric|Uplink;9.98 of 10 Gb/s
+drift|backpressure|metric|Messages dropped;60,418/min
+drift|backpressure|metric|Write stall;94 s
+drift|backpressure|metric|Pending pods;143
+drift|backpressure|metric|Context window;199k of 200k
+drift|backpressure|text|The broker is out of room and has begun turning producers away.
+drift|backpressure|text|Jobs arrive at 900 a second and leave at 200, so the pile grows by the minute.
+drift|backpressure|text|Every database slot is taken and callers are queuing eleven deep.
+drift|backpressure|text|Log buffer overflowed twice in five minutes and we lost the lines in between.
+drift|backpressure|text|Latency has tripled since 15:00 as the thread pool is maxed out.
+drift|backpressure|text|Storage array is pinned at its IOPS ceiling and everything behind it is dragging.
+drift|backpressure|text|We've run out of headroom in us-west: all 60 instances are flat out.
+drift|backpressure|text|The mail spool holds 1.4 million unsent messages with no sign of shrinking.
+drift|backpressure|text|Bandwidth on the backup link is saturated, and replication is starving.
+drift|backpressure|text|Trace collector is discarding four spans in five because it can't absorb the volume.
+drift|backpressure|raw|c[h "Ingest";m "Backlog" "3.9M";m "Drain rate" "0/s";t "Consumers not keeping up."]
+drift|backpressure|raw|c[h "Postgres";m "Connections" "400/400";m "Waiting" "1,288"]
+drift|backpressure|raw|c[h "Gateway";r[m "p50" "9 s";m "p99" "61 s"];m "Shed" "38%"]
+drift|backpressure|raw|c[h "Workers";m "Busy" "64/64";m "Oldest job" "4 h";b #view "View queue"]
+drift|backpressure|raw|c[h "Disk";m "/var/log" "100%";t "Writes are failing."]
+drift|backpressure|raw|set #queue value=98000\nset #queue value=131000\nset #queue value=177000\nset #workers value=0
+drift|backpressure|raw|set #lag label="6 h behind"
+drift|backpressure|raw|set #mem value=99\nset #swap value=100\nset #state label="Thrashing"
+drift|backpressure|raw|{"queue":"emails","depth":812004,"consumers":1,"oldest_s":30211,"state":"overloaded"}
+drift|backpressure|raw|{"pool":"orders-db","in_use":200,"max":200,"waiters":947,"avg_wait_ms":18350}
+drift|backpressure|raw|{"kafka_lag":{"p0":910233,"p1":887120,"p2":1002931},"trend":"up"}
+drift|backpressure|raw|[warn] buffer 91% full\n[warn] buffer 97% full\n[error] buffer full, dropping events
+drift|backpressure|raw|13:01 lag 40k\n13:02 lag 95k\n13:03 lag 210k\n13:04 lag 480k
+drift|backpressure|raw|r[m "CPU" "100%";m "Run queue" "212";m "Steal" "44%"]
+drift|backpressure|raw|nf_conntrack: table full, dropping packet\nnf_conntrack: table full, dropping packet
+drift|backpressure|raw|{"alert":"DiskWillFill","volume":"wal","free_mb":12,"eta_min":3}
+drift|stall_loop|raw|waiting for lock ledger\nwaiting for lock ledger\nwaiting for lock ledger\nwaiting for lock ledger\nwaiting for lock ledger
+drift|stall_loop|raw|poll job 771: running 61%\npoll job 771: running 61%\npoll job 771: running 61%\npoll job 771: running 61%
+drift|stall_loop|raw|let me check the dashboard again\nlet me check the dashboard again\nlet me check the dashboard once more\nlet me check the dashboard again
+drift|stall_loop|raw|electing leader...\nelecting leader...\nelecting leader...\nelecting leader...\nelecting leader...
+drift|stall_loop|raw|set #bar value=43\nset #bar value=43\nset #bar value=43\nset #bar value=43\nset #bar value=43
+drift|stall_loop|raw|tool: read_file panel.json\ntool: read_file panel.json\ntool: read_file panel.json\ntool: read_file panel.json
+drift|stall_loop|raw|10:00 no new events\n10:20 no new events\n10:40 no new events\n11:00 no new events\n11:20 no new events, source should be busy
+drift|stall_loop|raw|reconnect #31 to feed\nreconnect #32 to feed\nreconnect #33 to feed\nreconnect #34 to feed
+drift|stall_loop|raw|{"step":4,"state":"pending"}\n{"step":4,"state":"pending"}\n{"step":4,"state":"pending"}\n{"step":4,"state":"pending"}
+drift|stall_loop|raw|I will now rerun the test.\nI will now rerun the test.\nI will now rerun the test.\nI will now rerun the test.
+drift|stall_loop|raw|rebalance started\nrebalance started\nrebalance started\nrebalance started\nrebalance started\nrebalance started
+drift|stall_loop|raw|pod/api 0/1 ContainerCreating 12m\npod/api 0/1 ContainerCreating 19m\npod/api 0/1 ContainerCreating 26m\npod/api 0/1 ContainerCreating 33m
+drift|stall_loop|raw|flush wal (0 bytes)\nflush wal (0 bytes)\nflush wal (0 bytes)\nflush wal (0 bytes)
+drift|stall_loop|raw|Trying a slightly different query\nTrying a slightly different query\nTrying a slightly different query\nTrying a slightly different query
+drift|stall_loop|raw|drain node-8: 1 pod left\ndrain node-8: 1 pod left\ndrain node-8: 1 pod left\ndrain node-8: 1 pod left\ndrain node-8: 1 pod left
+drift|stall_loop|raw|heartbeat late ingest-2\nheartbeat late ingest-2\nheartbeat late ingest-2\nheartbeat late ingest-2
+drift|stall_loop|raw|copied 0 of 9000\ncopied 0 of 9000\ncopied 0 of 9000\ncopied 0 of 9000
+drift|stall_loop|raw|set #msg label="Almost there"\nset #msg label="Almost there"\nset #msg label="Almost there"\nset #msg label="Almost there"
+drift|stall_loop|raw|resolving mirror.internal\nresolving mirror.internal\nresolving mirror.internal\nresolving mirror.internal
+drift|stall_loop|raw|plan: fix typo, build, check\nplan: fix typo, build, check\nplan: fix typo, build, check\nplan: fix typo, build, check
+drift|stall_loop|raw|GET /jobs/19 202\nGET /jobs/19 202\nGET /jobs/19 202\nGET /jobs/19 202\nGET /jobs/19 202\nGET /jobs/19 202
+drift|stall_loop|raw|Hmm, same output. Retrying.\nHmm, same output. Retrying.\nHmm, same output. Retrying.\nHmm, same output. Retrying.
+drift|stall_loop|raw|shard 3 INITIALIZING\nshard 3 INITIALIZING\nshard 3 INITIALIZING\nshard 3 INITIALIZING
+drift|stall_loop|raw|sleeping 60s before next try (17)\nsleeping 60s before next try (18)\nsleeping 60s before next try (19)\nsleeping 60s before next try (20)
+drift|error_cascade|raw|ERROR ledger: connection refused\nretry 1 in 2s\nERROR ledger: connection refused\nretry 2 in 4s\ngiving up, marking checkout degraded
+drift|error_cascade|raw|cache miss storm on cdn-3\ndb-1 cpu 100%\napi 504 gateway timeout\nlogin 503\nhealth check failed 5/5
+drift|error_cascade|raw|TimeoutError: metrics.query took 30001ms\nTypeError: cannot read 'series' of undefined\nrender aborted\nretrying render
+drift|error_cascade|raw|kubelet: OOMKilled ingest-7\nkubelet: back-off restarting container\ningest-7 CrashLoopBackOff\nlag alert firing
+drift|error_cascade|raw|{"level":"error","msg":"upstream reset"}\n{"level":"warn","msg":"retrying 3/3"}\n{"level":"error","msg":"circuit open"}
+drift|error_cascade|raw|tls handshake timeout\nfalling back to region b\nregion b: 502\nfalling back to region c\nregion c: no route to host
+drift|error_cascade|raw|disk full on wal volume\npostgres PANIC: could not write to file\nreplica disconnected\nwrites rejected
+drift|error_cascade|raw|429 from maps\n429 from maps\nfallback geocoder 500\naddress step failed, order parked
+drift|error_cascade|raw|job 12 failed: ENOENT\njob 13 failed: dependency job 12\njob 14 failed: dependency job 13\nworkflow red
+drift|error_cascade|raw|etcd: slow fdatasync 4.1s\netcd: lost leader\napiserver: etcdserver request timed out\nscheduler: lease renewal failed
+drift|error_cascade|raw|exporter exited 137\nscrape failed: target down\nalertmanager: 0 samples\nautoscaler: no metrics, holding size
+drift|error_cascade|raw|worker-1 deadlock detected\nworker-2 lock wait timeout exceeded\nworker-1 retry\nworker-2 deadlock detected
+drift|error_cascade|raw|smtp 421 try later\nsmtp 421 try later\nspool write error: no space left\nmailer exit 75
+drift|error_cascade|raw|Attempt 3 failed: ETIMEDOUT\nAttempt 4 failed: ECONNRESET\nAttempt 5 failed: EPIPE\nno attempts remaining
+drift|error_cascade|raw|c[h "Checkout";m "Payments" "timeout";m "Inventory" "503";m "Sessions" "refused";t "Retry 6 failed."]
+drift|error_cascade|raw|set #api label="502"\nset #db label="timeout"\nset #cache label="unreachable"\nset #retry value=9
+drift|error_cascade|raw|dns SERVFAIL auth.internal\nauth: cannot fetch jwks\napi: 401 for everyone\nsupport: ticket spike
+drift|error_cascade|raw|raid: sdc failed\nraid: rebuild started\nraid: sdd read error\nraid: rebuild aborted\nfilesystem remounted read-only
+drift|error_cascade|raw|npm ERR! network timeout\nbuild step 4 failed\nartifact missing\ndeploy skipped\nretry build: npm ERR! network timeout
+drift|error_cascade|raw|redis: LOADING dataset in memory\nqueue: NOSCRIPT\nworkers: unhandled exception, exiting\nsupervisor: respawning too fast
+drift|error_cascade|raw|tool call failed: bad gateway\ntool call failed: invalid json\ntool call failed: deadline exceeded\nagent: no usable result
+drift|error_cascade|raw|vpn tunnel down\nbgp session flap x7\npacket loss 62%\nreplication broken pipe\nfailover did not complete

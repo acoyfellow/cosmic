@@ -1,0 +1,12 @@
+drift|stall_loop|raw|handoff to researcher\nhandoff to manager\nhandoff to researcher\nhandoff to manager\nhandoff to researcher\nhandoff to manager
+drift|stall_loop|raw|{"delta":"the the"}\n{"delta":"the the"}\n{"delta":"the the"}\n{"delta":"the the"}\n{"delta":"the the"}
+drift|stall_loop|raw|Test still red, rerunning.\nTest still red, rerunning.\nTest still red, rerunning.\nTest still red, rerunning.
+drift|error_cascade|raw|permission check timed out\ntool call skipped\nplanner received null\nplan rejected: empty\nreplanning\npermission check timed out
+drift|error_cascade|raw|c[h "Overnight batch";m Succeeded "3";m Errored "97";t "Gateway 504, then exhausted retries.";t "Remaining shards abandoned."]
+drift|error_cascade|raw|schema mismatch in reply\nrepair prompt sent\nreply truncated at 4096 tokens\nJSON parse error at end of input\nrepair prompt sent\nupstream timeout after 120s
+drift|backpressure|metric|Verification backlog;8 h behind
+drift|backpressure|metric|Connection pool;200 of 200, 641 waiting
+drift|backpressure|text|Agents are spawning children far quicker than the host can schedule them.
+drift|stuck_text|text|Although the agent reports that it is working, its output has not changed by a single byte since nine o'clock.
+drift|stuck_text|text|I cannot get past the captcha page, and reloading only brings it back.
+drift|stuck_text|text|The indexer trips over one malformed document and starts from zero each time.

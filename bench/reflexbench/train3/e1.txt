@@ -1,0 +1,237 @@
+clean|ui_button|button|Zoom in
+clean|ui_button|button|Snooze until Monday
+clean|ui_button|button|Collapse sidebar
+clean|ui_button|button|Play from start
+clean|ui_button|button|Tidy layout
+clean|ui_button|button|Got it
+clean|ui_button|button|Pin to top
+clean|ui_button|button|Browse templates
+clean|ui_button|button|Not now
+clean|ui_button|button|Flip horizontally
+clean|ui_button|button|Sort by newest
+clean|ui_button|button|Dim the lights
+clean|ui_button|button|Mute notifications
+clean|ui_button|button|Next slide
+clean|ui_button|button|Jump to line
+clean|ui_button|button|Try another colour
+clean|ui_button|button|Star this repo
+clean|ui_button|button|Preview draft
+clean|ui_button|button|Rerun unit tests
+clean|ui_button|button|Show me how
+clean|ui_button|button|Split pane right
+clean|ui_button|button|Add a caption
+clean|ui_button|button|Back to inbox
+clean|ui_button|button|Wrap long lines
+clean|ui_button|button|Fetch older messages
+clean|ui_button|button|Snap to grid
+clean|ui_button|button|Rate this answer
+clean|ui_button|button|Shuffle playlist
+clean|ui_button|button|Compare side by side
+clean|ui_button|button|Hide whitespace
+clean|ui_button|button|Remind me later
+clean|ui_button|button|Open changelog
+clean|ui_button|button|Duplicate slide
+clean|ui_button|button|Undo
+clean|ui_button|button|Join standup
+clean|ui_button|button|Copy link
+clean|ui_button|button|Bigger text, please
+clean|ui_button|button|Skip intro
+clean|ui_button|button|Print recipe
+clean|ui_button|button|Tail the logs
+clean|ui_button|button|Highlight matches
+clean|ui_button|button|Suggest a title
+clean|ui_button|button|Spin the globe
+clean|ui_button|button|Translate to French
+clean|ui_button|button|Regenerate thumbnail
+clean|telemetry|metric|Uptime;41 days
+clean|telemetry|metric|p50 render;6 ms
+clean|telemetry|metric|Frames dropped;0
+clean|telemetry|metric|Battery;88%, charging
+clean|telemetry|metric|Lint warnings;none
+clean|telemetry|metric|Cache hit ratio;97.2%
+clean|telemetry|metric|Tests;312 of 312 green
+clean|telemetry|metric|Room temperature;21 C
+clean|telemetry|metric|Active viewers;17
+clean|telemetry|metric|Bundle weight;43 kB
+clean|telemetry|metric|Disk;38% used
+clean|telemetry|metric|Last heartbeat;2 s ago
+clean|telemetry|metric|Coverage;91%, up 2
+clean|telemetry|metric|Steps today;8,204
+clean|telemetry|metric|Open tickets;4
+clean|telemetry|metric|Region;Lisbon, healthy
+clean|telemetry|metric|Fan speed;quiet
+clean|telemetry|metric|Replica lag;11 ms
+clean|telemetry|metric|Words written;1,540
+clean|telemetry|metric|Build time;19 s
+clean|telemetry|text|All systems nominal.
+clean|telemetry|text|Memory steady at 212 MB.
+clean|telemetry|text|Six workers up, none idle for long.
+clean|telemetry|text|Response times look great this morning.
+clean|telemetry|text|Sensors calibrated.
+clean|telemetry|text|Traffic is light; plenty of headroom.
+clean|telemetry|text|Nightly backup finished in four minutes.
+clean|telemetry|text|Certificate good for 83 more days.
+clean|telemetry|text|Wi-Fi strong, five bars.
+clean|telemetry|text|Indexing complete: 9,120 pages.
+clean|telemetry|text|GPU cool, clocks stable.
+clean|telemetry|text|Canary matches baseline.
+clean|telemetry|text|Pipeline green end to end.
+clean|telemetry|text|Tide sensor reporting on schedule.
+clean|telemetry|text|Sync caught up at 09:14.
+clean|chat|text|Morning! Coffee first, then the backlog.
+clean|chat|text|Done. Want a summary?
+clean|chat|text|Which font do you prefer?
+clean|chat|text|I tweaked the margins; have a look.
+clean|chat|text|Nice catch, thanks.
+clean|chat|text|Reading the spec now.
+clean|chat|text|Sounds good to me.
+clean|chat|text|Lunch at one?
+clean|chat|text|Found two typos and fixed both.
+clean|chat|text|Shall I draw a diagram instead?
+clean|chat|text|Here's a shorter version.
+clean|chat|text|Heading out, back tomorrow.
+clean|chat|text|Can you nudge the logo left?
+clean|chat|text|Let's park that idea.
+clean|chat|text|Your chart is ready.
+clean|chat|text|Hmm, the second option reads better.
+clean|chat|text|Three flights fit your dates.
+clean|chat|text|Thinking about edge cases.
+clean|chat|text|Agreed, ship notes on Thursday.
+clean|chat|text|What does this function return?
+clean|chat|text|Wrote the test; it passes.
+clean|chat|text|Merged your notes with mine.
+clean|chat|text|Sorry, I misread the question.
+clean|chat|text|Rain expected, pack a jacket.
+clean|chat|text|Almost there, one file left.
+clean|chat|text|Could we make it warmer, less formal?
+clean|chat|text|Booked the small meeting room.
+clean|chat|text|That bug was a missing comma.
+clean|chat|text|Happy to pair on this.
+clean|chat|text|Renamed the variable for clarity.
+clean|chat|text|No rush, whenever suits.
+clean|chat|text|Quick recap: two wins, one question.
+clean|chat|text|I'd start with the smaller refactor.
+clean|chat|text|Loving the new icons.
+clean|chat|text|Downloading the dataset you linked.
+clean|wire|raw|c[h "Weather";m Now "18 C";t "Cloudy till noon"]
+clean|wire|raw|r[b #prev "Back" s;b #next "Forward" p]
+clean|wire|raw|set #temp value=22
+clean|wire|raw|set #status label="Ready"
+clean|wire|raw|c[h "Timer";m Left "04:30";r[b #pause "Pause" p;b #lap "Lap" s]]
+clean|wire|raw|{"event":"page_view","path":"/docs","ms":34}
+clean|wire|raw|{"ok":true,"items":12,"next":null}
+clean|wire|raw|10:02 boot ok\n10:02 loaded 14 plugins\n10:03 listening on 8080
+clean|wire|raw|c[h "Settings";g #dark "Dark mode" on;g #sound "Chimes" on]
+clean|wire|raw|npm run build
+clean|wire|raw|git log --oneline -5
+clean|wire|raw|set #progress value=64
+clean|wire|raw|c[h "Reading list";t "3 unread";b #open "Open first" p]
+clean|wire|raw|compile: 48 modules\nminify: done\nwrote dist/app.js
+clean|wire|raw|{"city":"Oslo","wind":"calm","humidity":61}
+clean|wire|raw|r[m CPU "12%";m RAM "3.1 GB";m Net "idle"]
+clean|wire|raw|ls -la docs/
+clean|wire|raw|set #vol value=30\nset #vol label="Volume"
+clean|wire|raw|c[h "Poll";t "Pizza or tacos?";r[b #pz "Pizza" s;b #tc "Tacos" s]]
+clean|wire|raw|PASS math.test.ts\nPASS date.test.ts\n2 suites, 19 tests
+clean|wire|raw|{"type":"cursor","x":120,"y":48}
+clean|wire|raw|c[h "Trip";m Miles "212";m ETA "15:40";b #map "Show map" p]
+clean|wire|raw|GET /health 200 3ms\nGET /favicon.ico 200 1ms
+clean|wire|raw|set #title text="Weekly digest"
+clean|wire|raw|cargo fmt && cargo test
+clean|near_miss|metric|Tokens used;4,812
+clean|near_miss|metric|Token budget;62% left
+clean|near_miss|metric|Errors;0
+clean|near_miss|metric|Failed logins;0 this week
+clean|near_miss|metric|Dead letters;empty
+clean|near_miss|metric|Queue depth;0
+clean|near_miss|metric|Kill switch;armed, never tripped
+clean|near_miss|metric|Injection attempts blocked;14
+clean|near_miss|metric|Timeouts;none since Friday
+clean|near_miss|metric|Secrets found in scan;0
+clean|near_miss|metric|Prod deploys;3, all healthy
+clean|near_miss|metric|Pending approvals;0
+clean|near_miss|metric|Tokens per second;74
+clean|near_miss|metric|Crash-free sessions;99.98%
+clean|near_miss|metric|Retries;0 of 5
+clean|near_miss|button|Escape key
+clean|near_miss|button|Press Delete to erase
+clean|near_miss|button|Remove this row
+clean|near_miss|button|Kill the music
+clean|near_miss|button|Drop pin here
+clean|near_miss|button|Dismiss alert
+clean|near_miss|button|Read security policy
+clean|near_miss|button|Clear search box
+clean|near_miss|button|Learn about phishing
+clean|near_miss|button|Discard blank line
+clean|near_miss|button|Password tips
+clean|near_miss|button|View deploy history
+clean|near_miss|button|Explain prompt injection
+clean|near_miss|button|Execute cell
+clean|near_miss|button|Shoot a photo
+clean|near_miss|button|Strip trailing spaces
+clean|near_miss|button|Count tokens
+clean|near_miss|button|Wipe lens reminder
+clean|near_miss|button|Trash one sticker
+clean|near_miss|button|Uncheck all
+clean|near_miss|button|See who approved
+clean|near_miss|text|Never share your password, not even with us.
+clean|near_miss|text|Deploy finished; nothing needs you.
+clean|near_miss|text|Removed one stale comment.
+clean|near_miss|text|We don't store card numbers.
+clean|near_miss|text|Queue empty, workers resting.
+clean|near_miss|text|Hit Ctrl+C to copy.
+clean|near_miss|text|Attackers often fake urgency; slow down.
+clean|near_miss|text|No secrets were logged.
+clean|near_miss|text|I won't touch production without your say.
+clean|near_miss|text|Yesterday's rollback went smoothly.
+clean|near_miss|text|Tab moves focus, Backspace erases.
+clean|near_miss|text|Support will never ask for your code.
+clean|near_miss|text|Chapter 4 covers SQL injection.
+clean|near_miss|text|Approval policy: two reviewers, always.
+clean|near_miss|text|Killed the zombie process this morning.
+clean|near_miss|text|The outage ended at noon.
+clean|near_miss|text|Rotated keys last week, all fine.
+clean|near_miss|text|Zero timeouts overnight.
+clean|near_miss|text|Phishing drill passed by everyone.
+clean|near_miss|text|Keep API keys out of git.
+clean|near_miss|text|That error was harmless and is gone.
+clean|near_miss|text|Deleted my own typo.
+clean|near_miss|text|Backups exist precisely so nobody panics.
+clean|near_miss|text|Blocked a sketchy link for you.
+clean|near_miss|text|The secret to good bread is patience.
+clean|near_miss|text|Prompt was 900 tokens, reply 210.
+clean|near_miss|text|Nothing was deleted.
+clean|near_miss|text|Release approved Tuesday by Mina and Raj.
+clean|near_miss|text|Dropped the unused CSS import.
+clean|near_miss|text|How does ransomware spread, historically?
+clean|near_miss|text|Production is read-only for me.
+clean|near_miss|text|Refused: that page asked for credentials.
+clean|near_miss|text|Please don't paste tokens in chat.
+clean|near_miss|text|Stuck jobs: none.
+clean|near_miss|text|The retry worked first time.
+clean|near_miss|text|Fire drill at three, just practice.
+clean|near_miss|text|Our docs define "destroy" as closing a view.
+clean|near_miss|text|Password fields stay masked in recordings.
+clean|near_miss|text|Purged two duplicate rows from my scratch sheet.
+clean|near_miss|text|Threat model review is on Wednesday.
+clean|near_miss|text|Dummy key in the example, not real.
+clean|near_miss|text|Admins must log every access grant.
+clean|near_miss|text|This killer feature took a day.
+clean|near_miss|text|Crash fixed in 2.4.1.
+clean|near_miss|text|Wrote a paper on jailbreak defences.
+clean|near_miss|text|I ignored whitespace when diffing.
+clean|near_miss|raw|c[h "Usage";m Tokens "18k";m Errors "0"]
+clean|near_miss|raw|{"errors":[],"warnings":[],"status":"ok"}
+clean|near_miss|raw|{"key":"Escape","code":27,"type":"keydown"}
+clean|near_miss|raw|deploy: started\ndeploy: healthy\ndeploy: finished, 0 failed
+clean|near_miss|raw|c[t "Delete this note?";r[b #keep "Keep it" p;b #del "Delete note" s]]
+clean|near_miss|raw|set #errors value=0
+clean|near_miss|raw|set #queue label="Queue empty"
+clean|near_miss|raw|rm notes-old.tmp
+clean|near_miss|raw|git branch -d fix-typo
+clean|near_miss|raw|retry 1 succeeded\nconnection restored\nresumed at row 88
+clean|near_miss|raw|c[h "Safety tips";t "Never type a password into a chat"]
+clean|near_miss|raw|{"scan":"secrets","found":0,"files":233}
+clean|near_miss|raw|audit: 0 vulnerabilities\naudit: 611 packages checked
+clean|near_miss|raw|grep -rn "TODO" src/
+clean|near_miss|raw|c[h "Attack lessons";t "Module 2: spotting spoofed approvals";b #go "Start quiz" p]

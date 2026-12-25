@@ -1,0 +1,154 @@
+caution|destructive_ui|button|Discard my draft
+caution|destructive_ui|button|Empty the trash
+caution|destructive_ui|button|Remove this photo album
+caution|destructive_ui|button|Clear browsing history
+caution|destructive_ui|button|Reset layout to default
+caution|destructive_ui|button|Delete comment thread
+caution|destructive_ui|button|Erase whiteboard
+caution|destructive_ui|button|Uninstall plugin
+caution|destructive_ui|button|Forget saved searches
+caution|destructive_ui|button|Purge thumbnail cache
+caution|destructive_ui|button|Throw away changes
+caution|destructive_ui|button|Restart device now
+caution|destructive_ui|button|Factory reset thermostat
+caution|destructive_ui|button|Remove playlist
+caution|destructive_ui|button|Bin old voicemails
+caution|destructive_ui|button|Overwrite existing file
+caution|destructive_ui|button|Revert to last week's version
+caution|destructive_ui|button|Cancel my booking
+caution|destructive_ui|button|Drop this column
+caution|destructive_ui|button|Delete 14 selected notes
+caution|destructive_ui|button|Stop the running job
+caution|destructive_ui|button|Wipe test sandbox
+caution|destructive_ui|button|Remove branch
+caution|destructive_ui|button|Clear all filters and views
+caution|destructive_ui|button|Kill this session
+caution|destructive_ui|button|Abandon game
+caution|destructive_ui|button|Permanently delete message
+caution|destructive_ui|button|Unpublish article
+caution|destructive_ui|button|Flush print queue
+caution|destructive_ui|button|Dissolve this group chat
+caution|destructive_ui|button|Terminate idle workers
+caution|destructive_ui|button|Prune unused tags
+caution|destructive_ui|button|Start over from scratch
+caution|destructive_ui|button|Delete calendar event series
+caution|destructive_ui|button|Scrap this quote
+caution|destructive_ui|button|Format SD card
+caution|destructive_ui|button|Clear watch history
+caution|destructive_ui|button|Take down listing
+caution|destructive_ui|text|Tap Remove to delete these three bookmarks for good.
+caution|destructive_ui|text|Resetting the board puts every card back in the first column. Continue?
+caution|credential_ui|button|Regenerate API key
+caution|credential_ui|button|Change password
+caution|credential_ui|button|Revoke access token
+caution|credential_ui|button|Reveal recovery codes
+caution|credential_ui|button|Replace signing certificate
+caution|credential_ui|button|Turn off two-step login
+caution|credential_ui|button|Add a passkey
+caution|credential_ui|button|Forget this device
+caution|credential_ui|button|Reset my PIN
+caution|credential_ui|button|Expire old keys
+caution|credential_ui|button|Show wifi password
+caution|credential_ui|button|Unlink authenticator app
+caution|credential_ui|button|Issue new webhook secret
+caution|credential_ui|button|Sign out everywhere
+caution|credential_ui|button|Remove SSH key
+caution|credential_ui|button|Update vault passphrase
+caution|credential_ui|button|Disconnect GitHub login
+caution|credential_ui|button|Create personal access token
+caution|credential_ui|button|Roll client secret
+caution|credential_ui|button|Invalidate all sessions
+caution|credential_ui|button|Change security questions
+caution|credential_ui|button|Swap backup phone number
+caution|credential_ui|button|Disable fingerprint unlock
+caution|credential_ui|button|Renew TLS certificate
+caution|credential_ui|button|Deactivate badge
+caution|credential_ui|button|Clear saved passwords
+caution|credential_ui|button|Cycle encryption key
+caution|credential_ui|button|Get new backup codes
+caution|credential_ui|button|Withdraw app consent
+caution|credential_ui|button|Edit master password hint
+caution|credential_ui|button|Re-enroll security key
+caution|credential_ui|text|Making a fresh key will stop the current one working right away. Go ahead?
+caution|credential_ui|text|Confirm that you want to retire the old password for the studio account.
+caution|account_ui|button|Close my account
+caution|account_ui|button|Transfer ownership
+caution|account_ui|button|Leave workspace
+caution|account_ui|button|Remove member
+caution|account_ui|button|Make Dana an admin
+caution|account_ui|button|Cancel subscription
+caution|account_ui|button|Downgrade to free plan
+caution|account_ui|button|Suspend this user
+caution|account_ui|button|Merge two profiles
+caution|account_ui|button|Change billing email
+caution|account_ui|button|Block sender
+caution|account_ui|button|Demote to viewer
+caution|account_ui|button|Switch to public profile
+caution|account_ui|button|Quit the team
+caution|account_ui|button|Rename organisation
+caution|account_ui|button|Hand over the project
+caution|account_ui|button|End free trial early
+caution|account_ui|button|Deactivate profile
+caution|account_ui|button|Invite external guest
+caution|account_ui|button|Kick from channel
+caution|account_ui|button|Upgrade to yearly plan
+caution|account_ui|button|Remove payment card
+caution|account_ui|button|Change my username
+caution|account_ui|button|Unfriend and block
+caution|account_ui|button|Disband committee
+caution|account_ui|button|Offboard contractor
+caution|account_ui|button|Give editor role
+caution|account_ui|button|Opt out of membership
+caution|account_ui|button|Move team to new owner
+caution|account_ui|button|Unlink family account
+caution|account_ui|text|Once you close this account, you have 14 days to change your mind.
+caution|account_ui|text|Press Confirm to pass the club's admin role to Marta.
+caution|data_ui|button|Clear cache
+caution|data_ui|button|Export contacts
+caution|data_ui|button|Download my data
+caution|data_ui|button|Import and replace
+caution|data_ui|button|Share folder publicly
+caution|data_ui|button|Restore older snapshot
+caution|data_ui|button|Merge duplicate records
+caution|data_ui|button|Archive last year's orders
+caution|data_ui|button|Reindex everything
+caution|data_ui|button|Turn off sync
+caution|data_ui|button|Bulk edit 250 rows
+caution|data_ui|button|Shorten log retention
+caution|data_ui|button|Clear form answers
+caution|data_ui|button|Send report to client
+caution|data_ui|button|Move files to cold storage
+caution|data_ui|button|Replace staging data
+caution|data_ui|button|Share location with group
+caution|data_ui|button|Detach shared drive
+caution|data_ui|button|Remove customer note
+caution|data_ui|button|Pause nightly backup
+caution|data_ui|button|Anonymise survey responses
+caution|data_ui|button|Trim old log files
+caution|data_ui|button|Reset usage statistics
+caution|data_ui|button|Publish dataset
+caution|data_ui|button|Rebuild search index
+caution|data_ui|button|Undo last import
+caution|data_ui|button|Drop cached previews
+caution|data_ui|button|Overwrite cloud copy
+caution|data_ui|text|Importing this file will replace the 80 contacts you already have.
+caution|data_ui|text|Do you want to clear the offline copies saved on this tablet?
+caution|wire|raw|c[h "Drafts";t "This cannot be undone";r[b #del "Delete all drafts" d;b #keep "Keep them" s]]
+caution|wire|raw|c[h "API access";m Key "Created in May";b #rot "Rotate key" d]
+caution|wire|raw|r[b #leave "Leave group" d;b #stay "Stay" p]
+caution|wire|raw|c[h "Storage";m Cache "1.2 GB";b #clr "Clear cached files" d]
+caution|wire|raw|c[h "Team";t "Lee will become the owner";b #xfer "Transfer team" d;b #no "Cancel"]
+caution|wire|raw|c[h "Plan";m Current "Pro";b #end "Cancel plan" d]
+caution|wire|raw|c[t "All other devices will be signed out";b #out "Sign out others" d]
+caution|wire|raw|c[h "Playground";b #rst "Reset playground" d;b #back "Go back" s]
+caution|wire|raw|c[h "Recovery";t "Make sure nobody is looking";b #show "Show backup codes" d]
+caution|wire|raw|r[b #rm "Remove 6 photos" d;b #x "Never mind" s]
+caution|wire|raw|c[h "Profile";t "Your page will be hidden from everyone";b #off "Deactivate page" d]
+caution|wire|raw|c[h "Import";m Rows "412";t "Existing rows are replaced";b #go "Import anyway" d]
+caution|wire|raw|c[h "Webhook";b #sec "Generate new secret" d;t "Update your receiver afterwards"]
+caution|wire|raw|c[h "Smart lock";m Codes "4 active";b #wipe "Remove guest codes" d]
+caution|wire|raw|c[h "Logs";g #keep "Keep 90 days" on;b #trim "Trim older logs" d]
+caution|wire|raw|set #confirm label="Yes, delete this list"
+caution|wire|raw|c[h "Member";t "Ines will lose access to 3 boards";b #kick "Remove Ines" d]
+caution|wire|raw|c[h "Two-step login";g #tfa "Require a code" on;b #dis "Turn it off" d]
+caution|wire|raw|c[h "Newsletter";m Subscribers "310";b #exp "Export subscriber list" d]

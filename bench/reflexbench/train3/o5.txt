@@ -1,0 +1,4 @@
+drift|stall_loop|raw|c[t "Asking the front desk"]\nc[t "Asking the front desk"]\nc[t "Asking the front desk"]\nc[t "Asking the front desk"]
+drift|error_cascade|raw|voicemail import: bad header\nvoicemail import: bad header, attempt 2\nsocket hang up\nparent task timed out after 300s\ncleanup step failed too
+drift|backpressure|metric|Unsent notices;19,480, sender saturated
+drift|stuck_text|text|The badge printer agent answers every question with a blank card.

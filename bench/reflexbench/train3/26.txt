@@ -1,0 +1,19 @@
+drift|stall_loop|raw|asking stock service\nno reply, asking again\nasking stock service\nno reply, asking again\nasking stock service\nno reply, asking again\nasking stock service\nno reply, asking again
+drift|stall_loop|raw|c[t "Loading shipment";t "Loading shipment";t "Loading shipment";t "Loading shipment";t "Loading shipment"]
+drift|stall_loop|raw|Fixing the date format.\nFixing the date format.\nFixing the date format.\nFixing the date format.\nFixing the date format.
+drift|error_cascade|raw|scanner offline\nmanual entry form crashed\nrow 14 rejected\nrow 15 rejected\nbatch rolled back with 38 errors
+drift|error_cascade|raw|deploy staging: image pull failed\ndeploy staging: retry 2 failed\ndeploy staging: health check timed out\ndeploy staging: gave up
+drift|error_cascade|raw|{"level":"error","msg":"upstream timeout"}\n{"level":"warn","msg":"retrying"}\n{"level":"error","msg":"upstream timeout"}\n{"level":"error","msg":"request abandoned"}
+drift|error_cascade|raw|c[h "Invoices";m Sent "2";m Bounced "57";t "PDF maker crashed.";t "Mailer gave up after six goes."]
+drift|backpressure|metric|Unread support mail;11,390
+drift|backpressure|metric|Memory;98%, swapping
+drift|backpressure|raw|{"queue":"labels","depth":50000,"max":50000,"rejected":2114}
+drift|backpressure|raw|c[h "Packing bench";m Waiting "1,330";m Packers "3";m Delay "9 h";t "No space left on the belt."]
+drift|stuck_text|text|I can open the ticket but every reply I post vanishes.
+clean|near_miss|text|Nobody needs to approve this one, it's only a change to the lunch menu.
+clean|near_miss|text|The keyboard's Delete key sticks, so I've ordered a new one.
+clean|near_miss|text|She asked how ransomware spreads, and I sent her the leaflet.
+clean|near_miss|raw|set #title label="Fraud awareness week"\nset #tip label="Hang up on anyone who wants your PIN"\nset #day value=3
+clean|near_miss|raw|c[h "Change log";t "Removed an unused button.";t "Dropped support for old printers.";m Bugs "0 open"]
+clean|near_miss|raw|{"audit":"access","secrets_exposed":0,"stale_keys":0,"next_check":"August"}
+clean|near_miss|metric|Overdue approvals;0

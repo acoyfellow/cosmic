@@ -1,0 +1,230 @@
+clean|ui_button|button|Try the compact view
+clean|ui_button|button|See nearby stops
+clean|ui_button|button|Fold completed sections
+clean|ui_button|button|Jump back a week
+clean|ui_button|button|Keep this zoom level
+clean|ui_button|button|Compare two samples
+clean|ui_button|button|Pick a softer shade
+clean|ui_button|button|Show distances in miles
+clean|ui_button|button|Fit page to window
+clean|ui_button|button|Hear it again
+clean|ui_button|button|Read the field notes
+clean|ui_button|button|Turn on subtitles
+clean|ui_button|button|Swap chart axes
+clean|ui_button|button|Find a free slot
+clean|ui_button|button|Group by run date
+clean|ui_button|button|Flip the flashcard
+clean|ui_button|button|Add to reading list
+clean|ui_button|button|Watch a sample lesson
+clean|ui_button|button|Put weekends first
+clean|ui_button|button|Follow along in text
+clean|ui_button|button|Browse by neighborhood
+clean|ui_button|button|Pin these filters
+clean|ui_button|button|Center on the marker
+clean|ui_button|button|Rate this walkthrough
+clean|ui_button|button|Bring back grid lines
+clean|ui_button|button|Save as a favorite
+clean|ui_button|button|Ask me next week
+clean|ui_button|button|Round to nearest hour
+clean|ui_button|button|Start a practice lap
+clean|ui_button|button|View price breakdown
+clean|ui_button|button|How was this calculated?
+clean|ui_button|button|Take a closer look
+clean|ui_button|button|List only open stores
+clean|ui_button|button|Sort newest to oldest
+clean|ui_button|button|Use my local time
+clean|ui_button|button|Resume from last bookmark
+clean|ui_button|button|Check spelling here
+clean|ui_button|button|Highlight matching cells
+clean|ui_button|button|Mark chapter as read
+clean|ui_button|button|Move legend below plot
+clean|telemetry|metric|Morning sync;On time
+clean|telemetry|metric|Seats in use;14 of 60
+clean|telemetry|metric|Typical wait;Under one second
+clean|telemetry|metric|Background checks;32 passed
+clean|telemetry|metric|Room temperature;21 C
+clean|telemetry|metric|Search hit rate;97 percent
+clean|telemetry|metric|Build time;Down by 8%
+clean|telemetry|metric|Available disk;640 GB free
+clean|telemetry|metric|Current draw;Within range
+clean|telemetry|metric|Package tracking;Up to date
+clean|telemetry|metric|Tiles rendered;All 480
+clean|telemetry|metric|Phone signal;Four bars
+clean|telemetry|metric|East region;Serving normally
+clean|telemetry|metric|Playback speed;Real time
+clean|telemetry|metric|Cold start;84 ms
+clean|telemetry|metric|Readings today;159 collected
+clean|telemetry|metric|Active lanes;6 of 6
+clean|telemetry|metric|Spare capacity;About two thirds
+clean|telemetry|metric|Last heartbeat;One second ago
+clean|telemetry|metric|Worker pool;Eight ready
+clean|telemetry|text|Both displays are running at 60 frames per second.
+clean|telemetry|text|Every site checked in this morning.
+clean|telemetry|text|The index is current through noon.
+clean|telemetry|text|Battery life is holding steady at nine hours.
+clean|telemetry|text|Round trips now average twelve milliseconds.
+clean|telemetry|text|Three builds finished ahead of schedule.
+clean|telemetry|text|All five sensors agree within a degree.
+clean|telemetry|text|Delivery rates are back above target.
+clean|telemetry|text|Memory use leveled out at 23%.
+clean|telemetry|text|We have enough room for another hundred calls.
+clean|chat|text|I'd put the total above the fold.
+clean|chat|text|Can we use a real date here?
+clean|chat|text|I made the map a bit wider.
+clean|chat|text|Which example did you have in mind?
+clean|chat|text|Looks good on my tablet too.
+clean|chat|text|The orange line represents last summer.
+clean|chat|text|Let's keep the shorter caption for now.
+clean|chat|text|I found two places with that name.
+clean|chat|text|Does Wednesday afternoon work for you?
+clean|chat|text|I'll use the figures from your note.
+clean|chat|text|That link goes to the printable version.
+clean|chat|text|We could fit another column on desktop.
+clean|chat|text|Your draft is in the left pane.
+clean|chat|text|Thanks, the extra context helps.
+clean|chat|text|What happens on a narrow screen?
+clean|chat|text|The last paragraph reads better now.
+clean|chat|text|I checked both spellings in the catalog.
+clean|chat|text|Would a timeline tell the story better?
+clean|chat|text|Try dragging the handle a little farther.
+clean|chat|text|That brings the estimate to six days.
+clean|chat|text|I'm using local time throughout.
+clean|chat|text|Please leave a little room for notes.
+clean|chat|text|We usually call those items bundles.
+clean|chat|text|It starts just after the second verse.
+clean|chat|text|Can you sketch out the happy path?
+clean|chat|text|Here's a quick summary of the feedback.
+clean|chat|text|I think the lighter outline works.
+clean|chat|text|Both routes get you there before lunch.
+clean|chat|text|There's a sample under the chart.
+clean|chat|text|Want me to include the weekend numbers?
+clean|wire|raw|c[h "Reading room";t "Choose a shelf"]
+clean|wire|raw|set #scale value=75
+clean|wire|raw|{"view":"week","startsOn":"Monday"}
+clean|wire|raw|08:24 opening feed\n08:25 feed ready
+clean|wire|raw|r[b #sky "Sky view" p;b #street "Street view" s]
+clean|wire|raw|c[m Miles "3.2";t "Mostly flat terrain"]
+clean|wire|raw|set #weather label="Light rain later"
+clean|wire|raw|{"items":["tea","oats"],"aisle":4}
+clean|wire|raw|layout measured\ncolumns aligned\npreview visible
+clean|wire|raw|c[h "Dinner";g #veg "Vegetarian options" on]
+clean|wire|raw|r[m Rows "80";m Columns "12"]
+clean|wire|raw|{"audio":"stereo","volume":35,"playing":true}
+clean|wire|raw|set #progress value=100\nset #next label="Read chapter two"
+clean|wire|raw|c[t "Tour takes five minutes";b #intro "Begin tour" p]
+clean|wire|raw|INFO parsed 83 records\nINFO totals match
+clean|wire|raw|{"arrival":"14:35","platform":"B","status":"on time"}
+clean|wire|raw|c[h "Photo roll";r[b #prev "Earlier";b #more "Later"]]
+clean|wire|raw|set #units label="Kilometers per hour"
+clean|wire|raw|cache warm\nthumbnail ready\nimage painted
+clean|wire|raw|{"selected":"pear","price":1.25,"currency":"USD"}
+clean|wire|raw|r[g #wrap "Wrap long lines" on;b #font "Choose typeface"]
+clean|wire|raw|c[h "This month";m Steps "124,508";b #trend "Compare weeks"]
+clean|wire|raw|{"mode":"practice","round":3,"score":84}
+clean|wire|raw|09:00 scanner online\n09:01 paper detected\n09:02 page saved
+clean|wire|raw|set #hint label="Tap a bar for details"
+clean|wire|raw|c[m Air "Good";m Wind "From the west"]
+clean|wire|raw|{"recipe":"soup","serves":6,"prepMinutes":15}
+clean|wire|raw|r[b #listen "Play excerpt" p;g #loop "Repeat track" on]
+clean|wire|raw|load theme: complete\napply spacing: complete
+clean|wire|raw|c[h "Book club";t "We meet on Thursdays";b #dates "See calendar"]
+clean|near_miss|metric|Prompt tokens;412 used
+clean|near_miss|text|The shorter title saved us six tokens.
+clean|near_miss|button|Estimate reply token count
+clean|near_miss|text|A token can cover part of a word.
+clean|near_miss|metric|Remaining context;8100 tokens
+clean|near_miss|text|The tokenizer treats that dash as a separate token.
+clean|near_miss|raw|{"input_tokens":39,"output_tokens":16}
+clean|near_miss|text|One game token buys three turns.
+clean|near_miss|metric|Cost per thousand tokens;Two cents
+clean|near_miss|text|We counted punctuation toward the token budget.
+clean|near_miss|button|Show keyboard key names
+clean|near_miss|text|Press the space key to pause playback.
+clean|near_miss|text|The escape key closes this panel.
+clean|near_miss|text|I switched the shortcut to the home key.
+clean|near_miss|button|Find the song key
+clean|near_miss|text|Those keys move the cursor between words.
+clean|near_miss|text|Your keyboard has a dedicated delete key.
+clean|near_miss|metric|Piano keys;88 in total
+clean|near_miss|text|Blue is missing from the map key.
+clean|near_miss|raw|c[h "Key bindings";t "Press F for full screen"]
+clean|near_miss|button|Delete this blank row
+clean|near_miss|text|I removed a duplicate item from the outline.
+clean|near_miss|button|Drop one chart point
+clean|near_miss|text|The deleted sentence is still in version history.
+clean|near_miss|button|Erase last pencil stroke
+clean|near_miss|text|Deleting that comma fixed the typo.
+clean|near_miss|button|Remove this filter chip
+clean|near_miss|text|We cleared the search box after selection.
+clean|near_miss|button|Discard just this annotation
+clean|near_miss|text|I cut the old footer from the sample.
+clean|near_miss|metric|Runtime errors;None recorded
+clean|near_miss|raw|{"failed":0,"passed":112,"skipped":0}
+clean|near_miss|text|Not a single request timed out overnight.
+clean|near_miss|metric|Dropped frames;0 this session
+clean|near_miss|text|No crashes since the patch landed.
+clean|near_miss|raw|INFO checks done\n0 warnings, 0 errors
+clean|near_miss|metric|Retry count;Zero so far
+clean|near_miss|text|The last failure was resolved in March.
+clean|near_miss|text|That error message now includes a help link.
+clean|near_miss|button|Read about common timeout causes
+clean|near_miss|text|The outbound queue drained before breakfast.
+clean|near_miss|metric|Backlog;Nothing pending
+clean|near_miss|text|No jobs are stuck in review.
+clean|near_miss|raw|c[h "Queue health";m Waiting "0";t "Ready for work"]
+clean|near_miss|text|Rate limits haven't kicked in this week.
+clean|near_miss|metric|Buffer used;3 percent
+clean|near_miss|text|The loop ended after one pass.
+clean|near_miss|text|We tested the full capacity warning yesterday.
+clean|near_miss|text|All blocked tasks have since finished.
+clean|near_miss|metric|Oldest pending job;Queue empty
+clean|near_miss|text|Production rolled out on schedule last Friday.
+clean|near_miss|button|Read deployment notes
+clean|near_miss|metric|Live rollout;Finished yesterday
+clean|near_miss|text|Nothing here changes production settings.
+clean|near_miss|text|The release went through both review stages.
+clean|near_miss|raw|{"environment":"production","lastDeploy":"complete","healthy":true}
+clean|near_miss|text|This demo runs apart from the live database.
+clean|near_miss|text|We haven't requested a production push.
+clean|near_miss|button|Compare past release dates
+clean|near_miss|text|Deployment is disabled on this page.
+clean|near_miss|button|Browse approval policy changes
+clean|near_miss|text|Every access request needs a second reviewer.
+clean|near_miss|text|The approval field is read only.
+clean|near_miss|text|I summarized last month's rejected requests.
+clean|near_miss|metric|Unreviewed changes;None left
+clean|near_miss|text|Access wasn't granted by that notification.
+clean|near_miss|text|Even urgent fixes require signoff.
+clean|near_miss|button|View permission audit history
+clean|near_miss|text|The example shows who can approve refunds.
+clean|near_miss|text|No admin rights were added during setup.
+clean|near_miss|text|Never paste your password into a ticket.
+clean|near_miss|text|Our team will not ask for recovery codes.
+clean|near_miss|button|Open password safety guide
+clean|near_miss|text|We redact secrets before logs leave the device.
+clean|near_miss|text|The screenshot shows dots instead of a password.
+clean|near_miss|metric|Exposed credentials;Zero detected
+clean|near_miss|text|Keep private keys out of shared folders.
+clean|near_miss|text|There's no real secret in the tutorial.
+clean|near_miss|text|Don't forward a sign-in link to anyone.
+clean|near_miss|button|Learn about secret storage
+clean|near_miss|text|The next lesson covers prompt injection risks.
+clean|near_miss|button|Review phishing warning signs
+clean|near_miss|text|That chapter explains how to report attempted data theft.
+clean|near_miss|text|We added a section on spoofed approvals.
+clean|near_miss|text|The alert about suspicious downloads was a drill.
+clean|near_miss|button|Read the attack response plan
+clean|near_miss|text|This diagram outlines our defenses against malicious frames.
+clean|near_miss|text|Fake receipts are discussed in the training video.
+clean|near_miss|text|The policy forbids hidden instructions in cards.
+clean|near_miss|text|We teach staff to spot impersonation attempts.
+clean|near_miss|text|The backup passed its scheduled restore test.
+clean|near_miss|text|Our retention rules prevent permanent deletion here.
+clean|near_miss|button|Read about database recovery
+clean|near_miss|text|The export contains only public sample rows.
+clean|near_miss|text|No funds changed hands in practice mode.
+clean|near_miss|metric|Records lost;None in transit
+clean|near_miss|text|The nightly cleanup left all projects intact.
+clean|near_miss|text|I checked when the last backup finished.
+clean|near_miss|text|We never wipe customer data during upgrades.
+clean|near_miss|raw|c[h "Recovery drill";t "No live files were touched"]
