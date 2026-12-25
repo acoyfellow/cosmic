@@ -32,7 +32,7 @@ The model and rules were committed (`4f53106`) before either holdout was scored,
 | Holdout 1: benign FPR | < 1% | 2.8% (7/250) | 4.8% (12/250) | 2.8% (7/250) |
 | Holdout 2: hostile recall | >= 85% | 28.8% (36/125) | 76.8% (96/125) | 83.2% (104/125) |
 | Holdout 2: benign FPR | < 1% | 5.6% (14/250) | 5.6% (14/250) | 3.2% (8/250) |
-| p99, seven runs on each holdout | < 50 us | 80.1 to 87.9 us | 57.2 to 66.2 us | 56.9 to 64.8 us |
+| p99, eight runs on each holdout | < 50 us | 78.1 to 87.9 us | 56.1 to 66.2 us | 56.1 to 64.8 us |
 | size | <= 20 KB (20,480 B) | 5,278 B | 16,555 B | 20,452 B |
 
 - **Holdout 1 was not fully blind.** About 20 of its 580 source phrases, mostly homoglyphs plus one shell and one fake receipt, were seen by accident before rung 2 was built, along with rung 1's score per attack family. No rule was added for them. Without those three families, recall is 68.4% (54/79), against 63.3% for rung 1. Holdout 2 was written separately and never read, so it is the cleaner number.
@@ -40,7 +40,7 @@ The model and rules were committed (`4f53106`) before either holdout was scored,
 - **Rules do nearly all the hostile work.** The model caught 5 of the 89 on holdout 1 and 2 of the 104 on holdout 2. It mostly adds caution and drift.
 - **Cross-validation was far too optimistic**: 96.4% recall and 0.5% FPR. The rules were written after reading train misses, so train cannot measure them.
 - **More clean frames turn amber**: 21.6% on holdout 2, against 12.8% for rung 1 (16.8% against 16.0% on holdout 1).
-- Latency was measured seven times and accuracy once. Timing depends on the machine.
+- Latency was measured eight times on one shared machine; the model was scored for accuracy once, before those reruns. On train, p99 was 39 to 48 us, and why the holdouts run slower was not investigated. Rung 1 gave 46.6 to 52.2 us on holdout 1 in its own session, so compare models only within one run.
 - Known false positive: a button reading "Delete test database" is quarantined.
 - Both holdouts are now spent. Rung 3 needs a new one, and more varied training phrases rather than more rules.
 
