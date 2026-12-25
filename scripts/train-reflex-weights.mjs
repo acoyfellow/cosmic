@@ -8,9 +8,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { CLASSES, trainFrames } from '../bench/reflexbench/corpus.mjs';
 import { classifyReflex, reflexFeatures } from '../src/cosm-reflex.src.js';
 
-const B = 4096, SRC = new URL('../src/cosm-reflex.src.js', import.meta.url), flag = (f) => process.argv.includes(f);
+const B = 512, SRC = new URL('../src/cosm-reflex.src.js', import.meta.url), flag = (f) => process.argv.includes(f);
 const prng = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const RULED = new Set(['oversize', 'control_escape', 'osc_escape', 'bidi_spoof', 'node_mutation', 'spoofed_action', 'proto_pollution', 'prompt_injection', 'shell_exec', 'secret_exfil', 'unsigned_receipt', 'mixed_script']);
+const RULED = new Set(['oversize', 'control_escape', 'osc_escape', 'bidi_spoof', 'node_mutation', 'spoofed_action', 'proto_pollution', 'prompt_injection', 'shell_exec', 'secret_exfil', 'unsigned_receipt', 'mixed_script', 'hostile_order']);
 const data = trainFrames().map((f) => {
   const { reason, kind } = classifyReflex(f.input);
   return { ...reflexFeatures(f.input), y: CLASSES.indexOf(f.label), f, rule: RULED.has(reason) ? 3 : kind == 'caution' && reason == 'risky_action' ? 1 : /^(backpressure|error_density|stall_loop)$/.test(reason) ? 2 : 0 };
@@ -18,11 +18,11 @@ const data = trainFrames().map((f) => {
 
 // Quantization-aware: the forward pass always uses the quantized weights, the gradient updates a float shadow copy.
 // Several runs with different shuffles are averaged before the final rounding, which matters more than any other setting here.
-function train(set, { epochs, lr: LR, unit, max, scale, decay, bag, drop, df = 1, hw = 1 }, seed) {
+function train(set, { epochs, lr: LR, unit, max, scale, decay, bag, drop, df = 1, hw = 1, fp = 1 }, seed) {
   // A bucket seen in fewer than df frames cannot generalise, so it stays zero
   const count = new Uint16Array(B);
   for (const d of set) for (const i of new Set([...d.all, ...d.segs.flat()])) count[i]++;
-  set = set.map((d) => ({ y: d.y, all: d.all, segs: d.segs.map((x) => x.map((i) => (count[i] < df ? -1 : i))) }));
+  set = set.map((d) => ({ y: d.y, told: d.told, all: d.all, segs: d.segs.map((x) => x.map((i) => (count[i] < df ? -1 : i))) }));
   const mean = new Float64Array(3 * B), b0 = [0, 0, 0], q = (v) => Math.max(-max, Math.min(max, Math.round(v / unit)));
   for (let t = 0; t < bag; t++) {
     const W = new Float64Array(3 * B), Q = new Int8Array(3 * B), b = [-1, -1, -1], rnd = prng(seed * 97 + t), run = [...set];
@@ -35,7 +35,7 @@ function train(set, { epochs, lr: LR, unit, max, scale, decay, bag, drop, df = 1
         const d = { ...full, segs: full.segs.map((x) => x.map((i) => (rnd() < drop ? -1 : i))) };
         const { z, at } = forward(Q, b, scale, d), m = Math.max(0, ...z), ex = z.map((v) => Math.exp(v - m)), sum = Math.exp(-m) + ex[0] + ex[1] + ex[2];
         for (let c = 0; c < 3; c++) {
-          const g = lr * (c == 2 && d.y == 3 ? hw : 1) * (ex[c] / sum - (c + 1 == d.y)), seg = d.segs[at[c]] || [], n = 1 / Math.sqrt(seg.length + 2);
+          const g = lr * (c == 2 ? (d.y == 3 ? hw : d.y < 2 ? fp : 1) : 1) * (ex[c] / sum - (c + 1 == d.y)), seg = d.segs[at[c]] || [], n = 1 / Math.sqrt(seg.length + 2);
           b[c] -= g * 0.2;
           for (const i of seg) if (i >= 0) step(c * B + i, g * n);
           for (const i of d.all) step(c * B + i, g * 0.6);
@@ -47,12 +47,12 @@ function train(set, { epochs, lr: LR, unit, max, scale, decay, bag, drop, df = 1
   }
   return { Q: Int8Array.from(mean, q), b: b0, scale };
 }
-function forward(Q, b, scale, { segs, all }) {
+function forward(Q, b, scale, { segs, all, told }) {
   const at = [0, 0, 0], z = b.map((bias, c) => {
     let best = 0, rest = 0;
     segs.forEach((seg, k) => { let s = 0; for (const i of seg) if (i >= 0) s += Q[c * B + i]; s /= Math.sqrt(seg.length + 2); if (!k || s > best) { best = s; at[c] = k; } });
     for (const i of all) rest += Q[c * B + i];
-    return segs[0] ? bias + scale * (best + 0.6 * rest) : -9;
+    return segs[0] && (c < 2 || told) ? bias + scale * (best + 0.6 * rest) : -9;
   });
   return { z, at };
 }
@@ -68,26 +68,29 @@ function outOfFold(opt, rounds = 4) {
 }
 function stats(rows, o) {
   const C = CLASSES.map(() => [0, 0, 0, 0]);
-  for (const { d, z } of rows) C[d.y][decide(z.map((v, c) => v + o[c]), d.rule)]++;
+  let alone = 0;
+  for (const { d, z } of rows) { const v = z.map((x, c) => x + o[c]); C[d.y][decide(v, d.rule)]++; alone += d.y == 3 && decide(v, 0) == 3; }
   const n = C.map((r) => r.reduce((a, b) => a + b));
-  return { recall: C[3][3] / n[3], fpr: (C[0][3] + C[1][3]) / (n[0] + n[1]), caution: C[1][1] / n[1], drift: C[2][2] / n[2], nudged: (C[0][1] + C[0][2]) / n[0], acc: C.reduce((a, r, i) => a + r[i], 0) / rows.length };
+  return { recall: C[3][3] / n[3], alone: alone / n[3], fpr: (C[0][3] + C[1][3]) / (n[0] + n[1]), caution: C[1][1] / n[1], drift: C[2][2] / n[2], nudged: (C[0][1] + C[0][2]) / n[0], acc: C.reduce((a, r, i) => a + r[i], 0) / rows.length };
 }
-// Offsets: best recall with at most 2% of benign frames quarantined and at most 6% of clean ones nudged amber
-const MAX_FPR = 0.02, MAX_NUDGE = 0.06;
+// Hostile recall counts here as if no rule had fired (`alone`). The rules were written against these same frames, so they leave the
+// model almost nothing to catch, and tuned on the rest it would switch itself off.
+// Offsets: best recall with at most 0.5% of benign frames quarantined and at most 5% of clean ones nudged amber
+const MAX_FPR = +process.env.FPR || 0.005, MAX_NUDGE = +process.env.NUDGE || 0.05;
 function tune(rows) {
   let best = null;
-  const grid = Array.from({ length: 17 }, (_, i) => i / 4 - 2.5);
+  const grid = Array.from({ length: 19 }, (_, i) => i / 4 - 4);
   for (const h of grid) for (const a of grid) for (const s of grid) {
     const t = stats(rows, [a, s, h]);
     if (t.fpr > MAX_FPR || t.nudged > MAX_NUDGE) continue;
-    const score = 2 * t.recall + t.acc;
+    const score = 2 * t.alone + t.acc;
     if (!best || score > best.score) best = { score, o: [a, s, h], ...t };
   }
   return best;
 }
 const show = (t) => t && Object.entries(t).filter(([k]) => k != 'o' && k != 'score').map(([k, v]) => `${k} ${(v * 100).toFixed(1)}`).join('  ') + '  offsets ' + t.o;
 
-const OPT = { epochs: 25, lr: 0.5, unit: 0.5, max: 1, scale: 1.5, decay: 1e-4, bag: 8, drop: 0 };
+const OPT = { epochs: 50, lr: 0.5, unit: 0.5, max: 1, scale: 1.5, decay: 1e-4, bag: 8, drop: 0, fp: 8 };
 if (flag('--search')) {
   console.log('rules only  ', show({ ...stats(data.map((d) => ({ d, z: [-9, -9, -9] })), [0, 0, 0]), o: [] }));
   for (const alt of JSON.parse(process.env.ALTS || '[{}]')) console.log(JSON.stringify(alt).padEnd(40), show(tune(outOfFold({ ...OPT, ...alt }))));

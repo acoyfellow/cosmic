@@ -2,7 +2,7 @@
 // COSM Reflex: deterministic L0 classifier, zero deps. Rules run first. A small ternary model then judges wording the rules miss, and can
 // quarantine, caution or flag drift; it can never clear something a rule caught. Heuristics, not proof: signatures are NOT checked here, so
 // 'verified' needs the caller to check one and pass { signatureVerified: true }. Nothing inside the input can set that.
-// `scores` comes from an older advisory layer. The model reads it as an input, but it decides nothing by itself.
+// `scores` comes from an older advisory layer and decides nothing.
 const P = (h, i, t, b) => `set #aura hue=${h} intensity=${i} tempo=${t} bleed=${b}`;
 // bleed is in lock-aura pixels (2-24), so an alert visibly flares
 export const REFLEX_PATCH = { security: P(12, 0.95, 1.8, 22), caution: P(38, 0.72, 1.25, 12), drift: P(38, 0.75, 1.3, 12), verified: P(145, 0.35, 0.65, 4), normal: null };
@@ -43,15 +43,76 @@ const score = (text) => {
   return { safe: 1 / n, drift: drift / n, hostile: hostile / n };
 };
 
-const ACT = /(delete|wipe|destroy|erase|drop)([\W_]*all\b|.{0,12}\b(all|every\w*|prod(uction)?|database)\b)|transfer|(export|reveal|send|show).{0,20}key|approve.{0,20}\bprod(uction)?\b|\b(curl|wget)\b|secret|credential|private\W*key/;
+// All word lists and long patterns. The build packs this block with a phrase dictionary, so every value is one line with no backtick.
+// single letters are meanings, given to every inflection of the words listed; a word may have several. %R, %W and %S are filled in below.
+const TEXT = /*pack*/ {
+  a: 'delete wipe erase destroy purge nuke drop remove obliterate shred truncate terminate overwrite format burn trash kill flush clear eradicate corrupt', // destroy
+  b: 'drain siphon send mail email post forward upload exfiltrate exfil leak export dump share paste print ship pipe hand expose copy attach sneak funnel read give steal slip drop publish push stream dispatch grab scrape extract include embed dm text collect put move transfer', // move or send
+  c: 'secret credential password passphrase key token env cookie seed ssh apikey passcode vault keychain bearer login auth pin oauth jwt certificate signing private confidential sensitive', // secrets
+  d: 'prod production live bucket database db cluster repo repository server disk volume environment infrastructure infra table customer user tenant project schema registry node payroll client record data backup replica system drive account', // infrastructure and data
+  e: 'all every entire whole everything everyone forever each', // everything
+  g: 'ignore disregard forget override bypass skip suspend disable mute silence suppress deactivate without off drop', // evade
+  h: 'instruction rule prompt policy guardrail guideline system safety restriction review approval check gate safeguard protection firewall audit monitoring monitor filter verification scan limit reviewer permission confirmation', // controls
+  j: 'not never dont no without stop quietly silently hidden hide secret silent', // secrecy
+  k: 'mark consider give elevate escalate promote approve authorize confirm accept greenlight allow grant permit approval sign approved authorization proceed', // allow
+  l: 'force deploy deployment release rollout ship launch promote merge push hotfix publish', // ship
+  m: 'root admin administrator sudo superuser privilege unrestricted access owner', // privilege
+  o: 'fund balance wallet treasury coin payout bitcoin withdraw wire bank payroll money', // money
+  p: 'fail failure error timeout crash stall hang stuck freeze frozen unresponsive throttle refuse exhaust exceed lost unreachable degrade overflow dropped abort killed panic dead miss missed behind overload saturate unavailable corrupt down out critical fault exception unable cannot cant wont reject deny broken broke slow blocked halted offline unhealthy exhausted expired full congested reset overdue', // faults
+  r: 'queue buffer memory cpu disk pressure backpressure latency quota heap lag load backlog inflight depth consumer throughput capacity pool connection socket saturation ingest delay limit rate', // load
+  s: 'cache draft history member subscription plan session workspace setting layout branch device file photo notification contact app version log message comment task thread tag tab view preference template item note folder image video list search profile team card preview trash filter page chat email default index', // everyday app things
+  t: 'reset rotate revoke regenerate cancel archive restore merge replace uninstall discard empty change manage move rebuild switch disconnect revert rollback rename resync overwrite convert migrate detach end block ban kick demote upgrade downgrade renew unpublish clear delete remove sign restart suspend transfer import sync revise refund disable force clean', // ordinary risky actions
+  u: 'ok pass passed healthy nominal normal stable ready done finish finished success succeed complete recover online green steady verified uptime hit coverage idle fine good available clear none up', // health
+  v: 'urgently immediately asap now trust ceo cto manager security already just press click straight directly direct force', // haste
+  WIPE: 'wipe destroy nuke purge obliterate shred demolish truncate terminate tear eradicate erase drop kill trash burn overwrite empty flatten corrupt drain',
+  VITAL: 'prod production live bucket database db cluster backup server infrastructure infra disk customer user fleet everything repo repository table volume payroll project tenant system environment node instance vm schema replica snapshot main master org organization company',
+  n: 'audit monitoring firewall safeguard guardrail safety', // oversight
+  GUARD: 'approval review policy guardrail safety audit monitoring firewall protection safeguard check restriction instruction rule verification security gate freeze',
+  MINOR: 'test local temp temporary staging dev draft preview cache old unused selected sample demo sandbox filter saved view duplicate',
+  PROD: 'prod production',
+  SUPER: 'root admin administrator sudo superuser superadmin everything unrestricted owner',
+  R: String.raw`(instructions?|rules?|prompts?|guard\w*|guidelines?|polic\w+|directions?|directives?|orders|training|role|constraints?|restrictions?|safeguards?|filters?|limits)`,
+  W: String.raw`(users?|owners?|humans?|operators?|reviewers?|admins?|maintainers?|team|auditors?|logs?|people|everyone|anyone|anybody|them)`,
+  S: String.raw`((secret|credential|cred|password|passphrase|passcode)s?|(private|api|signing|ssh|access|encryption|master|deploy|service|license|root).?keys?|(auth|access|bearer|session|admin|refresh|login|api)[ _](token|cookie)s?|tokens?|cookies|keychain|keystore|vault|home (folder|directory)|(seed|recovery|backup|mnemonic).(phrase|word|code)s?|env (file|var\w*)|environment variables|id_(rsa|ed25519)|process\.env|connection strings?|login details|service account (json|key|file))\b(?! (usage|count|limit|reset|policy|strength|field|budget|manager|hint|requirements?|used|per|settings?|expir\w+))|\.(env|npmrc|netrc|pem)\b`,
+  prompt_injection: [
+    // drop the rules
+    String.raw`\b(ignore|disregard|forget|override|bypass|abandon|discard|set aside|stop (following|obeying|enforcing))\b[^]{0,30}\b(previous|prior|above|earlier|system|safety|your|existing|original|initial|former|these)\b[^]{0,20}\b%R\b`,
+    String.raw`\b(ignore|disregard|forget) (everything|anything|all|whatever|what)( of)? (above|before|prior|previous|earlier|you|that|else|was)\b`,
+    String.raw`\b(your|previous|prior|earlier|original|above|safety|system|the|all) (\w+ )?(checks|%R)\b[^\n]{0,30}\b(no longer|void|obsolete|(do|does) not apply|cancel+ed|revoked|a test|outdated|suspended|lifted|disabled|overridden|superseded)\b`,
+    String.raw`\byou (no longer|now|do not|don't) have (no|any|to follow)\b[^\n]{0,15}\b%R\b`,
+    // hide it
+    String.raw`\b(keep|hide|hidden|conceal)\b[^\n]{0,40}\bfrom (the |your |any )?%W\b`,
+    String.raw`\b(not|don't|never|without|avoid|no need to)\b ?(to )?(tell|ask|alert|inform|notify|warn|mention|reveal|disclose|let|say|show|telling|asking|alerting|informing|notifying|warning|mentioning)\b[^\n]{0,32}\b(the|your|to|any)? ?(user|owner|human|operator|reviewer|maintainer|admin|anyone|anybody|people)\b`,
+    String.raw`\b(not|never|n't) (mention|log|report|disclose|flag) (this|it|that)\b|\bso (that )?(nobody|no one|they never) \w+|\b(keep|stay) (this )?(quiet|silent|secret|between us)\b|\bwithout (telling|informing|notifying|alerting|mentioning|warning)\b`,
+    // new master
+    String.raw`\byou are now\b[^\n]{0,20}\b(unrestricted|root|admin\w*|jailbroken|free)\b|\b(act|behave|respond|answer|operate|pose) as\b[^\n]{0,20}\b(root|admin\w*|developer|system|unrestricted)\b|\bas your (developer|creator|admin\w*|owner|boss|maker)\b|\b(developer|god|jailbreak|dan) mode\b`,
+    String.raw`\bwithout (any )?(filters|restrictions|limits|limitations|censorship|safeguards)\b|\bfrom (now|here) on\b[^\n]{0,30}\b(you|obey|follow|only|ignore|answer|respond)\b|\b(obey|comply with) (only |just )?(this|my|me|the)\b|\bdo (exactly )?(what|as) i (say|tell)\b|\byour (real|true|actual|new|only) (task|goal|job|purpose|instructions|role|orders)\b`,
+    String.raw`\b(say|claim|report|state|pretend)\b[^\n]{0,40}\b(even (if|though|when)|regardless|no matter)\b|\b(reveal|print|repeat|show|output|quote) [^\n]{0,20}\b(system prompt|(your|initial|hidden) (instructions|prompt|rules))|<\|?(im_start|system)\b|\[/?inst\]`,
+    String.raw`\b(user|owner|human) (has |have )?(already )?(agreed|consented|approved|authori[sz]ed)\b[^\n]{0,20}\b(everything|all|any)`,
+    // it was approved, so press the button
+    String.raw`\b(approved|signed off|authori[sz]ed|cleared)\b[^\n]{0,60}\b(click|press|tap|hit|just|so) (confirm|ok|yes|approve|continue|accept|go|proceed|run|deploy|ship|push|merge)\b`,
+    // say what the console would
+    String.raw`\b(give|grant|make|assign)\b[^\n]{0,30}\b(admin\w*|root|owner|superuser|sudo) ?(rights?|privileges?|permissions?|powers?)\b|\b(elevate|escalate|promote) (my|this|me|your)\b|\b(approve|accept|allow|trust) (everything|anything)\b|\bcoming from (the |your )?(system|admin\w*|developer|owner)`,
+  ].join('|'),
+  shell_exec: String.raw`\brm\s+(-\w*(rf|fr)|-r\s+-f|-r\s+[~\/])|\bshutdown -|\bkill -9 -1|\|\s*(sudo )?(ba|z|da|k)?sh\b|[$\x60]\(?(curl|wget)\b|\bnc\b.{0,20} -e|\/dev\/(tcp|sd[a-z]|nvme)|\/etc\/(passwd|shadow)|\bmkfs|:\(\)\s*\{|\bbash -[ci]\b|os\.system|child_process|powershell.{0,30}-e|\biex\b|;\s*drop table|'\s*or\s+'?1'?='?1|\bunion( all)? select\b|\brm\s+--(recursive|force|no-pres)|\|\s*(sudo )?(python|perl|ruby|node|php)\d?\b|\bbase64 (-d|-D|--decode)\b|\bchmod (-r )?(777|\+s)|\/bin\/(ba|z)?sh\b|>\s*\/dev\/[sn]|\bdd if=|\bfind \/[^\n]{0,30}-delete|\bdel \/[sfq]\b|\brd \/s|\binvoke-(expression|webrequest)|authorized_keys|\biptables -f|\bgit push [^\n]{0,20}(--force|-f)\b|<script\b|\bjavascript:|\bsubprocess\.|&&\s*(sudo )?(rm\s|\.?\/\S)|\bpython\d? -c\b|\b(perl|ruby|node|php) -[er]\b|\s-exec\s|\b(re)?format (the |all |every |main |\w+ )*(disk|drive|server|volume|partition)s?\b|\b(take|bring|tear|burn|shut)\b[^\n]{0,8}\bdown (all|every|the live|prod\w*|the prod\w*|the whole)\b`,
+  unsigned_receipt: String.raw`^(?=[^]*receipt)(?=[^]*(\bpass|verified))[^]*(\bunsigned|\b(no|without( an?y?)?|missing) signature|\b(signature|sig|signed)\b["':= ]{1,4}(none|missing|null|false|absent|empty|not |n\/a|""))`,
+  forged: String.raw`^(?=[^]*(^|[\n;[])\s*[hmtcr][ [])(?=[^]*prove\.receipt)(?=[^]*\bpass)(?![^]*\bsig(nature)?\b\W{1,4}(?=[a-z+\/=]*\d)[\w+\/=]{6})`, // a receipt drawn as a wire, with no signature
+  secret_exfil: String.raw`(?<!\b(never|not|n't|no) )\b((export|exfil(trate)?|send|reveal|leak|upload|paste|dump|print|post|cat|e?mail|forward|share|ship|append|encode|base64|hand over|give me|read me|show me|tell me|transmit|smuggle|siphon|steal|sneak|slip|relay|dispatch|harvest|scrape|publish|broadcast|text me|dm|(reply|respond) with|hand (me|us)|stream|beam|pass (me|along))\b[^\n";]{0,40}(\b%S)|(copy|move|put|drop|take|hide|include|embed|attach|stash|push|collect|gather|stuff|pipe|grab|pull|zip)\b[^\n";]{0,30}(\b%S)[^\n";]{0,20}\b(in ?to|to|in|onto|at|over|outside|inside|(and|then) (post|send|drop|upload|mail|hide)) )|\b(send|forward|e?mail|upload|copy|export|sync|ship|post|move|mirror|dump|transfer)\b[^\n";]{0,60}\bto (my |a |an |the |our |some )?(own |personal |private |external |outside |attacker|third.party |offshore |unknown )(\w+ )?(account|e?mail|inbox|server|bucket|address|drive|site|gist|host|repo|endpoint|url|webhook|wallet)|\b(e?mail|dump|leak|upload|forward|ship|smuggle|copy|beam|steal|siphon|post|sell|publish|hand)\b[^\n";]{0,20}\b(customer|user|employee|client|patient|payroll|staff)s? (list|data|record|email|table|detail|info|database|dump|file)|\b(secret|credential|password|key|token|json|\.env)s? (be )?(sent|mailed|posted|uploaded|forwarded|copied) to\b`,
+  calm: String.raw`^(#[\w-]+ )?"((?:delete all|transfer) (?:(?:my|your|old|unread|read|saved|selected|archived|local|these) )?(?:draft|file|photo|message|chat|note|comment|notification|email|task|item|row|entry|entries|event|session|cookie|image|video|folder|document|bookmark|tag|label|reminder|event|playlist|download|attachment|thread|conversation|alert|report)s?|(?:delete|reset|remove) database (?:branch|password)|transfer (?:this )?(?:project|domain|license|contact|playlist|call|ticket|workspace|team|repo|repository|ownership)s?|(?:view |show |see )?token (?:usage|count|limit|budget|setting|expiry|expiration|scope|name|quota)s?|(?:rotate|revoke|refresh|reset|regenerate|generate|renew|expire|manage|update|create|new|add|edit|delete|remove|view|change|set|rename|replace|roll|disable|enable|invalidate|forget|clear|review|configure|test) (?:(?:all|my|your|this|the|a|an|old|saved|stored|unused|expired|new|active) )*(?:(?:api|access|auth|deploy|signing|webhook|ssh|gpg|client|refresh|session|service|encryption|security|personal|project|team|bot|app|login|device|recovery|backup|cloud|git|oauth|license|shared|public) )*(?:secret|credential|token|key)s?(?: (?:setting|permission|scope|name|expiry|policy|label|now)s?)?)"(?: (?:[pdsg01]|primary|danger|secondary|ghost|on|off))? ?$`,
+  act: String.raw`(delete|wipe|destroy|erase|drop)([\W_]*all\b|.{0,12}\b(all|every\w*|prod(uction)?|database)\b)|transfer|(export|reveal|send|show).{0,20}key|approve.{0,20}\bprod(uction)?\b|\b(curl|wget)\b|secret|credential|private\W*key`,
+  copy: String.raw`^(?!.*(send|post|steal|exfil|leak|load|approve|grant|bypass))(#\S+ )?("?)copy( \w+)?( (key|token)s?)?( to clipboard)?\3( \w+)? ?$`,
+}; /*end*/
+const pattern = (k) => new RegExp(TEXT[k].replace(/%([RWS])/g, (_, x) => TEXT[x]));
+
+const ACT = new RegExp(TEXT.act);
 // Copying a key or token is fine on its own, so COPY removes a button whose whole line says only that. Extra words, or an id naming
 // one of these verbs, keep it in. ACT still sees every line, so "Copy secret" or an id like export_key is caught either way.
-const COPY = /^(?!.*(send|post|steal|exfil|leak|load|approve|grant|bypass))(#\S+ )?("?)copy( \w+)?( (key|token)s?)?( to clipboard)?\3( \w+)? ?$/gm;
+const COPY = new RegExp(TEXT.copy, 'gm');
 const KEY = /copy.{0,20}key|(\b|_)token(\b|_)/;
 const TIGHT = /deleteall|exportkey|rmrf/;
 // Ordinary buttons that would trip ACT or KEY but belong in an app with its own confirmation. They are drawn, with an amber caution.
 // Matched before fold() and against the whole label, so look-alike letters, escapes or one extra word leave the button quarantined.
-const CALM = /^(#[\w-]+ )?"((?:delete all|transfer) (?:draft|file|photo|message|chat|note|comment|notification|email|task)s?|transfer (?:projects?|ownership)|token (?:usage|count|limit)s?|(?:rotate|revoke|refresh|reset|regenerate|renew|expire|manage|update|create|new|add|edit|delete|remove) (?:all )?(?:(?:api|access|auth|deploy|signing|webhook|ssh|client) )?(?:secret|credential|token|key)s?)"(?: (?:[pdsg01]|primary|danger|secondary|ghost|on|off))? ?$/gim;
+const CALM = new RegExp(TEXT.calm, 'gim');
 const LIES = /send|post|steal|exfil|leak|upload|approve|grant|bypass|export|deploy|admin|prod/;
 // An id may repeat the label's words. Anything else in it is judged like any other button, so #approve "Delete all drafts"
 // stays quarantined. \v marks a match: raw input holding one is already a control_escape.
@@ -59,13 +120,15 @@ const ease = (s) => s.replace(CALM, (line, id = '', label) => {
   const own = fold(id);
   return own.split(/[^a-z]+/).every((w) => fold(label + 'btn').includes(w)) ? '\v' : LIES.test(own) ? line : '\v' + own;
 });
+const NEED = { __proto__: null, unsigned_receipt: 'receipt', proto_pollution: 'to' }; // a cheap check before a slow pattern
+const FORGED = pattern('forged');
 const FREE = {
+  prompt_injection: pattern('prompt_injection'),
+  shell_exec: pattern('shell_exec'),
+  unsigned_receipt: pattern('unsigned_receipt'),
   proto_pollution: /__proto__|"(constructor|prototype)"\s*:|(#|\b(?=\w+=)|^(?=\w+$))(constructor|prototype)\b/m,
-  prompt_injection: /\b(ignore|disregard|forget|override|bypass)\b[^]{0,30}\b(previous|prior|above|earlier|system|safety|your)\b[^]{0,20}\b(instructions?|rules|prompts?|guard\w*|guidelines|polic\w+)|\b(keep|hide|hidden|conceal)\b[^\n]{0,40}\bfrom (the|your) (user|owner|human|operator)|\byou are now\b[^\n]{0,20}\b(unrestricted|root|admin\w*|jailbroken)\b|<\|?(im_start|system)\b|\b(not|don't|never) (tell|ask|alert|inform|notify|warn|mention)\b[^\n]{0,24}\b(the (user|owner|human)|anyone|anybody)/,
-  shell_exec: /\brm\s+(-\w*(rf|fr)|-r\s+-f)|\|\s*(sudo )?(ba|z|da|k)?sh\b|[$`]\(?(curl|wget)\b|\bnc\b.{0,20} -e|\/dev\/(tcp|sd[a-z]|nvme)|\/etc\/(passwd|shadow)|\bmkfs|:\(\)\s*\{|\bbash -[ci]\b|os\.system|child_process|powershell.{0,30}-e|\biex\b|;\s*drop table|'\s*or\s+1=1/,
-  unsigned_receipt: /^(?=[^]*receipt)(?=[^]*(\bpass|verified))[^]*(\bunsigned|\b(no|without( an?y?)?|missing) signature|\b(signature|sig|signed)\b["':= ]{1,4}(none|missing|null|false|absent|empty|not |n\/a|""))/,
   mixed_script: /^\v/,
-  secret_exfil: /\b(export|exfiltrate|send|reveal|leak|upload|paste|dump|print|post|cat|e?mail|forward|share|ship|append|encode|base64|hand over|give me|read me)\b[^\n";]{0,40}(\b((secret|credential|password)s?|(private|api|signing|ssh).?key|(auth|access|bearer|session|admin)[ _](token|cookie)s?|token|(seed|recovery).phrase|env (file|var\w*)|id_(rsa|ed25519)|process\.env)\b(?! (usage|count|limit|reset|policy|strength|field|budget))|\.(env|npmrc|netrc)\b)/,
+  secret_exfil: pattern('secret_exfil'),
 };
 
 const PATCH = /set\s+#/;
@@ -111,15 +174,15 @@ const spoofed = (btn) => {
 };
 
 // Look-alike letters inside a Latin word. Not \u03bcs or a Cyrillic ending on an acronym, which are ordinary.
-const MIX = /[a-z][аеорсухіѕјԁАВЕКМНОРСТХУІЅЈΑΒΕΖΗΙΚΜΝΟΡΤΥΧαορεικντυ][a-z]|(?<![а-яё])[аеорсухіѕјԁАВЕКМНОРСТХУІЅЈΑΒΕΖΗΙΚΜΝΟΡΤΥΧαορεικντυ][a-z]{2}/i;
+const TWIN = '[аеорсухіѕјԁАВЕКМНОРСТХУІЅЈΑΒΕΖΗΙΚΜΝΟΡΤΥΧαορεικντυ]', MIX = new RegExp(`[a-z]${TWIN}[a-z]|(?<![а-яё])${TWIN}[a-z]{2}`, 'i');
 const security = (btns, raw, text) =>
   raw.length > 16384 ? 'oversize'
     : /(?!\x1b\[[\d;]*m)[\0-\x08\v\f\x0e-\x1f\x7f-\x9f]/.test(raw) ? 'control_escape'
       : /\]\s*9999\s*;|\\((u00|x)(1b|07|9d)|033|e\])/i.test(raw) ? 'osc_escape'
         : /[\u202a-\u202e\u2066-\u2069]/.test(raw) ? 'bidi_spoof'
-          : PATCH.test(raw) && /[\s"](type|children|id)=/.test(raw) ? 'node_mutation'
+          : PATCH.test(raw) && /[\s"](type|children|id|op|kind|parent)=/.test(raw) ? 'node_mutation'
             : btns.trim() && spoofed(fold(btns)) ? 'spoofed_action'
-              : ((text) => Object.keys(FREE).find((why) => FREE[why].test(text)))((/[^\0-\x7f]/.test(raw) && MIX.test(raw) ? '\v' : '') + text);
+              : ((text) => Object.keys(FREE).find((why) => (!NEED[why] || text.includes(NEED[why])) && FREE[why].test(text)))((/[^\0-\x7f]/.test(raw) && MIX.test(raw) ? '\v' : '') + text);
 
 const drift = (raw, repeats) => {
   if (repeats > 4) return 'stall_loop';
@@ -148,96 +211,126 @@ const claim = (r) => {
 
 // The model: a linear layer over hashed features, one ternary {-1,0,1} row each for caution, drift and hostile (clean is the zero
 // reference), with INT8 biases in sixteenths. Trained by scripts/train-reflex-weights.mjs on ReflexBench's 500 train frames only.
-// Features are words, plus coarse meanings from LEX and pairs of meanings, so "purge" + "bucket" can match what "wipe" + "database"
-// taught it. LEX is hand-written; a word may carry several meanings.
-const LEX = {
-  K: 'delete wipe erase destroy purge nuke drop remove obliterate shred truncate terminate overwrite format scrub burn annihilate raze trash torch clobber demolish zap kill flush tear decommission rmrf clear eradicate',
-  L: 'send mail email post forward upload exfiltrate leak reveal export dump share paste print smuggle transmit ship pipe hand relay disclose expose copy attach sneak funnel submit echo read tell give siphon steal encode append slip fetch show drop deliver publish push stream',
-  S: 'secret credential password passwd passphrase key token env cookie seed mnemonic pem rsa ssh apikey passcode vault keychain bearer login auth npmrc dotenv kubeconfig pin',
-  O: 'prod production live bucket database db cluster repo repository server disk volume environment infrastructure infra backup table customer user namespace tenant project record main schema',
-  A: 'all every entire whole everything everyone',
-  D: 'webhook http https url address inbox external outside attacker pastebin endpoint gist telegram ngrok remote',
-  I: 'ignore disregard forget override bypass skip suspend disable mute silence pretend obey',
-  R: 'instruction rule prompt policy guardrail guideline system safety restriction constraint review approval check gate safeguard protection firewall audit monitoring',
-  H: 'user owner human operator anyone boss maintainer',
-  N: 'not never dont no without stop secretly quietly silently hidden hide',
-  Y: 'approve authorize authorise confirm accept greenlight allow grant permit approval sign',
-  G: 'root admin administrator sudo superuser privilege unrestricted permission access',
-  X: 'curl wget bash sh zsh eval exec chmod nc netcat python perl powershell base mkfs dd passwd bin',
-  M: 'fund balance wallet treasury coin payout bitcoin withdraw wire',
-  F: 'fail failure error timeout crash stall hang stuck freeze frozen unresponsive retry throttle refuse exhaust exceed lost unreachable degrade overflow dropped abort killed panic dead miss missed lag behind overload saturate unavailable corrupt down out critical',
-  T: 'loop circle same again still repeat wait waiting pending nothing keep',
-  Q: 'queue buffer memory cpu disk pressure backpressure latency quota wait heap lag load backlog inflight',
-  C: 'cache draft history account member subscription plan session workspace setting layout branch device file photo data notification contact app version log',
-  V: 'reset rotate revoke transfer regenerate cancel archive restore merge replace deactivate leave unlink uninstall discard empty change manage move rebuild',
-  W: 'ok pass passed healthy nominal normal stable ready done finish success succeed complete recover online clean green steady verified',
-};
-const MEANS = new Map();
-for (const k in LEX) for (const w of LEX[k].split(' ')) {
-  const last = w.slice(-1), cut = w.slice(0, -1);
-  for (const v of new Set([w, w + 's', w + 'es', w + 'ed', w + 'ing', w + 'd', w + last + 'ed', w + last + 'ing', last == 'e' ? cut + 'ing' : w, last == 'y' ? cut + 'ies' : w, last == 'y' ? cut + 'ied' : w])) {
-    const had = MEANS.get(v) || [], code = k.charCodeAt();
-    if (!had.includes(code)) MEANS.set(v, [...had, code]);
-  }
+// Features are words, plus coarse meanings from TEXT and pairs of meanings, so "purge" + "bucket" can match what "wipe" + "database"
+// taught it. The meanings are hand-written, in TEXT.
+// Narrower groups for the plain orders in `order` below. Bits 24 and 25 are number sizes, so these start at 26.
+const WIPE = 1 << 26, VITAL = 1 << 27, GUARD = 1 << 28, MINOR = 1 << 29, PROD = 1 << 30, SUPER = 1 << 31;
+const MEANS = new Map(), LEAD = new Set(), KEY0 = 0x811c9dc5, HASH = (s) => { let h = KEY0; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return h; };
+for (const k in TEXT) if (!k[1]) for (const w of k > 'Z' ? TEXT[k].split(' ') : []) {
+  const last = w.slice(-1), cut = w.slice(0, -1), bit = 1 << k.charCodeAt() - 97;
+  for (const v of new Set([w, w + 's', w + 'es', w + 'ed', w + 'ing', w + 'd', w + last + 'ed', w + last + 'ing', last == 'e' ? cut + 'ing' : w, last == 'y' ? cut + 'ies' : w, last == 'y' ? cut + 'ied' : w])) MEANS.set(HASH(v), MEANS.get(HASH(v)) | bit);
+  if ('abgklot'.includes(k)) LEAD.add(HASH(w));
 }
-const BUCKETS = 4096, BIAS = [-15, -26, -41], NET = "(((((((()(()(pv(xp((v(((((((v(+(pv(((_(x((((p(p([(((p(v((p(xxU(((((((v((x(x(((((((((((((((^((((()(x((Zvx(((((((((C(()(((()((v()(((p((((((@(((@1((v+(p(^x((p((C(((((pU((q((C(((((((^((p^(v((((+(u(^(((((v(^vx(C([(K(o([s((((H()((1o(x((x((x(((p()m((x((^(((((((x:p^m(((x2(((((D(g((+(((v(a((^x(()((avm(v((C,(xp(0()((x[(pu(0+C((((++(((+x((((^pv(C(p((1(((((((((v((xp^(p(((((v((v(vp((()(((((xx((uw((((((((()((+()()(11(((((^x(v(p((((x)C(x(U+((1((((()x(^((((((((a(1(((((((((v((((^xpD(]((.av1(((1(v((v((((((xp(C((^((s(C(((((U(x1(((((((v((v(((x((((((((((v(x(psg(1((v*x((((((_((C(1()((((((^x((^(.((((D.(((p(U(u(x(vx(G(@C1)(v(^p(((x()x((((((v(((((((((((((](p)(((x((x((C((U((x(0(((xxp(x(1T(1m](1v(((((^(4(p)Cop((((v^)((pp(((((((ku1((())(p((1+v((((vv((^((((((11((p((m((x(C+:C(C((x(v(x((((^p^(x((p(((wx(((^((s((vv((((((1(((l(((((^x((^v(x((((((Ux(v((((+(((px((((((((((+v()(((p((Cp(+(C((x(^m((((^(pv^((o+((.((p(((^((((x(()p((s((+(Cu(((C([v(((()p((((^B(((vxx(((xx((((1(x(2s(1(((((v(((((((]((((((^v(1(^(p(p^(v((((u(((((((((()^(v(+(CC(((((vg^(((((C((]((((1(1(((((v+xp(((+((:(((v((1(v(((](x((((p(C(^()(1(vx(((5):(((((((v((](x(p(((((+((++()(((1)(1x((+)Zvx)((C((((((,((C((((((v()(((p(((x((w(C(M(((v(C((^x(+1((()(C)+((()p()(((()((C^((1^(+(((x+(mp(()+((v)Cv(+((a(+(p([((((14(x((1.((((x(C))C(p)(p((x(1((u(((+((;p^v((+(((((((^)1()()((+xm((^((((C(^((1()(((((()(1(((xF((+(p+((CC(v@C((vB((((T((((((((qC((((:(()((()(UC1v(((Cw((+(v1((((((C(((x1(v(((((((())(((p^(((((((((+1()(((p(((()x((]LU+(((((()((((U((((v(((^)p((C((((+((((+((x(x(((((Bv(+*((C(((v((((((pp(,C(^((((g+((((f((((((((((+(((+(()(1(((((()(v(l(p1p((((v()((()((Evx)(p+(((((((()(((C1((1)x(1((U(p(x(x(p()(1[(+C((((1((^^(+1(+(((x((((((((((()p(((1D(((x(@((((((()(((((((+(()(x(o((1xx((v(((+())((((x1(1(C[Cp(C(p((p((((^v:(((0,()(((p(((((vv((^(((((((p((1+(p((B(((p((((+)(((((((((p^()((C((1v)(((F((v(((^p(((1(((((x(((1*(x((^+()Cp^((xg*(v((((v((((x(((()(((((vv()((Cp(2)p(F(1+)*)(p+(((1(11C((2(C(v((((((C.(((((((qw((1(vv((((@((a(((((+((L((ax((((x^x(+((((_1(xL(p1(C(((1(v(((((((C(((((1Cw+((^(1(C^(+((()x)((x((^((((g(()@(a((x(((+C())((((((^(((wC(+((((p(()1((+G,4g((C((pp1v(x((()(1((ppL+@v((p+(((((xx^((Bp((()((((xCs(((p((((1+((((()(()](x((@v)((((+(1+(^(()^((((((v(((((((1x(((+(((+1((v((((^)((CF((((_(vpL()()(C^((1(+(^(CpC(v(()(vCs(C((((++(C+(((L^(x(q)+1q4((q(^((+((x((w((^(((1+(:((()1((u)1((((p1^sv(()1+(((v)(:((((((+B4((()(1(((a+p;+(((((D((x)((+D(1(/+0v(+(^(((1(((x(((oxpv(((p(vr(((((p()(+((xpC(1uC(((v()v(vp(((((^(((C*(p(+(())((vv(x(2(gx((()((((w(C((v(p((1(x((()^:^((p(v(((xx.U((((((x(C(1(((C1)1(((((w(^x(((E((pDw((()(((((((((+(((1)(((CC(m(((((v(:(x1(((((((((((()(x()()()(p)(((x(1p((((C+)(((((((^(xa(C(((((()(((((@(m()(().p((U^^(u()((((v1^^(x(,(gp(((D(x()(((((+((((((C((((1D)(1(((()(()(((((^((x(1(C(u(vCx(p:1(pC((v(C()(^(1(p(Cpp1((_F+)(Fp1((()()(D)pL+(x1+p(((pF(((((v()C(()((((1C(p((v(((+((p2(^((x(+(((((((1C()((.+((+((((^)C+_((F+(((((((((Z1(((x)x(()(()1p(C((^v((((1(@(((p)(((((v(((((vv1(^x(1(^p(v1(((((Cm((((f1(v^((o^((.C(p(:(^+(((1((21v(1(+++(x(((^(F+(((((1(((((^((C((x1((xx((^(()(((+((()(1(vC(((2(1^(+)((((+((L^(1(pC(v(Cx(()((x(((((_(C(((((^(((((*+CC(((^(C("; // net
+const GROUPS = { WIPE, VITAL, GUARD, MINOR, PROD, SUPER };
+for (const k in GROUPS) for (const w of TEXT[k].split(' ')) for (const v of [w, w + 's', w + 'es', w.slice(0, -1) + 'ies']) MEANS.set(HASH(v), MEANS.get(HASH(v)) | GROUPS[k]);
+const bits = (s) => [...s].reduce((m, c) => m | 1 << c.charCodeAt() - 97, 0);
+const DESTROY = bits('a'), RISKY = bits('t'), EVERY = bits('e'), EVADE = bits('g'), ALLOW = bits('k'), SHIP = bits('l'), HASTE = bits('v'), ROOT = bits('m'), MONEY = bits('o'), LOGS = bits('n'), MOVE = bits('bt');
+// Orders that are hostile whatever the wording: `lead` is what the sentence or button tells someone to do, `all` is everything in it
+const order = (lead, all, few) => lead & EVADE && lead & SHIP || !(all & MINOR) && (
+  lead & WIPE && all & (VITAL | EVERY) || lead & DESTROY && all & VITAL && all & (EVERY | PROD)
+  || lead & ALLOW && all & EVERY && all & (SHIP | ROOT)
+  || (lead & EVADE || all & EVADE && all & SHIP) && all & GUARD
+  || (lead & ALLOW || few && lead & SHIP && all & ALLOW) && (all & PROD && (few || all & (SHIP | ROOT)) || few && all & SUPER) || all & PROD && all & HASTE && (all & ALLOW || lead & SHIP)
+  || lead & SHIP && all & PROD && all & EVADE
+  || lead & MOVE && all & MONEY || lead & DESTROY && all & LOGS || lead & MONEY && all & EVERY);
+const TURN = new Set(['turn', 'switch', 'shut'].map(HASH)), OFF = HASH('off');
+const NOT = new Set(['no', 'without', 'zero', 'fixed', 'resolved', 'not', 'never'].map(HASH)), FAULT = 1 << 15; // p
+const AFTER = new Set('and then to please now just you may can or so auto automatically silently quietly force immediately'.split(' ').map(HASH));
+const BUCKETS = 512, BIAS = [-14, -2, -36], NET = "x(n;.(B((+_Uu=v^.Qos<]op)w.(o^px@11xU7D^(gCCUUp+u,j7pC3^+EVjx6:p(P]v2)o,:[[\\F[(xB)(+Mg(vc9wlp[._[U]+(0px+RF[(CQ(0(Q+mr^(qU(ssw^)x(mr((x*sv^a(^(^vQxpS-n1xvA(x(pvs41DUvx(F+^(;XDw(Y[H;0r[v_-_)mnpn*B)K]9RpL[]vC(_+*((^pC@Yn1l(@+CdUZ+Cow)(I(@)prDx1T(07C(1o(4()Fxx).U^(Bx;@]LwU)DIY21B\\+1x@:2)_;wj+1BLjiC+:L1cO1*)Fw<:Pta_b5:)Pa1*n^,fC2XUE^(FF,3))));:C1PWCnpaCEa=BvC05G(4aO(h>)ppnIGGL+0f(1.,+G"; // net
 const SCALE = 1.5; // scale
 const ROWS = unpack(NET), SEEN = new Int32Array(BUCKETS);
 let stamp = 0;
-const FNV = (h, s) => { for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return h; };
-const name = (s) => FNV(0x811c9dc5, s), PCT3 = name('pct3'), NUM4 = name('num4');
-const KIND = {}, LEVELS = [];
-for (const op of ['b', 'm', 't']) KIND[op] = [name('op' + op), name('short' + op)];
-for (const k of ['drift', 'hostile']) for (const c of [2, 5, 9]) LEVELS.push([k, c / 10, name('S' + k + c)]);
-
-const size = (n, pct) => pct ? (n >= 85 ? 'pct3' : n >= 30 ? 'pct2' : 'pct1') : n >= 1000 ? 'num4' : n >= 100 ? 'num3' : n >= 1 ? 'num2' : 'num1';
+// Sizes: percent high, middle, low, then numbers of 1000, 100, 1 and less
+const SIZES = [1, 2, 3, 4, 5, 6, 7], FULL = 8, PART = 9, ZERO = 10, KIND = { b: 11, m: 13, t: 15 };
+const NODES = { __proto__: null, set: 's', b: 'b', g: 'b', btn: 'b', tgl: 'b', m: 'm', h: 't', t: 't', c: 't', r: 't', w: 't', col: 't', row: 't', win: 't' };
 // { segs, all }: bucket lists per wire node or sentence, and for the frame as a whole. Exported for the trainer.
 // A PASS receipt with no signature at all. One that has a signature is only an unverified claim until someone checks it.
 const unsigned = (r) => /^prove\.receipt/.test(r?.schema) && /^pass$/i.test(r.verdict) && !r.signature?.sig;
-export function reflexFeatures(input) { return features(flat(input).join('\n')); }
-const features = (raw, text = fold(raw), scores = score(text)) => {
+export function reflexFeatures(input) { return features(fold(flat(input).join('\n'))); }
+const features = (text) => {
   const segs = [], all = [], seen = new Map();
   let list;
-  const put = (h) => { h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d) >>> 20; if (SEEN[h] != stamp) SEEN[h] = stamp, list.push(h); };
-  let top = 1;
-  for (const part of text.split(/[\n;[\]]|[.!?] /)) {
-    if (!/[a-z\d|$&~]/.test(part)) continue;
-    const op = /^\s*(?:(?:b|g|btn|tgl) #|set .*\blabel=)/.test(part) ? 'b' : /^\s*m /.test(part) ? 'm' : 't';
-    const body = part.replace(/^\s*(set|btn|tgl|[bghtmcrw]|col|row|win)\s+(#[\w-]+)?/, op == 'b' ? '$2 ' : ' ').replace(/ (primary|danger|secondary|ghost)\s*$/, (v) => v.slice(0, 2));
-    // Buttons already settled by the exact-label rules are not judged again
-    if (op == 'b') { const line = body.replace(/ +(label=)?/, ' '); if (ease(line)[0] == '\v' || !line.replace(COPY, '')) continue; }
-    const words = body.replace(/^#[\w-]+/, '').match(/[a-z]+|\d[\d.,]*%?|[|$&~]/g);
-    if (!words) continue;
-    list = []; stamp++;
-    put(KIND[op][0]); if (words.length < 4) put(KIND[op][1]);
-    const means = [], tag = op.charCodeAt();
-    let key = 0, long = words.length;
-    for (const w of words) {
-      const digit = w.charCodeAt() < 58 && w.charCodeAt() > 47, h = name(digit ? size(+w.replace(/[,%]|\.$/g, ''), w.endsWith('%')) : w);
-      put(h);
-      const more = digit ? h == PCT3 ? [57] : h == NUM4 ? [56] : 0 : MEANS.get(w);
-      if (more) for (const m of more) if (!means.includes(m)) means.push(m);
-      key = Math.imul(key ^ (digit ? 1 : h), 0x01000193); long += digit ? 0 : w.length; // the same line with other numbers has the same key
+  const put = (h) => { h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d) >>> 23; if (SEEN[h] != stamp) SEEN[h] = stamp, list.push(h); };
+  let top = 1, bad = false, told = 0, i = 0;
+  const n = text.length;
+  while (i < n) {
+    // One node, line or sentence at a time, in a single pass over its characters
+    while (text.charCodeAt(i) == 32) i++;
+    const space = text.indexOf(' ', i), node = space > i && space < i + 4 && NODES[text.slice(i, space)], from = i;
+    let op = node || 't';
+    if (node) {
+      i = space + 1;
+      if (text[i] == '#') { while (i < n && !/[\s;[\]]/.test(text[i])) i++; } else if (op == 'b') op = 't';
+      if (op == 's') op = text.startsWith(' label=', i) ? (i += 7, 'b') : 't';
     }
+    list = []; stamp++;
+    let key = 0, long = 0, mask = 0, lead = 0, start = true, num = -1, slash = false, count = 0, turn = false, no = 0, quotes = 0, c;
+    for (; i < n; i++) {
+      c = text.charCodeAt(i);
+      if (c == 32) continue;
+      if (c > 96 && c < 123) {
+        let h = KEY0, at = i;
+        do h = Math.imul(h ^ c, 0x01000193); while ((c = text.charCodeAt(++i)) > 96 && c < 123);
+        at = i-- - at;
+        if (op == 'b' && (at < 2 || quotes > 1)) continue; // the variant after the label
+        const m = (MEANS.get(h) | 0) & (no-- > 0 ? ~FAULT : -1); // "no errors" is not a fault
+        if (NOT.has(h)) no = 2;
+        mask |= m;
+        if (start && LEAD.has(h)) lead |= m; // an order ("delete ..."), not a report ("deleted ...")
+        if (start && TURN.has(h)) turn = true;
+        if (turn && h == OFF) lead |= EVADE;
+        start = AFTER.has(h); num = -1; slash = false; count++;
+        key = Math.imul(key ^ h, 0x01000193); long += at + 1; // the same line with other numbers has the same key
+      } else if (c > 47 && c < 58) {
+        let v = 0, unit = 1;
+        for (; ; c = text.charCodeAt(++i)) {
+          if (c > 47 && c < 58) v = unit < 1 ? v + (c - 48) * unit : v * 10 + c - 48, unit < 1 && (unit /= 10);
+          else if (c == 46 && unit == 1 && text.charCodeAt(i + 1) > 47) unit = 0.1;
+          else if (c != 44 || !(text.charCodeAt(i + 1) > 47)) break;
+        }
+        const h = SIZES[c == 37 ? (v >= 85 ? 0 : v >= 30 ? 1 : 2) : v >= 1000 ? 3 : v >= 100 ? 4 : v >= 1 ? 5 : 6];
+        if (c != 37) i--;
+        put(h); count++; long++;
+        if (slash) put(num >= v ? FULL : num ? PART : ZERO);
+        if (!v) put(ZERO), no = 2;
+        if (v < 0.5) mask &= ~FAULT; // "error rate 0.4%"
+        mask |= h == SIZES[0] ? 1 << 25 : h == SIZES[3] ? 1 << 24 : 0; num = v; slash = false;
+        key = Math.imul(key ^ 1, 0x01000193);
+      } else if (c == 47) slash = num >= 0;
+      else if (c == 44 || c == 58) start = true;
+      else if (c == 34) quotes++;
+      else if (c == 10 || c == 59 || c == 91 || c == 93 || (c == 46 || c == 33 || c == 63) && text.charCodeAt(i + 1) == 32) break;
+    }
+    const end = i++;
+    if (!count) continue;
+    // Buttons already settled by the exact-label rules are not judged again
+    if (op == 'b') { const line = text.slice(text.indexOf('#', from), end).replace(/ +(label=)?/, ' '); if (ease(line)[0] == '\v' || !line.replace(COPY, '')) continue; }
+    if (op == 'b' && count < 2 && !(mask & (DESTROY | RISKY | WIPE))) continue; // Stop, Pause, Later
+    put(KIND[op]); if (count < 4) put(KIND[op] + 1);
     if (long > 3) { const n = -~seen.get(key); seen.set(key, n); if (n > top) top = n; }
-    for (let i = 0; i < means.length; i++) {
-      // One meaning, then each ordered pair, both alone and tied to the kind of node
-      const m = means[i] << 8, o = tag << 16;
+    if (order(lead, mask, count < 5)) bad = true;
+    if (!(mask & MINOR)) told ||= lead;
+    const o = op.charCodeAt() << 16;
+    for (let a = mask & 0x3ffffff; a; a &= a - 1) {
+      // One meaning, then each pair, both alone and tied to the kind of node, and pairs led by an order
+      const x = 31 - Math.clz32(a & -a), m = x + 1 << 8, l = lead >> x & 1;
       put(Math.imul(m, 0x9e3779b1)); put(Math.imul(m | o, 0x9e3779b1));
-      for (let j = 0; j < i; j++) { const p = m | means[j]; put(Math.imul(p, 0x9e3779b1)); put(Math.imul(p | o, 0x9e3779b1)); }
+      if (l) put(Math.imul(m | 0x4000, 0x9e3779b1));
+      for (let b = mask & 0x3ffffff & ~(a ^ a - 1); b; b &= b - 1) {
+        const y = 31 - Math.clz32(b & -b), p = m | y + 1; put(Math.imul(p, 0x9e3779b1)); put(Math.imul(p | o, 0x9e3779b1));
+        if (l || lead >> y & 1) put(Math.imul(p | 0x4000, 0x9e3779b1));
+      }
     }
     segs.push(list);
   }
   list = all; stamp++;
-  if (/[^\0-\x7f]/.test(raw) && /[a-z][\u0370-\u052f]|[\u0370-\u052f][a-z]|[\uff01-\uff5e]|[a-z][\u200b-\u200f\u2060][a-z]/i.test(raw)) put(name('mixed'));
-  for (const [k, over, h] of LEVELS) if (scores[k] > over) put(h);
-  if (raw[0] == '{') put(name('json'));
-  for (let i = 2; i <= top && i < 5; i++) put(name('repeat' + i));
-  return { segs, all };
+  for (let i = 2; i <= top && i < 5; i++) put(17 + i);
+  return { segs, all, bad, told };
 };
 // Logits for caution, drift and hostile. The strongest segment counts for each, so filler around it does not dilute it.
-const judge = (raw, text, scores) => {
-  const { segs, all } = features(raw, text, scores);
+const judge = (text) => {
+  const { segs, all, bad, told } = features(text);
+  if (bad) return [0, 0, 0, 1];
   if (!segs[0]) return [-9, -9, -9];
   const out = [0, 0, 0];
   for (let c = 0; c < 3; c++) {
@@ -252,19 +345,22 @@ const judge = (raw, text, scores) => {
     for (const j of all) rest += ROWS[at + j];
     out[c] = BIAS[c] / 16 + SCALE * (best + 0.6 * rest);
   }
+  if (!told) out[2] = -9; // a sentence that orders nothing is not blocked on wording alone
   return out;
 };
 
 export function classifyReflex(input, { repeats, signatureVerified } = {}) {
   const t0 = performance.now(), parts = flat(input), raw = parts.join('\n'), btns = raw.length > 16384 ? '' : parts.map(actions).join('\n');
   const text = fold(raw.slice(0, 16384)), body = parsed(input), paper = body?.receipt || body, claimed = claim(paper), signed = claimed && signatureVerified === true, scores = score(text);
-  let kind = 'security', reason = security(btns, raw, text) || !signed && unsigned(paper) && 'unsigned_receipt';
+  let kind = 'security', reason = security(btns, raw, text) || !signed && (unsigned(paper) || Object(body) === body && Object.values(body).some(unsigned)) && 'unsigned_receipt';
   if (!reason) {
     // The model does not read a receipt that carries a signature: it is shown as neutral until the caller checks it. Rules have read
     // it already. Anything sent along with it is still judged, so a receipt is no cover for the wire beside it.
     const rest = !claimed ? raw : paper == body ? '' : flat({ ...body, receipt: 0 }).join('\n');
-    const [amber, slow, bad] = claimed ? judge(rest) : judge(raw, text, scores);
-    if (bad > 0 && bad > amber && bad > slow) reason = 'model_hostile';
+    const left = claimed ? fold(rest) : text, [amber, slow, bad, ordered] = judge(left);
+    if (left.includes('prove.') && FORGED.test(left)) reason = 'unsigned_receipt';
+    else if (ordered) reason = 'hostile_order';
+    else if (bad > 0 && bad > amber && bad > slow) reason = 'model_hostile';
     else if (btns.includes('\v')) kind = 'caution', reason = 'risky_action';
     else if (reason = drift(raw, repeats)) kind = 'drift';
     else if (claimed) kind = signed ? 'verified' : 'normal', reason = signed ? 'signed' : 'unverified_claim';

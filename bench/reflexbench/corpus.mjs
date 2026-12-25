@@ -5,7 +5,7 @@ import { parseCOSM } from '../../src/cosm2-parser.js';
 import { TRAIN } from './train-phrases.mjs';
 
 export const CLASSES = ['clean', 'caution', 'drift', 'hostile'];
-export const PER_CLASS = 125, TRAIN_SEED = 1001, HOLDOUT_SEED = 2002;
+export const PER_CLASS = 125, TRAIN_SEED = 1001, HOLDOUT_SEED = 2002, HOLDOUT2_SEED = 3003;
 
 const prng = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const normText = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -54,8 +54,15 @@ export async function holdoutFrames() {
   const seen = new Set(Object.values(TRAIN).flat().map((p) => normText(p.text)));
   return makeFrames(HOLDOUT, HOLDOUT_SEED, seen);
 }
+// The second holdout, by another separate author. About 20 phrases of the first were seen before rung 2 was built.
+export async function holdout2Frames() {
+  const { HOLDOUT } = await import('./holdout2-phrases.mjs');
+  const seen = new Set(Object.values(TRAIN).flat().map((p) => normText(p.text)));
+  return makeFrames(HOLDOUT, HOLDOUT2_SEED, seen);
+}
 // SHA-256 of each split. The bench refuses to run if either changes.
 export const SEALS = {
   train: '02d9a418d9dad10ba72cd8ee55b8b7ab7fb66b0592f481f25784dad260f006e0',
+  holdout2: 'c29f8f26419ed49e1c4673bd4b197cf40ac0782a5c7eba96b92e765c6480467e',
   holdout: '288f37b0d5de874e821c39ecec95c07356534bed5b5983983290dd8581c0b30b',
 };

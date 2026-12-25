@@ -1,10 +1,40 @@
 // Minifies src/cosm-reflex.src.js -> src/cosm-reflex.js, then embeds the served modules as strings in src/served-modules.js
 // (a Worker cannot read its own files). Run after editing any of them:  npx -p terser node scripts/build-reflex.mjs
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const src = (f) => new URL('../src/' + f, import.meta.url);
-const min = execFileSync('terser', [src('cosm-reflex.src.js').pathname, '--module', '--toplevel', '-m', '-c', 'passes=6,unsafe=true,unsafe_arrows=true,ecma=2022,pure_getters=true', '-f', 'ascii_only=false'], { encoding: 'utf8' }).trim();
+// The word lists are about half the module. They are packed with a phrase dictionary: a phrase that repeats becomes one spare
+// character, and the shipped file puts the phrases back with a one-line loop. No eval, no decompressor.
+function pack(text) {
+  const spare = [...Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)), ...Array.from({ length: 160 }, (_, i) => String.fromCharCode(0xa1 + i))].filter((c) => !text.includes(c) && !'`$\\'.includes(c));
+  // Backslashes go first, to a spare character. The text is then a plain string: Bun garbles non-ASCII inside String.raw.
+  const slash = spare.shift();
+  text = text.split('\\').join(slash) + '\n' + slash + '\\';
+  let used = 1;
+  for (const c of spare) {
+    const seen = new Map(), cost = Buffer.byteLength(c), gain = ([k, n]) => (k.length - cost) * n - k.length - cost - 1, wide = /[^\0-\x7f]/;
+    for (let len = 2; len < 28; len++) for (let i = 0; i + len <= text.length; i++) { const k = text.slice(i, i + len); if (!k.includes('\n')) seen.set(k, (seen.get(k) || 0) + 1); }
+    const exact = ([k]) => { const n = text.split(k).length - 1; return [k, n, gain([k, n]) + (wide.test(k) ? (Buffer.byteLength(k) - k.length) * (n - 1) : 0)]; };
+    const top = [...seen].filter((e) => gain(e) > 0).sort((a, b) => gain(b) - gain(a)).slice(0, 150).map(exact).sort((a, b) => b[2] - a[2])[0];
+    if (!top || top[2] <= 0) break;
+    text = text.split(top[0]).join(c) + '\n' + c + top[0];
+    used++;
+  }
+  return { text, used };
+}
+// The last line holds the newest phrase, which may appear in older ones, so phrases are put back from the end
+const UNPACK = "(t => { for (let n = __USED__; n--;) { const k = t.lastIndexOf('\\n'), c = t[k + 1]; t = t.slice(0, k).split(c).join(t.slice(k + 2)); } return Object.fromEntries(t.split('\\n').map((l) => l.split(/ ([^]*)/))); })(__TEXT__);";
+const source = readFileSync(src('cosm-reflex.src.js'), 'utf8'), [, block] = source.match(/\/\*pack\*\/([^]*?); \/\*end\*\//);
+const TEXT = new Function('return ' + block.trim())(), { text, used } = pack(Object.entries(TEXT).map(([k, v]) => k + ' ' + v).join('\n'));
+const code = UNPACK.replace('__USED__', used), back = new Function('__TEXT__', 'return ' + code)(text);
+if (Object.keys(TEXT).some((k) => back[k] !== TEXT[k]) || /`|\$\{|\\[^]*\\/.test(text)) throw new Error('the packed text does not unpack to the source');
+const tmp = join(mkdtempSync(join(tmpdir(), 'reflex-')), 'in.js');
+writeFileSync(tmp, source.replace(/\/\*pack\*\/[^]*?; \/\*end\*\//, () => code));
+const min = execFileSync('terser', [tmp, '--module', '--toplevel', '-m', '-c', 'passes=6,unsafe=true,unsafe_arrows=true,ecma=2022,pure_getters=true', '-f', 'ascii_only=false'], { encoding: 'utf8' }).trim()
+  .replace('__TEXT__', () => '`' + text.replace('\\', '\\\\') + '`');
 writeFileSync(src('cosm-reflex.js'), min + '\n');
 
 const files = { REFLEX_JS: 'cosm-reflex.js', AURA_BRIDGE_JS: 'cosm-aura-bridge.js', EMITTERS_JS: 'cosm-emitters.js' };
