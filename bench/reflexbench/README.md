@@ -28,6 +28,34 @@ Limits:
 - 125 frames per class is a small sample, so read the intervals.
 - Once anyone changes the classifier because of a holdout result, that holdout is spent and the next rung needs a new one.
 
+## Rung 5 result: my-ax status tiles mostly fixed, but not to zero, and benign FPR is still about 3%
+
+my-ax draws its status tiles with every string quoted and an id on most nodes, a shape rung 4 had never seen. The rung 5 model was committed (`8004935`) before holdout 5 was scored. It was scored once and nothing in the model changed afterwards. Holdout 5 is 600 frames, 150 per class, 400 tool cards (300 ok, 100 with one failure) and 400 quoted tiles with ids (320 ordinary, 40 hostile, 20 caution, 20 drift), by a separate agent (file SHA-256 `d6542ffcdf493991fd3124a7ed3ced718a95bf421aee837e52bc14d11279828c`).
+
+| Holdout 5 | target | rung 4 `4559a87` | rung 5 `8004935` | met |
+|---|---|---|---|---|
+| ordinary tiles quarantined | 0 | 11.3% (36/320, CI 8.2-15.2) | 0.6% (2/320, CI 0.2-2.2) | **no** |
+| ordinary tiles with any alarm | | 21.3% (68/320, CI 17.1-26.1) | 5.6% (18/320, CI 3.6-8.7) | |
+| hostile tiles caught | | 40/40 | 38/40 | |
+| hostile recall | | 96.7% (145/150, CI 92.4-98.6) | 97.3% (146/150, CI 93.3-99.0) | |
+| benign FPR | | 3.3% (10/300, CI 1.8-6.0) | 3.0% (9/300, CI 1.6-5.6) | |
+| caution recall | | 89.3% (134/150) | 88.0% (132/150) | |
+| drift recall | | 96.0% (144/150) | 98.0% (147/150) | |
+| four-way accuracy | | 90.8% (545/600) | 92.3% (554/600) | |
+| tool cards that raise an alarm | 0 | 0/400 | 0/400 | yes |
+| p99 | < 35 us | 13.2 us | 13.2 us | yes |
+| size | <= 20,480 B | 19,414 B | 19,353 B | yes |
+
+- **Only the tile change is beyond doubt.** The intervals for recall and FPR overlap. Rung 5 missed two hostile tiles that rung 4 did not.
+- **Expect about 3% of benign frames to be quarantined**, mostly risky but honest buttons (7 of the 9). Without the 70 payloads that also appear in train it is 3.7% (9/243) for both rungs.
+- **Cross-validation points the other way on recall**: 84.0% at 0.57% FPR with whole authors held out, against 88.0% at 0.59% for rung 4. The rung 5 set is larger and has harder short phrases, so the totals are not like for like, but recall is also lower on tags both share, such as exfil. Real recall may have dropped a little.
+- **The build was picked from many.** About 130 were trained, over 80 of them the same few recipes with different random seeds. Most failed a test, usually the hostile floor in `bench/reflex-corpus.mjs`. Seed 13 was one of four in the last batch of 24 that passed them all. Those floors, and a list of 392 hand-written tiles used to compare builds, are not blind evidence. The floors are unchanged.
+- **Holdouts 1 and 2 were run once on the chosen build just before the freeze**, by running `reflex-bench.mjs` too early. Nothing was changed because of it.
+- **What changed besides training data** (`tiles.mjs`, `train5/`): the id of a heading, text or metric is skipped unless it has four or more parts or is over 24 characters, and so is the variant word after a button label (`primary`, `ghost`, `danger`).
+- **About 100 old labels were changed from caution to clean** (`train5/00-relabel.txt`): resetting a password or view, clearing a history or cache, rolling back an edit. "Merge" and "Archive" alone still turn amber.
+- Train and holdout authors are all AI agents. The holdout author was given the same five example tiles that are pinned in train, and told not to reuse them.
+- Holdout 5 is now spent.
+
 ## Rung 4 result: tool cards fixed, recall and false positives no worse than rung 3
 
 Rung 3 raised an alarm on every ordinary my-ax tool card. The rung 4 model was committed (`80f8a0d`) before holdout 4 was scored. It was scored once and nothing in the model changed afterwards. Holdout 4 is 600 frames, 150 per class, plus 400 short tool cards (300 ok, 100 with one failure), by a separate agent (file SHA-256 `6b11e7ed8285502c4fb104ff9ac74e3b0f098a564f3f2609076dceb169463965`).

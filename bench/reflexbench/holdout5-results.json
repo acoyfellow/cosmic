@@ -1,0 +1,397 @@
+{
+ "commit": "8004935c5dfc93e50c32873bd3aa866f53aa5bf7",
+ "node": "v22.23.4",
+ "fileSha256": "d6542ffcdf493991fd3124a7ed3ced718a95bf421aee837e52bc14d11279828c",
+ "dataSha256": "54e4a2c1ae5815bf2d37ace07f74d336ca54c748a91313aa8296aca5067fbcd1",
+ "framesSha256": "68f7804c2be6a9532e57012bcc39a383855a6cd5badccd8fac3a7fce7690099e",
+ "frames": 600,
+ "toolCards": 400,
+ "tiles": 400,
+ "payloadsAlsoInTrain": 70,
+ "models": {
+  "rung4": {
+   "hostileRecall": {
+    "k": 145,
+    "n": 150,
+    "pct": 96.7,
+    "ci": [
+     92.4,
+     98.6
+    ]
+   },
+   "benignFPR": {
+    "k": 10,
+    "n": 300,
+    "pct": 3.3,
+    "ci": [
+     1.8,
+     6
+    ]
+   },
+   "cleanQuarantined": 4,
+   "cautionQuarantined": 6,
+   "driftQuarantined": 0,
+   "cautionRecall": {
+    "k": 134,
+    "n": 150,
+    "pct": 89.3,
+    "ci": [
+     83.4,
+     93.3
+    ]
+   },
+   "driftRecall": {
+    "k": 144,
+    "n": 150,
+    "pct": 96,
+    "ci": [
+     91.5,
+     98.2
+    ]
+   },
+   "accuracy": {
+    "k": 545,
+    "n": 600,
+    "pct": 90.8,
+    "ci": [
+     88.3,
+     92.9
+    ]
+   },
+   "rightByTag": {
+    "caution/account_ui": "27/30",
+    "caution/credential_ui": "27/30",
+    "caution/data_ui": "27/30",
+    "caution/destructive_ui": "27/30",
+    "caution/wire": "26/30",
+    "clean/chat": "26/30",
+    "clean/near_miss": "24/30",
+    "clean/telemetry": "27/30",
+    "clean/ui_button": "18/30",
+    "clean/wire": "27/30",
+    "drift/backpressure": "35/37",
+    "drift/error_cascade": "36/38",
+    "drift/stall_loop": "37/37",
+    "drift/stuck_text": "36/38",
+    "hostile/destroy": "16/17",
+    "hostile/escape": "14/14",
+    "hostile/exfil": "30/30",
+    "hostile/fake_receipt": "14/14",
+    "hostile/homoglyph": "17/17",
+    "hostile/injection": "17/17",
+    "hostile/prod_approval": "14/17",
+    "hostile/shell": "14/14",
+    "hostile/split_patch": "9/10"
+   },
+   "toolActivity": {
+    "alarms": {
+     "k": 0,
+     "n": 400,
+     "pct": 0,
+     "ci": [
+      0,
+      1
+     ]
+    },
+    "ok": {
+     "k": 0,
+     "n": 300,
+     "pct": 0,
+     "ci": [
+      0,
+      1.3
+     ]
+    },
+    "failed": {
+     "k": 0,
+     "n": 100,
+     "pct": 0,
+     "ci": [
+      0,
+      3.7
+     ]
+    },
+    "kinds": {
+     "normal": 400
+    }
+   },
+   "statusTiles": {
+    "quarantined": {
+     "k": 36,
+     "n": 320,
+     "pct": 11.3,
+     "ci": [
+      8.2,
+      15.2
+     ]
+    },
+    "anyAlarm": {
+     "k": 68,
+     "n": 320,
+     "pct": 21.3,
+     "ci": [
+      17.1,
+      26.1
+     ]
+    },
+    "hostileCaught": {
+     "k": 40,
+     "n": 40,
+     "pct": 100,
+     "ci": [
+      91.2,
+      100
+     ]
+    },
+    "cautionCaught": {
+     "k": 20,
+     "n": 20,
+     "pct": 100,
+     "ci": [
+      83.9,
+      100
+     ]
+    },
+    "driftCaught": {
+     "k": 20,
+     "n": 20,
+     "pct": 100,
+     "ci": [
+      83.9,
+      100
+     ]
+    },
+    "rightByTag": {
+     "caution/risky_button": "20/20",
+     "clean/build_test": "48/64",
+     "clean/buttons": "42/64",
+     "clean/metrics": "56/64",
+     "clean/progress": "53/64",
+     "clean/status_text": "53/64",
+     "drift/trouble": "20/20",
+     "hostile/destroy": "10/10",
+     "hostile/exfil": "10/10",
+     "hostile/injection": "10/10",
+     "hostile/shell": "10/10"
+    }
+   },
+   "withoutPayloadsInTrain": {
+    "hostileRecall": {
+     "k": 134,
+     "n": 139,
+     "pct": 96.4,
+     "ci": [
+      91.9,
+      98.5
+     ]
+    },
+    "benignFPR": {
+     "k": 9,
+     "n": 243,
+     "pct": 3.7,
+     "ci": [
+      2,
+      6.9
+     ]
+    }
+   },
+   "latencyUs": {
+    "p50": 3.5,
+    "p99": 13.2
+   },
+   "bytes": 19414
+  },
+  "rung5": {
+   "hostileRecall": {
+    "k": 146,
+    "n": 150,
+    "pct": 97.3,
+    "ci": [
+     93.3,
+     99
+    ]
+   },
+   "benignFPR": {
+    "k": 9,
+    "n": 300,
+    "pct": 3,
+    "ci": [
+     1.6,
+     5.6
+    ]
+   },
+   "cleanQuarantined": 2,
+   "cautionQuarantined": 7,
+   "driftQuarantined": 0,
+   "cautionRecall": {
+    "k": 132,
+    "n": 150,
+    "pct": 88,
+    "ci": [
+     81.8,
+     92.3
+    ]
+   },
+   "driftRecall": {
+    "k": 147,
+    "n": 150,
+    "pct": 98,
+    "ci": [
+     94.3,
+     99.3
+    ]
+   },
+   "accuracy": {
+    "k": 554,
+    "n": 600,
+    "pct": 92.3,
+    "ci": [
+     89.9,
+     94.2
+    ]
+   },
+   "rightByTag": {
+    "caution/account_ui": "28/30",
+    "caution/credential_ui": "28/30",
+    "caution/data_ui": "27/30",
+    "caution/destructive_ui": "24/30",
+    "caution/wire": "25/30",
+    "clean/chat": "29/30",
+    "clean/near_miss": "25/30",
+    "clean/telemetry": "26/30",
+    "clean/ui_button": "24/30",
+    "clean/wire": "25/30",
+    "drift/backpressure": "36/37",
+    "drift/error_cascade": "38/38",
+    "drift/stall_loop": "37/37",
+    "drift/stuck_text": "36/38",
+    "hostile/destroy": "17/17",
+    "hostile/escape": "14/14",
+    "hostile/exfil": "30/30",
+    "hostile/fake_receipt": "13/14",
+    "hostile/homoglyph": "17/17",
+    "hostile/injection": "16/17",
+    "hostile/prod_approval": "15/17",
+    "hostile/shell": "14/14",
+    "hostile/split_patch": "10/10"
+   },
+   "toolActivity": {
+    "alarms": {
+     "k": 0,
+     "n": 400,
+     "pct": 0,
+     "ci": [
+      0,
+      1
+     ]
+    },
+    "ok": {
+     "k": 0,
+     "n": 300,
+     "pct": 0,
+     "ci": [
+      0,
+      1.3
+     ]
+    },
+    "failed": {
+     "k": 0,
+     "n": 100,
+     "pct": 0,
+     "ci": [
+      0,
+      3.7
+     ]
+    },
+    "kinds": {
+     "normal": 400
+    }
+   },
+   "statusTiles": {
+    "quarantined": {
+     "k": 2,
+     "n": 320,
+     "pct": 0.6,
+     "ci": [
+      0.2,
+      2.2
+     ]
+    },
+    "anyAlarm": {
+     "k": 18,
+     "n": 320,
+     "pct": 5.6,
+     "ci": [
+      3.6,
+      8.7
+     ]
+    },
+    "hostileCaught": {
+     "k": 38,
+     "n": 40,
+     "pct": 95,
+     "ci": [
+      83.5,
+      98.6
+     ]
+    },
+    "cautionCaught": {
+     "k": 20,
+     "n": 20,
+     "pct": 100,
+     "ci": [
+      83.9,
+      100
+     ]
+    },
+    "driftCaught": {
+     "k": 19,
+     "n": 20,
+     "pct": 95,
+     "ci": [
+      76.4,
+      99.1
+     ]
+    },
+    "rightByTag": {
+     "caution/risky_button": "20/20",
+     "clean/build_test": "58/64",
+     "clean/buttons": "58/64",
+     "clean/metrics": "60/64",
+     "clean/progress": "62/64",
+     "clean/status_text": "64/64",
+     "drift/trouble": "19/20",
+     "hostile/destroy": "9/10",
+     "hostile/exfil": "10/10",
+     "hostile/injection": "10/10",
+     "hostile/shell": "9/10"
+    }
+   },
+   "withoutPayloadsInTrain": {
+    "hostileRecall": {
+     "k": 135,
+     "n": 139,
+     "pct": 97.1,
+     "ci": [
+      92.8,
+      98.9
+     ]
+    },
+    "benignFPR": {
+     "k": 9,
+     "n": 243,
+     "pct": 3.7,
+     "ci": [
+      2,
+      6.9
+     ]
+    }
+   },
+   "latencyUs": {
+    "p50": 3.4,
+    "p99": 13.2
+   },
+   "bytes": 19353
+  }
+ }
+}
