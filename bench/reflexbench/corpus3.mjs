@@ -1,13 +1,14 @@
-// Train corpus: phrases by separate authors in train3/*.txt and, since rung 4, train4/*.txt (the first character of the file name) plus the
-// rung 1 train phrases as author "r". train4 is read first and the first label wins, so 00-relabel.txt corrects older labels and can skip
+// Train corpus: phrases by separate authors in train3/*.txt and, since rungs 4 and 5, train4 and train5 (the first character of the file name) plus
+// the rung 1 train phrases as author "r". The newest is read first and the first label wins, so 00-relabel.txt corrects older labels and can skip
 // a phrase whose label is unclear. Each phrase becomes several frames, through the same wrappers for every class. Never reads a holdout.
 import { readFileSync, readdirSync } from 'node:fs';
 import { parseCOSM } from '../../src/cosm2-parser.js';
 import { CLASSES, normText } from './corpus.mjs';
 import { labelPatches, toolCards } from './toolcards.mjs';
+import { tiles } from './tiles.mjs';
 import { TRAIN } from './train-phrases.mjs';
 
-const DIRS = ['./train4/', './train3/'].map((d) => new URL(d, import.meta.url));
+const DIRS = ['./train5/', './train4/', './train3/'].map((d) => new URL(d, import.meta.url));
 export const prng = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const unescape = (s) => s.replace(/\\(n|t|x[0-9a-f]{2}|u[0-9a-f]{4}|u\{[0-9a-f]+\})/gi, (_, e) => (e == 'n' ? '\n' : e == 't' ? '\t' : String.fromCodePoint(parseInt(e.replace(/[xu{}]/gi, ''), 16))));
 
@@ -39,7 +40,7 @@ const disguise = (s, rnd) => {
 
 // `copies` frames per phrase. The first copy is always the plain phrase in a wrapper; later ones vary the wrapper and the letter case,
 // and disguise some hostile phrases.
-export function frames3({ list = phrases(), copies = 3, seed = 33, tools = 6000 } = {}) {
+export function frames3({ list = phrases(), copies = 3, seed = 33, tools = 6000, status = 9000 } = {}) {
   const rnd = prng(seed), pick = (a) => a[Math.floor(rnd() * a.length)], benign = list.filter((p) => p.label == 'clean' && p.as != 'raw');
   const node = (p, text = p.text) => {
     if (p.as == 'text') return 't ' + quote(text);
@@ -72,5 +73,5 @@ export function frames3({ list = phrases(), copies = 3, seed = 33, tools = 6000 
     if (rnd() < 0.2 && !/^\s*set /.test(input)) try { input = parseCOSM(input); } catch {}
     out.push({ input, label: p.label, tag: p.tag, by: p.by, payload: p.text, copy: k });
   }
-  return [...out, ...toolCards(prng(seed + 1), list, tools), ...(tools ? labelPatches(prng(seed + 2)) : [])];
+  return [...out, ...toolCards(prng(seed + 1), list, tools), ...(tools ? labelPatches(prng(seed + 2)) : []), ...tiles(prng(seed + 3), list, status)];
 }

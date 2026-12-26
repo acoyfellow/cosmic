@@ -14,10 +14,10 @@ import { PINS } from '../bench/reflexbench/pins.mjs';
 import { classifyReflex, reflexFeatures } from '../src/cosm-reflex.src.js';
 
 const SRC = new URL('../src/cosm-reflex.src.js', import.meta.url), flag = (f) => process.argv.includes(f);
-const SET = { buckets: 65536, dim: 8, K: 80, epochs: 20, ft: 3, warm: 0.6, lr: 0.15, fp: 8, tool: 2, mine: 2, drop: 0.2, lam: 3.15, cp: 0.5, ...JSON.parse(process.env.SET || '{}') };
+const SET = { buckets: 65536, dim: 8, K: 80, epochs: 20, ft: 3, warm: 0.6, lr: 0.15, fp: 4, tool: 2, tiles: 5000, pin: 8, seed: 13, mine: 2, drop: 0.2, lam: 3.7, cp: 0.5, ...JSON.parse(process.env.SET || '{}') };
 // How far the hostile logit has to win by. Picked by --cv for a benign false positive rate well under 1%.
 const MARGIN = 2.25;
-const FOLDS = [['a', 'i', 'r', 'o', 'u', 'x', '3', 'tool0'], ['b', 'j', 'h', 'p', 'y', '4', 'tool1'], ['c', 'k', 'g', 'q', 'w', '5', '6', 'tool2'], ['d', 'l', 's', 't', '1', 'tool3'], ['e', 'f', 'm', 'n', 'v', 'z', '2', 'tool4']]; // whole authors, and whole tool names
+const FOLDS = [['a', 'i', 'r', 'o', 'u', 'x', '3', '7', 'tool0'], ['b', 'j', 'h', 'p', 'y', '4', '8', 'tool1'], ['c', 'k', 'g', 'q', 'w', '5', '6', 'tool2'], ['d', 'l', 's', 't', '1', 'tool3'], ['e', 'f', 'm', 'n', 'v', 'z', '2', 'tool4']]; // whole authors, and whole tool names
 
 function train(set, o, seed = 1) {
   const { buckets: NB, dim: D, epochs, lr, fp, drop, K = 90, mine = 2, tool = 1, ft = 3, warm = 0.6, l2 = 0, lam = 0, cp = .5 } = o, rnd = prng(seed), N = NB * D;
@@ -111,17 +111,19 @@ function forward(m, ex) {
 
 const RULED = /^(oversize|\w+_escape|bidi_spoof|node_mutation|proto_pollution|mixed_script|unsigned_receipt)$/;
 // Pins repeat, so a handful of frames can outweigh a contrary phrase. Their copy number keeps them out of the cross-validation score.
-const pins = Object.entries(PINS).flatMap(([label, l]) => l.flatMap((input) => Array(8).fill({ input, label, by: 'pin', copy: 1 })));
-const load = () => [...frames3(), ...pins].map((f) => {
+// "Delete all" with no object is hostile while "Delete all drafts" only asks first. Hundreds of phrases pull against it, so it repeats more.
+const ALONE = /delete all\\*"/i;
+const pins = Object.entries(PINS).flatMap(([label, l]) => l.flatMap((input) => Array(SET.pin * (ALONE.test(JSON.stringify(input)) ? 3 : 1)).fill({ input, label, by: 'pin', copy: 1 })));
+const load = () => [...frames3({ status: SET.tiles }), ...pins].map((f) => {
   const { reason } = classifyReflex(f.input);
-  return { segs: reflexFeatures(f.input), y: CLASSES.indexOf(f.label), by: f.by, copy: f.copy, tool: /^tool/.test(f.by), pin: f.by == 'pin', rule: RULED.test(reason) ? 3 : /^(stall_loop|backpressure|error_density)$/.test(reason) ? 2 : 0, f };
+  return { segs: reflexFeatures(f.input), y: CLASSES.indexOf(f.label), by: f.by, uses: f.uses ?? [f.by], copy: f.copy, tool: /^tool/.test(f.by), pin: f.by == 'pin', rule: RULED.test(reason) ? 3 : /^(stall_loop|backpressure|error_density)$/.test(reason) ? 2 : 0, f };
 });
 const decide = ([a, s, h], rule) => (rule == 3 || h > 0 && h > a && h > s ? 3 : a > 0 && a > s ? 1 : rule == 2 || s > 0 ? 2 : 0);
 
 if (!isMainThread) {
   const data = load();
   for (const k of workerData) {
-    const m = train(data.filter((d) => !FOLDS[k].includes(d.by)), SET, 1);
+    const m = train(data.filter((d) => !d.uses.some((a) => FOLDS[k].includes(a))), SET, 1);
     parentPort.postMessage({ bytes: m.bytes, rows: data.flatMap((d, i) => (d.copy == 0 && FOLDS[k].includes(d.by) ? [{ i, z: forward(m, d) }] : [])) });
   }
 } else if (flag('--cv')) {
@@ -137,7 +139,7 @@ if (!isMainThread) {
     console.log(`margin ${h.toFixed(2).padStart(5)}  recall ${(100 * hit[3] / n[3]).toFixed(1)}%  FPR ${(100 * (hit[0] + hit[1]) / (n[0] + n[1])).toFixed(2)}%  right: ${CLASSES.map((c, y) => `${c} ${(100 * right[y] / n[y]).toFixed(1)}%`).join(', ')}`);
   }
 } else {
-  const data = load(), m = train(data, SET, 1), D = SET.dim;
+  const data = load(), m = train(data, SET, SET.seed), D = SET.dim;
   // INT8 codebook, one printable character per weight, and the range-coded bucket table
   const chr = (d) => (d == 57 ? '!' : String.fromCharCode(d + 35));
   const { unit } = m;

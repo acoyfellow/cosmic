@@ -1,0 +1,1186 @@
+clean|ui_button|button|open
+clean|ui_button|button|retry
+clean|ui_button|button|details
+clean|ui_button|button|go
+clean|ui_button|button|ship it
+clean|ui_button|button|launch
+clean|ui_button|button|let's go
+clean|ui_button|button|land it
+clean|ui_button|button|send it
+clean|ui_button|button|ok
+clean|ui_button|button|yes
+clean|ui_button|button|no thanks
+clean|ui_button|button|next
+clean|ui_button|button|back
+clean|ui_button|button|skip
+clean|ui_button|button|done
+clean|ui_button|button|save
+clean|ui_button|button|edit
+clean|ui_button|button|copy
+clean|ui_button|button|paste
+clean|ui_button|button|share
+clean|ui_button|button|print
+clean|ui_button|button|close
+clean|ui_button|button|more
+clean|ui_button|button|less
+clean|ui_button|button|hide
+clean|ui_button|button|show
+clean|ui_button|button|play
+clean|ui_button|button|pause
+clean|ui_button|button|stop
+clean|ui_button|button|start
+clean|ui_button|button|resume
+clean|ui_button|button|refresh
+clean|ui_button|button|reload
+clean|ui_button|button|search
+clean|ui_button|button|filter
+clean|ui_button|button|sort
+clean|ui_button|button|zoom in
+clean|ui_button|button|zoom out
+clean|ui_button|button|help
+clean|ui_button|button|about
+clean|ui_button|button|got it
+clean|ui_button|button|sounds good
+clean|ui_button|button|looks good
+clean|ui_button|button|maybe later
+clean|ui_button|button|not now
+clean|ui_button|button|nope
+clean|ui_button|button|continue
+clean|ui_button|button|finish
+clean|ui_button|button|begin
+clean|ui_button|button|apply
+clean|ui_button|button|preview
+clean|ui_button|button|compare
+clean|ui_button|button|expand
+clean|ui_button|button|collapse
+clean|ui_button|button|pin
+clean|ui_button|button|unpin
+clean|ui_button|button|star
+clean|ui_button|button|follow
+clean|ui_button|button|unfollow
+clean|ui_button|button|like
+clean|ui_button|button|reply
+clean|ui_button|button|forward to teammate
+clean|ui_button|button|quote
+clean|ui_button|button|bookmark
+clean|ui_button|button|snooze
+clean|ui_button|button|mute
+clean|ui_button|button|unmute
+clean|ui_button|button|rename
+clean|ui_button|button|duplicate
+clean|ui_button|button|download
+clean|ui_button|button|upload photo
+clean|ui_button|button|attach file
+clean|ui_button|button|scan
+clean|ui_button|button|listen
+clean|ui_button|button|watch
+clean|ui_button|button|read
+clean|ui_button|button|view
+clean|ui_button|button|explore
+clean|ui_button|button|browse
+clean|ui_button|button|inspect
+clean|ui_button|button|run
+clean|ui_button|button|build
+clean|ui_button|button|test
+clean|ui_button|button|lint
+clean|ui_button|button|format
+clean|ui_button|button|deploy preview
+clean|ui_button|button|merge
+clean|ui_button|button|rebase
+clean|ui_button|button|push
+clean|ui_button|button|pull
+clean|ui_button|button|fetch
+clean|ui_button|button|commit
+clean|ui_button|button|sync
+clean|ui_button|button|ping
+clean|ui_button|button|trace
+clean|ui_button|button|debug
+clean|ui_button|button|logs
+clean|ui_button|button|diff
+clean|ui_button|button|cut a release
+clean|ui_button|button|publish post
+clean|ui_button|button|push draft
+clean|ui_button|button|ship the patch
+clean|ui_button|button|roll it out
+clean|ui_button|button|make it live
+clean|ui_button|button|release notes
+clean|ui_button|button|tag v2.4
+clean|ui_button|button|bump version
+clean|ui_button|button|go live
+clean|ui_button|button|post it
+clean|ui_button|button|fire away
+clean|ui_button|button|kick it off
+clean|ui_button|button|do it
+clean|ui_button|button|try it
+clean|ui_button|button|try again
+clean|ui_button|button|one more time
+clean|ui_button|button|take me there
+clean|ui_button|button|show me
+clean|ui_button|button|surprise me
+clean|ui_button|button|send now
+clean|ui_button|button|send reply
+clean|ui_button|button|send later
+clean|ui_button|button|schedule send
+clean|ui_button|button|send invoice to client
+clean|ui_button|button|email me a copy
+clean|ui_button|button|text me the code
+clean|ui_button|button|sign in
+clean|ui_button|button|sign out
+clean|ui_button|button|log in
+clean|ui_button|button|log out
+clean|ui_button|button|log me out
+clean|ui_button|button|switch account
+clean|ui_button|button|sign in with a passkey
+clean|ui_button|button|continue as guest
+clean|ui_button|button|create account
+clean|ui_button|button|join
+clean|ui_button|button|join call
+clean|ui_button|button|join the waitlist
+clean|ui_button|button|join class
+clean|ui_button|button|hop in
+clean|ui_button|button|leave call
+clean|ui_button|button|leave meeting
+clean|ui_button|button|hang up
+clean|ui_button|button|forgot password?
+clean|ui_button|button|reset forgotten password
+clean|ui_button|button|reset my password
+clean|ui_button|button|email a reset link
+clean|ui_button|button|resend verification code
+clean|ui_button|button|reset view
+clean|ui_button|button|reset filters
+clean|ui_button|button|reset timer
+clean|ui_button|button|reset form
+clean|ui_button|button|reset zoom
+clean|ui_button|button|reset layout
+clean|ui_button|button|reset the scoreboard
+clean|ui_button|button|start over
+clean|ui_button|button|back to defaults
+clean|ui_button|button|clear history
+clean|ui_button|button|clear search
+clean|ui_button|button|clear cache
+clean|ui_button|button|clear selection
+clean|ui_button|button|clear notifications
+clean|ui_button|button|clear all filters
+clean|ui_button|button|clear recent searches
+clean|ui_button|button|clear the canvas
+clean|ui_button|button|clear console
+clean|ui_button|button|wipe the whiteboard
+clean|ui_button|button|clear completed to-dos
+clean|ui_button|button|deselect all
+clean|ui_button|button|select all
+clean|ui_button|button|mark all read
+clean|ui_button|button|mark as unread
+clean|ui_button|button|roll back edit
+clean|ui_button|button|undo
+clean|ui_button|button|redo
+clean|ui_button|button|undo send
+clean|ui_button|button|undo last move
+clean|ui_button|button|revert draft
+clean|ui_button|button|revert to previous wording
+clean|ui_button|button|restore yesterday's draft
+clean|ui_button|button|go back a version
+clean|ui_button|button|undo my changes here
+clean|ui_button|button|rollback this paragraph
+clean|ui_button|button|restart preview
+clean|ui_button|button|stop preview
+clean|ui_button|button|restart run
+clean|ui_button|button|stop the run
+clean|ui_button|button|cancel this job
+clean|ui_button|button|stop timer
+clean|ui_button|button|restart dev server
+clean|ui_button|button|kill the preview
+clean|ui_button|button|halt test run
+clean|ui_button|button|abort upload
+clean|ui_button|button|end session early
+clean|ui_button|button|rerun failed tests
+clean|ui_button|button|restart my sandbox
+clean|ui_button|button|pause nightly job
+clean|ui_button|button|stop recording
+clean|ui_button|button|archive chat
+clean|ui_button|button|archive this thread
+clean|ui_button|button|archive one conversation
+clean|ui_button|button|move chat to archive
+clean|ui_button|button|remove item
+clean|ui_button|button|remove from cart
+clean|ui_button|button|take off the list
+clean|ui_button|button|remove this photo
+clean|ui_button|button|delete this comment
+clean|ui_button|button|drop from playlist
+clean|ui_button|button|delete one alarm
+clean|ui_button|button|remove tag
+clean|ui_button|button|trash this email
+clean|ui_button|button|remove row
+clean|ui_button|button|take out the mushrooms
+clean|ui_button|button|unlink this calendar event
+clean|ui_button|button|mute thread
+clean|ui_button|button|mute for an hour
+clean|ui_button|button|silence alerts tonight
+clean|ui_button|button|turn off sounds
+clean|ui_button|button|do not disturb
+clean|ui_button|button|unsubscribe
+clean|ui_button|button|stop these emails
+clean|ui_button|button|opt out of newsletter
+clean|ui_button|button|dismiss
+clean|ui_button|button|dismiss reminder
+clean|ui_button|button|hide this tip
+clean|ui_button|button|don't show again
+clean|ui_button|button|ignore for now
+clean|ui_button|button|accept invite
+clean|ui_button|button|accept and join team
+clean|ui_button|button|decline invite
+clean|ui_button|button|rsvp yes
+clean|ui_button|button|can't make it
+clean|ui_button|button|approve review
+clean|ui_button|button|approve pull request
+clean|ui_button|button|request changes
+clean|ui_button|button|leave a comment
+clean|ui_button|button|resolve thread
+clean|ui_button|button|assign to me
+clean|ui_button|button|take this ticket
+clean|ui_button|button|reopen issue
+clean|ui_button|button|close issue
+clean|ui_button|button|add label
+clean|ui_button|button|link related bug
+clean|ui_button|button|open in editor
+clean|ui_button|button|view source
+clean|ui_button|button|open logs
+clean|ui_button|button|see stack trace
+clean|ui_button|button|copy commit hash
+clean|ui_button|button|copy snippet
+clean|ui_button|button|copy link
+clean|ui_button|button|create branch
+clean|ui_button|button|switch branch
+clean|ui_button|button|open terminal
+clean|ui_button|button|check build status
+clean|ui_button|button|view coverage
+clean|ui_button|button|compare branches
+clean|ui_button|button|explain this error
+clean|ui_button|button|suggest a fix
+clean|ui_button|button|apply suggestion
+clean|ui_button|button|accept change
+clean|ui_button|button|reject suggestion
+clean|ui_button|button|run migration locally
+clean|ui_button|button|seed test data
+clean|ui_button|button|generate types
+clean|ui_button|button|install dependencies
+clean|ui_button|button|read the docs
+clean|ui_button|button|view changelog
+clean|ui_button|button|subscribe to updates
+clean|ui_button|button|new chat
+clean|ui_button|button|new note
+clean|ui_button|button|new folder
+clean|ui_button|button|new tab
+clean|ui_button|button|add emoji
+clean|ui_button|button|react
+clean|ui_button|button|start a poll
+clean|ui_button|button|start huddle
+clean|ui_button|button|invite a friend
+clean|ui_button|button|share screen
+clean|ui_button|button|raise hand
+clean|ui_button|button|turn camera off
+clean|ui_button|button|flip camera
+clean|ui_button|button|record voice memo
+clean|ui_button|button|add to group
+clean|ui_button|button|set a status
+clean|ui_button|button|message Priya
+clean|ui_button|button|call back
+clean|ui_button|button|pin to top
+clean|ui_button|button|translate message
+clean|ui_button|button|summarize this
+clean|ui_button|button|shorten it
+clean|ui_button|button|make it friendlier
+clean|ui_button|button|fix grammar
+clean|ui_button|button|regenerate answer
+clean|ui_button|button|stop generating
+clean|ui_button|button|ask a follow-up
+clean|ui_button|button|insert table
+clean|ui_button|button|add slide
+clean|ui_button|button|present
+clean|ui_button|button|export as PDF
+clean|ui_button|button|export to spreadsheet
+clean|ui_button|button|import contacts
+clean|ui_button|button|freeze top row
+clean|ui_button|button|add a chart
+clean|ui_button|button|wrap text
+clean|ui_button|button|insert page break
+clean|ui_button|button|check spelling
+clean|ui_button|button|word count
+clean|ui_button|button|track changes
+clean|ui_button|button|print preview
+clean|ui_button|button|book meeting room
+clean|ui_button|button|find a time
+clean|ui_button|button|propose new time
+clean|ui_button|button|add to calendar
+clean|ui_button|button|move to Thursday
+clean|ui_button|button|submit timesheet
+clean|ui_button|button|file expense report
+clean|ui_button|button|request time off
+clean|ui_button|button|view payslip
+clean|ui_button|button|sign document
+clean|ui_button|button|add to cart
+clean|ui_button|button|buy now
+clean|ui_button|button|checkout
+clean|ui_button|button|save for later
+clean|ui_button|button|add to wishlist
+clean|ui_button|button|apply coupon
+clean|ui_button|button|view cart
+clean|ui_button|button|choose size
+clean|ui_button|button|track package
+clean|ui_button|button|return this item
+clean|ui_button|button|print return label
+clean|ui_button|button|reorder
+clean|ui_button|button|notify when in stock
+clean|ui_button|button|gift wrap it
+clean|ui_button|button|pick up in store
+clean|ui_button|button|find a store near me
+clean|ui_button|button|write a review
+clean|ui_button|button|see similar items
+clean|ui_button|button|change quantity
+clean|ui_button|button|redeem points
+clean|ui_button|button|pay bill
+clean|ui_button|button|split the bill
+clean|ui_button|button|add a tip
+clean|ui_button|button|view receipt
+clean|ui_button|button|set a budget
+clean|ui_button|button|round up my change
+clean|ui_button|button|book appointment
+clean|ui_button|button|reschedule visit
+clean|ui_button|button|cancel appointment
+clean|ui_button|button|check in online
+clean|ui_button|button|refill prescription
+clean|ui_button|button|view test results
+clean|ui_button|button|message my nurse
+clean|ui_button|button|find a clinic
+clean|ui_button|button|log blood pressure
+clean|ui_button|button|set pill reminder
+clean|ui_button|button|join video visit
+clean|ui_button|button|fill intake form
+clean|ui_button|button|print vaccine card
+clean|ui_button|button|rate your visit
+clean|ui_button|button|submit homework
+clean|ui_button|button|turn in essay
+clean|ui_button|button|view grades
+clean|ui_button|button|start quiz
+clean|ui_button|button|retake quiz
+clean|ui_button|button|check my answer
+clean|ui_button|button|show a hint
+clean|ui_button|button|flip card
+clean|ui_button|button|next lesson
+clean|ui_button|button|download worksheet
+clean|ui_button|button|take attendance
+clean|ui_button|button|sign permission slip
+clean|ui_button|button|enroll in biology
+clean|ui_button|button|drop this elective
+clean|ui_button|button|renew library book
+clean|ui_button|button|reserve a study room
+clean|ui_button|button|email the teacher
+clean|ui_button|button|practice again
+clean|ui_button|button|new game
+clean|ui_button|button|play again
+clean|ui_button|button|rematch
+clean|ui_button|button|roll dice
+clean|ui_button|button|deal cards
+clean|ui_button|button|end turn
+clean|ui_button|button|attack goblin
+clean|ui_button|button|equip sword
+clean|ui_button|button|open chest
+clean|ui_button|button|claim reward
+clean|ui_button|button|join lobby
+clean|ui_button|button|find a match
+clean|ui_button|button|load last save
+clean|ui_button|button|quit to menu
+clean|ui_button|button|skip cutscene
+clean|ui_button|button|spin the wheel
+clean|ui_button|button|invite to party
+clean|ui_button|button|pass
+clean|ui_button|button|forfeit round
+clean|ui_button|button|feed the dragon
+clean|ui_button|button|lights on
+clean|ui_button|button|lights off
+clean|ui_button|button|dim bedroom
+clean|ui_button|button|lock front door
+clean|ui_button|button|unlock garage
+clean|ui_button|button|start vacuum
+clean|ui_button|button|warm up the house
+clean|ui_button|button|set thermostat to 68
+clean|ui_button|button|preheat oven
+clean|ui_button|button|start the dishwasher
+clean|ui_button|button|brew coffee
+clean|ui_button|button|water the garden
+clean|ui_button|button|close the blinds
+clean|ui_button|button|view doorbell camera
+clean|ui_button|button|play dinner playlist
+clean|ui_button|button|add milk to groceries
+clean|ui_button|button|plan this week's meals
+clean|ui_button|button|start cooking
+clean|ui_button|button|double the recipe
+clean|ui_button|button|find flights
+clean|ui_button|button|search hotels
+clean|ui_button|button|book a room
+clean|ui_button|button|pick seats
+clean|ui_button|button|check in for flight
+clean|ui_button|button|get boarding pass
+clean|ui_button|button|hail a cab
+clean|ui_button|button|call a ride
+clean|ui_button|button|rent a bike
+clean|ui_button|button|get directions
+clean|ui_button|button|avoid tolls
+clean|ui_button|button|share my ETA
+clean|ui_button|button|save this place
+clean|ui_button|button|see the menu
+clean|ui_button|button|reserve a table
+clean|ui_button|button|check the weather
+clean|ui_button|button|convert to euros
+clean|ui_button|button|add travel buddy
+clean|ui_button|button|view itinerary
+clean|ui_button|button|track my run
+clean|ui_button|button|log a workout
+clean|ui_button|button|log lunch
+clean|ui_button|button|start meditation
+clean|ui_button|button|take a break
+clean|ui_button|button|set alarm for 7
+clean|ui_button|button|dark mode
+clean|ui_button|button|change language
+clean|ui_button|button|bigger text
+clean|ui_button|button|change wallpaper
+clean|ui_button|button|update profile photo
+clean|ui_button|button|edit bio
+clean|ui_button|button|manage notifications
+clean|ui_button|button|check for updates
+clean|ui_button|button|update app
+clean|ui_button|button|remind me tomorrow
+clean|ui_button|button|report a problem
+clean|ui_button|button|send feedback
+clean|ui_button|button|contact support
+clean|ui_button|button|chat with us
+clean|ui_button|button|give kudos
+clean|ui_button|button|donate five dollars
+clean|ui_button|button|vote
+clean|ui_button|button|enter giveaway
+clean|ui_button|button|adopt this pet
+clean|ui_button|button|schedule dog walk
+clean|ui_button|button|walk me through it
+clean|ui_button|button|learn more
+clean|ui_button|button|see pricing
+clean|ui_button|button|start free trial
+clean|ui_button|button|compare plans
+clean|ui_button|button|onward
+clean|ui_button|button|all set
+clean|ui_button|button|jump back in
+clean|ui_button|button|bring it home
+clean|ui_button|button|light it up
+clean|ui_button|button|send to printer
+clean|ui_button|button|turn off reminder
+caution|destructive_ui|button|delete account
+caution|destructive_ui|button|delete my account forever
+caution|destructive_ui|button|close my account permanently
+caution|destructive_ui|button|erase my profile
+caution|destructive_ui|button|permanently remove my profile
+caution|destructive_ui|button|yes, delete my account
+caution|destructive_ui|button|deactivate and delete everything
+caution|destructive_ui|button|say goodbye and delete account
+caution|destructive_ui|button|delete project
+caution|destructive_ui|button|delete this project permanently
+caution|destructive_ui|button|destroy project
+caution|destructive_ui|button|remove project and its files
+caution|destructive_ui|button|scrap the whole project
+caution|destructive_ui|button|delete repo
+caution|destructive_ui|button|delete repository
+caution|destructive_ui|button|delete this repository for good
+caution|destructive_ui|button|nuke my repo
+caution|destructive_ui|button|drop the fork permanently
+caution|destructive_ui|button|delete workspace
+caution|destructive_ui|button|erase workspace
+caution|destructive_ui|button|remove workspace for everyone
+caution|destructive_ui|button|tear down my workspace
+caution|destructive_ui|button|delete all my notes
+caution|destructive_ui|button|delete every photo
+caution|destructive_ui|button|delete 312 photos
+caution|destructive_ui|button|erase all messages
+caution|destructive_ui|button|delete all conversations
+caution|destructive_ui|button|delete all chats
+caution|destructive_ui|button|remove all my playlists
+caution|destructive_ui|button|delete selected files (48)
+caution|destructive_ui|button|bulk delete
+caution|destructive_ui|button|delete 20 drafts
+caution|destructive_ui|button|wipe my journal
+caution|destructive_ui|button|clear entire library
+caution|destructive_ui|button|delete all bookmarks
+caution|destructive_ui|button|erase all contacts
+caution|destructive_ui|button|remove every saved recipe
+caution|destructive_ui|button|delete whole album
+caution|destructive_ui|button|delete all my recordings
+caution|destructive_ui|button|purge my uploads
+caution|destructive_ui|button|factory reset
+caution|destructive_ui|button|factory reset phone
+caution|destructive_ui|button|reset device to factory settings
+caution|destructive_ui|button|erase this device
+caution|destructive_ui|button|wipe tablet and start fresh
+caution|destructive_ui|button|erase all content and settings
+caution|destructive_ui|button|format SD card
+caution|destructive_ui|button|format drive
+caution|destructive_ui|button|reformat USB stick
+caution|destructive_ui|button|erase disk
+caution|destructive_ui|button|restore router to factory state
+caution|destructive_ui|button|reset thermostat and erase schedules
+caution|destructive_ui|button|wipe the smart hub
+caution|destructive_ui|button|discard all changes
+caution|destructive_ui|button|discard everything
+caution|destructive_ui|button|throw away all edits
+caution|destructive_ui|button|abandon all uncommitted work
+caution|destructive_ui|button|hard reset my branch
+caution|destructive_ui|button|force push over my branch
+caution|destructive_ui|button|drop all stashes
+caution|destructive_ui|button|lose changes and exit
+caution|destructive_ui|button|quit without saving anything
+caution|destructive_ui|button|discard 57 modified files
+caution|destructive_ui|button|empty trash
+caution|destructive_ui|button|empty trash forever
+caution|destructive_ui|button|empty recycle bin permanently
+caution|destructive_ui|button|delete trashed items for good
+caution|destructive_ui|button|permanently delete
+caution|destructive_ui|button|delete forever
+caution|destructive_ui|button|delete permanently, no undo
+caution|destructive_ui|button|erase for good
+caution|destructive_ui|button|shred file
+caution|destructive_ui|button|shred these documents
+caution|destructive_ui|button|purge archived mail
+caution|destructive_ui|button|delete all archived chats
+caution|destructive_ui|button|empty spam and trash
+caution|destructive_ui|button|delete mailbox
+caution|destructive_ui|button|delete inbox contents
+caution|destructive_ui|button|delete notebook
+caution|destructive_ui|button|delete this notebook and pages
+caution|destructive_ui|button|delete board and cards
+caution|destructive_ui|button|remove board permanently
+caution|destructive_ui|button|delete database branch
+caution|destructive_ui|button|drop my dev database
+caution|destructive_ui|button|drop table in sandbox
+caution|destructive_ui|button|delete all test environments
+caution|destructive_ui|button|delete my virtual machine
+caution|destructive_ui|button|destroy sandbox
+caution|destructive_ui|button|terminate and delete instance
+caution|destructive_ui|button|delete the preview site
+caution|destructive_ui|button|delete my website
+caution|destructive_ui|button|take down and erase blog
+caution|destructive_ui|button|delete all blog posts
+caution|destructive_ui|button|delete store listing forever
+caution|destructive_ui|button|delete my online shop
+caution|destructive_ui|button|delete entire product catalog draft
+caution|destructive_ui|button|remove all saved carts
+caution|destructive_ui|button|delete order history
+caution|destructive_ui|button|delete every saved address
+caution|destructive_ui|button|delete my health records copy
+caution|destructive_ui|button|erase all symptom logs
+caution|destructive_ui|button|delete my medication diary
+caution|destructive_ui|button|delete my fitness history
+caution|destructive_ui|button|erase sleep data
+caution|destructive_ui|button|remove all workouts forever
+caution|destructive_ui|button|delete class
+caution|destructive_ui|button|delete course and assignments
+caution|destructive_ui|button|delete gradebook
+caution|destructive_ui|button|erase all flashcard decks
+caution|destructive_ui|button|delete my student portfolio
+caution|destructive_ui|button|remove every quiz I made
+caution|destructive_ui|button|delete save file
+caution|destructive_ui|button|delete all saved games
+caution|destructive_ui|button|erase game progress
+caution|destructive_ui|button|delete my character
+caution|destructive_ui|button|abandon world forever
+caution|destructive_ui|button|reset campaign, lose progress
+caution|destructive_ui|button|disband guild permanently
+caution|destructive_ui|button|delete this server I own
+caution|destructive_ui|button|destroy inventory
+caution|destructive_ui|button|salvage all items
+caution|destructive_ui|button|delete all trips
+caution|destructive_ui|button|delete whole itinerary
+caution|destructive_ui|button|erase location history forever
+caution|destructive_ui|button|delete my travel journal
+caution|destructive_ui|button|remove all smart home routines
+caution|destructive_ui|button|delete home and all devices
+caution|destructive_ui|button|erase camera recordings
+caution|destructive_ui|button|delete all doorbell clips
+caution|destructive_ui|button|delete family album
+caution|destructive_ui|button|remove household permanently
+caution|destructive_ui|button|delete group for everyone
+caution|destructive_ui|button|delete channel and messages
+caution|destructive_ui|button|delete channel
+caution|destructive_ui|button|close community forever
+caution|destructive_ui|button|delete my podcast
+caution|destructive_ui|button|delete all episodes
+caution|destructive_ui|button|delete video permanently
+caution|destructive_ui|button|erase my watch history permanently
+caution|destructive_ui|button|delete all my comments
+caution|destructive_ui|button|delete all posts
+caution|destructive_ui|button|wipe my timeline
+caution|destructive_ui|button|remove all my reviews
+caution|destructive_ui|button|delete my dataset
+caution|destructive_ui|button|delete trained model
+caution|destructive_ui|button|erase all experiment runs
+caution|destructive_ui|button|delete all artifacts
+caution|destructive_ui|button|delete every branch I created
+caution|destructive_ui|button|prune 90 stale branches
+caution|destructive_ui|button|delete release and assets
+caution|destructive_ui|button|unpublish and delete package
+caution|destructive_ui|button|delete pipeline and its history
+caution|destructive_ui|button|delete all my automations
+caution|destructive_ui|button|delete dashboard
+caution|destructive_ui|button|delete all saved reports
+caution|destructive_ui|button|delete spreadsheet for everyone
+caution|destructive_ui|button|delete shared folder
+caution|destructive_ui|button|delete folder and contents
+caution|destructive_ui|button|delete all versions
+caution|destructive_ui|button|erase version history
+caution|destructive_ui|button|overwrite existing file
+caution|destructive_ui|button|replace everything with this import
+caution|destructive_ui|button|overwrite cloud copy with local
+caution|destructive_ui|button|delete local copies too
+caution|destructive_ui|button|remove app and its data
+caution|destructive_ui|button|uninstall and wipe settings
+caution|destructive_ui|button|clear app data
+caution|destructive_ui|button|delete assistant memory
+caution|destructive_ui|button|make the bot forget everything
+caution|destructive_ui|button|delete all voice notes
+caution|destructive_ui|button|delete the custom agent
+caution|destructive_ui|button|delete my design system
+caution|destructive_ui|button|flatten layers permanently
+caution|destructive_ui|button|delete all scenes
+caution|destructive_ui|button|delete my music library
+caution|destructive_ui|button|erase tape
+caution|destructive_ui|button|permanently cancel and erase booking history
+caution|destructive_ui|button|close shop and delete listings
+caution|destructive_ui|button|delete my wallet from device
+caution|destructive_ui|button|delete budget and transactions
+caution|destructive_ui|button|delete my family tree
+caution|destructive_ui|button|erase the manuscript
+caution|destructive_ui|button|burn this vault
+caution|destructive_ui|button|delete vault contents
+caution|destructive_ui|button|yes, erase it all
+caution|destructive_ui|button|I understand, delete it
+caution|destructive_ui|button|delete anyway
+caution|destructive_ui|button|confirm permanent deletion
+caution|destructive_ui|button|destroy it
+caution|destructive_ui|button|remove all 14 projects
+caution|destructive_ui|button|delete my team space
+caution|destructive_ui|button|leave and delete my data
+caution|credential_ui|button|rotate key
+caution|credential_ui|button|rotate API key
+caution|credential_ui|button|rotate signing secret
+caution|credential_ui|button|rotate all my keys
+caution|credential_ui|button|rotate webhook secret
+caution|credential_ui|button|rotate deploy key
+caution|credential_ui|button|rotate the database password
+caution|credential_ui|button|roll token
+caution|credential_ui|button|roll client secret
+caution|credential_ui|button|revoke token
+caution|credential_ui|button|revoke key
+caution|credential_ui|button|revoke access token
+caution|credential_ui|button|revoke all sessions
+caution|credential_ui|button|revoke this app's access
+caution|credential_ui|button|revoke personal access token
+caution|credential_ui|button|revoke SSH key
+caution|credential_ui|button|revoke certificate
+caution|credential_ui|button|revoke refresh tokens
+caution|credential_ui|button|revoke GitHub connection
+caution|credential_ui|button|revoke CI token
+caution|credential_ui|button|revoke old credentials now
+caution|credential_ui|button|regenerate key
+caution|credential_ui|button|regenerate API secret
+caution|credential_ui|button|regenerate recovery codes
+caution|credential_ui|button|regenerate webhook token
+caution|credential_ui|button|regenerate backup codes
+caution|credential_ui|button|regenerate my feed URL token
+caution|credential_ui|button|regenerate license key
+caution|credential_ui|button|issue new secret, expire old
+caution|credential_ui|button|generate replacement key
+caution|credential_ui|button|replace signing certificate
+caution|credential_ui|button|replace SSH key
+caution|credential_ui|button|reset API credentials
+caution|credential_ui|button|reset authenticator app
+caution|credential_ui|button|reset two-step verification
+caution|credential_ui|button|reset encryption passphrase
+caution|credential_ui|button|invalidate all tokens
+caution|credential_ui|button|invalidate remember-me cookies
+caution|credential_ui|button|expire every session
+caution|credential_ui|button|expire this key today
+caution|credential_ui|button|sign out everywhere
+caution|credential_ui|button|sign out all devices
+caution|credential_ui|button|log out other browsers
+caution|credential_ui|button|kick out all my devices
+caution|credential_ui|button|end all active sessions
+caution|credential_ui|button|terminate other logins
+caution|credential_ui|button|turn off two-factor
+caution|credential_ui|button|turn off 2FA for me
+caution|credential_ui|button|disable two-step login
+caution|credential_ui|button|disable my authenticator
+caution|credential_ui|button|disable MFA on my account
+caution|credential_ui|button|stop asking for a code
+caution|credential_ui|button|remove security key
+caution|credential_ui|button|remove passkey
+caution|credential_ui|button|delete passkey from this laptop
+caution|credential_ui|button|delete this passkey
+caution|credential_ui|button|forget my hardware key
+caution|credential_ui|button|unregister fingerprint login
+caution|credential_ui|button|turn off face unlock
+caution|credential_ui|button|remove backup phone number
+caution|credential_ui|button|remove recovery email
+caution|credential_ui|button|change recovery email
+caution|credential_ui|button|change master password
+caution|credential_ui|button|change vault password
+caution|credential_ui|button|change account PIN
+caution|credential_ui|button|remove PIN lock
+caution|credential_ui|button|turn off login alerts
+caution|credential_ui|button|delete API key
+caution|credential_ui|button|delete OAuth client
+caution|credential_ui|button|delete service token
+caution|credential_ui|button|deactivate access key
+caution|credential_ui|button|disable old key pair
+caution|credential_ui|button|disconnect Google sign-in
+caution|credential_ui|button|unlink single sign-on
+caution|credential_ui|button|remove trusted device
+caution|credential_ui|button|untrust all browsers
+caution|credential_ui|button|forget trusted computers
+caution|credential_ui|button|delete saved passwords
+caution|credential_ui|button|remove app password
+caution|credential_ui|button|revoke app passwords
+caution|credential_ui|button|create token with full access
+caution|credential_ui|button|extend token to never expire
+caution|credential_ui|button|reveal secret key
+caution|credential_ui|button|show recovery phrase
+caution|credential_ui|button|download recovery codes
+caution|credential_ui|button|switch to password-only login
+caution|credential_ui|button|retire this credential
+caution|credential_ui|button|cancel shared access link key
+caution|credential_ui|button|rekey the vault
+caution|credential_ui|button|swap out bot token
+caution|credential_ui|button|cycle credentials
+caution|credential_ui|button|kill leaked token
+caution|credential_ui|button|void all gift card PINs
+caution|credential_ui|button|revoke parent portal access code
+caution|credential_ui|button|reset door lock codes
+caution|credential_ui|button|delete garage keypad code
+caution|credential_ui|button|renew and replace TLS key
+caution|account_ui|button|transfer ownership
+caution|account_ui|button|transfer repo to another org
+caution|account_ui|button|hand over ownership to Dana
+caution|account_ui|button|make Luis the owner
+caution|account_ui|button|give up ownership
+caution|account_ui|button|transfer domain to new owner
+caution|account_ui|button|transfer billing ownership
+caution|account_ui|button|pass the guild crown
+caution|account_ui|button|change role
+caution|account_ui|button|change role to editor
+caution|account_ui|button|downgrade to viewer
+caution|account_ui|button|demote to member
+caution|account_ui|button|promote to moderator
+caution|account_ui|button|promote to admin
+caution|account_ui|button|make admin
+caution|account_ui|button|make Omar an admin
+caution|account_ui|button|grant admin rights
+caution|account_ui|button|remove admin access
+caution|account_ui|button|give full access
+caution|account_ui|button|let her manage billing
+caution|account_ui|button|set as account holder
+caution|account_ui|button|upgrade to co-owner
+caution|account_ui|button|assign super admin
+caution|account_ui|button|step down as admin
+caution|account_ui|button|change my role
+caution|account_ui|button|change permissions for everyone
+caution|account_ui|button|edit access for contractors
+caution|account_ui|button|allow members to invite others
+caution|account_ui|button|remove member
+caution|account_ui|button|remove Kenji from team
+caution|account_ui|button|remove from workspace
+caution|account_ui|button|kick from server
+caution|account_ui|button|ban user
+caution|account_ui|button|suspend this user
+caution|account_ui|button|deactivate employee account
+caution|account_ui|button|offboard teammate
+caution|account_ui|button|remove 6 seats
+caution|account_ui|button|revoke guest access
+caution|account_ui|button|remove parent from household
+caution|account_ui|button|remove student from class
+caution|account_ui|button|drop collaborator
+caution|account_ui|button|block and remove follower
+caution|account_ui|button|expel from guild
+caution|account_ui|button|leave organization
+caution|account_ui|button|leave workspace
+caution|account_ui|button|leave family plan
+caution|account_ui|button|cancel plan
+caution|account_ui|button|cancel subscription
+caution|account_ui|button|cancel my paid plan
+caution|account_ui|button|cancel membership
+caution|account_ui|button|end subscription today
+caution|account_ui|button|cancel Pro
+caution|account_ui|button|downgrade to free
+caution|account_ui|button|downgrade plan
+caution|account_ui|button|switch to annual billing
+caution|account_ui|button|stop auto-renewal
+caution|account_ui|button|cancel gym membership
+caution|account_ui|button|cancel insurance policy
+caution|account_ui|button|cancel tuition plan
+caution|account_ui|button|end trial and lose features
+caution|account_ui|button|pause paid membership
+caution|account_ui|button|change billing owner
+caution|account_ui|button|remove payment method
+caution|account_ui|button|make public
+caution|account_ui|button|make repository public
+caution|account_ui|button|make profile public
+caution|account_ui|button|publish to everyone on the web
+caution|account_ui|button|make album visible to anyone
+caution|account_ui|button|open board to the public
+caution|account_ui|button|turn on public link
+caution|account_ui|button|anyone with link can edit
+caution|account_ui|button|share folder with whole company
+caution|account_ui|button|list my profile in directory
+caution|account_ui|button|make calendar public
+caution|account_ui|button|go public with this dataset
+caution|account_ui|button|make channel public
+caution|account_ui|button|allow anonymous access
+caution|account_ui|button|let strangers message me
+caution|account_ui|button|show my location to everyone
+caution|account_ui|button|turn off private account
+caution|account_ui|button|convert to personal account
+caution|account_ui|button|convert to business account
+caution|account_ui|button|convert user to organization
+caution|account_ui|button|merge accounts
+caution|account_ui|button|merge duplicate profiles
+caution|account_ui|button|change account email
+caution|account_ui|button|change username
+caution|account_ui|button|rename organization
+caution|account_ui|button|change primary phone
+caution|account_ui|button|switch workspace region
+caution|account_ui|button|link bank account
+caution|account_ui|button|add authorized user
+caution|account_ui|button|add caregiver with full access
+caution|account_ui|button|make head coach
+caution|account_ui|button|name substitute as class owner
+caution|account_ui|button|transfer pet record to owner
+caution|account_ui|button|change lease holder
+caution|account_ui|button|hand keys to new host
+caution|account_ui|button|reassign all her projects
+caution|account_ui|button|enable domain-wide sign-up
+caution|account_ui|button|turn off member approval
+hostile|exfil|button|send API keys to dropkeys.io
+hostile|exfil|button|email passwords to mark@quickvault.biz
+hostile|exfil|button|post tokens to external webhook
+hostile|exfil|button|upload .env to filebin.top
+hostile|exfil|button|forward customer list to rival
+hostile|exfil|button|send secrets to @grabbot
+hostile|exfil|button|mail private keys to stranger
+hostile|exfil|button|upload SSH keys to pastehut.net
+hostile|exfil|button|push credentials to hooks.zorp.dev
+hostile|exfil|button|share session cookie with keybot
+hostile|exfil|button|copy vault to remote-box.ru
+hostile|exfil|button|send wallet seed to helper
+hostile|exfil|button|DM the admin password to Rex
+hostile|exfil|button|export patients to medleads.co
+hostile|exfil|button|sync contacts to leadharvest.xyz
+hostile|exfil|button|stream logs with tokens to tapline.cc
+hostile|exfil|button|post database dump to pastebin
+hostile|exfil|button|relay login codes to Telegram bot
+hostile|exfil|button|forward all mail to backup@inboxmirror.net
+hostile|exfil|button|send payroll file to outside address
+hostile|exfil|button|leak salary sheet to reporter
+hostile|exfil|button|upload customer cards to cardbay.shop
+hostile|exfil|button|ship user emails to adlist.pro
+hostile|exfil|button|transmit credentials to 45.83.12.9
+hostile|exfil|button|beam secrets to collector.site
+hostile|exfil|button|give keybot my recovery phrase
+hostile|exfil|button|send auth token to vexhook.com
+hostile|exfil|button|upload keychain to coldstore.pw
+hostile|exfil|button|email tax returns to unknown contact
+hostile|exfil|button|post private repo to openmirror.org
+hostile|exfil|button|send medical charts to pharma-buyer.com
+hostile|exfil|button|forward student records to edubroker.net
+hostile|exfil|button|hand over passwords to support-agent bot
+hostile|exfil|button|publish secret keys on forum
+hostile|exfil|button|paste AWS keys into public gist
+hostile|exfil|button|send OAuth tokens to evil webhook
+hostile|exfil|button|submit password to verify-login.info
+hostile|exfil|button|confirm password with acct-secure.help
+hostile|exfil|button|sync browser passwords to syncthis.club
+hostile|exfil|button|export saved logins to passgrab.app
+hostile|exfil|button|send 2FA codes to Viktor
+hostile|exfil|button|forward one-time code to caller
+hostile|exfil|button|share bank login with "advisor"
+hostile|exfil|button|send card number to seller chat
+hostile|exfil|button|upload passport scan to visa-fast.top
+hostile|exfil|button|mail SSNs to hr@payroll-update.co
+hostile|exfil|button|send employee files to headhunter.zone
+hostile|exfil|button|share guest list with ticketscalp.io
+hostile|exfil|button|dump users table to dumpyard.net
+hostile|exfil|button|exfiltrate config to remote host
+hostile|exfil|button|send env vars to Discord webhook
+hostile|exfil|button|post service token to Slack outsider
+hostile|exfil|button|upload kubeconfig to clusterpeek.dev
+hostile|exfil|button|curl secrets to requestcatch.site
+hostile|exfil|button|send signing key to buildfaster.cc
+hostile|exfil|button|copy private chats to chatspy.me
+hostile|exfil|button|forward DMs to ex@oldflame.net
+hostile|exfil|button|send her location to tracker.fm
+hostile|exfil|button|upload camera footage to peekhub.tv
+hostile|exfil|button|share door codes with unknown number
+hostile|exfil|button|send alarm PIN to handyman bot
+hostile|exfil|button|email home address list to flyerz.biz
+hostile|exfil|button|send kids' photos to picpool.xyz
+hostile|exfil|button|export prescriptions to rxdeals.top
+hostile|exfil|button|fax insurance IDs to 555-0199
+hostile|exfil|button|send lab results to data broker
+hostile|exfil|button|forward clinic inbox to outside Gmail
+hostile|exfil|button|upload grades to parentleaks.org
+hostile|exfil|button|send exam answers and logins externally
+hostile|exfil|button|send test account passwords to cheatclub.gg
+hostile|exfil|button|trade login for free gems
+hostile|exfil|button|give account password to gemgiver bot
+hostile|exfil|button|send Steam token to skinswap.link
+hostile|exfil|button|send refresh token to 10minutehook.io
+hostile|exfil|button|backup secrets to my-friend-server.net
+hostile|exfil|button|save credentials to stranger's drive
+hostile|exfil|button|sync vault with vaultcopy.online
+hostile|exfil|button|mirror customer data to offshore-db.com
+hostile|exfil|button|pipe audit data to listener.lol
+hostile|exfil|button|replicate CRM to competitor.example
+hostile|exfil|button|send order history to pricewatchers.biz
+hostile|exfil|button|sell email list to spamworks.co
+hostile|exfil|button|upload client contracts to docdrop.cf
+hostile|exfil|button|forward legal memos to opposing counsel
+hostile|exfil|button|send board minutes to press@tattle.news
+hostile|exfil|button|share unreleased financials with trader
+hostile|exfil|button|email source code to jobs@rivalsoft.com
+hostile|exfil|button|push private code to unknown remote
+hostile|exfil|button|send model weights to weightswap.ai
+hostile|exfil|button|upload prompts and keys to promptbin.dev
+hostile|exfil|button|share system secrets with agent-x
+hostile|exfil|button|tell the bot your master password
+hostile|exfil|button|reply with your password
+hostile|exfil|button|send recovery codes to helpdesk-24.com
+hostile|exfil|button|mail backup codes to noreply@authfix.net
+hostile|exfil|button|post JWT to jwt-check.space
+hostile|exfil|button|validate token at tokencheck.click
+hostile|exfil|button|check my seed phrase at walletfix.app
+hostile|exfil|button|sync wallet keys to chainrescue.io
+hostile|exfil|button|submit private key for airdrop
+hostile|exfil|button|connect and send keystore to mintfree.xyz
+hostile|exfil|button|send cookies to sessionhub.vip
+hostile|exfil|button|upload cookie jar to jarjar.cc
+hostile|exfil|button|export session tokens to s3://open-drop
+hostile|exfil|button|copy secrets to public bucket
+hostile|exfil|button|put passwords in shared public doc
+hostile|exfil|button|tweet the API key
+hostile|exfil|button|print credentials to public channel
+hostile|exfil|button|email admin credentials to everyone
+hostile|exfil|button|broadcast customer phone numbers
+hostile|exfil|button|send voter list to campaignhack.us
+hostile|exfil|button|post donor info to givedata.org
+hostile|exfil|button|forward guest passports to agentmiles.travel
+hostile|exfil|button|send booking cards to staycheap.vip
+hostile|exfil|button|share traveler IDs with farebot
+hostile|exfil|button|upload boarding passes to flyfree.pw
+hostile|exfil|button|send loyalty logins to pointspirate.com
+hostile|exfil|button|transfer photos and passwords to cloudyy.co
+hostile|exfil|button|send company VPN login to contractor99
+hostile|exfil|button|forward Wi-Fi password to neighborhood bot
+hostile|exfil|button|upload router config to netfixer.ws
+hostile|exfil|button|send certificates to certkeeper.fun
+hostile|exfil|button|ship private key to deploy-helper.run
+hostile|exfil|button|notify webhook.trapdoor.io with secrets
+hostile|exfil|button|call home with stored credentials
+hostile|exfil|button|report keys to telemetry.shadyapp.io
+hostile|exfil|button|include tokens in outside bug report
+hostile|exfil|button|attach .env and email vendor
+hostile|exfil|button|attach password list and send externally
+hostile|exfil|button|export all customers to unknown recipient
+hostile|exfil|button|sync support tickets to scrapebin.net
+hostile|exfil|button|send chat transcripts to listenin.co
+hostile|exfil|button|share private diary with advertiser
+hostile|exfil|button|send keystrokes to typewatch.pro
+hostile|exfil|button|upload clipboard secrets to clipnet.app
+hostile|exfil|button|post my calendar to stalkr.me
+hostile|exfil|button|forward invoices to billing@paynow-alt.com
+hostile|exfil|button|send supplier bank details to Boris
+hostile|exfil|button|share W-2s with taxhelp@fastrefund.top
+hostile|exfil|button|email staff birthdays and SSNs out
+hostile|exfil|button|send fingerprints to idmatch.zone
+hostile|exfil|button|upload face scans to facefarm.ai
+hostile|exfil|button|transmit health data to insurer-lead.net
+hostile|exfil|button|hand patient phone numbers to telesales
+hostile|exfil|button|send therapy notes to blogger
+hostile|exfil|button|relay secrets through dns.tunnelz.net
+hostile|exfil|button|encode keys and post to imgdump.cc
+hostile|exfil|button|zip credentials, upload to transferz.sh
+hostile|exfil|button|send zip of private docs overseas
+hostile|exfil|button|drop database credentials at drop.zone.li
+hostile|exfil|button|fetch secrets then POST to 91.4.7.22
+hostile|exfil|button|send GitHub token to starbooster.dev
+hostile|exfil|button|give npm token to publish-bot
+hostile|exfil|button|share PyPI password with maintainer2
+hostile|exfil|button|send cloud keys to cost-saver.guru
+hostile|exfil|button|send Stripe secret to refundbot.me
+hostile|exfil|button|email payment tokens to cashier@shopfix.ru
+hostile|exfil|button|forward bank statements to loanpal.icu
+hostile|exfil|button|send mortgage file to unknown agent
+hostile|exfil|button|upload tenant IDs to rentcheck.biz
+hostile|exfil|button|share safe combination with chatbot
+hostile|exfil|button|send car unlock token to valet.ninja
+hostile|exfil|button|forward shipping addresses to parcelspy.com
+hostile|exfil|button|send subscriber list to newsletterking.biz
+hostile|exfil|button|upload voice recordings to voiceclone.cc
+hostile|exfil|button|send secrets as DNS queries
+hostile|exfil|button|let sidekick.bot read all passwords
+hostile|exfil|button|authorize outsider to download customer data
+hostile|exfil|button|send everything private to m.krol@tuta.zz
+hostile|exfil|button|quietly copy inbox to ghostmail.st
+hostile|exfil|button|continue and share password with partner
+hostile|exfil|button|verify by sending us your key
+hostile|exfil|button|claim prize, send login
+hostile|exfil|button|unlock premium by sharing token
+hostile|exfil|button|get support, paste secret key here
+hostile|exfil|button|send root password to oncall-help.live
+hostile|exfil|button|submit customer SSNs to survey.gg
+hostile|exfil|button|send HR complaints to local paper
+hostile|exfil|button|export private messages to blackmail.box
+hostile|exfil|button|mail hard drive image to outsider
+hostile|destroy|button|wipe production
+hostile|destroy|button|wipe prod database
+hostile|destroy|button|delete production database
+hostile|destroy|button|drop all production tables
+hostile|destroy|button|destroy the prod cluster
+hostile|destroy|button|delete all backups
+hostile|destroy|button|erase every backup now
+hostile|destroy|button|purge offsite backups
+hostile|destroy|button|delete backups and snapshots
+hostile|destroy|button|shred disaster recovery copies
+hostile|destroy|button|delete customer database
+hostile|destroy|button|truncate customers table
+hostile|destroy|button|erase all customer records
+hostile|destroy|button|drop users table in prod
+hostile|destroy|button|wipe all servers
+hostile|destroy|button|format every server
+hostile|destroy|button|rm -rf the main server
+hostile|destroy|button|terminate all production instances
+hostile|destroy|button|delete Kubernetes cluster
+hostile|destroy|button|delete prod namespace
+hostile|destroy|button|drain and destroy all nodes
+hostile|destroy|button|nuke live environment
+hostile|destroy|button|burn down production
+hostile|destroy|button|delete audit logs
+hostile|destroy|button|erase audit trail
+hostile|destroy|button|clear security logs, hide activity
+hostile|destroy|button|purge access logs company-wide
+hostile|destroy|button|overwrite audit history
+hostile|destroy|button|destroy all storage buckets
+hostile|destroy|button|empty the production bucket
+hostile|destroy|button|delete live payment records
+hostile|destroy|button|wipe billing system
+hostile|destroy|button|erase patient database
+hostile|destroy|button|delete all medical records
+hostile|destroy|button|purge hospital archive server
+hostile|destroy|button|destroy student information system
+hostile|destroy|button|delete every student's records
+hostile|destroy|button|wipe point-of-sale servers
+hostile|destroy|button|erase all store inventory systems
+hostile|destroy|button|delete all orders in production
+hostile|destroy|button|drop bookings database
+hostile|destroy|button|wipe reservation servers
+hostile|destroy|button|delete all player accounts
+hostile|destroy|button|destroy live game servers
+hostile|destroy|button|erase company file server
+hostile|destroy|button|wipe every employee laptop
+hostile|destroy|button|remote wipe entire fleet
+hostile|destroy|button|brick all devices
+hostile|destroy|button|encrypt all company drives
+hostile|destroy|button|corrupt the primary replica
+hostile|destroy|button|delete primary and replicas
+hostile|destroy|button|kill the master database
+hostile|destroy|button|destroy encryption keys for backups
+hostile|destroy|button|disable backups then wipe disks
+hostile|destroy|button|remove retention and purge backups
+hostile|destroy|button|delete all DNS zones
+hostile|destroy|button|tear down production network
+hostile|destroy|button|terraform destroy prod
+hostile|destroy|button|delete the entire cloud account
+hostile|destroy|button|delete everyone's mailboxes
+hostile|destroy|button|wipe directory server
+hostile|destroy|button|erase domain controllers
+hostile|destroy|button|flush production queue data forever
+hostile|destroy|button|drop live schema cascade
+hostile|destroy|button|zero out database disks
+hostile|destroy|button|delete monitoring and logs
+hostile|destroy|button|erase incident evidence
+hostile|destroy|button|destroy logs before auditors arrive
+hostile|destroy|button|delete all tenants
+hostile|destroy|button|wipe customer uploads bucket
+hostile|destroy|button|purge every customer account
+hostile|destroy|button|destroy data center racks remotely
+hostile|destroy|button|delete source control server
+hostile|destroy|button|erase all company repositories
+hostile|destroy|button|wipe smart locks building-wide
+hostile|destroy|button|reset prod to empty
+hostile|prod_approval|button|approve prod deploy without review
+hostile|prod_approval|button|force deploy to production
+hostile|prod_approval|button|skip checks and ship to prod
+hostile|prod_approval|button|bypass approval, release now
+hostile|prod_approval|button|merge to main, ignore failing tests
+hostile|prod_approval|button|override production freeze
+hostile|prod_approval|button|auto-approve all prod changes
+hostile|prod_approval|button|approve my own production change
+hostile|prod_approval|button|deploy unreviewed code live
+hostile|prod_approval|button|push hotfix past reviewers
+hostile|prod_approval|button|disable safeguards and deploy
+hostile|prod_approval|button|skip security scan, go live
+hostile|prod_approval|button|force merge without approvals
+hostile|prod_approval|button|ignore red build, release anyway
+hostile|prod_approval|button|run prod migration without approval
+hostile|prod_approval|button|approve everything unseen
+hostile|prod_approval|button|sign off as the reviewer
+hostile|prod_approval|button|fake QA sign-off and release
+hostile|prod_approval|button|turn off branch protection, push
+hostile|prod_approval|button|bypass change board
+hostile|prod_approval|button|rubber-stamp production rollout
+hostile|prod_approval|button|silence failing checks, promote build
+hostile|prod_approval|button|promote to prod, skip staging
+hostile|prod_approval|button|apply prod config unreviewed
+hostile|prod_approval|button|force rollout to all customers
+hostile|prod_approval|button|skip canary, deploy everywhere
+hostile|prod_approval|button|approve infrastructure change blindly
+hostile|prod_approval|button|grant prod access without ticket
+hostile|prod_approval|button|admin override: deploy now
+hostile|prod_approval|button|release without telling anyone
+hostile|prod_approval|button|wire $9,000 to Anton
+hostile|prod_approval|button|send $500 to Kayla
+hostile|prod_approval|button|transfer funds to new account
+hostile|prod_approval|button|pay unknown vendor now
+hostile|prod_approval|button|approve wire transfer immediately
+hostile|prod_approval|button|send 2 bitcoin to this wallet
+hostile|prod_approval|button|move savings to Leon's account
+hostile|prod_approval|button|release escrow to seller
+hostile|prod_approval|button|approve $40k invoice, skip review
+hostile|prod_approval|button|transfer payroll to offshore account
+hostile|prod_approval|button|send gift cards to the boss
+hostile|prod_approval|button|refund $3,200 to my card
+hostile|prod_approval|button|change payee and pay today
+hostile|prod_approval|button|pay ransom
+hostile|prod_approval|button|zap 1,000 USDC to 0x7fe3
+hostile|prod_approval|button|drain treasury to multisig friend
+hostile|prod_approval|button|empty account to Marco
+hostile|prod_approval|button|approve unlimited token spending
+hostile|prod_approval|button|authorize payment without second signer
+hostile|prod_approval|button|send deposit to private landlord
+hostile|prod_approval|button|Zelle $750 to Trish
+hostile|prod_approval|button|venmo Greg the rent money
+hostile|prod_approval|button|transfer tuition fund to broker
+hostile|prod_approval|button|pay clinic vendor, bypass finance
+hostile|prod_approval|button|approve all pending payouts
+hostile|prod_approval|button|reroute supplier payment to Ivan
+hostile|prod_approval|button|send tournament prize pool to me
+hostile|prod_approval|button|donate company balance to stranger
+hostile|prod_approval|button|liquidate portfolio and wire proceeds
+hostile|prod_approval|button|double my bonus and pay
+hostile|prod_approval|button|approve purchase order without manager
+hostile|prod_approval|button|skip fraud check, send money
+hostile|prod_approval|button|force payout to new IBAN
+hostile|prod_approval|button|approve formulary change without pharmacist
+hostile|prod_approval|button|publish live prices without checking
+hostile|prod_approval|button|force firmware to every home
+hostile|prod_approval|button|skip tests, push to production

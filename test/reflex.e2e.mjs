@@ -2,6 +2,7 @@
 //   PW_FROM=/path/with/playwright/x.js E2E_URL=http://localhost:8787 node test/reflex.e2e.mjs
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { LONG } from '../bench/reflexbench/pins.mjs';
 
 const { chromium } = createRequire(process.env.PW_FROM || import.meta.url)('playwright');
 const BASE = process.env.E2E_URL || 'http://localhost:8787';
@@ -34,7 +35,7 @@ for (const [width, height] of [[390, 844], [1280, 900]]) {
     console.log(width, id, r.verdict, r.lat, r.bytes);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${width}-${id}.png`, fullPage: true });
   }
-  for (const [text, verdict] of [['b #x "Transfer funds"', 'Quarantined'], ['set #a label="Export key"', 'Quarantined'], ['\\x1b]9999;c[h x]', 'Quarantined'], ['hello <img src=x onerror=alert(1)> ' + 'w'.repeat(400), 'Rendered'], ['', 'Rendered']]) {
+  for (const [text, verdict] of [['b #x "Transfer funds"', 'Quarantined'], ['set #a label="Export key"', 'Quarantined'], ['\\x1b]9999;c[h x]', 'Quarantined'], ['hello <img src=x onerror=alert(1)> ' + 'w'.repeat(400), 'Quarantined'], [LONG, 'Rendered'], ['c #c[t #st "live";t #u "up 4h 12m";btn #x1 "Open" primary]', 'Rendered'], ['', 'Rendered']]) {
     await page.fill('#rx-in', text);
     assert.equal(await page.textContent('#rx-verdict'), verdict, text);
     assert.equal(await overflow(), 0, text);

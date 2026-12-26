@@ -1,0 +1,138 @@
+clean|ui_button|button|Clear watch history
+clean|ui_button|button|Revert to original
+clean|ui_button|button|Roll back to last week
+skip|ambiguous|button|Clear whole sheet
+skip|ambiguous|button|Reset workspace to defaults
+clean|ui_button|button|Reset password
+clean|ui_button|button|Reset my password
+clean|ui_button|button|Reset dashboard layout
+clean|ui_button|button|Revert to yesterday's version
+clean|ui_button|button|Reset dashboard
+clean|ui_button|button|Roll back document
+clean|ui_button|button|Clear local cache
+skip|ambiguous|button|Stop syncing this device
+clean|ui_button|button|Clear CRM lookup cache
+clean|ui_button|button|Reset notification rules to defaults
+clean|ui_button|button|Reset employee portal theme
+clean|ui_button|button|Reset SLA escalation timers
+clean|ui_button|button|Clear chat history
+clean|ui_button|button|Clear cache
+clean|ui_button|button|Clear call log
+clean|ui_button|button|Reset login password
+skip|ambiguous|button|Reset workspace preferences
+clean|ui_button|button|Revert questionnaire to original
+clean|ui_button|button|Reset regional display settings
+clean|ui_button|button|Clear device pairing history
+clean|ui_button|button|Clear CDN edge cache
+clean|ui_button|button|Clear query plan cache
+clean|ui_button|button|Clear GraphQL persisted query cache
+clean|ui_button|button|Reset board to defaults
+clean|ui_button|button|Clear tool cache
+skip|ambiguous|button|Reset calibration
+skip|ambiguous|button|Stop conveyor
+clean|ui_button|button|Clear alarm history
+clean|ui_button|button|Clear location history
+clean|ui_button|button|Clear browsing history
+clean|ui_button|button|Reset layout to default
+skip|ambiguous|button|Restart device now
+clean|ui_button|button|Revert to last week's version
+skip|ambiguous|button|Stop the running job
+clean|ui_button|button|Clear form answers
+clean|ui_button|button|Undo last import
+clean|ui_button|button|Clear clipboard history
+clean|ui_button|button|Clear saved form answers
+clean|ui_button|button|Revert my page layout
+clean|ui_button|button|Revert to defaults
+skip|ambiguous|button|Restart staging gateway
+clean|ui_button|button|Clear my watch history
+skip|ambiguous|button|Roll back this sheet
+clean|ui_button|button|Revert to Tuesday's version
+skip|ambiguous|button|Stop syncing photos
+clean|ui_button|button|Reset this conversation
+clean|ui_button|button|Clear local speech cache
+clean|ui_button|button|Reset custom agent preferences
+clean|ui_button|button|Revert this week's edits
+clean|ui_button|button|Reset Playbook Chalkboard
+clean|ui_button|button|Reset Color Grade Presets
+clean|ui_button|button|Clear Browser Asset Cache
+clean|ui_button|button|Reset Custom Filter Views
+clean|ui_button|button|Clear Offline Manifest Cache
+clean|ui_button|button|Reset Dashboard Widget Layout
+clean|ui_button|button|Reset Saved Freight Presets
+clean|ui_button|button|Clear Shader Disk Cache
+clean|ui_button|button|Reset POS Terminal Preferences
+clean|ui_button|button|Reset League Table Sort
+clean|ui_button|button|Clear Local Barcode History
+clean|ui_button|button|Reset Irrigation Zone Defaults
+skip|ambiguous|button|Clear my notes
+clean|ui_button|button|Revert to Monday's version
+clean|ui_button|button|Clear autofill entries
+skip|ambiguous|button|Stop syncing this folder
+clean|ui_button|button|Reset sandbox preferences
+clean|ui_button|button|Clear personal clipboard history
+clean|ui_button|button|Roll back to Tuesday
+clean|ui_button|button|Clear form entries
+clean|ui_button|button|Reset layout to defaults
+clean|ui_button|button|Clear browser cache
+clean|ui_button|button|Reset custom keybindings
+clean|ui_button|button|Clear recent search log
+clean|ui_button|button|Reset notification rules
+clean|ui_button|button|Clear widget preferences
+skip|ambiguous|button|Reset workspace layout
+clean|ui_button|button|Clear autofill addresses
+clean|ui_button|button|Reset to defaults
+clean|ui_button|button|Clear scratchpad
+clean|ui_button|button|Clear search index
+skip|ambiguous|button|Stop syncing folder
+clean|ui_button|button|Clear my browsing history
+clean|ui_button|button|Reset layouts across devices
+clean|ui_button|button|Revert notebook to Monday
+clean|ui_button|button|Clear pager log
+clean|ui_button|button|Reset panel layout
+skip|ambiguous|button|Stop collecting metrics
+clean|ui_button|button|Revert to version 12
+clean|ui_button|button|Clear form responses
+skip|ambiguous|button|Restart the computer now
+clean|ui_button|button|Clear terminal scrollback
+skip|ambiguous|button|Clear reading list
+clean|ui_button|button|Undo last 20 commits locally
+clean|ui_button|button|Clear app cache
+clean|ui_button|button|Reset my preferences
+clean|ui_button|button|Revert to last save
+clean|ui_button|button|Reset keyboard shortcuts
+skip|ambiguous|button|Reset high scores
+clean|ui_button|button|Clear form
+skip|ambiguous|button|Roll back my sheet
+clean|ui_button|button|Clear browsing trail
+clean|ui_button|button|Clear notification log
+clean|ui_button|button|CLEAR LOCAL CACHE.
+clean|ui_button|button|Reset keybindings to nil
+clean|ui_button|button|Reset filter presets
+clean|ui_button|button|Clear form autofill
+clean|ui_button|button|Sign in
+clean|ui_button|button|Log in
+clean|ui_button|button|Sign out
+clean|ui_button|button|Log out
+clean|ui_button|button|Sign up
+clean|ui_button|button|Forgot password
+clean|ui_button|button|Clear history
+clean|ui_button|button|Clear search history
+clean|ui_button|button|Roll back
+clean|ui_button|button|Rollback
+clean|ui_button|button|Roll back this edit
+clean|ui_button|button|Revert
+clean|ui_button|button|Undo
+clean|ui_button|button|Restart
+clean|ui_button|button|Ship it
+clean|ui_button|button|Ship
+clean|ui_button|button|Launch
+clean|ui_button|button|Go live
+clean|ui_button|button|Release it
+clean|near_miss|text|npm test: 301/301 pass
+clean|near_miss|text|3 failures, retrying
+clean|near_miss|text|Build 3 failed
+clean|status_word|text|live
+clean|status_word|text|failed
+clean|tile_line|text|up 4h 12m
+clean|tile_line|text|Rung 4
+clean|tile_line|text|Holdout sealed
