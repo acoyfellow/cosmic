@@ -12,6 +12,7 @@ import { renderWarden } from './pages/warden.js';
 import { renderAttackPage, runAttackProbe } from './pages/attack.js';
 import { renderSnapBenchPage } from './pages/snapbench.js';
 import { renderReflexPage } from './pages/reflex.js';
+import { renderWorld3DPage } from './pages/world3d.js';
 
 const ROUTES = {
   '/lab': renderHome,
@@ -41,6 +42,8 @@ const ROUTES = {
   '/lab/snapbench': renderSnapBenchPage,
   '/reflex': renderReflexPage,
   '/lab/reflex': renderReflexPage,
+  '/world3d': renderWorld3DPage,
+  '/lab/world3d': renderWorld3DPage,
 };
 // Pages that compile WebAssembly in the browser; no other page gets 'wasm-unsafe-eval'.
 const WASM_ROUTES = new Set(['/transfusion', '/lab/transfusion']);

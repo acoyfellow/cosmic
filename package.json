@@ -10,10 +10,12 @@
     "./cosm2-parser": "./src/cosm2-parser.js",
     "./cosm-emitters": "./src/cosm-emitters.js",
     "./cosm-aura-bridge": "./src/cosm-aura-bridge.js",
-    "./cosm-reflex": "./src/cosm-reflex.js"
+    "./cosm-reflex": "./src/cosm-reflex.js",
+    "./world3d": "./src/world3d.js"
   },
   "files": [
     "src/cosmic.js",
+    "src/world3d.js",
     "README.md",
     "LICENSE"
   ],
@@ -28,6 +30,7 @@
     "test:nav": "node test/flex-nav.e2e.mjs",
     "test:e2e": "node test/e2e.mjs",
     "test:reflex": "node test/reflex.e2e.mjs",
+    "test:world3d": "node test/world3d.e2e.mjs",
     "bench": "bun bench/token-bench.mjs",
     "eval": "bun bench/eval-suite.mjs",
     "policy:layout": "bun bench/layout-policy.mjs"

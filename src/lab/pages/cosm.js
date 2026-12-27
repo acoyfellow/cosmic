@@ -100,7 +100,7 @@ export function renderCosmPage({ version = '' } = {}) {
   @media(max-width:760px){.lab{grid-template-columns:1fr}}
   textarea,pre{margin:0;background:var(--color-kumo-recessed);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:12px;font:400 12.5px/1.5 "Google Sans Code",monospace;width:100%;overflow:auto}
   textarea{min-height:175px;resize:vertical}
-  .btn{background:#262320;color:var(--fg);border:1px solid #3a3632;border-radius:8px;padding:8px 13px;font:600 12.5px/1 inherit;cursor:pointer}
+  .btn{background:var(--color-kumo-recessed);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 13px;font:600 12.5px/1 inherit;cursor:pointer}
   .btn.pri{background:var(--brand);color:#141312;border-color:var(--brand)}
   .bar-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
   details summary{cursor:pointer;font-weight:600;color:var(--brand);font-size:13.5px}

@@ -3,7 +3,7 @@ export { TransfusionRoom } from './transfusion-room.js';
 import { expandCosmComponents, cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, cosmicApp } from './cosm.js';
 import { LOCK_AURA_MOODS, LOCK_AURA_PALETTE, clamp01, hexToRgb, rgba, normalizeRadii, offsetRectRadii, superellipsePoint, roundedRectPath, createPerimSampler, perimSample, strokePerimArc, paintLockAuraFrame, tintPalette, buildWorkerSource, normalizeLockAuraState, mountLockAura } from './lock-aura.js';
 import { handleLab } from './lab/index.js';
-import { AURA_BRIDGE_JS, EMITTERS_JS, REFLEX_JS } from './served-modules.js';
+import { AURA_BRIDGE_JS, EMITTERS_JS, REFLEX_JS, WORLD3D_JS } from './served-modules.js';
 import { FLEX_CSS, FLEX_INIT, FLEX_JS, flexNav } from './flex-nav.js';
 import { embedWcJS, embedKumoCSS } from './embed-wc.js';
 // cosmic — Cloudflare Worker serving the self-rendered cosmic site, PWA shell and indexing files.
@@ -623,6 +623,7 @@ const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
   <url><loc>${ORIGIN}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
   <url><loc>${ORIGIN}/cosm</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${ORIGIN}/reflex</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>${ORIGIN}/world3d</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${ORIGIN}/snapbench</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${ORIGIN}/drag-filter</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${ORIGIN}/realm</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
@@ -641,6 +642,7 @@ const LLMS = `# cosmic
 - [Drag to Filter](${ORIGIN}/drag-filter): 20,000-grain fine-sand histogram to timeline morph
 - [3D Store](/realm): Walkable 3D e-commerce demo with 100/100 SEO and A11y (${ORIGIN}/realm)
 - [MCP Apps Endpoint](${ORIGIN}/mcp): Streamable HTTP JSON-RPC 2.0 server (cosmic_render + cosmic_emit_event)
+- [3D Engine](${ORIGIN}/world3d.js): Plain ESM WebGL2/WebGL1 engine (createWorld3D, Frame) with shadows, bloom, day and night, terrain, sea and grass. Demo: ${ORIGIN}/world3d
 - [ESM Library](${ORIGIN}/cosmic.js): Plain ESM module exporting row, col, solveLayout, cosmToJson, and SEO primitives
 - [Source Repository](${REPO}): MIT-licensed source code and benchmarks
 
@@ -898,7 +900,8 @@ export default {
       case '/cosm-emitters.js':
       case '/cosm-reflex.js':
       case '/cosm-aura-bridge.js':
-        return send({ '/cosm-emitters.js': EMITTERS_JS, '/cosm-reflex.js': REFLEX_JS, '/cosm-aura-bridge.js': AURA_BRIDGE_JS }[p], 'application/javascript; charset=utf-8', { 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
+      case '/world3d.js':
+        return send({ '/cosm-emitters.js': EMITTERS_JS, '/cosm-reflex.js': REFLEX_JS, '/cosm-aura-bridge.js': AURA_BRIDGE_JS, '/world3d.js': WORLD3D_JS }[p], 'application/javascript; charset=utf-8', { 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
       case '/cosmic.js':
         return send(librarySource(), 'text/javascript; charset=utf-8', { ...short, 'access-control-allow-origin': '*' });
       case '/embed.js':

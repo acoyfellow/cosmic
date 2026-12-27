@@ -61,6 +61,16 @@ Add `https://cosmic.customer0.dev/mcp` and call `cosmic_render`:
 <cosmic-app renderer="kumo" spec='{"type":"col","children":[{"type":"heading","text":"Live"}]}'></cosmic-app>
 ```
 
+### 3. 3D worlds
+`https://cosmic.customer0.dev/world3d.js` is a 3D engine in one file: shadows, bloom, day and night, terrain, sea, grass, lights and particles, on WebGL2 or WebGL1. [See it running](https://cosmic.customer0.dev/world3d).
+```js
+import { createWorld3D } from 'https://cosmic.customer0.dev/world3d.js';
+
+const world = createWorld3D(canvas, { terrain: { heightFn: (x, z) => 4 - (x * x + z * z) / 300, radius: 60 }, sea: true });
+world.setSun({ time: 0.35 }).setCamera([9, 8, 9], [0, 5, 0]);
+world.begin().box([0, 5, 0], [1, 1, 1], '#e07b2c').render(0);
+```
+
 ## Verify locally
 
 ```bash
