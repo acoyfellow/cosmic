@@ -23,13 +23,14 @@ jobs:
           node-version: 22
       - run: npm install --no-save --no-package-lock playwright@1.66.1 wrangler@4.177.0
       - run: npx playwright install --with-deps chromium
-      - name: Run the /reflex browser test against a local Worker
+      - name: Run the /reflex and /world3d browser tests against a local Worker
         env:
           WRANGLER_SEND_METRICS: "false"
         run: |
           npx wrangler dev test/dev-worker.js --local --port 8787 > wrangler.log 2>&1 &
           curl -sf -o /dev/null --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8787/reflex || { cat wrangler.log; exit 1; }
           npm run test:reflex || { cat wrangler.log; exit 1; }
+          npm run test:world3d || { cat wrangler.log; exit 1; }
 
   deploy:
     needs: [test, reflex-browser]

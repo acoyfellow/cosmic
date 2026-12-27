@@ -186,7 +186,7 @@ test('createWorld3D says why it cannot start', () => {
 test('/world3d.js is the exact module, with no imports', async () => {
   const res = await get('/world3d.js'), body = await res.text();
   assert.equal(res.status, 200);
-  assert.match(res.headers.get('content-type'), /javascript/);
+  assert.equal(res.headers.get('content-type'), 'text/javascript; charset=utf-8');
   assert.equal(res.headers.get('access-control-allow-origin'), '*');
   assert.equal(body, read('world3d.js'), 'run npm run build:reflex');
   assert.doesNotMatch(body.replace(/^\/\/.*$/gm, ''), /\bimport\b|\brequire\(/);

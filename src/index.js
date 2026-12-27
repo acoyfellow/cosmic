@@ -900,8 +900,9 @@ export default {
       case '/cosm-emitters.js':
       case '/cosm-reflex.js':
       case '/cosm-aura-bridge.js':
+        return send({ '/cosm-emitters.js': EMITTERS_JS, '/cosm-reflex.js': REFLEX_JS, '/cosm-aura-bridge.js': AURA_BRIDGE_JS }[p], 'application/javascript; charset=utf-8', { 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
       case '/world3d.js':
-        return send({ '/cosm-emitters.js': EMITTERS_JS, '/cosm-reflex.js': REFLEX_JS, '/cosm-aura-bridge.js': AURA_BRIDGE_JS, '/world3d.js': WORLD3D_JS }[p], 'application/javascript; charset=utf-8', { 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
+        return send(WORLD3D_JS, 'text/javascript; charset=utf-8', { 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
       case '/cosmic.js':
         return send(librarySource(), 'text/javascript; charset=utf-8', { ...short, 'access-control-allow-origin': '*' });
       case '/embed.js':
