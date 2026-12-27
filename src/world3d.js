@@ -66,30 +66,37 @@ export function lookAt(eye, target) {
   return { matrix, right, up, forward: scale3(back, -1) };
 }
 
-/** Forward, up and side axes for a heading. Yaw turns +x toward +z, so yaw = Math.atan2(dz, dx). Pitch lifts the nose. */
-function basis(yaw = 0, pitch = 0, roll = 0) {
+const _x = [0, 0, 0], _y = [0, 0, 0], _z = [0, 0, 0], _p = [0, 0, 0], _a = [0, 0, 0], _b = [0, 0, 0], EMPTY = {};
+
+/** Write forward, up and side axes into x, y, z (optionally scaled by sc). Yaw turns +x toward +z; pitch lifts the nose. */
+function writeBasis(yaw = 0, pitch = 0, roll = 0, x, y, z, sc = 1) {
   const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-  const forward = [cy * cp, sp, sy * cp];
-  let up = [-cy * sp, cp, -sy * sp], side = [-sy, 0, cy];
+  x[0] = cy * cp * sc; x[1] = sp * sc; x[2] = sy * cp * sc;
+  const ux = -cy * sp, uy = cp, uz = -sy * sp, sx = -sy, sz = cy;
   if (roll) {
-    const c = Math.cos(roll), s = Math.sin(roll), u = up;
-    up = [0, 1, 2].map((i) => u[i] * c + side[i] * s);
-    side = [0, 1, 2].map((i) => side[i] * c - u[i] * s);
+    const c = Math.cos(roll), s = Math.sin(roll);
+    y[0] = (ux * c + sx * s) * sc; y[1] = uy * c * sc; y[2] = (uz * c + sz * s) * sc;
+    z[0] = (sx * c - ux * s) * sc; z[1] = -uy * s * sc; z[2] = (sz * c - uz * s) * sc;
+  } else {
+    y[0] = ux * sc; y[1] = uy * sc; y[2] = uz * sc;
+    z[0] = sx * sc; z[1] = 0; z[2] = sz * sc;
   }
-  return [forward, up, side];
 }
 
 /** A local coordinate frame: +x forward, +y up, +z to the side. Build a character in it, then move the frame. */
 export class Frame {
-  constructor(x = 0, y = 0, z = 0, yaw = 0, scale = 1, pitch = 0, roll = 0) { this.set(x, y, z, yaw, scale, pitch, roll); }
+  constructor(x = 0, y = 0, z = 0, yaw = 0, scale = 1, pitch = 0, roll = 0) {
+    this.set(x, y, z, yaw, scale, pitch, roll);
+  }
 
   set(x, y, z, yaw = 0, scale = 1, pitch = 0, roll = 0) {
-    const [forward, up, side] = basis(yaw, pitch, roll);
+    const forward = [0, 0, 0], up = [0, 0, 0], side = [0, 0, 0];
+    writeBasis(yaw, pitch, roll, forward, up, side, scale);
     this.origin = [x, y, z];
     this.scale = scale;
-    this.forward = scale3(forward, scale);
-    this.up = scale3(up, scale);
-    this.side = scale3(side, scale);
+    this.forward = forward;
+    this.up = up;
+    this.side = side;
     return this;
   }
 
@@ -188,38 +195,52 @@ export function createOvalMesh(segments = 14, rings = 9) {
 }
 
 /** Indices of a round grid: `spokes` + 1 columns of `rings` points, center first. */
-function polarIndices(rings, spokes) {
+function polarIndices(rings, spokes, openCenter = false) {
   const indices = [];
   for (let s = 0; s < spokes; s++) {
     for (let r = 0; r < rings - 1; r++) {
       const q = s * rings + r, next = q + rings;
-      if (r > 0) indices.push(q, next, q + 1);
+      if (r > 0 || openCenter) indices.push(q, next, q + 1);
       indices.push(next, next + 1, q + 1);
     }
   }
   return indices;
 }
 
+/** Build one angular column of a heightFn terrain. */
+function writeHeightColumn(s, spokes, radii, radius, heightFn, colorFn, positions, normals, tints) {
+  const rings = radii.length - 1, step = radius / rings / 2;
+  const angle = (s % spokes) / spokes * TAU, c = Math.cos(angle), sn = Math.sin(angle);
+  let i = s * radii.length;
+  for (let r = 0; r < radii.length; r++, i++) {
+    const d = radii[r], x = c * d, z = sn * d, y = heightFn(x, z);
+    const nx = heightFn(x - step, z) - heightFn(x + step, z), ny = 2 * step, nz = heightFn(x, z - step) - heightFn(x, z + step);
+    const inv = 1 / (Math.hypot(nx, ny, nz) || 1);
+    const p3 = i * 3;
+    positions[p3] = x; positions[p3 + 1] = y; positions[p3 + 2] = z;
+    normals[p3] = nx * inv; normals[p3 + 1] = ny * inv; normals[p3 + 2] = nz * inv;
+    if (colorFn) {
+      const tint = colorFn(x, z, y, 1 - ny * inv), p4 = i * 4;
+      if (tint) { tints[p4] = tint[0]; tints[p4 + 1] = tint[1]; tints[p4 + 2] = tint[2]; tints[p4 + 3] = tint[3] ?? 1; }
+      else { tints[p4] = 0; tints[p4 + 1] = 0; tints[p4 + 2] = 0; tints[p4 + 3] = 0; }
+    }
+  }
+}
+
 /**
  * A round heightfield. heightFn(x, z) gives the height. colorFn(x, z, height, slope), if given, returns [r, g, b, amount]
  * to paint over the built-in grass, rock and sand; the result is in `tints`.
  */
-export function createTerrainMesh({ heightFn, radius = 100, rings = 120, spokes = 256, colorFn }) {
-  const count = (rings + 1) * (spokes + 1), step = radius / rings / 2;
+export function createTerrainMesh({ heightFn, radius = 100, rings = 120, spokes = 256, radii, colorFn }) {
+  const rads = radii || Array.from({ length: rings + 1 }, (_, r) => r / rings * radius);
+  const colVerts = rads.length, count = colVerts * (spokes + 1);
   const positions = new Float32Array(count * 3), normals = new Float32Array(count * 3), tints = new Float32Array(count * 4);
-  for (let s = 0, i = 0; s <= spokes; s++) {
-    // The last column repeats the first exactly, so there is no seam
-    const angle = (s % spokes) / spokes * TAU, c = Math.cos(angle), sn = Math.sin(angle);
-    for (let r = 0; r <= rings; r++, i++) {
-      const d = r / rings * radius, x = c * d, z = sn * d, y = heightFn(x, z);
-      const n = normalize([heightFn(x - step, z) - heightFn(x + step, z), 2 * step, heightFn(x, z - step) - heightFn(x, z + step)]);
-      positions.set([x, y, z], i * 3);
-      normals.set(n, i * 3);
-      const tint = colorFn && colorFn(x, z, y, 1 - n[1]);
-      if (tint) tints.set([tint[0], tint[1], tint[2], tint[3] ?? 1], i * 4);
-    }
-  }
-  return { positions, normals, tints, indices: polarIndices(rings + 1, spokes) };
+  for (let s = 0; s < spokes; s++) writeHeightColumn(s, spokes, rads, radius, heightFn, colorFn, positions, normals, tints);
+  const seam = spokes * colVerts;
+  positions.copyWithin(seam * 3, 0, colVerts * 3);
+  normals.copyWithin(seam * 3, 0, colVerts * 3);
+  tints.copyWithin(seam * 4, 0, colVerts * 4);
+  return { positions, normals, tints, indices: polarIndices(colVerts, spokes, rads[0] > 0), radii: rads, spokes, colVerts, extraSize: 4 };
 }
 
 /** Grass tufts as [x, y, z, random] rows. Skips steep ground, ground near the sea, and wherever filter(x, z, y) is false. */
@@ -238,10 +259,20 @@ export function scatterGrass({ heightFn, radius, count = 14000, above = -Infinit
 // ---------- instances ----------
 
 /**
- * Floats per instance. Three axis rows with the position in w, then color + glow, then taper, sway, gloss, sway base:
+ * Floats per instance. Three axis rows with the position in w, then color + glow, then taper, sway, gloss, sway base / material:
  *   xAxis.xyz, x | yAxis.xyz, y | zAxis.xyz, z | r, g, b, glow | taper, sway, gloss, base
+ * Taper narrows the +y end (p.y = +0.5 scales xz by taper; p.y = -0.5 stays 1.0).
  */
 export const INSTANCE_FLOATS = 20;
+
+/**
+ * Floats per custom animated mesh instance:
+ *   x, y, z, scale | r, g, b, yaw | phase, lean, glow, seed
+ */
+export const MESH_FLOATS = 12;
+
+/** Floats per grass tuft instance: x, y, z, random. */
+export const GRASS_FLOATS = 4;
 
 /** A growing Float32Array of instances, ready to upload. */
 export class InstanceBuffer {
@@ -252,8 +283,8 @@ export class InstanceBuffer {
 
   clear() { this.count = 0; }
 
-  /** Axes are full-length edge vectors. The part narrows to `taper` at the +y end. */
-  push(xAxis, yAxis, zAxis, position, color, { glow = 0, taper = 1, sway = 0, gloss = 0.3, base = 0 } = {}) {
+  /** Axes are full-length edge vectors. `taper` narrows the +y end (p.y = +0.5); -y stays full width. */
+  push(xAxis, yAxis, zAxis, position, color, opts = EMPTY) {
     let i = this.count++ * INSTANCE_FLOATS;
     if (i === this.data.length) {
       const bigger = new Float32Array(Math.max(INSTANCE_FLOATS, this.data.length * 2));
@@ -264,53 +295,90 @@ export class InstanceBuffer {
     d[i++] = xAxis[0]; d[i++] = xAxis[1]; d[i++] = xAxis[2]; d[i++] = position[0];
     d[i++] = yAxis[0]; d[i++] = yAxis[1]; d[i++] = yAxis[2]; d[i++] = position[1];
     d[i++] = zAxis[0]; d[i++] = zAxis[1]; d[i++] = zAxis[2]; d[i++] = position[2];
-    d[i++] = rgb[0]; d[i++] = rgb[1]; d[i++] = rgb[2]; d[i++] = glow;
-    d[i++] = taper; d[i++] = sway; d[i++] = gloss; d[i++] = base;
+    d[i++] = rgb[0]; d[i++] = rgb[1]; d[i++] = rgb[2]; d[i++] = opts.glow ?? 0;
+    d[i++] = opts.taper ?? 1; d[i++] = opts.sway ?? 0; d[i++] = opts.gloss ?? 0.3; d[i++] = opts.material ?? opts.base ?? 0;
   }
 }
 
+function frameV(f, v, s) {
+  const ff = f.forward, fu = f.up, fs = f.side, x = v[0] * s, y = v[1] * s, z = v[2] * s;
+  v[0] = ff[0] * x + fu[0] * y + fs[0] * z; v[1] = ff[1] * x + fu[1] * y + fs[1] * z; v[2] = ff[2] * x + fu[2] * y + fs[2] * z;
+}
+function frameP(f, p, o) {
+  const ff = f.forward, fu = f.up, fs = f.side, fo = f.origin, x = p[0], y = p[1], z = p[2];
+  o[0] = fo[0] + (ff[0] * x + fu[0] * y + fs[0] * z); o[1] = fo[1] + (ff[1] * x + fu[1] * y + fs[1] * z); o[2] = fo[2] + (ff[2] * x + fu[2] * y + fs[2] * z);
+}
+
 /** Add a box or oval centered at `position`. opts: frame, yaw, pitch, roll, and the InstanceBuffer.push() look options. */
-export function pushSolid(buffer, position, size, color, opts = {}) {
-  const [x, y, z] = basis(opts.yaw, opts.pitch, opts.roll), f = opts.frame;
-  // A zero-width side has no normal, so keep a hair of thickness
-  const axes = [x, y, z].map((axis, i) => {
-    const a = scale3(axis, Math.max(1e-4, size[i]));
-    return f ? f.v(a[0], a[1], a[2]) : a;
-  });
-  buffer.push(axes[0], axes[1], axes[2], f ? f.p(position[0], position[1], position[2]) : position, color, opts);
+export function pushSolid(buffer, position, size, color, opts = EMPTY) {
+  writeBasis(opts.yaw, opts.pitch, opts.roll, _x, _y, _z);
+  const f = opts.frame, sx = Math.max(1e-4, size[0]), sy = Math.max(1e-4, size[1]), sz = Math.max(1e-4, size[2]);
+  if (f) {
+    if (f instanceof Frame && f.p === Frame.prototype.p && f.v === Frame.prototype.v) {
+      frameV(f, _x, sx); frameV(f, _y, sy); frameV(f, _z, sz); frameP(f, position, _p);
+      buffer.push(_x, _y, _z, _p, color, opts);
+    } else {
+      buffer.push(
+        f.v(_x[0] * sx, _x[1] * sx, _x[2] * sx),
+        f.v(_y[0] * sy, _y[1] * sy, _y[2] * sy),
+        f.v(_z[0] * sz, _z[1] * sz, _z[2] * sz),
+        f.p(position[0], position[1], position[2]),
+        color, opts,
+      );
+    }
+  } else {
+    _x[0] *= sx; _x[1] *= sx; _x[2] *= sx; _y[0] *= sy; _y[1] *= sy; _y[2] *= sy; _z[0] *= sz; _z[1] *= sz; _z[2] *= sz;
+    buffer.push(_x, _y, _z, position, color, opts);
+  }
+}
+
+function writeLimb(a, b, radius, overlap, x, y, z, c) {
+  const gx = b[0] - a[0], gy = b[1] - a[1], gz = b[2] - a[2], len = Math.sqrt(gx * gx + gy * gy + gz * gz);
+  let ux = 0, uy = 1, uz = 0;
+  if (len > 1e-6) { const inv = 1 / len; ux = gx * inv; uy = gy * inv; uz = gz * inv; }
+  let cx = uz, cy = 0, cz = -ux;
+  if (Math.abs(uy) > 0.9) { cx = 0; cy = -uz; cz = uy; }
+  const cl = 1 / (Math.sqrt(cx * cx + cy * cy + cz * cz) || 1), d = radius * 2, yl = Math.max(1e-4, len * overlap);
+  cx *= cl; cy *= cl; cz *= cl;
+  x[0] = cx * d; x[1] = cy * d; x[2] = cz * d;
+  y[0] = ux * yl; y[1] = uy * yl; y[2] = uz * yl;
+  z[0] = (cy * uz - cz * uy) * d; z[1] = (cz * ux - cx * uz) * d; z[2] = (cx * uy - cy * ux) * d;
+  c[0] = (a[0] + b[0]) / 2; c[1] = (a[1] + b[1]) / 2; c[2] = (a[2] + b[2]) / 2;
 }
 
 /** Axes and center of a limb from a to b. It is 8% longer than the gap, so that joints overlap. */
 export function limbBasis(a, b, radius, overlap = 1.08) {
-  const gap = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], length = Math.hypot(gap[0], gap[1], gap[2]);
-  const along = length > 1e-6 ? scale3(gap, 1 / length) : [0, 1, 0];
-  const x = normalize(cross(Math.abs(along[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], along));
-  return {
-    x: scale3(x, radius * 2),
-    y: scale3(along, Math.max(1e-4, length * overlap)),
-    z: scale3(cross(x, along), radius * 2),
-    center: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
-  };
+  const x = [0, 0, 0], y = [0, 0, 0], z = [0, 0, 0], center = [0, 0, 0];
+  writeLimb(a, b, radius, overlap, x, y, z, center);
+  return { x, y, z, center };
 }
 
 /** Add a limb. opts.taper narrows it at b. With opts.frame, a, b and radius are in that frame. */
-export function pushLimb(buffer, a, b, radius, color, opts = {}) {
-  const f = opts.frame;
-  const l = f ? limbBasis(f.p(a[0], a[1], a[2]), f.p(b[0], b[1], b[2]), radius * f.scale, opts.overlap) : limbBasis(a, b, radius, opts.overlap);
-  buffer.push(l.x, l.y, l.z, l.center, color, opts);
+export function pushLimb(buffer, a, b, radius, color, opts = EMPTY) {
+  const f = opts.frame, ov = opts.overlap ?? 1.08;
+  if (f) {
+    if (f instanceof Frame && f.p === Frame.prototype.p) {
+      frameP(f, a, _a); frameP(f, b, _b); writeLimb(_a, _b, radius * f.scale, ov, _x, _y, _z, _p);
+    } else {
+      writeLimb(f.p(a[0], a[1], a[2]), f.p(b[0], b[1], b[2]), radius * f.scale, ov, _x, _y, _z, _p);
+    }
+  } else {
+    writeLimb(a, b, radius, ov, _x, _y, _z, _p);
+  }
+  buffer.push(_x, _y, _z, _p, color, opts);
 }
 
 // ---------- sun, moon and sky ----------
 
 /**
  * Light and sky colors for a time of day: 0 midnight, 0.25 sunrise, 0.5 noon, 0.75 sunset.
- * overcast, snow (0..1) and wind set the weather. Pass direction (toward the sun), color, zenith, horizon, fog or clouds to override.
+ * overcast, snow (0..1) and wind set the weather. Pass direction (toward the sun), color, zenith, horizon, moon, night, fog or clouds to override.
  */
-export function sunAt({ time = 0.4, direction, color, zenith, horizon, overcast = 0, fog, clouds, snow = 0, wind = 0.5 } = {}) {
+export function sunAt({ time = 0.4, direction, color, zenith, horizon, moon, night, overcast = 0, fog, clouds, snow = 0, wind = 0.5 } = {}) {
   const angle = (time - 0.25) * TAU;
   const sun = normalize(direction || [Math.cos(angle) * 0.92, Math.sin(angle) * 0.72 + 0.02, 0.5]);
   const height = direction ? clamp(sun[1] / 0.8, -1, 1) : Math.sin(angle), across = direction ? sun[0] : Math.cos(angle);
-  const moon = normalize([-across * 0.7 + 0.2, Math.max(0.25, -height * 0.75), -0.55]);
+  const moonDir = moon ? normalize(moon) : normalize([-across * 0.7 + 0.2, Math.max(0.25, -height * 0.75), -0.55]);
   const day = smoothstep(-0.12, 0.28, height), dusk = Math.exp(-(((height - 0.05) / 0.24) ** 2));
 
   let top = mix3([0.012, 0.02, 0.05], [0.05, 0.14, 0.38], day), low = mix3([0.03, 0.045, 0.085], [0.27, 0.37, 0.46], day);
@@ -323,12 +391,12 @@ export function sunAt({ time = 0.4, direction, color, zenith, horizon, overcast 
   const sunUp = height > -0.02, power = sunUp ? smoothstep(-0.02, 0.22, height) : smoothstep(-0.02, -0.2, height);
   const light = sunUp ? scale3(mix3([2.9, 2.35, 1.6], [3.1, 1.15, 0.3], dusk), power * (1 - overcast * 0.55)) : scale3([0.3, 0.4, 0.68], power);
   return {
-    direction: sunUp ? sun : moon,
+    direction: direction ? sun : (sunUp ? sun : moonDir),
     color: color ? toLinear(color) : light,
     zenith: zenith ? toLinear(zenith) : top,
     horizon: horizon ? toLinear(horizon) : low,
-    moon,
-    night: 1 - smoothstep(-0.2, 0.16, height),
+    moon: moonDir,
+    night: night ?? (1 - smoothstep(-0.2, 0.16, height)),
     fog: fog ?? 0.00075 + overcast * 0.0016 + dusk * 0.0005,
     clouds: clouds ?? 0.35 + overcast * 0.6,
     snow,
@@ -406,13 +474,13 @@ vec3 addFog(vec3 c, vec3 p) {
 }
 `;
 
+// Solid instanced vertex shader: a4.x (taper) narrows the +y end (p.y = +0.5 -> taper; p.y = -0.5 -> 1.0).
 const SOLID_VERTEX = `
 attribute vec3 p, n;
 attribute vec4 a0, a1, a2, a3, a4;
 uniform mat4 viewProj;
 uniform float time, wind;
-varying vec3 vNormal, vPos, vColor;
-varying vec2 vLook;
+varying vec3 vNormal, vPos, vColor, vLook;
 void main() {
   float narrow = mix(1., a4.x, p.y + .5);
   vec3 q = vec3(p.x * narrow, p.y, p.z * narrow);
@@ -422,9 +490,36 @@ void main() {
   float s = a4.y * (sin(time * 1.3 + a0.w * .21 + a2.w * .17) + .5 * sin(time * 2.9 + a0.w * .6)) * wind * max(0., w.y - a4.w);
   w.xz += vec2(s, s * .6);
   vColor = a3.rgb;
-  vLook = vec2(a3.a, a4.z);
+  vLook = vec3(a3.a, a4.z, a4.w);
   vPos = w;
   gl_Position = viewProj * vec4(w, 1.);
+}`;
+
+const ANIMATED_VERTEX = `
+attribute vec3 p, n;
+attribute vec4 w, a0, a1, a2;
+uniform mat4 viewProj;
+uniform float time;
+varying vec3 vNormal, vPos, vColor;
+varying vec2 vLook;
+void main() {
+  vec3 q = p;
+  float ph = a2.x, seed = a2.w;
+  if (w.w < .5) { }
+  else if (w.w < 1.5) { float e = ph + w.y; q.x += cos(e) * .42 * w.z; q.y += max(0., sin(e)) * .4 * w.z; }
+  else if (w.w < 2.5) { q.y += sin(time * 38. + seed * 40. + p.x) * .85 * w.z; }
+  else { q.z += sin(p.x * 1.9 + ph * 1.2) * .24; q.y *= 1. + .22 * sin(p.x * 2.6 + ph * 1.2); }
+  float t = a2.y, ct = cos(t), st = sin(t);
+  q = vec3(q.x * ct - q.y * st, q.x * st + q.y * ct, q.z);
+  vec3 m = vec3(n.x * ct - n.y * st, n.x * st + n.y * ct, n.z);
+  float c = cos(a1.w), s = sin(a1.w);
+  vPos = a0.xyz + vec3(q.x * c - q.z * s, q.y, q.x * s + q.z * c) * a0.w;
+  vNormal = vec3(m.x * c - m.z * s, m.y, m.x * s + m.z * c);
+  vec3 k = a1.rgb;
+  float z = .85 + .3 * fract(seed * 7.);
+  vColor = w.x < .5 ? k * z : w.x < 1.5 ? k * .2 + .012 : w.x < 2.5 ? k * .4 + .34 : w.x < 3.5 ? k * .55 * z : k * .7 + vec3(.5, .32, .1);
+  vLook = vec2(w.x > 3.5 ? 1.1 : w.x > 2.5 ? .05 + a2.z * .35 : 0., w.x < .5 || w.x > 2.5 ? .75 : .35);
+  gl_Position = viewProj * vec4(vPos, 1.);
 }`;
 
 const PACK_DEPTH = `
@@ -441,10 +536,50 @@ void main() { uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
 
 const FRAGMENT = 'precision highp float;\n';
 
+function customGroundShaders(surface, extraSize = 4) {
+  const extraType = ['float', 'vec2', 'vec3', 'vec4'][clamp(extraSize, 1, 4) - 1];
+  const vs = `
+attribute vec3 p, n;
+attribute ${extraType} a0;
+uniform mat4 viewProj;
+varying vec3 vNormal, vPos;
+varying ${extraType} vExtra;
+void main() { vNormal = n; vPos = p; vExtra = a0; gl_Position = viewProj * vec4(p, 1.); }`;
+  const fs = FRAGMENT + NOISE + SKY + LIGHTING + `
+varying vec3 vNormal, vPos;
+varying ${extraType} vExtra;
+uniform vec3 grassDark, grassLight, rockColor, sandColor;
+uniform float seaLevel, snow, time;
+${surface}
+void main() {
+  vec3 n = normalize(vNormal);
+  vec3 color = vec3(0.);
+  float gloss = 0.;
+  vec3 emission = vec3(0.);
+  surface(vPos, n, vExtra, color, gloss, emission);
+  gl_FragColor = encode(addFog(shade(color, n, vPos, shadow(vPos, n), gloss, .1) + emission, vPos));
+}`;
+  return [vs, fs];
+}
+
+function customSolidShaders(surface) {
+  const fs = FRAGMENT + NOISE + SKY + LIGHTING + `
+varying vec3 vNormal, vPos, vColor, vLook;
+uniform float seaLevel, snow, time, wind;
+${surface}
+void main() {
+  vec3 n = normalize(vNormal);
+  vec3 color = vColor;
+  float glow = vLook.x, gloss = vLook.y, material = vLook.z;
+  surface(vPos, n, color, glow, gloss, material);
+  gl_FragColor = encode(addFog(shade(color, n, vPos, shadow(vPos, n), gloss * .9, .15) + color * glow * (1. + 2.2 * glow), vPos));
+}`;
+  return [SOLID_VERTEX, fs];
+}
+
 const SHADERS = {
   solid: [SOLID_VERTEX, FRAGMENT + SKY + LIGHTING + `
-varying vec3 vNormal, vPos, vColor;
-varying vec2 vLook;
+varying vec3 vNormal, vPos, vColor, vLook;
 void main() {
   vec3 n = normalize(vNormal);
   float glow = vLook.x;
@@ -452,6 +587,19 @@ void main() {
 }`],
 
   solidDepth: [SOLID_VERTEX, PACK_DEPTH],
+
+  animated: [ANIMATED_VERTEX, FRAGMENT + SKY + LIGHTING + `
+varying vec3 vNormal, vPos, vColor;
+varying vec2 vLook;
+void main() {
+  vec3 n = normalize(vNormal);
+  if (!gl_FrontFacing && dot(n, camera - vPos) < 0.) n = -n;
+  vec3 o = shade(vColor, n, vPos, shadow(vPos, n), vLook.y, .2);
+  o += vColor * vLook.x * (.6 + night * 1.5);
+  gl_FragColor = encode(addFog(o, vPos));
+}`],
+
+  animatedDepth: [ANIMATED_VERTEX, PACK_DEPTH],
 
   ground: [`
 attribute vec3 p, n;
@@ -511,10 +659,11 @@ void main() {
   sea: [`
 attribute vec3 p;
 uniform mat4 viewProj;
+uniform float seaLevel;
 varying vec3 vPos;
-void main() { vPos = p; gl_Position = viewProj * vec4(p, 1.); }`, FRAGMENT + NOISE + SKY + LIGHTING + `
+void main() { vPos = vec3(p.x, seaLevel, p.z); gl_Position = viewProj * vec4(vPos, 1.); }`, FRAGMENT + NOISE + SKY + LIGHTING + `
 varying vec3 vPos;
-uniform float time, wind, shoreRadius;
+uniform float time, wind, shoreRadius, seaLevel, seaPolar;
 uniform vec3 deepColor, shallowColor;
 uniform sampler2D depthMap;
 float wave(vec2 p) {
@@ -528,8 +677,15 @@ void main() {
   r = normalize(vec3(r.x, abs(r.y) + .02, r.z));
   float fresnel = .02 + .98 * pow(1. - max(dot(-v, n), 0.), 5.);
   float glint = max(dot(r, sunDir), 0.), sparkle = pow(glint, 260.) * 9. + pow(glint, 36.) * .35;
-  // The map holds water depth from -12 to 12. Past the terrain it is deep.
-  float depth = mix(texture2D(depthMap, q / shoreRadius * .5 + .5).r * 24. - 12., 9., smoothstep(.85, 1., length(q) / shoreRadius));
+  // The map holds ground height from -12 to 12; depth = seaLevel - groundHeight.
+  float rad = length(q), depth;
+  if (seaPolar > .5) {
+    float g = texture2D(depthMap, vec2(fract(atan(q.y, q.x) / 6.2831853), rad / 352.)).r * 24. - 12.;
+    depth = mix(seaLevel - g, 9., smoothstep(320., 346., rad));
+  } else {
+    float g = texture2D(depthMap, q / shoreRadius * .5 + .5).r * 24. - 12.;
+    depth = mix(seaLevel - g, 9., smoothstep(.85, 1., rad / shoreRadius));
+  }
   float shallow = 1. - smoothstep(.3, 7.5, depth + (fbm(q * .06) - .5) * 3.);
   vec3 water = mix(deepColor, shallowColor, shallow) * (zenith * 1.7 + horizon * .8 + sunColor * .28 * max(sunDir.y, 0.));
   vec3 c = mix(water, skyColor(r), fresnel) + sunColor * sparkle * far * 1.4;
@@ -607,7 +763,7 @@ void main() { gl_FragColor = vec4(sqrt(tap(0.) * .227 + (tap(1.385) + tap(-1.385
   final: [SCREEN_VERTEX, FRAGMENT + `
 varying vec2 uv;
 uniform sampler2D source, bloomNear, bloomFar;
-uniform float time, aspect, bloom, exposure, vignette, saturation;
+uniform float time, aspect, bloom, exposure, vignette, saturation, fade;
 vec3 light(sampler2D s) { vec3 c = texture2D(s, uv).rgb; return c * c * 8.; }
 void main() {
   vec3 c = light(source) + (light(bloomNear) * .55 + light(bloomFar) * .75) * bloom;
@@ -618,6 +774,7 @@ void main() {
   c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, saturation);
   // A little noise hides the banding of 8-bit gradients
   c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)) + time * .37)) - .5) * .012;
+  c *= 1. - clamp(fade, 0., 1.);
   gl_FragColor = vec4(c, 1.);
 }`],
 };
@@ -630,8 +787,10 @@ class Device {
     this.gl = gl;
     this.webgl2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
     this.programs = {};
+    this.sources = {};
     this.used = new Set();
     this.drawCalls = 0;
+    this.maxSamples = this.webgl2 ? gl.getParameter(gl.MAX_SAMPLES) : 0;
     if (!this.webgl2) {
       const ext = gl.getExtension('ANGLE_instanced_arrays');
       if (!ext || !gl.getExtension('OES_element_index_uint')) throw new Error('world3d: this browser has no instanced drawing');
@@ -651,8 +810,8 @@ class Device {
   }
 
   compile(name) {
-    const gl = this.gl, program = gl.createProgram();
-    SHADERS[name].forEach((source, i) => {
+    const gl = this.gl, program = gl.createProgram(), pair = this.sources[name] || SHADERS[name];
+    pair.forEach((source, i) => {
       const shader = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER);
       gl.shaderSource(shader, i ? source : 'precision highp float;\n' + source);
       gl.compileShader(shader);
@@ -704,14 +863,16 @@ class Device {
     return buffer;
   }
 
-  mesh({ positions, normals, indices, tints }) {
-    const f32 = (a) => a && this.buffer(a instanceof Float32Array ? a : new Float32Array(a));
+  mesh({ positions, normals, indices, tints, parts, extraSize = 4, dynamic = false }) {
+    const f32 = (a) => a && this.buffer(a instanceof Float32Array ? a : new Float32Array(a), { dynamic });
     const big = positions.length / 3 > 65535;
+    const idx = indices instanceof Uint16Array || indices instanceof Uint32Array ? indices : (big ? new Uint32Array(indices) : new Uint16Array(indices));
     return {
-      p: f32(positions), n: f32(normals), a0: f32(tints),
-      indices: this.buffer(big ? new Uint32Array(indices) : new Uint16Array(indices), { index: true }),
-      type: big ? this.gl.UNSIGNED_INT : this.gl.UNSIGNED_SHORT,
-      count: indices.length,
+      p: f32(positions), n: f32(normals), a0: f32(tints), w: f32(parts),
+      a0Size: extraSize,
+      indices: this.buffer(idx, { index: true }),
+      type: idx instanceof Uint32Array ? this.gl.UNSIGNED_INT : this.gl.UNSIGNED_SHORT,
+      count: idx.length,
     };
   }
 
@@ -735,15 +896,26 @@ class Device {
     this.drawCalls++;
   }
 
-  drawMesh(mesh, instances = null, count = 0) {
+  drawMesh(mesh, instances = null, count = 0, start = 0) {
     const gl = this.gl;
     this.attribute('p', mesh.p, 3);
     if (mesh.n) this.attribute('n', mesh.n, 3);
-    if (mesh.a0) this.attribute('a0', mesh.a0, 4);
-    if (instances) for (let i = 0; i < 5; i++) this.attribute('a' + i, instances, 4, INSTANCE_FLOATS, i * 4, 1);
+    if (mesh.a0) this.attribute('a0', mesh.a0, mesh.a0Size || 4);
+    if (instances) for (let i = 0; i < 5; i++) this.attribute('a' + i, instances, 4, INSTANCE_FLOATS, i * 4 + start * INSTANCE_FLOATS, 1);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.indices);
     if (instances) this.instancing.elements(mesh.count, mesh.type, count);
     else gl.drawElements(gl.TRIANGLES, mesh.count, mesh.type, 0);
+    this.finish();
+  }
+
+  drawAnimated(mesh, instances, count, start = 0) {
+    const gl = this.gl;
+    this.attribute('p', mesh.p, 3);
+    if (mesh.n) this.attribute('n', mesh.n, 3);
+    if (mesh.w) this.attribute('w', mesh.w, 4);
+    for (let i = 0; i < 3; i++) this.attribute('a' + i, instances, 4, MESH_FLOATS, i * 4 + start * MESH_FLOATS, 1);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.indices);
+    this.instancing.elements(mesh.count, mesh.type, count);
     this.finish();
   }
 
@@ -760,15 +932,20 @@ class Device {
     this.finish();
   }
 
-  texture(width, height, pixels = null, smooth = true) {
+  texture(width, height, pixels = null, smooth = true, wrapX = false) {
     const gl = this.gl, texture = gl.createTexture(), filter = smooth ? gl.LINEAR : gl.NEAREST;
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.setWrap(width, height, wrapX);
     return texture;
+  }
+
+  setWrap(width, height, wrapX) {
+    const gl = this.gl, canRepeat = this.webgl2 || ((width & (width - 1)) === 0 && (height & (height - 1)) === 0);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapX && canRepeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
   /** A texture to draw into. `samples` adds a multisampled buffer that resolve() copies into the texture (WebGL2 only). */
@@ -784,7 +961,7 @@ class Device {
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, point, gl.RENDERBUFFER, rb);
       target.renderbuffers.push(rb);
     };
-    const count = this.webgl2 ? Math.min(samples, gl.getParameter(gl.MAX_SAMPLES)) : 0;
+    const count = this.webgl2 ? Math.min(samples, this.maxSamples) : 0;
     if (count > 1) {
       target.multisampled = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, target.multisampled);
@@ -816,7 +993,7 @@ class Device {
   }
 
   freeMesh(mesh) {
-    if (mesh) for (const b of [mesh.p, mesh.n, mesh.a0, mesh.indices]) if (b) this.gl.deleteBuffer(b);
+    if (mesh) for (const b of [mesh.p, mesh.n, mesh.a0, mesh.w, mesh.indices]) if (b) this.gl.deleteBuffer(b);
   }
 
   free() {
@@ -830,19 +1007,89 @@ class Device {
 class Stream {
   constructor(device) { this.device = device; this.bytes = 0; this.buffer = null; }
 
-  upload(data, length) {
+  upload(data, length, from = 0, fullLength = length) {
     const gl = this.device.gl;
-    if (!length) return;
     if (this.bytes !== data.byteLength) {
+      const end = Math.max(length, fullLength);
+      if (end <= 0) return;
       this.free();
       this.buffer = this.device.buffer(data.byteLength, { dynamic: true });
       this.bytes = data.byteLength;
+      from = 0;
+      length = end;
+    } else if (length <= from) {
+      return;
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, length));
+    gl.bufferSubData(gl.ARRAY_BUFFER, from * 4, data.subarray(from, length));
   }
 
   free() { if (this.buffer) this.device.gl.deleteBuffer(this.buffer); this.buffer = null; this.bytes = 0; }
+}
+
+/** Managed GPU-backed instance group for custom animated meshes (12 floats), solid meshes (20 floats), or grass tufts (4 floats). */
+class MeshInstances {
+  constructor(capacity, mesh) {
+    this.stride = typeof mesh === 'number' ? mesh : (mesh?.floats || MESH_FLOATS);
+    this.capacity = Math.max(1, capacity | 0);
+    this.mesh = typeof mesh === 'number' ? null : (mesh || null);
+    this.data = new Float32Array(this.capacity * this.stride);
+    this.count = 0;
+    this._stream = null;
+    this._dirtyFrom = 0;
+    this._dirtyTo = 0;
+    this._uploaded = false;
+    this._uploadedCount = 0;
+  }
+
+  clear() { this.count = 0; this._uploadedCount = 0; return this; }
+
+  push(a, b, c, d, e, f, g, h, k, l, m, n) {
+    const s = this.stride;
+    let i = this.count++ * s;
+    if (i >= this.data.length) {
+      const bigger = new Float32Array(Math.max(s, this.data.length * 2));
+      bigger.set(this.data);
+      this.data = bigger;
+      this.capacity = bigger.length / s;
+    }
+    const arr = this.data;
+    if (s === GRASS_FLOATS) {
+      arr[i++] = a; arr[i++] = b; arr[i++] = c; arr[i++] = d ?? 0;
+    } else if (s === MESH_FLOATS) {
+      if (typeof e === 'number') {
+        arr[i++] = a; arr[i++] = b; arr[i++] = c; arr[i++] = d;
+        arr[i++] = e; arr[i++] = f; arr[i++] = g; arr[i++] = h ?? 0;
+        arr[i++] = k ?? 0; arr[i++] = l ?? 0; arr[i++] = m ?? 0; arr[i++] = n ?? 0;
+      } else {
+        const rgb = toLinear(e ?? '#fff');
+        arr[i++] = a; arr[i++] = b; arr[i++] = c; arr[i++] = d ?? 1;
+        arr[i++] = rgb[0]; arr[i++] = rgb[1]; arr[i++] = rgb[2]; arr[i++] = f ?? 0;
+        arr[i++] = g ?? 0; arr[i++] = h ?? 0; arr[i++] = k ?? 0; arr[i++] = l ?? 0;
+      }
+    } else {
+      const rgb = toLinear(e), opts = f || EMPTY;
+      arr[i++] = a[0]; arr[i++] = a[1]; arr[i++] = a[2]; arr[i++] = d[0];
+      arr[i++] = b[0]; arr[i++] = b[1]; arr[i++] = b[2]; arr[i++] = d[1];
+      arr[i++] = c[0]; arr[i++] = c[1]; arr[i++] = c[2]; arr[i++] = d[2];
+      arr[i++] = rgb[0]; arr[i++] = rgb[1]; arr[i++] = rgb[2]; arr[i++] = opts.glow ?? 0;
+      arr[i++] = opts.taper ?? 1; arr[i++] = opts.sway ?? 0; arr[i++] = opts.gloss ?? 0.3; arr[i++] = opts.material ?? opts.base ?? 0;
+    }
+    return this;
+  }
+
+  commit(from = 0, to = this.count) {
+    const f = Math.max(0, from | 0), t = Math.min(this.capacity, to | 0);
+    if (t <= f) return this;
+    if (this._dirtyTo <= this._dirtyFrom) {
+      this._dirtyFrom = f;
+      this._dirtyTo = t;
+    } else {
+      if (f < this._dirtyFrom) this._dirtyFrom = f;
+      if (t > this._dirtyTo) this._dirtyTo = t;
+    }
+    return this;
+  }
 }
 
 const PARTICLE_FLOATS = 8;
@@ -857,33 +1104,66 @@ function grassTuft() {
   return new Float32Array(out);
 }
 
-/** Water depth around the terrain as a square of pixels, for foam and shallow water. */
-function waterDepthMap({ heightFn, radius }, level, size = 256) {
+/** Ground height around the terrain as a square of pixels (-12..12), for sea foam and shallow water. */
+function groundHeightMap({ heightFn, radius }, size = 256) {
   const pixels = new Uint8Array(size * size * 4);
   for (let j = 0, i = 0; j < size; j++) {
     for (let k = 0; k < size; k++, i += 4) {
-      const depth = level - heightFn(((k + 0.5) / size * 2 - 1) * radius, ((j + 0.5) / size * 2 - 1) * radius);
-      pixels[i] = clamp((depth + 12) / 24, 0, 1) * 255;
+      const h = heightFn(((k + 0.5) / size * 2 - 1) * radius, ((j + 0.5) / size * 2 - 1) * radius);
+      pixels[i] = clamp((h + 12) / 24, 0, 1) * 255;
     }
   }
   return pixels;
 }
 
+/** Build terrain CPU buffers for columnFn mode. */
+function createColumnTerrainData(terrain) {
+  const spokes = terrain.spokes ?? 512, radii = terrain.radii;
+  if (!radii || !radii.length) throw new Error('world3d: columnFn terrain needs radii');
+  const colVerts = radii.length, count = colVerts * (spokes + 1), extraSize = terrain.extra ?? 2;
+  const positions = new Float32Array(count * 3), normals = new Float32Array(count * 3);
+  const tints = extraSize > 0 ? new Float32Array(count * extraSize) : null;
+  const indices = polarIndices(colVerts, spokes, radii[0] > 0);
+  const data = { positions, normals, tints, indices, radii, spokes, colVerts, extraSize, dynamic: true };
+  for (let i = 0; i < spokes; i++) terrain.columnFn(i, positions, normals, tints, i * colVerts);
+  const seam = spokes * colVerts;
+  positions.copyWithin(seam * 3, 0, colVerts * 3);
+  normals.copyWithin(seam * 3, 0, colVerts * 3);
+  if (tints) tints.copyWithin(seam * extraSize, 0, colVerts * extraSize);
+  return data;
+}
+
 class World3D {
   constructor(canvas, options = {}) {
     const { terrain, near = 0.2, far = 2400, msaa = 4, post, sun, context } = options;
-    if (terrain && typeof terrain.heightFn !== 'function') throw new Error('world3d: terrain needs a heightFn');
+    if (terrain && typeof terrain.heightFn !== 'function' && typeof terrain.columnFn !== 'function') {
+      throw new Error('world3d: terrain needs a heightFn or columnFn');
+    }
     const shadow = options.shadow === false ? { size: 0 } : { size: 2048, ...options.shadow };
     const sea = options.sea ? { level: 0, radius: far * 0.9, deep: [0.006, 0.035, 0.045], shallow: [0.03, 0.16, 0.15], ...(options.sea === true ? {} : options.sea) } : null;
     this.canvas = canvas;
+    this.sea = sea;
+    const hasGrass = options.grass !== false && (Boolean(options.grass) || Boolean(terrain && typeof terrain.heightFn === 'function'));
     this.settings = {
       near, far, msaa, shadow, sea,
+      solidSurface: options.solidSurface || options.solids?.surface || null,
       terrain: terrain ? { radius: 100, ...terrain } : null,
-      grass: terrain && options.grass !== false ? { distance: 105, ...(options.grass === true ? {} : options.grass) } : null,
+      grass: hasGrass ? { distance: 105, ...(options.grass === true || !options.grass ? {} : options.grass) } : null,
     };
     /** Change any of these at any time. */
-    this.post = { bloom: 1, exposure: 0.95, vignette: 0.62, saturation: 1.16, ...post };
+    this.post = { bloom: 1, exposure: 0.95, vignette: 0.62, saturation: 1.16, fade: 0, ...post };
     this.time = 0;
+    this.terrainBudget = 7;
+    this.terrainCursor = 0;
+    this.terrainDirty = null;
+    this.seaPolar = false;
+    this.seaMapData = null;
+    this.customMeshes = new Set();
+    this.customInstances = new Set();
+    this.meshDraws = [];
+    this.grassDraws = [];
+    this.customMaps = new Map();
+    this.customUniforms = Object.create(null);
     this.stats = { instances: 0, drawCalls: 0, triangles: 0, lights: 0, particles: 0 };
     this.boxes = new InstanceBuffer(1024);
     this.ovals = new InstanceBuffer(512);
@@ -922,37 +1202,293 @@ class World3D {
     this.targets = null;
     this.staticDirty = true;
     this.boxMesh = g.mesh(createRoundedBoxMesh());
+    this.boxMesh.floats = INSTANCE_FLOATS;
     this.ovalMesh = g.mesh(createOvalMesh());
+    this.ovalMesh.floats = INSTANCE_FLOATS;
     this.streams = { boxes: new Stream(g), ovals: new Stream(g), staticBoxes: new Stream(g), staticOvals: new Stream(g), particles: new Stream(g) };
-    this.shadowSize = shadow.size ? Math.min(shadow.size, this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE)) : 1;
+    this.solidList = [
+      [this.boxMesh, this.staticBoxes, this.streams.staticBoxes],
+      [this.boxMesh, this.boxes, this.streams.boxes],
+      [this.ovalMesh, this.staticOvals, this.streams.staticOvals],
+      [this.ovalMesh, this.ovals, this.streams.ovals],
+    ];
+    const maxTex = this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE) || 4096;
+    const maxRb = this.gl.getParameter(this.gl.MAX_RENDERBUFFER_SIZE) || 4096;
+    this.maxTarget = Math.min(maxTex, maxRb);
+    this.shadowSize = shadow.size ? Math.min(shadow.size, this.maxTarget) : 1;
     this.shadowTarget = g.target(this.shadowSize, this.shadowSize, { depth: true, smooth: false });
 
-    if (terrain) this.groundMesh = g.mesh(this.groundData ||= createTerrainMesh(terrain));
+    if (this.settings.solidSurface) g.sources.solid = customSolidShaders(this.settings.solidSurface);
+    if (terrain) {
+      if (!this.groundData) {
+        this.groundData = typeof terrain.columnFn === 'function'
+          ? createColumnTerrainData(terrain)
+          : { ...createTerrainMesh(terrain), dynamic: true };
+        this.terrainDirty = new Uint8Array(this.groundData.spokes);
+      }
+      if (terrain.surface) g.sources.ground = customGroundShaders(terrain.surface, this.groundData.extraSize);
+      this.groundMesh = g.mesh(this.groundData);
+    }
     if (grass) {
-      this.grassData ||= scatterGrass({ heightFn: terrain.heightFn, radius: terrain.radius, above: sea ? sea.level + 1.6 : -Infinity, ...grass });
+      if (!this.grassData) {
+        if (grass.data) this.grassData = grass.data instanceof Float32Array ? grass.data : new Float32Array(grass.data);
+        else if (terrain && typeof terrain.heightFn === 'function') this.grassData = scatterGrass({ heightFn: terrain.heightFn, radius: terrain.radius, above: sea ? sea.level + 1.6 : -Infinity, ...grass });
+      }
       this.grassTuft = g.buffer(grassTuft());
-      this.grassBuffer = g.buffer(this.grassData);
+      if (this.grassData) this.grassBuffer = g.buffer(this.grassData);
     }
     if (sea) {
       const radii = [0, 0.02, 0.05, 0.1, 0.2, 0.4, 0.7, 1].map((k) => k * sea.radius), spokes = 64, positions = [];
-      for (let s = 0; s <= spokes; s++) for (const r of radii) positions.push(Math.cos(s / spokes * TAU) * r, sea.level, Math.sin(s / spokes * TAU) * r);
+      for (let s = 0; s <= spokes; s++) for (const r of radii) positions.push(Math.cos(s / spokes * TAU) * r, 0, Math.sin(s / spokes * TAU) * r);
       this.seaMesh = g.mesh({ positions, indices: polarIndices(radii.length, spokes) });
-      this.depthMap = terrain
-        ? g.texture(256, 256, this.depthData ||= waterDepthMap(terrain, sea.level))
-        : g.texture(1, 1, new Uint8Array([255, 0, 0, 255]));
+      if (this.seaMapData) {
+        const { pixels, w, h } = this.seaMapData;
+        this.depthMap = g.texture(w, h, pixels, true, true);
+      } else {
+        this.depthMap = terrain && typeof terrain.heightFn === 'function'
+          ? g.texture(256, 256, this.depthData ||= groundHeightMap(terrain))
+          : g.texture(1, 1, new Uint8Array([0, 0, 0, 255]));
+      }
     }
+    // Re-upload retained custom meshes, instances, and maps on context restore
+    for (const m of this.customMeshes) Object.assign(m, g.mesh(m));
+    for (const inst of this.customInstances) {
+      inst._stream = new Stream(g);
+      inst._uploaded = false;
+      inst._uploadedCount = 0;
+      if (inst.count > 0) inst.commit(0, inst.count);
+    }
+    if (!this.grassTuft && [...this.customInstances].some((i) => i.stride === GRASS_FLOATS)) this.grassTuft = g.buffer(grassTuft());
     const palette = { grassDark: [0.075, 0.105, 0.028], grassLight: [0.17, 0.175, 0.05], rock: [0.2, 0.177, 0.155], sand: [0.5, 0.4, 0.26], ...terrain?.palette };
     this.uniforms = {
       shadowMap: this.shadowTarget.texture,
       shadowTexel: 1 / this.shadowSize,
       depthMap: this.depthMap,
       seaLevel: sea ? sea.level : -1e6,
+      seaPolar: this.seaPolar ? 1 : 0,
       shoreRadius: terrain ? terrain.radius : 1,
       deepColor: toLinear(sea?.deep), shallowColor: toLinear(sea?.shallow),
       grassDark: toLinear(palette.grassDark), grassLight: toLinear(palette.grassLight), rockColor: toLinear(palette.rock), sandColor: toLinear(palette.sand),
-      grassDistance: grass?.distance,
-      lightPos: this.lightPos, lightColor: this.lightColor,
+      grassDistance: grass?.distance ?? 105,
+      lightPos: this.lightPos, lightColor: this.lightColor, halfView: [1, 1],
     };
+    for (const [name, entry] of this.customMaps) {
+      entry.texture = g.texture(entry.w, entry.h, entry.pixels, true, entry.wrapX);
+      this.uniforms[name] = entry.texture;
+    }
+    for (const name in this.customUniforms) this.uniforms[name] = this.customUniforms[name];
+    this.depthUniforms = { viewProj: null, time: 0, wind: 0 };
+    this.passUniforms = { source: null, texel: [0, 0] };
+    this.finalUniforms = { source: null, bloomNear: null, bloomFar: null, time: 0, aspect: 1, bloom: 0, exposure: 0, vignette: 0, saturation: 0, fade: 0 };
+  }
+
+  // ----- custom meshes & instances -----
+
+  /** Create a custom instanced mesh (animated 12-float by default, or solid 20-float with solid: true). */
+  createMesh({ positions, normals, indices, parts, doubleSided = false, solid = false }) {
+    const pos = positions instanceof Float32Array ? positions : new Float32Array(positions);
+    const nrm = normals instanceof Float32Array ? normals : new Float32Array(normals);
+    const prt = solid ? null : (parts ? (parts instanceof Float32Array ? parts : new Float32Array(parts)) : new Float32Array((pos.length / 3) * 4));
+    const big = pos.length / 3 > 65535;
+    const idx = indices instanceof Uint16Array || indices instanceof Uint32Array ? indices : (big ? new Uint32Array(indices) : new Uint16Array(indices));
+    const mesh = {
+      positions: pos, normals: nrm, parts: prt, indices: idx,
+      doubleSided: !!doubleSided, floats: solid ? INSTANCE_FLOATS : MESH_FLOATS, animated: !solid,
+    };
+    Object.assign(mesh, this.device.mesh(mesh));
+    this.customMeshes.add(mesh);
+    return mesh;
+  }
+
+  releaseMesh(mesh) {
+    if (!mesh || !this.customMeshes.delete(mesh)) return this;
+    this.device.freeMesh(mesh);
+    return this;
+  }
+
+  /** Create a GPU-backed instance buffer for a custom mesh (or boxMesh/ovalMesh). */
+  createInstances(capacity, mesh) {
+    const inst = new MeshInstances(capacity, mesh);
+    inst._stream = new Stream(this.device);
+    this.customInstances.add(inst);
+    return inst;
+  }
+
+  releaseInstances(inst) {
+    if (!inst || !this.customInstances.delete(inst)) return this;
+    if (inst._stream) inst._stream.free();
+    return this;
+  }
+
+  /** Create a caller-managed grass instance buffer (4 floats/tuft: x, y, z, random) for columnFn or tiled culling. */
+  createGrass(capacityOrData = 256) {
+    const isData = ArrayBuffer.isView(capacityOrData) || Array.isArray(capacityOrData);
+    const cap = isData ? Math.max(1, Math.floor(capacityOrData.length / GRASS_FLOATS)) : capacityOrData;
+    const inst = new MeshInstances(cap, GRASS_FLOATS);
+    if (isData && capacityOrData.length >= GRASS_FLOATS) {
+      inst.data.set(capacityOrData.subarray ? capacityOrData.subarray(0, cap * GRASS_FLOATS) : capacityOrData.slice(0, cap * GRASS_FLOATS));
+      inst.count = cap;
+    }
+    inst._stream = new Stream(this.device);
+    this.customInstances.add(inst);
+    if (!this.grassTuft) this.grassTuft = this.device.buffer(grassTuft());
+    return inst;
+  }
+
+  releaseGrass(grass) { return this.releaseInstances(grass); }
+
+  /** Queue a grass slice draw of `count` tufts starting at `start`. */
+  drawGrass(grass, count = grass.count, start = 0) {
+    if (!grass || !count || count <= 0) return this;
+    this.grassDraws.push({ instances: grass, count, start });
+    return this;
+  }
+
+  /** Queue an instanced draw of `count` rows starting at `start`. shadow: true | false | shadowMesh; lit: true | false. */
+  drawMesh(mesh, instances, count = instances.count, start = 0, { shadow = true, lit = true } = {}) {
+    if (!count || count <= 0 || (!shadow && !lit)) return this;
+    this.meshDraws.push({ mesh, instances, count, start, shadow, lit });
+    return this;
+  }
+
+  /** Attach or clear a custom GLSL surface hook for the solid lit fragment shader (never runs in shadow pass). */
+  setSolidSurface(surface) {
+    this.settings.solidSurface = surface || null;
+    const g = this.device;
+    if (g.programs.solid) { this.gl.deleteProgram(g.programs.solid.program); delete g.programs.solid; }
+    if (surface) g.sources.solid = customSolidShaders(surface);
+    else delete g.sources.solid;
+    return this;
+  }
+
+  // ----- mutable terrain, polar sea map, custom maps & uniforms -----
+
+  /** Mark angular spoke columns [s0..s1] (inclusive, wrapping modulo spokes) for budgeted rebuild. */
+  updateTerrain({ spokes: range } = EMPTY) {
+    if (!this.groundData || !range) return this;
+    const n = this.groundData.spokes, dirty = this.terrainDirty;
+    const s0 = Math.floor(range[0]), s1 = Math.floor(range[1]);
+    if (!Number.isFinite(s0) || !Number.isFinite(s1)) return this;
+    const steps = Math.min(n, Math.max(0, s1 - s0 + 1));
+    for (let k = 0; k < steps; k++) {
+      const col = (((s0 + k) % n) + n) % n;
+      dirty[col] = 1;
+    }
+    return this;
+  }
+
+  rebuildColumn(col) {
+    const gd = this.groundData, terrain = this.settings.terrain, { colVerts, extraSize, positions, normals, tints, spokes } = gd;
+    if (typeof terrain.columnFn === 'function') {
+      terrain.columnFn(col, positions, normals, tints, col * colVerts);
+    } else {
+      writeHeightColumn(col, spokes, gd.radii, terrain.radius, terrain.heightFn, terrain.colorFn, positions, normals, tints);
+    }
+    this.uploadTerrainColumn(col);
+    if (col === 0) {
+      const seam = spokes * colVerts;
+      positions.copyWithin(seam * 3, 0, colVerts * 3);
+      normals.copyWithin(seam * 3, 0, colVerts * 3);
+      if (tints) tints.copyWithin(seam * extraSize, 0, colVerts * extraSize);
+      this.uploadTerrainColumn(spokes);
+    }
+  }
+
+  uploadTerrainColumn(col) {
+    const gm = this.groundMesh, gd = this.groundData;
+    if (!gm) return;
+    const gl = this.gl, v0 = col * gd.colVerts, v1 = v0 + gd.colVerts;
+    gl.bindBuffer(gl.ARRAY_BUFFER, gm.p);
+    gl.bufferSubData(gl.ARRAY_BUFFER, v0 * 12, gd.positions.subarray(v0 * 3, v1 * 3));
+    gl.bindBuffer(gl.ARRAY_BUFFER, gm.n);
+    gl.bufferSubData(gl.ARRAY_BUFFER, v0 * 12, gd.normals.subarray(v0 * 3, v1 * 3));
+    if (gm.a0 && gd.tints) {
+      const es = gd.extraSize;
+      gl.bindBuffer(gl.ARRAY_BUFFER, gm.a0);
+      gl.bufferSubData(gl.ARRAY_BUFFER, v0 * es * 4, gd.tints.subarray(v0 * es, v1 * es));
+    }
+  }
+
+  flushTerrain() {
+    if (!this.groundData || !this.terrainDirty) return;
+    const dirty = this.terrainDirty, n = dirty.length, budget = Math.max(0, this.terrainBudget | 0);
+    if (!budget) return;
+    let done = 0, checked = 0, cur = this.terrainCursor;
+    while (done < budget && checked < n) {
+      if (dirty[cur]) {
+        dirty[cur] = 0;
+        this.rebuildColumn(cur);
+        done++;
+      }
+      cur = (cur + 1) % n;
+      checked++;
+    }
+    this.terrainCursor = cur;
+  }
+
+  /** Synchronously rebuild every terrain column and upload the full mesh. */
+  rebuildTerrain() {
+    if (!this.groundData) return this;
+    const gd = this.groundData, terrain = this.settings.terrain, { colVerts, extraSize, positions, normals, tints, spokes } = gd;
+    for (let col = 0; col < spokes; col++) {
+      if (typeof terrain.columnFn === 'function') terrain.columnFn(col, positions, normals, tints, col * colVerts);
+      else writeHeightColumn(col, spokes, gd.radii, terrain.radius, terrain.heightFn, terrain.colorFn, positions, normals, tints);
+    }
+    const seam = spokes * colVerts;
+    positions.copyWithin(seam * 3, 0, colVerts * 3);
+    normals.copyWithin(seam * 3, 0, colVerts * 3);
+    if (tints) tints.copyWithin(seam * extraSize, 0, colVerts * extraSize);
+    this.terrainDirty.fill(0);
+    const gm = this.groundMesh;
+    if (gm) {
+      const gl = this.gl;
+      gl.bindBuffer(gl.ARRAY_BUFFER, gm.p); gl.bufferSubData(gl.ARRAY_BUFFER, 0, positions);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gm.n); gl.bufferSubData(gl.ARRAY_BUFFER, 0, normals);
+      if (gm.a0 && tints) { gl.bindBuffer(gl.ARRAY_BUFFER, gm.a0); gl.bufferSubData(gl.ARRAY_BUFFER, 0, tints); }
+    }
+    return this;
+  }
+
+  /** Upload a polar ground-height map (not water depth) for the sea shader with wrapX: true. */
+  setSeaMap(pixels, w = 256, h = 192) {
+    this.seaMapData = { pixels, w, h };
+    this.seaPolar = true;
+    const gl = this.gl;
+    if (!this.depthMap) {
+      this.depthMap = this.device.texture(w, h, pixels, true, true);
+    } else {
+      gl.bindTexture(gl.TEXTURE_2D, this.depthMap);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      this.device.setWrap(w, h, true);
+    }
+    this.uniforms.depthMap = this.depthMap;
+    this.uniforms.seaPolar = 1;
+    return this;
+  }
+
+  /** Upload or update a custom RGBA texture bound to uniform `name` in shaders (e.g. terrain.surface). */
+  setMap(name, pixels, w, h, { wrapX = true } = EMPTY) {
+    let entry = this.customMaps.get(name);
+    if (!entry) {
+      const texture = this.device.texture(w, h, pixels, true, wrapX);
+      entry = { pixels, w, h, wrapX, texture };
+      this.customMaps.set(name, entry);
+    } else {
+      entry.pixels = pixels; entry.w = w; entry.h = h; entry.wrapX = wrapX;
+      const gl = this.gl;
+      gl.bindTexture(gl.TEXTURE_2D, entry.texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      this.device.setWrap(w, h, wrapX);
+    }
+    this.uniforms[name] = entry.texture;
+    return this;
+  }
+
+  /** Set a custom scalar or 2/3/4-float vector uniform available to custom shaders (e.g. terrain.surface). */
+  setUniform(name, value) {
+    this.customUniforms[name] = value;
+    this.uniforms[name] = value;
+    return this;
   }
 
   // ----- scene -----
@@ -961,18 +1497,20 @@ class World3D {
   begin() {
     this.boxes.clear();
     this.ovals.clear();
+    this.meshDraws.length = 0;
+    this.grassDraws.length = 0;
     this.particleCount = 0;
     this.lights.length = 0;
     return this;
   }
 
-  /** opts: frame, yaw, pitch, roll, glow, gloss, taper (top width, 0..1), sway (bends in the wind above opts.base). */
+  /** opts: frame, yaw, pitch, roll, glow, gloss, material, taper (narrows the +y end, 0..1), sway (bends in the wind above opts.base). */
   box(position, size, color, opts) { pushSolid(this.boxes, position, size, color, opts); return this; }
 
   /** Like box(), but round. */
   oval(position, size, color, opts) { pushSolid(this.ovals, position, size, color, opts); return this; }
 
-  /** A rounded bar from a to b. opts: frame, taper (width at b, 0..1), overlap, glow, gloss, sway. */
+  /** A rounded bar from a to b. opts: frame, taper (narrows the +y / b end, 0..1), overlap, glow, gloss, sway. */
   limb(a, b, radius, color, opts) { pushLimb(this.boxes, a, b, radius, color, opts); return this; }
 
   /** Boxes, ovals and limbs that stay in the scene and are uploaded once. */
@@ -1010,7 +1548,7 @@ class World3D {
 
   /** Size of the drawing buffer in pixels. Multiply by devicePixelRatio yourself. */
   resize(width, height) {
-    const gl = this.gl, max = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096;
+    const gl = this.gl, max = this.maxTarget || 4096;
     const w = clamp(Math.round(width) || 1, 1, max), h = clamp(Math.round(height) || 1, 1, max);
     this.width = w;
     this.height = h;
@@ -1029,7 +1567,8 @@ class World3D {
     const distance = Math.hypot(eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]);
     const half = this.settings.shadow.extent || clamp(distance * 0.95 + 8, 12, 128);
     const texel = 2 * half / this.shadowSize, depth = half * 2 + 150;
-    const focus = [mix(target[0], eye[0], 0.25), target[1], mix(target[2], eye[2], 0.25)];
+    const center = this.settings.shadow.center;
+    const focus = center ? [center[0], center[1], center[2]] : [mix(target[0], eye[0], 0.25), target[1], mix(target[2], eye[2], 0.25)];
     const { right, up, forward } = lookAt(direction, [0, 0, 0]);
     const x = Math.round(dot(right, focus) / texel) * texel, y = Math.round(dot(up, focus) / texel) * texel, z = dot(forward, focus) - depth / 2;
     const from = [0, 1, 2].map((i) => right[i] * x + up[i] * y + forward[i] * z);
@@ -1038,22 +1577,78 @@ class World3D {
   }
 
   packLights() {
-    const t = this.camera.target;
-    const weight = (l) => l.power / (60 + (l.x - t[0]) ** 2 + (l.y - t[1]) ** 2 + (l.z - t[2]) ** 2);
-    const best = this.lights.length > MAX_LIGHTS ? [...this.lights].sort((a, b) => weight(b) - weight(a)) : this.lights;
-    this.lightPos.fill(0);
-    this.lightColor.fill(0);
-    best.slice(0, MAX_LIGHTS).forEach((l, i) => {
-      this.lightPos.set([l.x, l.y, l.z, l.power], i * 4);
-      this.lightColor.set(l.color, i * 3);
-    });
-    return Math.min(best.length, MAX_LIGHTS);
+    const lights = this.lights, n = Math.min(lights.length, MAX_LIGHTS);
+    if (lights.length > MAX_LIGHTS) {
+      const tx = this.camera.target[0], ty = this.camera.target[1], tz = this.camera.target[2];
+      for (let i = 0; i < lights.length; i++) {
+        const l = lights[i], dx = l.x - tx, dy = l.y - ty, dz = l.z - tz;
+        l.w = l.power / (60 + dx * dx + dy * dy + dz * dz);
+      }
+      lights.sort((a, b) => b.w - a.w);
+    }
+    const pos = this.lightPos, col = this.lightColor;
+    pos.fill(0); col.fill(0);
+    for (let i = 0; i < n; i++) {
+      const l = lights[i], p = i * 4, c = i * 3;
+      pos[p] = l.x; pos[p + 1] = l.y; pos[p + 2] = l.z; pos[p + 3] = l.power;
+      col[c] = l.color[0]; col[c + 1] = l.color[1]; col[c + 2] = l.color[2];
+    }
+    return n;
   }
 
   drawSolids() {
-    const g = this.device, s = this.streams;
-    for (const [mesh, name] of [[this.boxMesh, 'staticBoxes'], [this.boxMesh, 'boxes'], [this.ovalMesh, 'staticOvals'], [this.ovalMesh, 'ovals']]) {
-      if (this[name].count) g.drawMesh(mesh, s[name].buffer, this[name].count);
+    const g = this.device, list = this.solidList;
+    for (let i = 0; i < list.length; i++) {
+      const [mesh, buf, stream] = list[i];
+      if (buf.count) g.drawMesh(mesh, stream.buffer, buf.count);
+    }
+  }
+
+  flushInstances() {
+    for (const inst of this.customInstances) {
+      const s = inst.stride, full = inst.count * s;
+      const needsFull = !inst._uploaded || inst._stream.bytes !== inst.data.byteLength;
+      if (needsFull) {
+        const end = Math.max(full, inst._dirtyTo * s);
+        if (end > 0) {
+          inst._stream.upload(inst.data, end, 0, end);
+          inst._uploaded = true;
+          inst._uploadedCount = Math.max(inst.count, inst._dirtyTo);
+        }
+        inst._dirtyFrom = 0;
+        inst._dirtyTo = 0;
+      } else if (inst._dirtyTo > inst._dirtyFrom) {
+        const from = inst._dirtyFrom * s;
+        const endCount = Math.max(inst._dirtyTo, inst.count > inst._uploadedCount ? inst.count : 0);
+        inst._stream.upload(inst.data, endCount * s, from, full);
+        if (endCount > inst._uploadedCount) inst._uploadedCount = endCount;
+        inst._dirtyFrom = 0;
+        inst._dirtyTo = 0;
+      } else if (inst.count > inst._uploadedCount) {
+        inst._stream.upload(inst.data, full, inst._uploadedCount * s, full);
+        inst._uploadedCount = inst.count;
+      }
+    }
+  }
+
+  drawCustomMeshes(shadowPass, uniforms) {
+    const draws = this.meshDraws;
+    if (!draws.length) return;
+    const { gl, device: g } = this;
+    let activeProgram = null;
+    for (let i = 0; i < draws.length; i++) {
+      const d = draws[i];
+      if (shadowPass ? !d.shadow : !d.lit) continue;
+      const m = shadowPass ? (d.shadow === true ? d.mesh : d.shadow) : d.mesh;
+      const buf = d.instances._stream?.buffer;
+      if (!buf || d.count <= 0) continue;
+      const isAnim = d.instances.stride === MESH_FLOATS;
+      const prog = shadowPass ? (isAnim ? 'animatedDepth' : 'solidDepth') : (isAnim ? 'animated' : 'solid');
+      if (activeProgram !== prog) { g.use(prog, uniforms); activeProgram = prog; }
+      if (m.doubleSided) gl.disable(gl.CULL_FACE);
+      if (isAnim) g.drawAnimated(m, buf, d.count, d.start);
+      else g.drawMesh(m, buf, d.count, d.start);
+      if (m.doubleSided) gl.enable(gl.CULL_FACE);
     }
   }
 
@@ -1064,24 +1659,29 @@ class World3D {
     this.time += dt;
     g.drawCalls = 0;
 
-    for (const name of ['boxes', 'ovals']) streams[name].upload(this[name].data, this[name].count * INSTANCE_FLOATS);
-    if (this.staticDirty) for (const name of ['staticBoxes', 'staticOvals']) streams[name].upload(this[name].data, this[name].count * INSTANCE_FLOATS);
-    this.staticDirty = false;
+    this.flushTerrain();
+    streams.boxes.upload(this.boxes.data, this.boxes.count * INSTANCE_FLOATS);
+    streams.ovals.upload(this.ovals.data, this.ovals.count * INSTANCE_FLOATS);
+    if (this.staticDirty) {
+      streams.staticBoxes.upload(this.staticBoxes.data, this.staticBoxes.count * INSTANCE_FLOATS);
+      streams.staticOvals.upload(this.staticOvals.data, this.staticOvals.count * INSTANCE_FLOATS);
+      this.staticDirty = false;
+    }
+    this.flushInstances();
     streams.particles.upload(this.particles, this.particleCount * PARTICLE_FLOATS);
 
     const aspect = width / height, tan = Math.tan(camera.fov / 2), view = lookAt(camera.position, camera.target), shadow = this.shadowView();
-    const lights = this.packLights();
-    const u = Object.assign(this.uniforms, {
-      viewProj: mulMat4(perspective(camera.fov, aspect, settings.near, settings.far), view.matrix),
-      // Wrapped, because sines of very large numbers get rough on phones
-      time: this.time % 5000,
-      camera: camera.position, camRight: view.right, camUp: view.up, camForward: view.forward,
-      halfView: [tan * aspect, tan], pointScale: height / tan, aspect,
-      sunDir: sun.direction, sunColor: sun.color, zenith: sun.zenith, horizon: sun.horizon, moonDir: sun.moon, night: sun.night,
-      fogDensity: sun.fog, clouds: sun.clouds, snow: sun.snow, wind: sun.wind,
-      shadowMatrix: shadow.matrix, shadowOffset: shadow.offset, shadowBias: shadow.bias,
-      ...this.post,
-    });
+    const lights = this.packLights(), u = this.uniforms;
+    u.viewProj = mulMat4(perspective(camera.fov, aspect, settings.near, settings.far), view.matrix);
+    // Wrapped, because sines of very large numbers get rough on phones
+    u.time = this.time % 5000;
+    u.seaLevel = this.sea ? this.sea.level : -1e6;
+    u.seaPolar = this.seaPolar ? 1 : 0;
+    u.camera = camera.position; u.camRight = view.right; u.camUp = view.up; u.camForward = view.forward;
+    u.halfView[0] = tan * aspect; u.halfView[1] = tan; u.pointScale = height / tan; u.aspect = aspect;
+    u.sunDir = sun.direction; u.sunColor = sun.color; u.zenith = sun.zenith; u.horizon = sun.horizon; u.moonDir = sun.moon; u.night = sun.night;
+    u.fogDensity = sun.fog; u.clouds = sun.clouds; u.snow = sun.snow; u.wind = sun.wind;
+    u.shadowMatrix = shadow.matrix; u.shadowOffset = shadow.offset; u.shadowBias = shadow.bias;
 
     gl.disable(gl.BLEND);
     gl.enable(gl.DEPTH_TEST);
@@ -1094,10 +1694,12 @@ class World3D {
     gl.viewport(0, 0, this.shadowSize, this.shadowSize);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (settings.shadow.size) {
-      const fromSun = { ...u, viewProj: shadow.matrix };
-      g.use('solidDepth', fromSun);
+      const du = this.depthUniforms;
+      du.viewProj = shadow.matrix; du.time = u.time; du.wind = u.wind;
+      g.use('solidDepth', du);
       this.drawSolids();
-      if (this.groundMesh) { g.use('groundDepth', fromSun); g.drawMesh(this.groundMesh); }
+      this.drawCustomMeshes(true, du);
+      if (this.groundMesh) { g.use('groundDepth', du); g.drawMesh(this.groundMesh); }
     }
 
     const { main, near, nearSwap, far, farSwap } = this.targets;
@@ -1106,14 +1708,25 @@ class World3D {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     g.use('solid', u);
     this.drawSolids();
+    this.drawCustomMeshes(false, u);
     gl.disable(gl.CULL_FACE);
     if (this.groundMesh) { g.use('ground', u); g.drawMesh(this.groundMesh); }
-    if (this.grassBuffer && this.grassData.length) {
+    if ((this.grassBuffer && this.grassData?.length) || this.grassDraws.length) {
       g.use('grass', u);
-      g.attribute('p', this.grassTuft, 3);
-      g.attribute('a0', this.grassBuffer, 4, 0, 0, 1);
-      g.instancing.arrays(21, this.grassData.length / 4);
-      g.finish();
+      if (this.grassBuffer && this.grassData?.length) {
+        g.attribute('p', this.grassTuft, 3);
+        g.attribute('a0', this.grassBuffer, 4, 0, 0, 1);
+        g.instancing.arrays(21, this.grassData.length / 4);
+        g.finish();
+      }
+      for (let i = 0; i < this.grassDraws.length; i++) {
+        const d = this.grassDraws[i], buf = d.instances._stream?.buffer;
+        if (!buf || d.count <= 0) continue;
+        g.attribute('p', this.grassTuft, 3);
+        g.attribute('a0', buf, 4, GRASS_FLOATS, d.start * GRASS_FLOATS, 1);
+        g.instancing.arrays(21, d.count);
+        g.finish();
+      }
     }
     if (this.seaMesh) { g.use('sea', u); g.drawMesh(this.seaMesh); }
     g.drawScreen('sky', u);
@@ -1131,27 +1744,43 @@ class World3D {
     }
 
     // Bloom: keep what is brighter than white, then blur it at a quarter size and again at a fourteenth
+    const post = this.post || EMPTY, bloom = post.bloom ?? 1;
     gl.disable(gl.DEPTH_TEST);
     g.resolve(main);
-    if (this.post.bloom > 0) {
-      const blur = (from, to, x, y) => g.drawScreen('blur', { source: from.texture, texel: [x / to.width, y / to.height] }, to);
-      g.drawScreen('bright', { source: main.texture, texel: [1 / width, 1 / height] }, near);
-      blur(near, nearSwap, 1, 0);
-      blur(nearSwap, near, 0, 1);
-      blur(near, far, 1, 0);
-      blur(far, farSwap, 0, 1.6);
-      blur(farSwap, far, 1.6, 0);
+    if (bloom > 0) {
+      const pu = this.passUniforms, t = pu.texel;
+      const pass = (name, from, to, x, y) => { pu.source = from.texture; t[0] = x; t[1] = y; g.drawScreen(name, pu, to); };
+      pass('bright', main, near, 1 / width, 1 / height);
+      pass('blur', near, nearSwap, 1 / nearSwap.width, 0);
+      pass('blur', nearSwap, near, 0, 1 / near.height);
+      pass('blur', near, far, 1 / far.width, 0);
+      pass('blur', far, farSwap, 0, 1.6 / farSwap.height);
+      pass('blur', farSwap, far, 1.6 / far.width, 0);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, width, height);
-    g.drawScreen('final', { ...u, source: main.texture, bloomNear: near.texture, bloomFar: far.texture });
+    const fu = this.finalUniforms;
+    fu.source = main.texture; fu.bloomNear = near.texture; fu.bloomFar = far.texture;
+    fu.time = u.time; fu.aspect = aspect;
+    fu.bloom = bloom;
+    fu.exposure = post.exposure ?? 0.95;
+    fu.vignette = post.vignette ?? 0.62;
+    fu.saturation = post.saturation ?? 1.16;
+    fu.fade = post.fade ?? 0;
+    g.drawScreen('final', fu);
 
-    const boxes = this.boxes.count + this.staticBoxes.count, ovals = this.ovals.count + this.staticOvals.count;
-    Object.assign(this.stats, {
-      instances: boxes + ovals, drawCalls: g.drawCalls, lights, particles: this.particleCount,
-      // Triangles in view, not counting the second pass for shadows
-      triangles: (boxes * this.boxMesh.count + ovals * this.ovalMesh.count + (this.groundMesh?.count || 0) + (this.seaMesh?.count || 0)) / 3 + (this.grassData ? this.grassData.length / 4 * 7 : 0),
-    });
+    const boxes = this.boxes.count + this.staticBoxes.count, ovals = this.ovals.count + this.staticOvals.count, st = this.stats;
+    let customInst = 0, customTris = 0, customGrass = 0;
+    for (let i = 0; i < this.meshDraws.length; i++) {
+      const d = this.meshDraws[i];
+      if (!d.lit) continue;
+      customInst += d.count;
+      customTris += d.count * d.mesh.count / 3;
+    }
+    for (let i = 0; i < this.grassDraws.length; i++) customGrass += this.grassDraws[i].count;
+    st.instances = boxes + ovals + customInst; st.drawCalls = g.drawCalls; st.lights = lights; st.particles = this.particleCount;
+    // Triangles in view, not counting the second pass for shadows
+    st.triangles = (boxes * this.boxMesh.count + ovals * this.ovalMesh.count + (this.groundMesh?.count || 0) + (this.seaMesh?.count || 0)) / 3 + customTris + ((this.grassData ? this.grassData.length / 4 : 0) + customGrass) * 7;
     return true;
   }
 
@@ -1170,21 +1799,30 @@ class World3D {
     this.freeTargets();
     g.freeTarget(this.shadowTarget);
     for (const mesh of [this.boxMesh, this.ovalMesh, this.groundMesh, this.seaMesh]) g.freeMesh(mesh);
+    for (const mesh of this.customMeshes) g.freeMesh(mesh);
+    this.customMeshes.clear();
+    for (const inst of this.customInstances) if (inst._stream) inst._stream.free();
+    this.customInstances.clear();
     for (const name in this.streams) this.streams[name].free();
-    if (this.grassBuffer) { gl.deleteBuffer(this.grassBuffer); gl.deleteBuffer(this.grassTuft); }
+    if (this.grassBuffer) gl.deleteBuffer(this.grassBuffer);
+    if (this.grassTuft) gl.deleteBuffer(this.grassTuft);
     if (this.depthMap) gl.deleteTexture(this.depthMap);
+    for (const entry of this.customMaps.values()) if (entry.texture) gl.deleteTexture(entry.texture);
+    this.customMaps.clear();
     g.free();
   }
 }
 
 /**
  * Make a world on a canvas. All options are optional:
- *   terrain  { heightFn(x, z), radius, rings, spokes, colorFn(x, z, y, slope), palette: { grassDark, grassLight, rock, sand } }
+ *   terrain  { heightFn(x, z), radius, rings, spokes, radii, colorFn(x, z, y, slope), palette: { grassDark, grassLight, rock, sand } }
+ *            or { radii, spokes, extra, columnFn(i, positions, normals, extra, firstVertex), surface }
  *   sea      true, or { level, radius, deep, shallow }
- *   grass    on when there is terrain; false, or { count, distance, maxSlope, above, filter(x, z, y), seed }
- *   shadow   false, or { size: 2048, extent } (use 1024 on phones; extent is the half width covered, in units)
+ *   grass    on when there is terrain with heightFn; false, or { count, distance, maxSlope, above, filter(x, z, y), seed, data }
+ *   solids   { surface } (or top-level solidSurface) custom GLSL hook for solid lit fragment shader
+ *   shadow   false, or { size: 2048, extent, center } (use 1024 on phones; extent is the half width covered, center overrides focus)
  *   msaa     4 (WebGL2 only; 0 turns it off)
- *   post     { bloom, exposure, vignette, saturation }, also live on world.post
+ *   post     { bloom, exposure, vignette, saturation, fade }, also live on world.post
  *   sun      see sunAt()
  *   near, far, webgl1 (force the fallback), context (extra WebGL context attributes)
  * Throws if the browser cannot draw it.

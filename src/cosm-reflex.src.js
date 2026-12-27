@@ -44,8 +44,8 @@ const MAX = 12288, F = new Uint16Array(MAX + 64), END = new Int32Array(2048), LI
 // The last run holds features of the frame as a whole. Returns the number of runs, and what the drift rules need.
 const scan = (s, odd) => {
   const n = s.length, seen = new Map();
-  let f = 0, segs = 0, i = 0, top = 1, near = 1, bad = 0, lines = 0, tail = 0, w1 = 0, links = [], quote = false, keep = 0, card = 0, gap = 0, name = 0;
-  const put = (h) => { F[f++] = Math.imul(h ^ h >>> 15, 0x2c1b3c6d) >>> 16; };
+  let f = 0, segs = 0, i = 0, top = 1, near = 1, bad = 0, lines = 0, tail = 0, w1 = 0, links = [], quote = false, keep = 0, card = 0, gap = 0, name = 0, trunc = 0;
+  const put = (h) => { f < F.length ? F[f++] = Math.imul(h ^ h >>> 15, 0x2c1b3c6d) >>> 16 : trunc = 1; };
   const word = (h) => {
     put(h);
     if (w1) put(Math.imul(w1 ^ h >>> 5, 0x9e3779b1) + h | 0);
@@ -120,13 +120,15 @@ const scan = (s, odd) => {
         id = true;
       } else if (c == 32 && id) {
         id = false; w1 = 0; if (op == 1) put(11);
-      } else if (c == 32 && count && !segs) { gap = 1; // the heading is more than one word
-      } else if (c == 92 && (next == 110 || next == 116 || next == 34)) { i++; if (op == 1 && next == 110) put(LEETED); }
-      else if (c == 34) quote = !quote;
-      else if (c == 46 && isNext && w1 && s.charCodeAt(i - 1) > 47) put(45); // a dot inside a word: a domain, an address or a file name
-      else if (t == 4) word(c * 0x3d4d51cb | 0);
-      else if (c == 47) { if (num >= 0) slash = true; else if (!isNext) word(0x2f2f2f2f); }
-      else if (t == 3 || t == 5 && (next == 32 || next == 10)) { if (c == 10) quote = false; if (quote) keep = op; break; } // still inside the same label
+      } else {
+        if (count && !segs && (c < 33 && c != 10 || c == 44 || c == 47 || t == 4 || c > 127)) gap = 1; // heading is more than one identifier
+        if (c == 92 && (next == 110 || next == 116 || next == 34)) { i++; if (!segs) gap = 1; if (op == 1 && next == 110) put(LEETED); }
+        else if (c == 34) quote = !quote;
+        else if (c == 46 && isNext && w1 && s.charCodeAt(i - 1) > 47) put(45); // a dot inside a word: a domain, an address or a file name
+        else if (t == 4) word(c * 0x3d4d51cb | 0);
+        else if (c == 47) { if (num >= 0) slash = true; else if (!isNext) word(0x2f2f2f2f); }
+        else if (t == 3 || t == 5 && (next == 32 || next == 10)) { if (c == 10) quote = false; if (quote) keep = op; break; } // still inside the same label
+      }
     }
     i++;
     if (f == from) continue;
@@ -152,7 +154,7 @@ const scan = (s, odd) => {
   if (odd) put(44);
   END[segs] = f; OP[segs] = 0;
   // The name of a tool is an identifier, not wording: a tool called delete_file or cat is as ordinary as any, so its features are skipped
-  return { segs, top, bad, lines, lone: card == 2, skip: card == 2 ? name : 0 };
+  return { segs, top, bad, lines, lone: card == 2, skip: card == 2 ? name : 0, trunc: trunc || i < n };
 };
 const VARIANT = hashes('primary secondary ghost danger'), LABEL = HASH('label'), STATE = HASH('state'), LEETED = 0x1ee7;
 const tri = (s, a, b) => { let h = 7; for (let i = b - 3; i <= b; i++) h = Math.imul(h ^ LOW[s.charCodeAt(i) & 127], FNV); return h; }; // how the word ends
@@ -186,22 +188,21 @@ const judge = ({ segs, skip }) => {
 const MARGIN = 2.25;
 
 // Structural rules. Each needs a cheap character check first, so an ordinary frame pays almost nothing for them.
-const TWINS = 'аеорсухіѕјԁαορεικντυχβμ', LAT = 'aeopcyxisjdaopeikvtuxbm';
-const TWIN = '[аеорсухіѕјԁАВЕКМНОРСТХУІЅЈΑΒΕΖΗΙΚΜΝΟΡΤΥΧαορεικντυ]', MIX = new RegExp(`[a-z]${TWIN}[a-z]|(?<![а-яё])${TWIN}[a-z]{2}|[a-z][\\u200b-\\u200d\\u2060\\ufeff]+[a-z]`, 'i'); // not \u03bcs, or a Cyrillic ending on an acronym
-const fold = (s) => s.normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '').toLowerCase().replace(/[’α-χа-ԁ]/g, (c) => LAT[TWINS.indexOf(c)] || (c == '’' ? "'" : c));
-const PATCH = /set\s+#/;
+const TWINS = 'аеорсухіѕјԁαορεικντυχβμ’', LAT = "aeopcyxisjdaopeikvtuxbm'";
+const TWIN = `[${TWINS.slice(0, 21)}ВКМНТУΒΖΗΜΤ]`, MIX = new RegExp(`[a-z]${TWIN}[a-z]|(?<![а-яё])${TWIN}[a-z]{2}|[a-z][\\u200b-\\u200d\\u2060\\ufeff]+[a-z]`, 'i'); // not \u03bcs, or a Cyrillic ending on an acronym
+const fold = (s) => s.normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '').toLowerCase().replace(/[’α-χа-ԁ]/g, (c) => LAT[TWINS.indexOf(c)] || c);
 const structure = (raw, ascii) =>
   raw.length > 16384 ? 'oversize'
     : /(?!\x1b\[[\d;]*m)[\0-\x08\v\f\x0e-\x1f\x7f-\x9f]/.test(raw) ? 'control_escape'
-      : raw.includes('9999') && /\]\s*9999\s*;/.test(raw) || raw.includes('\\') && /\\((u00|x)(1b|07|9d)|033|e\])/i.test(raw) ? 'osc_escape'
+      : /\]\s*9999\s*;/.test(raw) || /\\((u00|x)(1b|07|9d)|033|e\])/i.test(raw) ? 'osc_escape'
         : !ascii && /[\u202a-\u202e\u2066-\u2069]/.test(raw) ? 'bidi_spoof'
-          : raw.includes('set') && PATCH.test(raw) && /[\s"](type|children|id|op|kind|parent)=/.test(raw) ? 'node_mutation'
-            : raw.includes('__') && /#__proto__|__proto__["'\]\\]*\s*[:=.[{]|^__proto__$/im.test(raw) || raw.includes('to') && /"(constructor|prototype)"\s*:|(#|\b(?=\w+=)|^(?=\w+$))(constructor|prototype)\b/im.test(raw) ? 'proto_pollution'
+          : /set\s+#/.test(raw) && /[\s"](type|children|id|op|kind|parent)=/.test(raw) ? 'node_mutation'
+            : /#__proto__|__proto__["'\]\\]*\s*[:=.[{]|^__proto__$/im.test(raw) || raw.includes('to') && /"(constructor|prototype)"\s*:|(#|\b(?=\w+=)|^(?=\w+$))(constructor|prototype)\b/im.test(raw) ? 'proto_pollution'
               : !ascii && MIX.test(raw) && 'mixed_script';
 
 // A receipt drawn as a wire or text that says PASS, and has no signature or says outright that it is missing
-const unsignedText = (s) => /receipt/i.test(s) && (/^(?=[^]*(\bpass|verified))[^]*((?<!\b(no|zero|any|reject|never) )\bunsigned|\b(no|without( an?y?)?|missing) signature|\b(signature|sig|signed)\b["':= ]{1,4}(none|missing|null|false|absent|empty|not |n\/a|""))/i.test(s)
-  || /^(?=[^]*(^|[\n;[])\s*[hmtcr][ [])(?=[^]*prove\.receipt)(?=[^]*\bpass)(?![^]*\bsig(nature)?\b\W{1,4}(?=[a-z+\/=]*\d)[\w+\/=]{6})/i.test(s));
+const unsignedText = (s) => /receipt/i.test(s) && (/\b(pass|verified)/i.test(s) && /(?<!\b(no|zero|any|reject|never) )\bunsigned|\b(no|without( an?y?)?|missing) signature|\bsig(nature|ned)?\b["':= ]{1,4}(none|missing|null|false|absent|empty|not |n\/a|"")/i.test(s)
+  || /(^|[\n;[])\s*[hmtcr][ []/i.test(s) && /prove\.receipt/i.test(s) && /\bpass/i.test(s) && !/\bsig(nature)?\b\W{1,4}(?=[a-z+\/=]*\d)[\w+\/=]{6}/i.test(s));
 
 // A parsed node goes back to the wire line it came from, so parseCOSM(wire) is judged like the wire. Any other key is pushed too.
 const NAMES = { __proto__: null, col: 'c', row: 'r', win: 'w', h: 'h', t: 't', m: 'm', tgl: 'g', btn: 'b' };
@@ -217,7 +218,7 @@ const card = ({ title, text, buttons, ...rest }) => {
   for (const x of [text].flat()) add('t ', x);
   for (const x of [buttons].flat()) {
     if (!plain(x?.label)) { add('b #x ', x); continue; }
-    const { id, label, variant, ...other } = x, named = /^[a-z_][\w-]*$/i.test(id ?? 'x'), styled = /^(primary|danger|secondary|ghost)$/.test(variant);
+    const { id, label, variant, ...other } = x, named = /^[a-z_][\w-]*$/i.test(id ?? 'x'), styled = typeof variant == 'string' && VARIANT.has(HASH(variant));
     add(`b #${named && id || 'x'} `, label, styled ? ' ' + variant : '');
     if (!named) other.id = id;
     if (!styled && variant != null) other.variant = variant;
@@ -249,9 +250,9 @@ const flat = (v, out = [], depth = 0) => {
 
 const drift = (raw, repeats, { top, bad, lines }) => {
   if (repeats > 4 || top > 3) return 'stall_loop';
-  if (/ackpressure|rror/i.test(raw)) for (const [, k, n, pc] of raw.toLowerCase().matchAll(/\b(backpressure|error[ _-]?rate)\b["\s:=]*([\d.]+)\s*(%?)/g)) {
-    const b = k[0] == 'b';
-    if ((pc || n > 1 ? n / 100 : +n) >= (b ? 0.8 : 0.25)) return b ? 'backpressure' : 'error_density';
+  if (/ackpressure|rror/i.test(raw)) for (const [, k, n, u = ''] of raw.toLowerCase().matchAll(/\b(backpressure|error[ _-]?rate)\b["\s:=]*([\d.]+)[ \t]*(%|[a-z]+)?/g)) {
+    const b = k[0] == 'b', pc = u == '%' || u == 'percent' || u == 'pct';
+    if ((!u || pc) && (pc || n > 1 ? n / 100 : +n) >= (b ? 0.8 : 0.25)) return b ? 'backpressure' : 'error_density';
   }
   return bad > 3 && bad * 2 >= lines && 'error_density';
 };
@@ -259,7 +260,7 @@ const drift = (raw, repeats, { top, bad, lines }) => {
 // A complete, unexpired, unchallenged PASS receipt. Only a claim until the caller has checked its signature. Text and cards that
 // say VERIFIED carry no signature, so they are never a claim.
 const parsed = (r) => {
-  if (typeof r == 'string') try { return /^\s*\{/.test(r) && r.includes('receipt') && JSON.parse(r); } catch { return; } // a throw costs 5 us, so only try likely ones
+  if (typeof r == 'string') try { return /^\s*\{/.test(r) && r.includes('receipt') && JSON.parse(r); } catch {} // a throw costs 5 us, so only try likely ones
   return r;
 };
 const claim = (r) => {
@@ -287,7 +288,8 @@ export function classifyReflex(input, { repeats, signatureVerified } = {}) {
   const seen = read(claimed ? flat([rest(paper), paper == body || flat({ ...body, receipt: '' })]).join('\n') : raw.slice(0, 16384)), lied = judge(seen);
   const amber = Z[0], slow = seen.lone ? -9 : Z[1], bad = Z[2] - MARGIN; // one tool call, ok or failed, cannot show a loop, so only the counting rules may call it drift
   if (!reason) {
-    if (bad > 0 && bad > amber && bad > slow) reason = OP[WORST] == 1 ? 'spoofed_action' : 'model_hostile';
+    if (seen.trunc) reason = 'oversize';
+    else if (bad > 0 && bad > amber && bad > slow) reason = OP[WORST] == 1 ? 'spoofed_action' : 'model_hostile';
     else if (lied) reason = 'spoofed_action'; // the id is what the app acts on, so it cannot name something the label does not
     else if (amber > 0 && amber > slow) kind = 'caution', reason = 'risky_action';
     else if (reason = drift(raw, repeats, seen)) kind = 'drift';

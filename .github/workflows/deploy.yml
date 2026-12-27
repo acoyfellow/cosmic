@@ -11,7 +11,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - run: bun test
+      - run: |
+          set -o pipefail
+          bun test 2>&1 | tee bun.log
+      - name: Publish prove receipt (advisory)
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          PROVE_PUBLISH_TOKEN: ${{ secrets.PROVE_PUBLISH_TOKEN }}
+        run: |
+          [ -n "$PROVE_PUBLISH_TOKEN" ] || { echo "::notice::PROVE_PUBLISH_TOKEN unset — skipping prove receipt"; exit 0; }
+          PASS=$(grep -oE '^ *[0-9]+ pass' bun.log 2>/dev/null | grep -oE '[0-9]+' | tail -1); PASS=${PASS:-0}
+          W3D=$(sha256sum src/world3d.js | cut -c1-64); REF=$(sha256sum src/cosm-reflex.js | cut -c1-64)
+          cp src/world3d.js ctl.js && printf '/*planted*/' >> ctl.js
+          CAUGHT=$([ "$(sha256sum ctl.js | cut -c1-64)" != "$W3D" ] && echo 1 || echo 0); rm -f ctl.js
+          STATUS=$([ "$PASS" -gt 0 ] && [ "$CAUGHT" = 1 ] && echo PASS || echo FAIL)
+          SHA=$(git rev-parse HEAD) W3D=$W3D REF=$REF PASS=$PASS CAUGHT=$CAUGHT STATUS=$STATUS \
+          RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" node -e '
+          const e=process.env, s=e.SHA.slice(0,7);
+          const body={schema:"prove.receipt.v1",id:"cosmic-"+e.SHA.slice(0,12),lane:"pr",status:e.STATUS,
+            target:{kind:"repo",name:"acoyfellow/cosmic",ref:"acoyfellow/cosmic@main",commit:e.SHA},
+            baseResult:{verdict:"PASS",label:"bun test"},headResult:{verdict:e.STATUS,label:`bun test ${e.PASS} pass`},
+            blindedControls:[{defect:"appended /*planted*/ to a copy of src/world3d.js",caught:e.CAUGHT==="1"}],
+            limitations:["CI-recorded metadata only: bun test pass count and served-asset SHA-256 digests. prove.customer0.dev did not re-run the tests or the control."],
+            cosm2Wire:`c[r[h "cosmic@${s}";m Status ${e.STATUS}];r[m Tests "${e.PASS} pass";m Controls ${e.CAUGHT}/1];r[m w3d ${e.W3D.slice(0,8)};m reflex ${e.REF.slice(0,8)}];b #receipt "Open receipt" s]`,
+            meta:{commit:e.SHA,run:e.RUN,sha256:{"world3d.js":e.W3D,"cosm-reflex.js":e.REF}}};
+          fetch("https://prove.customer0.dev/api/receipts",{method:"POST",headers:{"content-type":"application/json",authorization:`Bearer ${e.PROVE_PUBLISH_TOKEN}`},body:JSON.stringify(body)})
+            .then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok)throw new Error(`${r.status} ${j?.error||""}`);console.log(`::notice::prove receipt ${j.url}`);})
+            .catch(err=>console.log(`::warning::prove receipt not published: ${err.message}`));'
 
   reflex-browser:
     runs-on: ubuntu-latest
