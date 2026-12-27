@@ -11,15 +11,15 @@ test('ten breakpoints, each with its own media rule', () => {
 });
 
 test('routes and ecosystem ring are complete and in order', () => {
-  assert.deepEqual(FLEX_ROUTES.map((l) => l.href), ['/', '/4d', '/transfusion', '/snapbench', '/mcp', '/cosm2-parser.js']);
+  assert.deepEqual(FLEX_ROUTES.map((l) => l.href), ['/', '/browser', '/world3d', '/reflex', '/4d', '/transfusion', '/snapbench', '/mcp', '/cosm2-parser.js']);
   assert.deepEqual(FLEX_RING.map((l) => l.href), [
     'https://cosm.customer0.dev', 'https://cosm-ui.customer0.dev', 'https://cosmic.customer0.dev', 'https://cloudterm.customer0.dev',
-    'https://coey.dev/cosm', 'https://spore.customer0.dev/acoyfellow/cosmic', 'https://github.com/acoyfellow/cosmic',
+    'https://prove.customer0.dev', 'https://coey.dev/cosm', 'https://spore.customer0.dev/acoyfellow/cosmic', 'https://github.com/acoyfellow/cosmic',
   ]);
 });
 
 test('every shell page has one nav, the full ring and the right current page', async () => {
-  for (const p of ['/', '/4d', '/transfusion', '/snapbench', '/cosm', '/lab', '/attack']) {
+  for (const p of ['/', '/browser', '/world3d', '/reflex', '/4d', '/transfusion', '/snapbench', '/cosm', '/lab', '/attack']) {
     const html = await get(p);
     const nav = html.match(/<!--flex-nav-->[\s\S]*?<!--\/flex-nav-->/g);
     assert.equal(nav?.length, 1, p);
@@ -29,4 +29,22 @@ test('every shell page has one nav, the full ring and the right current page', a
     assert.doesNotMatch(nav[0], /kumo-|artifact|rewind|\$35/i);
   }
   new Function(FLEX_JS);
+});
+
+test('/browser serves COSM Browser with strict CSP and /browser/cosm/:name pages', async () => {
+  const res = await worker.fetch(new Request('https://cosmic.customer0.dev/browser'), {});
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-security-policy') || '', /default-src 'self'/);
+  assert.match(res.headers.get('strict-transport-security') || '', /max-age=/);
+  const html = await res.text();
+  assert.ok(html.includes('COSM Browser'));
+  assert.ok(html.includes('id="cb-app"'));
+
+  const home = await worker.fetch(new Request('https://cosmic.customer0.dev/browser/cosm/home'), {});
+  assert.equal(home.status, 200);
+  assert.match(home.headers.get('content-type') || '', /text\/plain/);
+  assert.ok((await home.text()).startsWith('col\n'));
+
+  const missing = await worker.fetch(new Request('https://cosmic.customer0.dev/browser/cosm/nope'), {});
+  assert.equal(missing.status, 404);
 });

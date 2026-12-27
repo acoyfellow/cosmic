@@ -13,6 +13,7 @@ import { renderAttackPage, runAttackProbe } from './pages/attack.js';
 import { renderSnapBenchPage } from './pages/snapbench.js';
 import { renderReflexPage } from './pages/reflex.js';
 import { renderWorld3DPage } from './pages/world3d.js';
+import { renderBrowserPage, handleBrowserCosm } from './pages/browser.js';
 
 const ROUTES = {
   '/lab': renderHome,
@@ -44,6 +45,8 @@ const ROUTES = {
   '/lab/reflex': renderReflexPage,
   '/world3d': renderWorld3DPage,
   '/lab/world3d': renderWorld3DPage,
+  '/browser': renderBrowserPage,
+  '/lab/browser': renderBrowserPage,
 };
 // Pages that compile WebAssembly in the browser; no other page gets 'wasm-unsafe-eval'.
 const WASM_ROUTES = new Set(['/transfusion', '/lab/transfusion']);
@@ -186,6 +189,8 @@ Follow that exact COSM syntax and indentation for the user's intent. Always end 
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*' },
     });
   }
+  const cosmHit = path.match(/^\/(?:lab\/)?browser\/cosm\/([a-z0-9-]+)$/);
+  if (cosmHit) return handleBrowserCosm(cosmHit[1]);
   const realmRes = handleRealm(request);
   if (realmRes) return realmRes;
   const render = ROUTES[path];

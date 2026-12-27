@@ -624,6 +624,7 @@ const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
   <url><loc>${ORIGIN}/cosm</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${ORIGIN}/reflex</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${ORIGIN}/world3d</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>${ORIGIN}/browser</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${ORIGIN}/snapbench</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${ORIGIN}/drag-filter</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${ORIGIN}/realm</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
@@ -642,6 +643,7 @@ const LLMS = `# cosmic
 - [Drag to Filter](${ORIGIN}/drag-filter): 20,000-grain fine-sand histogram to timeline morph
 - [3D Store](/realm): Walkable 3D e-commerce demo with 100/100 SEO and A11y (${ORIGIN}/realm)
 - [MCP Apps Endpoint](${ORIGIN}/mcp): Streamable HTTP JSON-RPC 2.0 server (cosmic_render + cosmic_emit_event)
+- [COSM Browser](${ORIGIN}/browser): Plain-text cosm:// browser, live editor, security proof, 3D Studio, and COSM OS demo
 - [3D Engine](${ORIGIN}/world3d.js): Plain ESM WebGL2/WebGL1 engine (createWorld3D, Frame) with shadows, bloom, day and night, terrain, sea and grass. Demo: ${ORIGIN}/world3d
 - [ESM Library](${ORIGIN}/cosmic.js): Plain ESM module exporting row, col, solveLayout, cosmToJson, and SEO primitives
 - [Source Repository](${REPO}): MIT-licensed source code and benchmarks
