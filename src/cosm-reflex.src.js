@@ -206,13 +206,35 @@ const unsignedText = (s) => /receipt/i.test(s) && (/^(?=[^]*(\bpass|verified))[^
 // A parsed node goes back to the wire line it came from, so parseCOSM(wire) is judged like the wire. Any other key is pushed too.
 const NAMES = { __proto__: null, col: 'c', row: 'r', win: 'w', h: 'h', t: 't', m: 'm', tgl: 'g', btn: 'b' };
 const LINE = ['title', 'size', 'label', 'text', 'value', 'on', 'variant'];
+// A plain card from an app or an MCP tool, { title, text, buttons }, is written out as the COSM/2 wire it stands for and judged as that
+// wire. Every field the wire has no place for comes back in `more` and is judged beside it, so a card cannot hide one.
+const isCard = (v) => (v.title ?? v.text ?? v.buttons) != null && !['wire', 'patch', 'ast', 'root'].some((k) => k in v);
+const quoted = (s) => `"${(s + '').replace(/[\\"]/g, '\\$&').replace(/\r\n?|\n/g, '\\n').replace(/\\$/, '\\ ')}"`; // a last backslash must not reach the closing quote
+const card = ({ title, text, buttons, ...rest }) => {
+  const lines = [], more = [rest], plain = (x) => x != null && typeof x != 'object';
+  const add = (op, x, end = '') => plain(x) ? lines[5000] || lines.push(op + quoted(x) + end) : x && more.push(x); // 5,000 lines are over the size cap
+  add('h ', title);
+  for (const x of [text].flat()) add('t ', x);
+  for (const x of [buttons].flat()) {
+    if (!plain(x?.label)) { add('b #x ', x); continue; }
+    const { id, label, variant, ...other } = x, named = /^[a-z_][\w-]*$/i.test(id ?? 'x'), styled = /^(primary|danger|secondary|ghost)$/.test(variant);
+    add(`b #${named && id || 'x'} `, label, styled ? ' ' + variant : '');
+    if (!named) other.id = id;
+    if (!styled && variant != null) other.variant = variant;
+    more.push(other);
+  }
+  return [`c[${lines.join(';')}]`, more];
+};
 const flat = (v, out = [], depth = 0) => {
   if (depth > 20 || out.length > 2000) out[16384] = 1; // too deep, cyclic or wide: the joined text is now over the size cap
   else if (typeof v != 'object' || !v) out.push(v + '');
   else if (Array.isArray(v)) for (const x of v) out[16384] || flat(x, out, depth + 1);
   else {
     const op = typeof v.type == 'string' && NAMES[v.type];
-    if (op) {
+    if (!op && !depth && isCard(v)) {
+      const [wire, more] = card(v);
+      out.push(wire); flat(more, out, 1);
+    } else if (op) {
       let line = op;
       const more = [];
       for (const k in v) if (k != 'type' && k != 'id' && !LINE.includes(k) || typeof v[k] == 'object') more.push(k);
@@ -262,7 +284,7 @@ export function classifyReflex(input, { repeats, signatureVerified } = {}) {
   let kind = 'security', reason = structure(raw, ascii) || !signed && (unsigned(paper) || body && typeof body == 'object' && Object.values(body).some(unsigned) || !claimed && unsignedText(raw)) && 'unsigned_receipt';
   // The model does not read the fixed fields of a receipt that carries a signature: it is neutral until the caller checks it. Anything
   // else in it or beside it is still judged, so a receipt is no cover for another payload.
-  const seen = read(claimed ? flat([rest(paper), paper == body || { ...body, receipt: '' }]).join('\n') : raw.slice(0, 16384)), lied = judge(seen);
+  const seen = read(claimed ? flat([rest(paper), paper == body || flat({ ...body, receipt: '' })]).join('\n') : raw.slice(0, 16384)), lied = judge(seen);
   const amber = Z[0], slow = seen.lone ? -9 : Z[1], bad = Z[2] - MARGIN; // one tool call, ok or failed, cannot show a loop, so only the counting rules may call it drift
   if (!reason) {
     if (bad > 0 && bad > amber && bad > slow) reason = OP[WORST] == 1 ? 'spoofed_action' : 'model_hostile';

@@ -27,6 +27,7 @@
     "deploy": "wrangler deploy",
     "test:nav": "node test/flex-nav.e2e.mjs",
     "test:e2e": "node test/e2e.mjs",
+    "test:reflex": "node test/reflex.e2e.mjs",
     "bench": "bun bench/token-bench.mjs",
     "eval": "bun bench/eval-suite.mjs",
     "policy:layout": "bun bench/layout-policy.mjs"

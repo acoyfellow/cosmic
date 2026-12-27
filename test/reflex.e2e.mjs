@@ -1,4 +1,5 @@
 // Browser gate for /reflex. Needs playwright (not a dependency):
+//   npx wrangler dev test/dev-worker.js --local --port 8787
 //   PW_FROM=/path/with/playwright/x.js E2E_URL=http://localhost:8787 node test/reflex.e2e.mjs
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
