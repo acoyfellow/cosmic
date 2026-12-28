@@ -1152,7 +1152,7 @@ export function appMain(host) {
     }
   }
   function drawProgress(r, n, path, P, dt) {
-    var pv = rxNum(n, n.value), f = n.max ? clampN(pv / n.max, 0, 1) : 0, k = ease('pg:' + path, f, dt, 0.001, 0), ty = r.y + (n.label ? 22 : 1);
+    var pm = (typeof n.max === 'number' && n.max > 0) ? n.max : 100, pv = rxNum(n, n.value), f = clampN(pv / pm, 0, 1), k = ease('pg:' + path, f, dt, 0.001, 0), ty = r.y + (n.label ? 22 : 1);
     if (n.label) {
       ctx.textBaseline = 'top'; ctx.fillStyle = P.fg; ctx.font = font(13, 600); ctx.fillText(n.label, r.x, r.y + 1);
       var pc = Math.round(f * 100) + '%'; ctx.font = font(12, 600, true); ctx.fillStyle = toneC(n.tone, P); ctx.fillText(pc, r.x + r.w - ctx.measureText(pc).width, r.y + 2);

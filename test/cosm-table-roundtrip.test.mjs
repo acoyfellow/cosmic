@@ -115,5 +115,6 @@ describe('COSM dogfood round 3: table cell patch, inner quotes & no spurious h-s
     const js = embedWcJS();
     expect(js).toContain('ctx.measureText(fmtCell(n.rows[r][i])).width + 20');
     expect(js).toContain('!next.__cosmPatchMatched');
+    expect(js).toContain('n.max > 0 ? n.max : 100');
   });
 });
