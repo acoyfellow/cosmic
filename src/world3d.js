@@ -27,6 +27,38 @@ const smoothstep = (lo, hi, v) => { const t = clamp((v - lo) / (hi - lo), 0, 1);
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const normalize = (a) => scale3(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1));
+const packTaper = (opts) => { const t = opts.taper ?? 1; return opts.taperDir === "-y" || opts.taperDir === -1 || opts.taperDir === "bottom" ? -(t + 1) : t; };
+function normalizeNearFade(nf) {
+  if (nf === false) return [-1e6, -1e5];
+  if (typeof nf === "number") return nf > 0 ? [0, nf] : [-1e6, -1e5];
+  if (Array.isArray(nf) && nf.length >= 2) return nf[1] > nf[0] ? [nf[0], nf[1]] : [-1e6, -1e5];
+  return [0.2, 1.5];
+}
+function raySphere(o, d, c, r) {
+  const ocx = o[0] - c[0], ocy = o[1] - c[1], ocz = o[2] - c[2];
+  const b = ocx * d[0] + ocy * d[1] + ocz * d[2];
+  const disc = b * b - (ocx * ocx + ocy * ocy + ocz * ocz - r * r);
+  if (disc < 0) return -1;
+  const s = Math.sqrt(disc);
+  return -b - s >= 0 ? -b - s : (-b + s >= 0 ? -b + s : -1);
+}
+function rayBox(o, d, min, max, maxDist) {
+  let tmin = 0, tmax = maxDist;
+  for (let i = 0; i < 3; i++) {
+    const di = d[i];
+    if (Math.abs(di) < 1e-12) {
+      if (o[i] < min[i] || o[i] > max[i]) return -1;
+    } else {
+      const inv = 1 / di;
+      let t1 = (min[i] - o[i]) * inv, t2 = (max[i] - o[i]) * inv;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      if (t1 > tmin) tmin = t1;
+      if (t2 < tmax) tmax = t2;
+      if (tmin > tmax) return -1;
+    }
+  }
+  return tmin;
+}
 
 /** Product a * b of two column-major 4x4 matrices. */
 export function mulMat4(a, b) {
@@ -296,7 +328,7 @@ export class InstanceBuffer {
     d[i++] = yAxis[0]; d[i++] = yAxis[1]; d[i++] = yAxis[2]; d[i++] = position[1];
     d[i++] = zAxis[0]; d[i++] = zAxis[1]; d[i++] = zAxis[2]; d[i++] = position[2];
     d[i++] = rgb[0]; d[i++] = rgb[1]; d[i++] = rgb[2]; d[i++] = opts.glow ?? 0;
-    d[i++] = opts.taper ?? 1; d[i++] = opts.sway ?? 0; d[i++] = opts.gloss ?? 0.3; d[i++] = opts.material ?? opts.base ?? 0;
+    d[i++] = packTaper(opts); d[i++] = opts.sway ?? 0; d[i++] = opts.gloss ?? 0.3; d[i++] = opts.material ?? opts.base ?? 0;
   }
 }
 
@@ -474,26 +506,36 @@ vec3 addFog(vec3 c, vec3 p) {
 }
 `;
 
-// Solid instanced vertex shader: a4.x (taper) narrows the +y end (p.y = +0.5 -> taper; p.y = -0.5 -> 1.0).
-const SOLID_VERTEX = `
+// Solid instanced vertex shader: a4.x (taper) narrows the +y end (p.y = +0.5 -> taper; p.y = -0.5 -> 1.0), or -y when negative.
+function solidVertex({ sway = true, swayBase } = EMPTY) {
+  const swayDecl = typeof sway === "string" ? sway + "\n" : "";
+  const lift = swayBase === "local" ? "p.y + .5" : typeof swayBase === "number" ? `w.y - ${Number(swayBase).toFixed(4)}` : "w.y - a4.w";
+  const swayCall = sway === false ? ""
+    : typeof sway === "string" ? "w += swayOffset(w, p, a4.y, a4.w);"
+    : `float s = a4.y * (sin(time * 1.3 + a0.w * .21 + a2.w * .17) + .5 * sin(time * 2.9 + a0.w * .6)) * wind * max(0., ${lift});\n  w.xz += vec2(s, s * .6);`;
+  return `
 attribute vec3 p, n;
 attribute vec4 a0, a1, a2, a3, a4;
 uniform mat4 viewProj;
 uniform float time, wind;
-varying vec3 vNormal, vPos, vColor, vLook;
-void main() {
-  float narrow = mix(1., a4.x, p.y + .5);
+varying vec3 vNormal, vPos, vColor;
+varying vec4 vLook;
+${swayDecl}void main() {
+  float t = a4.x < 0. ? -a4.x - 1. : a4.x;
+  float td = a4.x < 0. ? -1. : 1.;
+  float narrow = mix(1., t, td > 0. ? p.y + .5 : .5 - p.y);
   vec3 q = vec3(p.x * narrow, p.y, p.z * narrow);
   vec3 w = a0.xyz * q.x + a1.xyz * q.y + a2.xyz * q.z + vec3(a0.w, a1.w, a2.w);
-  vec3 m = vec3(n.x, n.y + (1. - a4.x) * .5 * length(n.xz), n.z);
+  vec3 m = vec3(n.x, n.y + td * (1. - t) * .5 * length(n.xz), n.z);
   vNormal = normalize(a0.xyz * m.x / dot(a0.xyz, a0.xyz) + a1.xyz * m.y / dot(a1.xyz, a1.xyz) + a2.xyz * m.z / dot(a2.xyz, a2.xyz));
-  float s = a4.y * (sin(time * 1.3 + a0.w * .21 + a2.w * .17) + .5 * sin(time * 2.9 + a0.w * .6)) * wind * max(0., w.y - a4.w);
-  w.xz += vec2(s, s * .6);
+  ${swayCall}
   vColor = a3.rgb;
-  vLook = vec3(a3.a, a4.z, a4.w);
+  vLook = vec4(a3.a, a4.z, a4.w, a4.y);
   vPos = w;
   gl_Position = viewProj * vec4(w, 1.);
 }`;
+}
+const SOLID_VERTEX = solidVertex();
 
 const ANIMATED_VERTEX = `
 attribute vec3 p, n;
@@ -562,24 +604,48 @@ void main() {
   return [vs, fs];
 }
 
-function customSolidShaders(surface) {
-  const fs = FRAGMENT + NOISE + SKY + LIGHTING + `
-varying vec3 vNormal, vPos, vColor, vLook;
+function customSolidShaders(surface, opts = EMPTY) {
+  const vs = solidVertex(opts);
+  const fs = surface ? FRAGMENT + NOISE + SKY + LIGHTING + `
+varying vec3 vNormal, vPos, vColor;
+varying vec4 vLook;
 uniform float seaLevel, snow, time, wind;
 ${surface}
 void main() {
   vec3 n = normalize(vNormal);
   vec3 color = vColor;
-  float glow = vLook.x, gloss = vLook.y, material = vLook.z;
+  float glow = vLook.x, gloss = vLook.y, material = vLook.z, sway = vLook.w;
   surface(vPos, n, color, glow, gloss, material);
   gl_FragColor = encode(addFog(shade(color, n, vPos, shadow(vPos, n), gloss * .9, .15) + color * glow * (1. + 2.2 * glow), vPos));
+}` : SHADERS.solid[1];
+  return [vs, fs];
+}
+
+function customGrassShaders(surface) {
+  const vs = SHADERS.grass[0]
+    .replace("varying vec3 vColor, vPos, vNormal;", "varying vec3 vColor, vPos, vNormal;\nvarying float vTip;")
+    .replace("vPos = a0.xyz + v;", "vPos = a0.xyz + v;\n  vTip = p.y;");
+  const fs = FRAGMENT + NOISE + SKY + LIGHTING + `
+varying vec3 vColor, vPos, vNormal;
+varying float vTip;
+uniform vec3 grassDark, grassLight;
+uniform float seaLevel, snow, time, wind;
+${surface}
+void main() {
+  vec3 n = normalize(vNormal);
+  vec3 color = vColor;
+  surface(vPos, n, color, vTip);
+  vec3 c = shade(color, n, vPos, shadow(vPos, vec3(0, 1, 0)), 0., .35);
+  c += color * sunColor * pow(max(dot(normalize(vPos - camera), sunDir), 0.), 5.) * .6;
+  gl_FragColor = encode(addFog(c, vPos));
 }`;
-  return [SOLID_VERTEX, fs];
+  return [vs, fs];
 }
 
 const SHADERS = {
   solid: [SOLID_VERTEX, FRAGMENT + SKY + LIGHTING + `
-varying vec3 vNormal, vPos, vColor, vLook;
+varying vec3 vNormal, vPos, vColor;
+varying vec4 vLook;
 void main() {
   vec3 n = normalize(vNormal);
   float glow = vLook.x;
@@ -731,12 +797,13 @@ void main() {
   particles: [`
 attribute vec4 a0, a1;
 uniform mat4 viewProj;
-uniform float pointScale;
+uniform float pointScale, particleMaxSize;
+uniform vec2 particleNearFade;
 varying vec4 vColor;
 void main() {
   gl_Position = viewProj * vec4(a0.xyz, 1.);
-  gl_PointSize = min(pointScale * a0.w / gl_Position.w, 256.);
-  vColor = a1 * smoothstep(.2, 1.5, gl_Position.w);
+  gl_PointSize = min(pointScale * a0.w / gl_Position.w, particleMaxSize);
+  vColor = a1 * smoothstep(particleNearFade.x, particleNearFade.y, gl_Position.w);
 }`, FRAGMENT + `
 varying vec4 vColor;
 void main() {
@@ -1073,7 +1140,7 @@ class MeshInstances {
       arr[i++] = b[0]; arr[i++] = b[1]; arr[i++] = b[2]; arr[i++] = d[1];
       arr[i++] = c[0]; arr[i++] = c[1]; arr[i++] = c[2]; arr[i++] = d[2];
       arr[i++] = rgb[0]; arr[i++] = rgb[1]; arr[i++] = rgb[2]; arr[i++] = opts.glow ?? 0;
-      arr[i++] = opts.taper ?? 1; arr[i++] = opts.sway ?? 0; arr[i++] = opts.gloss ?? 0.3; arr[i++] = opts.material ?? opts.base ?? 0;
+      arr[i++] = packTaper(opts); arr[i++] = opts.sway ?? 0; arr[i++] = opts.gloss ?? 0.3; arr[i++] = opts.material ?? opts.base ?? 0;
     }
     return this;
   }
@@ -1144,11 +1211,22 @@ class World3D {
     this.canvas = canvas;
     this.sea = sea;
     const hasGrass = options.grass !== false && (Boolean(options.grass) || Boolean(terrain && typeof terrain.heightFn === 'function'));
+    const solids = {
+      surface: options.solidSurface || options.solids?.surface || null,
+      sway: options.solids?.sway,
+      swayBase: options.solids?.swayBase,
+      doubleSided: !!options.solids?.doubleSided,
+    };
     this.settings = {
       near, far, msaa, shadow, sea,
-      solidSurface: options.solidSurface || options.solids?.surface || null,
+      solidSurface: solids.surface,
+      solids,
       terrain: terrain ? { radius: 100, ...terrain } : null,
       grass: hasGrass ? { distance: 105, ...(options.grass === true || !options.grass ? {} : options.grass) } : null,
+    };
+    this.particlesConfig = {
+      maxSize: options.particles?.maxSize ?? 256,
+      nearFade: normalizeNearFade(options.particles?.nearFade),
     };
     /** Change any of these at any time. */
     this.post = { bloom: 1, exposure: 0.95, vignette: 0.62, saturation: 1.16, fade: 0, ...post };
@@ -1169,6 +1247,10 @@ class World3D {
     this.ovals = new InstanceBuffer(512);
     this.staticBoxes = new InstanceBuffer(256);
     this.staticOvals = new InstanceBuffer(64);
+    this.boxesDS = new InstanceBuffer(32);
+    this.ovalsDS = new InstanceBuffer(32);
+    this.staticBoxesDS = new InstanceBuffer(16);
+    this.staticOvalsDS = new InstanceBuffer(16);
     this.staticDirty = true;
     this.particles = new Float32Array(1024 * PARTICLE_FLOATS);
     this.particleCount = 0;
@@ -1203,14 +1285,24 @@ class World3D {
     this.staticDirty = true;
     this.boxMesh = g.mesh(createRoundedBoxMesh());
     this.boxMesh.floats = INSTANCE_FLOATS;
+    this.boxMesh.doubleSided = this.settings.solids.doubleSided;
     this.ovalMesh = g.mesh(createOvalMesh());
     this.ovalMesh.floats = INSTANCE_FLOATS;
-    this.streams = { boxes: new Stream(g), ovals: new Stream(g), staticBoxes: new Stream(g), staticOvals: new Stream(g), particles: new Stream(g) };
+    this.ovalMesh.doubleSided = this.settings.solids.doubleSided;
+    this.streams = {
+      boxes: new Stream(g), ovals: new Stream(g), staticBoxes: new Stream(g), staticOvals: new Stream(g),
+      boxesDS: new Stream(g), ovalsDS: new Stream(g), staticBoxesDS: new Stream(g), staticOvalsDS: new Stream(g),
+      particles: new Stream(g),
+    };
     this.solidList = [
-      [this.boxMesh, this.staticBoxes, this.streams.staticBoxes],
-      [this.boxMesh, this.boxes, this.streams.boxes],
-      [this.ovalMesh, this.staticOvals, this.streams.staticOvals],
-      [this.ovalMesh, this.ovals, this.streams.ovals],
+      [this.boxMesh, this.staticBoxes, this.streams.staticBoxes, false],
+      [this.boxMesh, this.boxes, this.streams.boxes, false],
+      [this.ovalMesh, this.staticOvals, this.streams.staticOvals, false],
+      [this.ovalMesh, this.ovals, this.streams.ovals, false],
+      [this.boxMesh, this.staticBoxesDS, this.streams.staticBoxesDS, true],
+      [this.boxMesh, this.boxesDS, this.streams.boxesDS, true],
+      [this.ovalMesh, this.staticOvalsDS, this.streams.staticOvalsDS, true],
+      [this.ovalMesh, this.ovalsDS, this.streams.ovalsDS, true],
     ];
     const maxTex = this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE) || 4096;
     const maxRb = this.gl.getParameter(this.gl.MAX_RENDERBUFFER_SIZE) || 4096;
@@ -1218,7 +1310,11 @@ class World3D {
     this.shadowSize = shadow.size ? Math.min(shadow.size, this.maxTarget) : 1;
     this.shadowTarget = g.target(this.shadowSize, this.shadowSize, { depth: true, smooth: false });
 
-    if (this.settings.solidSurface) g.sources.solid = customSolidShaders(this.settings.solidSurface);
+    const sol = this.settings.solids;
+    if (sol.surface || sol.sway !== undefined || sol.swayBase !== undefined) {
+      g.sources.solid = customSolidShaders(sol.surface, sol);
+      if (sol.sway !== undefined || sol.swayBase !== undefined) g.sources.solidDepth = [solidVertex(sol), PACK_DEPTH];
+    }
     if (terrain) {
       if (!this.groundData) {
         this.groundData = typeof terrain.columnFn === 'function'
@@ -1230,6 +1326,7 @@ class World3D {
       this.groundMesh = g.mesh(this.groundData);
     }
     if (grass) {
+      if (grass.surface) g.sources.grass = customGrassShaders(grass.surface);
       if (!this.grassData) {
         if (grass.data) this.grassData = grass.data instanceof Float32Array ? grass.data : new Float32Array(grass.data);
         else if (terrain && typeof terrain.heightFn === 'function') this.grassData = scatterGrass({ heightFn: terrain.heightFn, radius: terrain.radius, above: sea ? sea.level + 1.6 : -Infinity, ...grass });
@@ -1270,6 +1367,8 @@ class World3D {
       deepColor: toLinear(sea?.deep), shallowColor: toLinear(sea?.shallow),
       grassDark: toLinear(palette.grassDark), grassLight: toLinear(palette.grassLight), rockColor: toLinear(palette.rock), sandColor: toLinear(palette.sand),
       grassDistance: grass?.distance ?? 105,
+      particleMaxSize: this.particlesConfig.maxSize,
+      particleNearFade: this.particlesConfig.nearFade,
       lightPos: this.lightPos, lightColor: this.lightColor, halfView: [1, 1],
     };
     for (const [name, entry] of this.customMaps) {
@@ -1351,13 +1450,40 @@ class World3D {
     return this;
   }
 
-  /** Attach or clear a custom GLSL surface hook for the solid lit fragment shader (never runs in shadow pass). */
-  setSolidSurface(surface) {
-    this.settings.solidSurface = surface || null;
+  /** Attach or clear a custom GLSL surface hook (and optional sway/swayBase) for solids. */
+  setSolidSurface(surface, opts) {
+    const sol = this.settings.solids;
+    sol.surface = this.settings.solidSurface = surface || null;
+    if (opts) {
+      if ("sway" in opts) sol.sway = opts.sway;
+      if ("swayBase" in opts) sol.swayBase = opts.swayBase;
+    }
     const g = this.device;
-    if (g.programs.solid) { this.gl.deleteProgram(g.programs.solid.program); delete g.programs.solid; }
-    if (surface) g.sources.solid = customSolidShaders(surface);
+    for (const k of ["solid", "solidDepth"]) {
+      if (g.programs[k]) { this.gl.deleteProgram(g.programs[k].program); delete g.programs[k]; }
+    }
+    if (sol.surface || sol.sway !== undefined || sol.swayBase !== undefined) g.sources.solid = customSolidShaders(sol.surface, sol);
     else delete g.sources.solid;
+    if (sol.sway !== undefined || sol.swayBase !== undefined) g.sources.solidDepth = [solidVertex(sol), PACK_DEPTH];
+    else delete g.sources.solidDepth;
+    return this;
+  }
+
+  /** Attach or clear a custom GLSL surface hook for the grass fragment shader. */
+  setGrassSurface(surface) {
+    if (this.settings.grass) this.settings.grass.surface = surface || null;
+    else if (surface) this.settings.grass = { distance: 105, surface };
+    const g = this.device;
+    if (g.programs.grass) { this.gl.deleteProgram(g.programs.grass.program); delete g.programs.grass; }
+    if (surface) g.sources.grass = customGrassShaders(surface);
+    else delete g.sources.grass;
+    return this;
+  }
+
+  /** Configure particle max point size (px) and near-fade [start, end] (or false to disable). */
+  setParticles({ maxSize, nearFade } = EMPTY) {
+    if (maxSize !== undefined) this.particlesConfig.maxSize = maxSize;
+    if (nearFade !== undefined) this.particlesConfig.nearFade = normalizeNearFade(nearFade);
     return this;
   }
 
@@ -1497,6 +1623,8 @@ class World3D {
   begin() {
     this.boxes.clear();
     this.ovals.clear();
+    this.boxesDS.clear();
+    this.ovalsDS.clear();
     this.meshDraws.length = 0;
     this.grassDraws.length = 0;
     this.particleCount = 0;
@@ -1504,20 +1632,20 @@ class World3D {
     return this;
   }
 
-  /** opts: frame, yaw, pitch, roll, glow, gloss, material, taper (narrows the +y end, 0..1), sway (bends in the wind above opts.base). */
-  box(position, size, color, opts) { pushSolid(this.boxes, position, size, color, opts); return this; }
+  /** opts: frame, yaw, pitch, roll, glow, gloss, material, doubleSided, taper (narrows the +y end, 0..1; taperDir "-y" narrows -y), sway (bends in the wind above opts.base). */
+  box(position, size, color, opts) { pushSolid(opts?.doubleSided ? this.boxesDS : this.boxes, position, size, color, opts); return this; }
 
   /** Like box(), but round. */
-  oval(position, size, color, opts) { pushSolid(this.ovals, position, size, color, opts); return this; }
+  oval(position, size, color, opts) { pushSolid(opts?.doubleSided ? this.ovalsDS : this.ovals, position, size, color, opts); return this; }
 
   /** A rounded bar from a to b. opts: frame, taper (narrows the +y / b end, 0..1), overlap, glow, gloss, sway. */
   limb(a, b, radius, color, opts) { pushLimb(this.boxes, a, b, radius, color, opts); return this; }
 
   /** Boxes, ovals and limbs that stay in the scene and are uploaded once. */
-  staticBox(position, size, color, opts) { pushSolid(this.staticBoxes, position, size, color, opts); this.staticDirty = true; return this; }
-  staticOval(position, size, color, opts) { pushSolid(this.staticOvals, position, size, color, opts); this.staticDirty = true; return this; }
+  staticBox(position, size, color, opts) { pushSolid(opts?.doubleSided ? this.staticBoxesDS : this.staticBoxes, position, size, color, opts); this.staticDirty = true; return this; }
+  staticOval(position, size, color, opts) { pushSolid(opts?.doubleSided ? this.staticOvalsDS : this.staticOvals, position, size, color, opts); this.staticDirty = true; return this; }
   staticLimb(a, b, radius, color, opts) { pushLimb(this.staticBoxes, a, b, radius, color, opts); this.staticDirty = true; return this; }
-  clearStatic() { this.staticBoxes.clear(); this.staticOvals.clear(); this.staticDirty = true; return this; }
+  clearStatic() { this.staticBoxes.clear(); this.staticOvals.clear(); this.staticBoxesDS.clear(); this.staticOvalsDS.clear(); this.staticDirty = true; return this; }
 
   /** A point light. The six that matter most to the camera's target are used. */
   light(x, y, z, power, color) { this.lights.push({ x, y, z, power, color: toLinear(color) }); return this; }
@@ -1538,6 +1666,79 @@ class World3D {
 
   /** fov is the vertical angle in radians. */
   setCamera(position, target, fov = 0.84) { this.camera = { position: [...position], target: [...target], fov }; return this; }
+
+  /** World-space ray for canvas CSS pixel (x, y), or NDC when opts.ndc is true. */
+  screenRay(x, y, opts = EMPTY) {
+    const { position, target, fov } = this.camera;
+    const w = opts.width || this.canvas?.clientWidth || this.width || 1;
+    const h = opts.height || this.canvas?.clientHeight || this.height || 1;
+    const nx = opts.ndc ? x : (x / w) * 2 - 1;
+    const ny = opts.ndc ? y : 1 - (y / h) * 2;
+    const aspect = w / h, tan = Math.tan(fov / 2);
+    const { right, up, forward } = lookAt(position, target);
+    const sx = nx * tan * aspect, sy = ny * tan;
+    return {
+      origin: [position[0], position[1], position[2]],
+      dir: normalize([
+        right[0] * sx + up[0] * sy + forward[0],
+        right[1] * sx + up[1] * sy + forward[1],
+        right[2] * sx + up[2] * sy + forward[2],
+      ]),
+    };
+  }
+
+  /** Cast a screen ray against optional items (spheres/AABBs) and terrain heightfield. */
+  pick(x, y, opts = EMPTY) {
+    const { origin, dir } = this.screenRay(x, y, opts);
+    const maxDist = opts.maxDist ?? this.settings.far;
+    let best = null, bestDist = maxDist;
+    const items = opts.items;
+    if (items) {
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        const t = it.center ? raySphere(origin, dir, it.center, it.radius) : (it.min && it.max ? rayBox(origin, dir, it.min, it.max, bestDist) : -1);
+        if (t >= 0 && t < bestDist) {
+          bestDist = t;
+          best = { kind: "item", id: it.id, point: [origin[0] + dir[0] * t, origin[1] + dir[1] * t, origin[2] + dir[2] * t], dist: t };
+        }
+      }
+    }
+    const heightFn = opts.heightFn || (opts.terrain !== false ? this.settings.terrain?.heightFn : null);
+    if (heightFn) {
+      const radius = opts.heightFn ? (opts.radius || 0) : (this.settings.terrain?.radius || 0);
+      const r2 = radius * radius, baseStep = opts.step || 0.5;
+      const ox = origin[0], oy = origin[1], oz = origin[2], dx = dir[0], dy = dir[1], dz = dir[2];
+      let t = 0, prevT = 0, wasInside = false;
+      while (t <= bestDist) {
+        const px = ox + dx * t, py = oy + dy * t, pz = oz + dz * t;
+        const inside = !r2 || px * px + pz * pz <= r2;
+        if (inside) {
+          const h = heightFn(px, pz);
+          if (py <= h) {
+            let lo = wasInside ? prevT : t, hi = t;
+            if (hi > lo) {
+              for (let k = 0; k < 8; k++) {
+                const mid = (lo + hi) * 0.5;
+                if (oy + dy * mid <= heightFn(ox + dx * mid, oz + dz * mid)) hi = mid;
+                else lo = mid;
+              }
+            }
+            const hitT = hi, hx = ox + dx * hitT, hz = oz + dz * hitT;
+            if (hitT < bestDist) {
+              bestDist = hitT;
+              best = { kind: "terrain", point: [hx, heightFn(hx, hz), hz], dist: hitT };
+            }
+            break;
+          }
+        }
+        wasInside = inside;
+        prevT = t;
+        const step = baseStep * (1 + t * 0.015);
+        t = t < bestDist && t + step > bestDist ? bestDist : t + step;
+      }
+    }
+    return best;
+  }
 
   /** See sunAt(). Values you leave out keep what they were. */
   setSun(config) {
@@ -1597,10 +1798,14 @@ class World3D {
   }
 
   drawSolids() {
-    const g = this.device, list = this.solidList;
+    const { gl, device: g, solidList: list } = this;
     for (let i = 0; i < list.length; i++) {
-      const [mesh, buf, stream] = list[i];
-      if (buf.count) g.drawMesh(mesh, stream.buffer, buf.count);
+      const [mesh, buf, stream, ds] = list[i];
+      if (!buf.count) continue;
+      const two = ds || mesh.doubleSided;
+      if (two) gl.disable(gl.CULL_FACE);
+      g.drawMesh(mesh, stream.buffer, buf.count);
+      if (two) gl.enable(gl.CULL_FACE);
     }
   }
 
@@ -1662,9 +1867,13 @@ class World3D {
     this.flushTerrain();
     streams.boxes.upload(this.boxes.data, this.boxes.count * INSTANCE_FLOATS);
     streams.ovals.upload(this.ovals.data, this.ovals.count * INSTANCE_FLOATS);
+    if (this.boxesDS.count) streams.boxesDS.upload(this.boxesDS.data, this.boxesDS.count * INSTANCE_FLOATS);
+    if (this.ovalsDS.count) streams.ovalsDS.upload(this.ovalsDS.data, this.ovalsDS.count * INSTANCE_FLOATS);
     if (this.staticDirty) {
       streams.staticBoxes.upload(this.staticBoxes.data, this.staticBoxes.count * INSTANCE_FLOATS);
       streams.staticOvals.upload(this.staticOvals.data, this.staticOvals.count * INSTANCE_FLOATS);
+      if (this.staticBoxesDS.count) streams.staticBoxesDS.upload(this.staticBoxesDS.data, this.staticBoxesDS.count * INSTANCE_FLOATS);
+      if (this.staticOvalsDS.count) streams.staticOvalsDS.upload(this.staticOvalsDS.data, this.staticOvalsDS.count * INSTANCE_FLOATS);
       this.staticDirty = false;
     }
     this.flushInstances();
@@ -1679,6 +1888,7 @@ class World3D {
     u.seaPolar = this.seaPolar ? 1 : 0;
     u.camera = camera.position; u.camRight = view.right; u.camUp = view.up; u.camForward = view.forward;
     u.halfView[0] = tan * aspect; u.halfView[1] = tan; u.pointScale = height / tan; u.aspect = aspect;
+    u.particleMaxSize = this.particlesConfig.maxSize; u.particleNearFade = this.particlesConfig.nearFade;
     u.sunDir = sun.direction; u.sunColor = sun.color; u.zenith = sun.zenith; u.horizon = sun.horizon; u.moonDir = sun.moon; u.night = sun.night;
     u.fogDensity = sun.fog; u.clouds = sun.clouds; u.snow = sun.snow; u.wind = sun.wind;
     u.shadowMatrix = shadow.matrix; u.shadowOffset = shadow.offset; u.shadowBias = shadow.bias;
@@ -1769,7 +1979,8 @@ class World3D {
     fu.fade = post.fade ?? 0;
     g.drawScreen('final', fu);
 
-    const boxes = this.boxes.count + this.staticBoxes.count, ovals = this.ovals.count + this.staticOvals.count, st = this.stats;
+    const boxes = this.boxes.count + this.staticBoxes.count + this.boxesDS.count + this.staticBoxesDS.count;
+    const ovals = this.ovals.count + this.staticOvals.count + this.ovalsDS.count + this.staticOvalsDS.count, st = this.stats;
     let customInst = 0, customTris = 0, customGrass = 0;
     for (let i = 0; i < this.meshDraws.length; i++) {
       const d = this.meshDraws[i];

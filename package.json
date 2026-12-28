@@ -11,11 +11,13 @@
     "./cosm-emitters": "./src/cosm-emitters.js",
     "./cosm-aura-bridge": "./src/cosm-aura-bridge.js",
     "./cosm-reflex": "./src/cosm-reflex.js",
-    "./world3d": "./src/world3d.js"
+    "./world3d": "./src/world3d.js",
+    "./world3d-gltf": "./src/world3d-gltf.js"
   },
   "files": [
     "src/cosmic.js",
     "src/world3d.js",
+    "src/world3d-gltf.js",
     "README.md",
     "LICENSE"
   ],

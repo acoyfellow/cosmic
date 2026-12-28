@@ -832,3 +832,183 @@ test('lab buttons with theme-colored text do not sit on a fixed dark background'
     }
   }
 });
+
+test("screenRay & pick: center ray, off-axis ray, NDC mode, sphere/AABB/terrain hits, and miss", () => {
+  const { canvas, restore } = makeMockGL();
+  try {
+    canvas.width = 400; canvas.height = 200;
+    const world = createWorld3D(canvas, {
+      shadow: false, msaa: 0, grass: false,
+      terrain: { heightFn: (x, z) => 2 - (x * x + z * z) * 0.01, radius: 40, rings: 8, spokes: 16 },
+    });
+    world.setCamera([0, 10, 20], [0, 2, 0], 0.8);
+
+    // Center pixel ray points straight at target
+    const cRay = world.screenRay(200, 100);
+    near(cRay.origin, [0, 10, 20]);
+    const expDir = [0, -8, -20].map((v) => v / Math.hypot(0, -8, -20));
+    near(cRay.dir, expDir, 1e-6);
+
+    // Off-axis pixel ray projects back to the exact same NDC
+    const offRay = world.screenRay(300, 50); // ndc = (0.5, 0.5)
+    assert.ok(Math.abs(Math.hypot(...offRay.dir) - 1) < 1e-6);
+    const vp = mulMat4(perspective(0.8, 2, 0.2, 2400), lookAt([0, 10, 20], [0, 2, 0]).matrix);
+    const samplePt = offRay.origin.map((v, i) => v + offRay.dir[i] * 10);
+    const proj = apply(vp, samplePt);
+    near([proj[0], proj[1]], [0.5, 0.5], 1e-5);
+
+    // NDC mode matches pixel mode
+    const ndcRay = world.screenRay(0.5, 0.5, { ndc: true });
+    near(ndcRay.dir, offRay.dir, 1e-6);
+
+    // Sphere hit closer than terrain
+    const sphereHit = world.pick(200, 100, {
+      items: [{ id: "orb", center: [0, 6, 10], radius: 1.5 }],
+    });
+    assert.equal(sphereHit.kind, "item");
+    assert.equal(sphereHit.id, "orb");
+    assert.ok(sphereHit.dist > 8 && sphereHit.dist < 11);
+
+    // AABB hit closer than sphere
+    const boxHit = world.pick(200, 100, {
+      items: [
+        { id: "orb", center: [0, 6, 10], radius: 1.5 },
+        { id: "crate", min: [-1, 7, 14], max: [1, 9, 16] },
+      ],
+    });
+    assert.equal(boxHit.kind, "item");
+    assert.equal(boxHit.id, "crate");
+    assert.ok(boxHit.dist < sphereHit.dist);
+
+    // Terrain hit when no items intersect
+    const groundHit = world.pick(200, 100);
+    assert.equal(groundHit.kind, "terrain");
+    near(groundHit.point, [0, 2, 0], 1e-2);
+
+    // Miss when looking up at the sky
+    world.setCamera([0, 10, 20], [0, 30, 0], 0.8);
+    assert.equal(world.pick(200, 100, { items: [{ id: "low", center: [0, 0, 0], radius: 1 }] }), null);
+
+    world.dispose();
+  } finally { restore(); }
+});
+
+test("Outworld glue-shrink #1: separate material/base + sway options in solid hook", () => {
+  const { canvas, log, restore } = makeMockGL();
+  try {
+    const world = createWorld3D(canvas, {
+      shadow: { size: 64 }, msaa: 0,
+      solids: {
+        surface: "void surface(vec3 p, inout vec3 n, inout vec3 c, inout float g, inout float gl, float m) { c *= (1. + m * 0.1); }",
+        swayBase: "local",
+      },
+    });
+    world.begin().box([0, 5, 0], [1, 2, 1], "#fff", { material: 3, sway: 0.2 }).render(0.016);
+    assert.equal(world.boxes.data[19], 3);
+    const vsShaders = log.shaders.filter((s) => s.type === 35633 && s.src.includes("p.y + .5"));
+    assert.ok(vsShaders.length >= 2, "swayBase=local applied to both solid and solidDepth vertex shaders");
+
+    // Disable sway completely via setSolidSurface
+    log.shaders.length = 0;
+    world.setSolidSurface(null, { sway: false });
+    world.begin().box([0, 5, 0], [1, 2, 1], "#fff", { material: 2, sway: 0.5 }).render(0.016);
+    const noSwayVs = log.shaders.filter((s) => s.type === 35633 && s.src.includes("a4.x < 0."));
+    assert.ok(noSwayVs.length >= 2);
+    assert.ok(noSwayVs.every((s) => !s.src.includes("sin(time * 1.3")), "sway=false removes wind sway");
+
+    // Custom GLSL swayOffset hook
+    log.shaders.length = 0;
+    world.setSolidSurface(null, { sway: "vec3 swayOffset(vec3 w, vec3 p, float amt, float base) { return vec3(amt * base, 0., 0.); }" });
+    world.begin().box([0, 5, 0], [1, 2, 1], "#fff", { sway: 0.1, base: 2 }).render(0.016);
+    const customVs = log.shaders.filter((s) => s.type === 35633 && s.src.includes("swayOffset"));
+    assert.ok(customVs.length >= 2, "custom swayOffset compiled into both solid and solidDepth");
+
+    world.dispose();
+  } finally { restore(); }
+});
+
+test("Outworld glue-shrink #2: taperDir option narrows -y end without breaking +y default", () => {
+  const buf = new InstanceBuffer(4);
+  pushSolid(buf, [0, 0, 0], [1, 2, 1], "#fff", { taper: 0.4 });
+  pushSolid(buf, [0, 0, 0], [1, 2, 1], "#fff", { taper: 0.4, taperDir: "-y" });
+  pushSolid(buf, [0, 0, 0], [1, 2, 1], "#fff", { taper: 0, taperDir: "bottom" });
+  pushSolid(buf, [0, 0, 0], [1, 2, 1], "#fff", { taper: 0.25, taperDir: -1 });
+  near([buf.data[16], buf.data[36], buf.data[56], buf.data[76]], [0.4, -1.4, -1.0, -1.25], 1e-6);
+});
+
+test("Outworld glue-shrink #3: particle maxSize and nearFade options", () => {
+  const { canvas, log, restore } = makeMockGL();
+  try {
+    const world = createWorld3D(canvas, { shadow: false, msaa: 0, particles: { maxSize: 64, nearFade: [0.5, 3.0] } });
+    world.begin().particle(0, 1, 0, 0.5, "#fff", 1).render(0.016);
+    assert.equal(log.uniforms.particleMaxSize, 64);
+    near(log.uniforms.particleNearFade, [0.5, 3.0]);
+
+    world.setParticles({ maxSize: 96, nearFade: false });
+    world.begin().particle(0, 1, 0, 0.5, "#fff", 1).render(0.016);
+    assert.equal(log.uniforms.particleMaxSize, 96);
+    assert.ok(log.uniforms.particleNearFade[0] < log.uniforms.particleNearFade[1], "nearFade=false avoids degenerate smoothstep");
+    world.dispose();
+  } finally { restore(); }
+});
+
+test("Outworld glue-shrink #4: grass map hook via grass.surface and setGrassSurface", () => {
+  const { canvas, log, restore } = makeMockGL();
+  try {
+    const world = createWorld3D(canvas, {
+      shadow: false, msaa: 0,
+      grass: {
+        data: new Float32Array([0, 0, 0, 0.5, 1, 0, 1, 0.2]),
+        surface: `
+uniform sampler2D biomeMap;
+uniform float blight;
+void surface(vec3 pos, inout vec3 normal, inout vec3 color, float tip) {
+  color = mix(color, texture2D(biomeMap, pos.xz * 0.01).rgb, blight * tip);
+}`,
+      },
+    });
+    world.setMap("biomeMap", new Uint8Array(16 * 16 * 4), 16, 16, { wrapX: true });
+    world.setUniform("blight", 0.75);
+    world.begin().render(0.016);
+    assert.equal(log.shaders.filter((s) => s.src.includes("biomeMap")).length, 1);
+    assert.equal(log.uniforms.blight, 0.75);
+
+    log.shaders.length = 0;
+    world.setGrassSurface(null);
+    world.begin().render(0.016);
+    assert.equal(log.shaders.filter((s) => s.src.includes("biomeMap")).length, 0);
+    world.dispose();
+  } finally { restore(); }
+});
+
+test("Outworld glue-shrink #5: doubleSided option on built-in box/oval (per-call and global)", () => {
+  const { canvas, log, restore } = makeMockGL();
+  try {
+    const world = createWorld3D(canvas, { shadow: { size: 64 }, msaa: 0 });
+    world.begin()
+      .box([0, 1, 0], [1, 1, 1], "#fff")
+      .box([2, 1, 0], [1, 1, 1], "#f00", { doubleSided: true })
+      .oval([-2, 1, 0], [1, 1, 1], "#0f0", { doubleSided: true })
+      .render(0.016);
+    const instDraws = log.draws.filter((d) => d.kind === "instanced");
+    // 3 draws in shadow pass + 3 draws in lit pass = 6
+    assert.equal(instDraws.length, 6);
+    assert.equal(instDraws[0].cull, true, "regular box keeps CULL_FACE in shadow pass");
+    assert.equal(instDraws[1].cull, false, "doubleSided box disables CULL_FACE in shadow pass");
+    assert.equal(instDraws[2].cull, false, "doubleSided oval disables CULL_FACE in shadow pass");
+    assert.equal(instDraws[3].cull, true, "regular box keeps CULL_FACE in lit pass");
+    assert.equal(instDraws[4].cull, false, "doubleSided box disables CULL_FACE in lit pass");
+    assert.equal(instDraws[5].cull, false, "doubleSided oval disables CULL_FACE in lit pass");
+    assert.equal(world.stats.instances, 3);
+    world.dispose();
+
+    // Global solids.doubleSided
+    log.draws.length = 0;
+    const world2 = createWorld3D(canvas, { shadow: false, msaa: 0, solids: { doubleSided: true } });
+    world2.begin().box([0, 1, 0], [1, 1, 1], "#fff").render(0.016);
+    const d2 = log.draws.filter((d) => d.kind === "instanced");
+    assert.equal(d2.length, 1);
+    assert.equal(d2[0].cull, false);
+    world2.dispose();
+  } finally { restore(); }
+});
