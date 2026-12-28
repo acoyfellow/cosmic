@@ -68,7 +68,7 @@ export function renderBenchCss() {
   return `${FLEX_CSS}
   :root {
     --canvas: #141312; --surface: #1b1a18; --recessed: #100f0e; --elevated: #23211e;
-    --line: #2c2925; --fg: #f3efe8; --fg-mut: #9e968c; --fg-dim: #736c63;
+    --line: #2c2925; --fg: #f3efe8; --fg-mut: #a69e94; --fg-dim: #91897f; --control-line: #6b655d; --brand-ink: #141312;
     --brand: #f38020; --good: #4ade80; --brand-soft: rgba(243, 128, 32, 0.14);
     --sans: "Google Sans Flex", ui-sans-serif, system-ui, -apple-system, sans-serif;
     --mono: "Google Sans Code", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -76,26 +76,27 @@ export function renderBenchCss() {
   }
   html[data-theme="light"] {
     --canvas: #faf9f7; --surface: #ffffff; --recessed: #f2efe9; --elevated: #f6f4ef;
-    --line: #e5e0d8; --fg: #181715; --fg-mut: #655f57; --fg-dim: #8c847a;
-    --brand: #d96b12; --good: #15803d; --brand-soft: rgba(217, 107, 18, 0.11);
+    --line: #e5e0d8; --fg: #181715; --fg-mut: #5c564e; --fg-dim: #6b645c; --control-line: #857e75; --brand-ink: #ffffff;
+    --brand: #b55206; --good: #15803d; --brand-soft: rgba(181, 82, 6, 0.10);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--fg); font-family: var(--sans); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
   a { color: var(--brand); text-decoration: none; }
   a:hover { text-decoration: underline; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   .bn-shell { padding-left: var(--fx-l, 0px); padding-top: var(--fx-t, 0px); min-height: 100vh; }
   .bn-wrap { max-width: 1040px; margin: 0 auto; padding: 32px 20px 80px; display: grid; gap: 24px; }
   .bn-hero { display: grid; gap: 12px; }
   .bn-hero h1 { margin: 0; font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em; line-height: 1.08; font-weight: 600; }
   .bn-hero p { margin: 0; color: var(--fg-mut); font-size: 15px; max-width: 66ch; line-height: 1.55; }
   .bn-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .bn-btn { border: 1px solid var(--line); background: var(--elevated); color: var(--fg); border-radius: 10px; padding: 9px 15px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .bn-btn { border: 1px solid var(--control-line); background: var(--elevated); color: var(--fg); border-radius: 10px; padding: 9px 15px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
   .bn-btn:hover { border-color: var(--brand); }
-  .bn-btn.primary { background: var(--brand); color: #141312; border-color: var(--brand); }
+  .bn-btn.primary { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
   .bn-status { font-family: var(--mono); font-size: 12px; color: var(--fg-mut); }
 
   .bn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  @media (max-width: 780px) { .bn-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 780px) { .bn-grid { grid-template-columns: 1fr; } .bn-btn { min-height: 44px; display: inline-flex; align-items: center; } }
   .bn-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: grid; gap: 10px; align-content: start; }
   .bn-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .bn-card h2 { margin: 0; font-size: 15.5px; font-weight: 600; }
@@ -163,12 +164,10 @@ document.getElementById('run-live')?.addEventListener('click', () => {
   const st = document.getElementById('bn-status');
   if (st) st.textContent = 'Running 5 tracks in this browser...';
 
-  // 1. Size ratio
   let cb = 0, jb = 0;
   for (const s of SCREENS) { cb += s.length; jb += JSON.stringify(cosmToJson(s)).length; }
   setLive('size', (jb / cb).toFixed(2) + 'x smaller (' + cb + ' B vs ' + jb + ' B)');
 
-  // 2. Perf
   const pt = [];
   for (let i = 0; i < 150; i++) {
     const t0 = performance.now();
@@ -183,7 +182,6 @@ document.getElementById('run-live')?.addEventListener('click', () => {
   }
   setLive('perf', median(pt).toFixed(0) + ' us parse · ' + median(s100).toFixed(0) + ' us (100n) · ' + median(s1000).toFixed(0) + ' us (1000n)');
 
-  // 3. Reflex
   let pass = 0; const rt = [];
   for (const [src, want] of REFLEX_CASES) {
     const t0 = performance.now();
@@ -193,12 +191,10 @@ document.getElementById('run-live')?.addEventListener('click', () => {
   }
   setLive('reflex', pass + '/' + REFLEX_CASES.length + ' (' + ((pass / REFLEX_CASES.length) * 100).toFixed(1) + '%) · ' + median(rt).toFixed(0) + ' us p50');
 
-  // 4. Fidelity
   let p23 = 0;
   for (const line of ALL_23) if (cosmToJson(line)?.type) p23++;
   setLive('fidelity', p23 + '/' + ALL_23.length + ' primitives parsed (100%)');
 
-  // 5. World3D
   const buf = new InstanceBuffer(512);
   const wt = [];
   for (let i = 0; i < 100; i++) {
@@ -252,7 +248,7 @@ ${flexNav({ path: '/bench', theme: true })}
   <main class="bn-wrap">
     <header class="bn-hero">
       <h1>Open Hillclimb Benchmarks</h1>
-      <p>Five falsifiable tracks covering bundle size, parse &amp; layout speed, agent safety, primitive parity, and World3D throughput. Any human or agent can clone the repo, run one command, beat a track, and open a PR.</p>
+      <p>Five tracks: bundle size, parse and layout speed, agent safety, primitive parity, and World3D throughput. Clone the repo, run one command, beat a number, and open a PR.</p>
       <div class="bn-actions">
         <button type="button" id="run-live" class="bn-btn primary">Run live in browser</button>
         <a class="bn-btn" href="/bench.json">View /bench.json</a>

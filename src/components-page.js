@@ -10,8 +10,8 @@ export function renderComponentsCss() {
     --line: #2c2925;
     --line-strong: #3d3832;
     --fg: #f3efe8;
-    --fg-mut: #9e968c;
-    --fg-dim: #736c63;
+    --fg-mut: #a69e94;
+    --fg-dim: #91897f; --control-line: #6b655d; --brand-ink: #141312;
     --brand: #f38020;
     --brand-soft: rgba(243, 128, 32, 0.14);
     --sans: "Google Sans Flex", ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -26,10 +26,10 @@ export function renderComponentsCss() {
     --line: #e5e0d8;
     --line-strong: #d5cec4;
     --fg: #181715;
-    --fg-mut: #655f57;
-    --fg-dim: #8c847a;
-    --brand: #d96b12;
-    --brand-soft: rgba(217, 107, 18, 0.11);
+    --fg-mut: #5c564e;
+    --fg-dim: #6b645c; --control-line: #857e75; --brand-ink: #ffffff;
+    --brand: #b55206;
+    --brand-soft: rgba(181, 82, 6, 0.10);
   }
   * { box-sizing: border-box; }
   html, body {
@@ -48,8 +48,7 @@ export function renderComponentsCss() {
   }
   .cp-bar {
     position: sticky; top: var(--fx-t, 0px); z-index: 20;
-    background: color-mix(in srgb, var(--canvas) 88%, transparent);
-    backdrop-filter: blur(12px);
+    background: var(--canvas);
     border-bottom: 1px solid var(--line);
   }
   .cp-bar-inner {
@@ -73,10 +72,11 @@ export function renderComponentsCss() {
     background: var(--surface); color: var(--fg);
     box-shadow: 0 1px 2px rgba(0,0,0,.22);
   }
+  a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   .search {
-    background: var(--recessed); border: 1px solid var(--line);
-    border-radius: 999px; padding: 6px 13px;
-    font-size: 13px; min-width: 160px; outline: none;
+    background: var(--recessed); border: 1px solid var(--control-line);
+    border-radius: 999px; padding: 6px 14px;
+    font-size: 16px; min-width: 180px;
   }
   .search:focus { border-color: var(--brand); }
 
@@ -108,7 +108,7 @@ export function renderComponentsCss() {
     line-height: 1.55; color: var(--fg); overflow-x: auto; white-space: pre;
   }
   .copy-btn {
-    border: 1px solid var(--line); background: var(--elevated);
+    border: 1px solid var(--control-line); background: var(--elevated);
     color: var(--fg); border-radius: 8px; padding: 5px 10px;
     font-size: 12px; font-weight: 500; cursor: pointer;
   }
@@ -116,7 +116,7 @@ export function renderComponentsCss() {
 
   .cats { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
   .cat-btn {
-    border: 1px solid var(--line); background: var(--surface);
+    border: 1px solid var(--control-line); background: var(--surface);
     color: var(--fg-mut); border-radius: 999px;
     padding: 6px 13px; font-size: 13px; font-weight: 500; cursor: pointer;
   }
@@ -124,7 +124,9 @@ export function renderComponentsCss() {
   .count { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--fg-dim); }
 
   .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  @media (max-width: 1080px) { .wrap { padding: 24px 18px 64px; } }
   @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 780px) { .seg button, .cat-btn, .copy-btn, .preset-btn, .foot-tabs button { min-height: 44px; padding-inline: 14px; } .search { width: 100%; min-height: 44px; } }
   .card {
     background: var(--surface); border: 1px solid var(--line);
     border-radius: var(--radius); overflow: hidden;
@@ -613,7 +615,7 @@ ${flexNav({ path: '/components', theme: true })}
   <main class="wrap">
     <section class="hero">
       <h1>23 live primitives. One syntax.</h1>
-      <p>Every component below is rendered live by <code>&lt;cosmic-app&gt;</code> from <code>/embed.js</code>. Switch between 60 FPS Canvas and Kumo DOM, toggle Dark/Light, patch props live, and copy the COSM syntax or HTML.</p>
+      <p>Every card below runs live via <code>&lt;cosmic-app&gt;</code>. Switch Canvas or Kumo, toggle Dark or Light, patch props, and copy the syntax.</p>
     </section>
 
     <section class="starter" aria-label="Start using Cosmic">

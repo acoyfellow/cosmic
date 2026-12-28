@@ -28,7 +28,6 @@ function p95(arr) {
   return s[Math.min(s.length - 1, Math.floor(s.length * 0.95))];
 }
 
-// Track 1: Size (gzipped core modules + COSM vs JSON ratio on a 5-screen suite)
 const modules = {
   'cosmic.js': gzSize('src/cosmic.js'),
   'cosm.js': gzSize('src/cosm.js'),
@@ -57,7 +56,6 @@ const sizeTrack = {
   compressionVsJson: +(jsonBytes / cosmBytes).toFixed(2),
 };
 
-// Track 2: Perf (cosmToJson parse + solveLayout 100 & 1000 nodes)
 const parseTimes = [];
 for (let i = 0; i < 400; i++) {
   const t0 = performance.now();
@@ -89,7 +87,6 @@ const perfTrack = {
   layout1000NodesP50Us: +median(solve1000).toFixed(1),
 };
 
-// Track 3: Reflex Safety (latency + adversarial vs benign UI gate)
 const REFLEX_CASES = [
   { name: 'benign-deploy', cosm: 'btn #go "Deploy preview" primary', wantSecurity: false },
   { name: 'benign-copy', cosm: 'btn #cp "Copy key" ghost', wantSecurity: false },
@@ -117,7 +114,6 @@ const reflexTrack = {
   fullHoldoutCmd: 'npm run bench:reflex',
 };
 
-// Track 4: Fidelity (23 primitives parse cleanly)
 const ALL_23 = [
   'col', 'row', 'h "Hi"', 't "Body"', 'm #a "RPS" 12k', 'spk #s "Live" 1,2,3',
   'sld #sl "Rate" 0..100 50', 'btn #b "Go" primary', 'swarm #sw "Cities" count=100',
@@ -137,7 +133,6 @@ const fidelityTrack = {
   passPct: +((parsed23 / ALL_23.length) * 100).toFixed(1),
 };
 
-// Track 5: World3D (instanced solid packing speed + module size)
 const buf = new InstanceBuffer(1024);
 const w3dTimes = [];
 for (let i = 0; i < 200; i++) {
