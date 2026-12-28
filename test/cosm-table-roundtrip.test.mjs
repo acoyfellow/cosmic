@@ -82,3 +82,38 @@ describe('COSM table parsing, alignment & <cosmic-app>.patch()', () => {
     expect(() => new Function(stripped)).not.toThrow();
   });
 });
+
+import { applyCosmPatch } from '../src/cosm.js';
+
+describe('COSM dogfood round 3: table cell patch, inner quotes & no spurious h-scroll', () => {
+  it('patches table cells via r.c and rows.r.c, parses JSON rows, and reports unknown ids', () => {
+    const base = cosmToJson(
+      'col\n  table #duel h=166 So far | Clef | Dice\n    Nests | 6 | 7\n    Raids won | 0 | 0\n    Hunters | 6 | 6\n    Hunts that fed | 40 of 62 | 27 of 55'
+    );
+    const p1 = applyCosmPatch(base, 'set #duel 3.1="270 of 383" rows.0.1=9');
+    expect(p1.__cosmPatchMatched).toBe(1);
+    expect(p1.children[0].rows[3][1]).toBe('270 of 383');
+    expect(p1.children[0].rows[0][1]).toBe(9);
+    expect(p1.children[0]['3.1']).toBeUndefined();
+    expect(p1.children[0]['rows.0.1']).toBeUndefined();
+
+    const p2 = applyCosmPatch(base, 'set #duel rows=[["x", 2, 3]]');
+    expect(p2.__cosmPatchMatched).toBe(1);
+    expect(p2.children[0].rows).toEqual([['x', 2, 3]]);
+
+    const pMiss = applyCosmPatch(base, 'set #does-not-exist text="hi"');
+    expect(pMiss.__cosmPatchMatched).toBe(0);
+  });
+
+  it('does not strip quotes when a cell starts and ends with separate quoted words', () => {
+    const out = cosmToJson('table | "a" and "b" | "So far"\n  "x" or "y" | 5');
+    expect(out.columns).toEqual(['"a" and "b"', 'So far']);
+    expect(out.rows).toEqual([['"x" or "y"', 5]]);
+  });
+
+  it('/embed.js uses measured column widths and returns false on unknown patch id', () => {
+    const js = embedWcJS();
+    expect(js).toContain('ctx.measureText(fmtCell(n.rows[r][i])).width + 20');
+    expect(js).toContain('!next.__cosmPatchMatched');
+  });
+});

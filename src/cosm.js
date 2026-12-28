@@ -181,8 +181,14 @@ export function cosmToJson(src, opts = {}) {
   const isTableSep = (raw) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(raw);
   const unquoteCell = (c) => {
     const t = c.trim();
-    if (t.length >= 2 && ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'")))) {
-      return t.slice(1, -1).replace(/\\(["'\\])/g, '$1');
+    if (t.length >= 2 && (t[0] === '"' || t[0] === "'") && t[t.length - 1] === t[0]) {
+      const q = t[0];
+      let closedEarly = false;
+      for (let i = 1; i < t.length - 1; i++) {
+        if (t[i] === '\\') { i++; continue; }
+        if (t[i] === q) { closedEarly = true; break; }
+      }
+      if (!closedEarly) return t.slice(1, -1).replace(/\\(["'\\])/g, '$1');
     }
     return t;
   };
@@ -352,11 +358,15 @@ export function applyCosmPatch(spec, patchText) {
         out.push({ v, q: true });
         i = j + 1;
       } else {
-        let j = i;
-        while (j < s.length && !/\s/.test(s[j])) {
+        let j = i, br = 0;
+        while (j < s.length && (br > 0 || !/\s/.test(s[j]))) {
           if (s[j] === '"') {
             j++;
             while (j < s.length && s[j] !== '"') { if (s[j] === '\\') j++; j++; }
+          } else if (s[j] === '[' || s[j] === '{') {
+            br++;
+          } else if ((s[j] === ']' || s[j] === '}') && br > 0) {
+            br--;
           }
           j++;
         }
@@ -372,6 +382,9 @@ export function applyCosmPatch(spec, patchText) {
     if (v === 'false') return false;
     if (/^[+-]?\d+(\.\d+)?%$/.test(v)) return Number(v.slice(0, -1));
     if (/^[+-]?\d+(\.\d+)?$/.test(v)) return Number(v);
+    if ((v.startsWith('[') && v.endsWith(']')) || (v.startsWith('{') && v.endsWith('}'))) {
+      try { return JSON.parse(v); } catch {}
+    }
     return v;
   }
 
@@ -406,6 +419,7 @@ export function applyCosmPatch(spec, patchText) {
     return false;
   }
 
+  let matched = 0;
   for (const rawLine of patchText.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line || line.startsWith('//') || line.startsWith('#')) continue;
@@ -413,13 +427,23 @@ export function applyCosmPatch(spec, patchText) {
     if (mSet) {
       const target = findById(root, mSet[1]);
       if (!target) continue;
+      matched++;
       for (const tok of tokLine(mSet[2])) {
         const eq = !tok.q ? tok.v.indexOf('=') : -1;
         if (eq > 0) {
           const k = tok.v.slice(0, eq);
           let v = tok.v.slice(eq + 1);
-          if (v.startsWith('"') && v.endsWith('"')) v = v.slice(1, -1);
-          target[k] = k === 'delta' ? parseVal(v) : (k === 'text' || k === 'label' || k === 'tone' || k === 'unit' || k === 'expr' ? v : parseVal(v));
+          const wasQuoted = v.length >= 2 && v.startsWith('"') && v.endsWith('"');
+          if (wasQuoted) v = v.slice(1, -1).replace(/\\(["\\])/g, '$1');
+          const mCell = target.type === 'table' ? k.match(/^(?:rows\.)?(\d+)\.(\d+)$/) : null;
+          if (mCell) {
+            const ri = Number(mCell[1]), ci = Number(mCell[2]);
+            if (Array.isArray(target.rows) && ri >= 0 && ri < target.rows.length && Array.isArray(target.rows[ri]) && ci >= 0) {
+              target.rows[ri][ci] = wasQuoted ? v : parseVal(v);
+            }
+          } else {
+            target[k] = k === 'delta' ? parseVal(v) : (wasQuoted || k === 'text' || k === 'label' || k === 'tone' || k === 'unit' || k === 'expr' ? v : parseVal(v));
+          }
         } else if (tok.q) {
           if (target.type === 'text' || target.type === 'heading') target.text = tok.v;
           else target.label = tok.v;
@@ -433,13 +457,14 @@ export function applyCosmPatch(spec, patchText) {
     }
     const mDel = line.match(/^(?:del|rm|-)\s+#([^\s]+)$/i);
     if (mDel) {
-      deleteById(root, mDel[1]);
+      if (deleteById(root, mDel[1])) matched++;
       continue;
     }
     const mAdd = line.match(/^(?:add|\+)\s+(?:under\s+#([^\s]+)\s+)?(.+)$/i);
     if (mAdd) {
       const parent = mAdd[1] ? findById(root, mAdd[1]) : root;
       if (!parent) continue;
+      matched++;
       const compiled = cosmToJson(mAdd[2]);
       const child = compiled && compiled.type === 'col' && Array.isArray(compiled.children) && compiled.children.length === 1 && !/^col\b/.test(mAdd[2].trim())
         ? compiled.children[0]
@@ -450,6 +475,7 @@ export function applyCosmPatch(spec, patchText) {
       }
     }
   }
+  Object.defineProperty(root, '__cosmPatchMatched', { value: matched, enumerable: false });
   return root;
 }
 

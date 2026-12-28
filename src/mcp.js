@@ -1382,20 +1382,23 @@ export function appMain(host) {
     return lo > 0 ? s.slice(0, lo) + '\u2026' : '\u2026';
   }
   function tableColWidths(n, totalW) {
-    var cols = n.columns, nc = cols.length, weights = [], sum = 0, i, r;
+    var cols = n.columns, nc = cols.length, minWs = [], sum = 0, i, r;
     for (i = 0; i < nc; i++) {
-      var mx = String(cols[i]).length;
+      ctx.font = font(11, 700);
+      var mx = ctx.measureText(String(cols[i]).toUpperCase() + ' \u25b2').width + 20;
+      ctx.font = font(13, 400);
       for (r = 0; r < Math.min(n.rows.length, 40); r++) {
-        var len = fmtCell(n.rows[r][i]).length;
-        if (len > mx) mx = len;
+        var tw = ctx.measureText(fmtCell(n.rows[r][i])).width + 20;
+        if (tw > mx) mx = tw;
       }
-      var w = Math.max(6, Math.min(48, mx));
-      weights.push(w); sum += w;
+      var w = Math.max(56, Math.min(320, Math.ceil(mx)));
+      minWs.push(w); sum += w;
     }
-    var needW = Math.max(totalW, sum * 7.6 + nc * 20);
+    var avail = Math.floor(totalW);
+    var needW = Math.max(avail, sum);
     var out = [], used = 0;
     for (i = 0; i < nc; i++) {
-      var cw = i === nc - 1 ? Math.max(72, needW - used) : Math.max(72, Math.round((weights[i] / sum) * needW));
+      var cw = i === nc - 1 ? Math.max(56, needW - used) : Math.max(56, Math.floor((minWs[i] / sum) * needW));
       out.push(cw); used += cw;
     }
     return { widths: out, total: used };
@@ -2344,7 +2347,7 @@ export function appMain(host) {
   });
   W.addEventListener('resize', function () { relayout(); });
   D.addEventListener('visibilitychange', function () { if (!D.hidden) wake(); });
-  var api = { state: st, apply: apply, stream: stream, streamCosm: streamCosm, patch: function (p) { if (!st.spec) return false; apply({ patch: p }, 'stream'); return true; }, parsePartial: parsePartial, relayout: relayout, layout: function () { return lay; }, fire: fire, input: function () { return promo && promo.el; },
+  var api = { state: st, apply: apply, stream: stream, streamCosm: streamCosm, patch: function (p) { if (!st.spec || typeof p !== 'string' || !p.trim()) return false; var next = applyCosmPatch(st.spec, p); if (!next || !next.__cosmPatchMatched) return false; apply({ spec: next }, 'stream'); return true; }, parsePartial: parsePartial, relayout: relayout, layout: function () { return lay; }, fire: fire, input: function () { return promo && promo.el; },
     sortTable: function (path, c) { sortTable(path, c); if (kumoOn) for (var k in kRefs.tables) kRefs.tables[k].forEach(function (r) { if (r.path === path) kTableBody(r); }); },
     kumo: function () { return kumoOn; }, kumoRoot: function () { return kr; }, kumoTable: function (tid) { var r = (kRefs.tables[tid] || [])[0]; return r ? r.count : null; },
     switchTab: function (tabsId, id) { var n = findTabs(tabsId); return n ? (kumoOn ? kSwitchTab(n, id) : switchTab(n, id)) : false; },
