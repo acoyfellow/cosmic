@@ -1418,16 +1418,23 @@ export function appMain(host) {
     for (c = 0; c < nc; c++) {
       var cw = widths[c], cx = curX; curX += cw;
       if (cx + cw < b.x || cx > b.x + b.w) continue;
+      var colNum = n.rows.length > 0 && n.rows.every(function (row) {
+        var cell = row[c];
+        if (typeof cell === 'number') return true;
+        var str = String(cell == null ? '' : cell).trim();
+        return str.length > 0 && /^[+-]?\d/.test(str);
+      });
       ctx.save(); ctx.beginPath(); ctx.rect(Math.max(b.x, cx + 6), b.y, Math.max(0, cw - 12), b.h); ctx.clip();
       ctx.font = font(11, 700); ctx.fillStyle = t.col === c ? P.acc : P.mut;
       var hTxt = String(cols[c]).toUpperCase() + (t.col === c ? (t.dir > 0 ? ' \u25b2' : ' \u25bc') : '');
-      ctx.fillText(fitCell(hTxt, Math.max(24, cw - 16)), cx + 8, b.y + HEAD_H / 2);
+      var hFit = fitCell(hTxt, Math.max(24, cw - 16));
+      ctx.fillText(hFit, colNum ? cx + cw - 10 - ctx.measureText(hFit).width : cx + 8, b.y + HEAD_H / 2);
       ctx.beginPath(); ctx.rect(Math.max(b.x, cx + 6), bodyY, Math.max(0, cw - 12), bodyH); ctx.clip();
       for (ri = first; ri < last; ri++) {
-        var v = n.rows[ord[ri]][c], num = typeof v === 'number', sv = fmtCell(v), ry = bodyY + ri * ROW_H - t.scroll + ROW_H / 2;
-        ctx.font = num ? font(12.5, 500, true) : font(13, 400); ctx.fillStyle = P.fg;
+        var v = n.rows[ord[ri]][c], sv = fmtCell(v), ry = bodyY + ri * ROW_H - t.scroll + ROW_H / 2;
+        ctx.font = colNum ? font(12.5, 500, true) : font(13, 400); ctx.fillStyle = P.fg;
         var fitted = fitCell(sv, Math.max(24, cw - 16));
-        ctx.fillText(fitted, num ? cx + cw - 10 - ctx.measureText(fitted).width : cx + 8, ry);
+        ctx.fillText(fitted, colNum ? cx + cw - 10 - ctx.measureText(fitted).width : cx + 8, ry);
       }
       ctx.restore();
     }
@@ -2314,7 +2321,7 @@ export function appMain(host) {
         st.spec = a.spec; st.live = {}; st.swarms = {}; st.values = {}; st.fields = {}; st.tables = {}; st.scenes = {}; st.tdrag = null; st.orbit = null;
         st.bools = {}; st.choice = {}; st.tabs = {}; st.filters = {}; st.ease = {}; st.codeTok = {}; st.copyT = {}; lastCtx = null;
       }
-      st.renderer = a.renderer === 'kumo' ? 'kumo' : 'canvas'; kBuilt = null;
+      if (a.renderer === 'kumo' || a.renderer === 'canvas') st.renderer = a.renderer; kBuilt = null;
     }
     else if (!st.spec) { st.spec = COSMIC_DEFAULT.spec; lastCtx = null; }
     if (a.title != null) st.title = String(a.title); else if (!a.spec && !st.title) st.title = COSMIC_DEFAULT.title;

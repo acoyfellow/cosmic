@@ -179,8 +179,15 @@ export function cosmToJson(src, opts = {}) {
     return t;
   };
   const isTableSep = (raw) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(raw);
+  const unquoteCell = (c) => {
+    const t = c.trim();
+    if (t.length >= 2 && ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'")))) {
+      return t.slice(1, -1).replace(/\\(["'\\])/g, '$1');
+    }
+    return t;
+  };
   const parseTableCells = (raw, typed) => {
-    const parts = stripOuterPipes(raw).split('|').map(c => c.trim());
+    const parts = stripOuterPipes(raw).split('|').map(unquoteCell);
     if (parts.length === 1 && parts[0] === '') return [];
     return typed ? parts.map(c => parseVal(c)) : parts;
   };
@@ -225,10 +232,11 @@ export function cosmToJson(src, opts = {}) {
     let node;
     if (type === 'table' && trimmed.includes('|')) {
       const pipeIdx = trimmed.indexOf('|');
-      const { props } = splitProps(tokenizeLine(trimmed.slice(firstWord.length, pipeIdx)));
+      const { pos, props } = splitProps(tokenizeLine(trimmed.slice(firstWord.length, pipeIdx)));
       let colRaw = trimmed.slice(pipeIdx + 1);
       if (colRaw.trimEnd().endsWith('|')) colRaw = colRaw.trimEnd().slice(0, -1);
-      const cols = colRaw.split('|').map(c => c.trim());
+      const cols = colRaw.split('|').map(unquoteCell);
+      if (pos.length) cols.unshift(pos.map(t => t.v).join(' '));
       node = { type: 'table', ...props, columns: cols, rows: [] };
     } else {
       const { pos, props } = splitProps(tokenizeLine(trimmed.slice(firstWord.length)));

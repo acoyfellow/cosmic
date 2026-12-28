@@ -1,6 +1,6 @@
 // Zero-iframe <cosmic-app> Web Component + mountCosmic() ESM bundle (GET /embed.js).
 // Lazy-loads /kumo.css only when renderer="kumo" is active — zero Kumo CSS overhead in canvas mode.
-import { row, col, solveLayout, drawTextWrap } from './cosmic.js';
+import { row, col, solveLayout, drawTextWrap, expandCosmComponents, cosmToJson, applyCosmPatch } from './cosmic.js';
 import { appMain, DEFAULT_SPEC, DEFAULT_TITLE, KUMO_THEME_CSS } from './mcp.js';
 import KUMO_CSS from './lab/kumo.css.js';
 
@@ -35,7 +35,7 @@ function compactJS(code) {
 let cachedJS = null;
 export function embedWcJS() {
   if (cachedJS) return cachedJS;
-  const lib = [row, col, solveLayout, drawTextWrap].map((fn) => fn.toString()).join('\n');
+  const lib = [row, col, solveLayout, drawTextWrap, expandCosmComponents, cosmToJson, applyCosmPatch].map((fn) => fn.toString()).join('\n');
   const defaultPayload = JSON.stringify({ title: DEFAULT_TITLE, theme: 'dark', height: 0, renderer: 'canvas', spec: DEFAULT_SPEC });
   cachedJS = `// cosmic <cosmic-app> zero-iframe Web Component v0.1.0 (https://cosmic.customer0.dev/embed.js)
 ${lib}
@@ -113,6 +113,10 @@ export function mountCosmic(el, opts) {
       if (patch && patch.renderer === 'kumo' && !kLink.href) kLink.href = opts.kumoCssUrl || KUMO_CSS_URL;
       api.apply(patch, 'embed');
     },
+    patch: function (patchText) {
+      if (typeof patchText !== 'string' || !patchText.trim()) return false;
+      return api.patch(patchText);
+    },
     stream: function (partialJson) { return api.stream(partialJson); },
     destroy: function () { if (ro) ro.disconnect(); api.destroy(); },
   };
@@ -124,6 +128,12 @@ export class CosmicAppElement extends HTMLElement {
   get components() { return this._components; }
   set components(v) { this._components = v; if (this._m) this.connectedCallback(); }
   stream(partialJson) { return this._m ? this._m.stream(partialJson) : false; }
+  patch(patchText) {
+    if (!this._m || typeof patchText !== 'string' || !patchText.trim()) return false;
+    var ok = this._m.patch(patchText);
+    if (ok && this._m.api && this._m.api.state) this._spec = this._m.api.state.spec;
+    return ok;
+  }
   get spec() { return this._spec; }
   set spec(v) { this._spec = v; this._sync(true); }
   get renderer() { return this.getAttribute('renderer') || 'canvas'; }
