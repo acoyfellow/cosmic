@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import worker from '../src/index.js';
 import { loadGlb, parseGlb } from '../src/world3d-gltf.js';
 
 const near = (a, b, eps = 1e-5) => {
@@ -182,4 +183,14 @@ test('parseGlb rejects malformed buffers and world3d.js stays free of glTF code'
   assert.doesNotMatch(gltfSrc.replace(/^\/\/.*$/gm, ''), /\bimport\b|\brequire\(/);
   assert.doesNotMatch(gltfSrc, /Math\.random/);
   assert.doesNotMatch(coreSrc, /parseGlb|loadGlb|GLB_MAGIC|CHUNK_JSON/i);
+});
+
+test('/world3d-gltf.js serves the exact module with same headers/caching as /world3d.js', async () => {
+  const res = await worker.fetch(new Request('https://cosmic.customer0.dev/world3d-gltf.js'), {});
+  const body = await res.text();
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'text/javascript; charset=utf-8');
+  assert.equal(res.headers.get('access-control-allow-origin'), '*');
+  assert.equal(res.headers.get('cache-control'), 'public, max-age=300');
+  assert.equal(body, readFileSync(new URL('../src/world3d-gltf.js', import.meta.url), 'utf8'));
 });

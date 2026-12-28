@@ -95,7 +95,7 @@ describe('library', () => {
 
 describe('worker', () => {
   test('GET / serves the self-rendered, indexable PWA shell', async () => {
-    const res = await get('/');
+    const res = await get('/canvas');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
     const html = await pageWithClient(res);
@@ -320,7 +320,7 @@ describe('sink engine (Float32Array SoA, 2,400 nodes)', () => {
   });
 
   test('the page inlines the engine, SINK nav, HUD and centred inputs', async () => {
-    const html = await pageWithClient(await get('/'));
+    const html = await pageWithClient(await get('/canvas'));
     for (const n of ['var createSink = (', 'var sinkStep = (', 'var sinkDraw = (', 'var sinkGuides = (', 'data-arg="wave"', '>SINK</button>', 'r.h * 0.5', 'id="f-message"', 'cosmic_sink_layout', 'cosmic_perf']) expect(html).toContain(n);
     expect(html).toMatch(/textBaseline = ["']middle["']/);
     expect(html).toMatch(/ FPS["']/);
@@ -496,7 +496,7 @@ describe('EVAL view routes', () => {
       expect(r.status).toBe(301);
       expect(r.headers.get('location')).toBe('/#eval');
     }
-    const res = await get('/');
+    const res = await get('/canvas');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
     const html = await pageWithClient(res);
@@ -637,7 +637,7 @@ describe('flip 1: instant DOM promotion on focus', () => {
   });
 
   test('the page ships real 16px native <input>/<textarea> overlays instead of a hidden proxy', async () => {
-    const html = await (await get('/')).text();
+    const html = await (await get('/canvas')).text();
     expect(html).toContain('<input id="f-name" class="promo"');
     expect(html).toContain('<textarea id="f-message" class="promo"');
     expect(html).toMatch(/\.js \.promo\{[^}]*font-size:16px[^}]*translate3d\(-9999px,0,0\)/);
@@ -986,7 +986,7 @@ describe('flip 5: real LCP, non-blocking fonts, cache headers, agentic signals',
   const css = (html) => html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
 
   test('Google Fonts CSS is preloaded and applied on load (media=print → all), with a <noscript> fallback', async () => {
-    const html = await (await get('/')).text();
+    const html = await (await get('/canvas')).text();
     const raw = html.replace(/&amp;/g, '&');
     const href = FONTS.replace(/&amp;/g, '&');
     expect(raw).toContain(`<link rel="preload" as="style" href="${href}">`);
@@ -1001,7 +1001,7 @@ describe('flip 5: real LCP, non-blocking fonts, cache headers, agentic signals',
   });
 
   test('SSR hero paints real, visible LCP text before the canvas (never opacity:0 / display:none / 1px)', async () => {
-    const html = await (await get('/')).text();
+    const html = await (await get('/canvas')).text();
     const sec = html.slice(html.indexOf('<section id="ssr-lcp"'), html.indexOf('</section>', html.indexOf('<section id="ssr-lcp"')));
     expect(sec).toContain('<p class="ssr-title">cosmic</p>');
     expect(sec).toContain('<p class="ssr-tagline">' + CONTENT.hero.tagline + '</p>');
@@ -1026,7 +1026,7 @@ describe('flip 5: real LCP, non-blocking fonts, cache headers, agentic signals',
     expect((await get('/favicon.svg')).headers.get('cache-control')).toBe(year);
     for (const icon of ['/icon-180.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png']) expect((await get(icon)).headers.get('cache-control')).toBe(year);
     expect((await get('/manifest.webmanifest')).headers.get('cache-control')).toBe('public, max-age=300');
-    const html = await (await get('/')).text();
+    const html = await (await get('/canvas')).text();
     const path = html.match(/\/client\.[0-9a-f]{8}\.js/)[0];
     const res = await get(path);
     expect(res.status).toBe(200);
@@ -1042,7 +1042,7 @@ describe('flip 5: real LCP, non-blocking fonts, cache headers, agentic signals',
   });
 
   test('agentic browsing: llms.txt alternate link, AI agents allowed in robots.txt, WebMCP registration', async () => {
-    const html = await (await get('/')).text();
+    const html = await (await get('/canvas')).text();
     expect(html).toContain('<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">');
     expect(html).toContain('<link rel="alternate" type="application/json" href="/status.json" title="status.json">');
     const robots = await (await get('/robots.txt')).text();
@@ -1057,7 +1057,7 @@ describe('flip 5: real LCP, non-blocking fonts, cache headers, agentic signals',
 
 describe('flip 6: 1:1 native text selection over canvas text', () => {
   test('the page ships a transparent-ink, user-selectable DOM layer above the canvas', async () => {
-    const html = await (await get('/')).text();
+    const html = await (await get('/canvas')).text();
     expect(html).toContain('<div id="sel-layer" aria-hidden="true"></div>');
     expect(html.indexOf('<canvas id="c"')).toBeLessThan(html.indexOf('id="sel-layer"'));
     const c = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
@@ -1142,7 +1142,7 @@ describe('one page: old standalone routes are clean 301s to canvas sections', ()
   });
   test('the old showcase bundle is gone', async () => {
     expect((await get('/showcase.js')).status).toBe(404);
-    const html = await (await get('/')).text();
+    const html = await (await get('/canvas')).text();
     expect(html).not.toMatch(/showcase\.[0-9a-f]{8}\.js/);
     expect(html).not.toContain('__cosmicShowcase');
   });
@@ -1150,7 +1150,7 @@ describe('one page: old standalone routes are clean 301s to canvas sections', ()
 
 describe('100% dogfood: / has zero visible HTML showcase chrome', () => {
   test('no #showcase sections, cards, headings, buttons or tables outside the sr-only mirror', async () => {
-    const html = await (await get('/')).text();
+    const html = await (await get('/canvas')).text();
     for (const n of ['id="showcase', 'data-showcase=', 'class="showcase', 'id="bench-run"', 'id="stage3d"', 'id="hud3d"', 'id="tbl-canvas"', 'class="modes3d"', 'class="grid2"']) expect(html).not.toContain(n);
     // exactly one of each exempt block, and neither can smuggle page content past this gate
     for (const re of [FLEX_NAV, INSPECTOR]) {
@@ -1168,7 +1168,7 @@ describe('100% dogfood: / has zero visible HTML showcase chrome', () => {
     expect(vis.indexOf('id="gl3d-portal"')).toBeGreaterThan(vis.indexOf('id="spacer"'));
   });
   test('the WebGL2 viewport is the only new DOM node: hidden until positioned, translate3d over its rect', async () => {
-    const html = await (await get('/')).text();
+    const html = await (await get('/canvas')).text();
     expect(html).toContain('<canvas id="gl3d-portal" aria-hidden="true"></canvas>');
     expect(html).toMatch(/#gl3d-portal\{display:none\}/);
     expect(html).toMatch(/\.js #gl3d-portal\{display:block;position:fixed;[^}]*visibility:hidden;transform:translate3d\(-9999px,0,0\)/);
@@ -1178,7 +1178,7 @@ describe('100% dogfood: / has zero visible HTML showcase chrome', () => {
     expect(CLIENT_SRC).toMatch(/portalSync\(\);\s*e3Sync\(\);\s*selSync\(\);/);
   });
   test('the ARIA mirror and noscript fallback cover SLIDES and 3D without visible chrome', async () => {
-    const html = await (await get('/')).text();
+    const html = await (await get('/canvas')).text();
     for (const n of ['id="s-slides"', 'id="s-3d"', 'data-module="slides"', 'data-module="e3d"', 'Brooklyn Subway Mosaic', 'Obsidian Monolith', 'Velvet Parallax', 'SDF RAYMARCH', 'href="#slides"', 'href="#3d"', 'href="#sink"']) expect(html).toContain(n);
     expect(html.indexOf('id="s-slides"')).toBeGreaterThan(html.indexOf('<main id="mirror"'));
     expect(html.indexOf('id="s-3d"')).toBeLessThan(html.indexOf('</main>'));
@@ -1205,7 +1205,7 @@ describe('nav: 10 pure cosmic canvas tabs', () => {
     // legacy #showcase-* links land on their canvas successors
     expect(CLIENT_SRC).toContain("const ALIAS = { hero: 'start', 'showcase-bench': 'slides', 'showcase-kit': 'sink', 'showcase-3d': '3d' };");
     expect(SCENE.byTool.cosmic_navigate.properties.section.enum).toEqual(HOME_SECTIONS);
-    const html = await (await get('/')).text();
+    const html = await (await get('/canvas')).text();
     for (const s of HOME_SECTIONS) expect(html).toContain(`data-arg="${s}"${s === 'start' ? ' aria-current="true"' : ''}>${s.toUpperCase()}</button>`);
     expect(html).not.toMatch(/>\s*HERO\s*<\/(button|a)>/);
   });
@@ -1262,7 +1262,7 @@ describe('3D: 50,000-instance WebGL2 engine, chrome painted by cosmic', () => {
     expect(SCENE.byTool.cosmic_e3d_mode.properties.mode.enum).toEqual(E3D_MODES);
   });
   test('the client bundle inlines the engine (pure math + gl3dCreate) and parses', async () => {
-    const res = await get('/');
+    const res = await get('/canvas');
     const js = await pageWithClient(res);
     for (const n of Object.keys(E3D_LIB)) expect(js).toContain('var ' + n + ' = (');
     expect(js).toContain('gl.drawElementsInstanced(gl.TRIANGLES, CFG.indicesPerInstance, gl.UNSIGNED_SHORT, 0, N)');
@@ -1337,7 +1337,7 @@ describe('3d engine core (pure SoA + matrices)', () => {
 });
 
 describe('layout footguns + live diagnostics', () => {
-  const ROUTES = ['/']; // the one and only page
+  const ROUTES = ['/canvas']; // the one and only page
   const styleOf = (html) => (html.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || '';
   test('every page stylesheet makes [hidden] win and clips horizontal overflow', async () => {
     for (const r of ROUTES) {
@@ -1364,7 +1364,7 @@ describe('layout footguns + live diagnostics', () => {
     globalThis.window = win; diagMain(); expect(win.__cosmicDiag()).toBe('existing'); delete globalThis.window;
   });
   test('homepage: canvas layers keep native vertical scroll; the focused ARIA mirror floats above everything', async () => {
-    const html = await (await get('/')).text();
+    const html = await (await get('/canvas')).text();
     expect(html).toMatch(/\.js #c\{[^}]*touch-action:pan-y/);
     expect(html).toMatch(/\.js #gl3d-portal\{[^}]*touch-action:pan-y/);
     expect(html).toMatch(/\.js #mirror:focus-within\{[^}]*z-index:10\}/);
@@ -2104,7 +2104,7 @@ describe('COST: 8.2× fewer tokens for agents to draw (pure cosmic canvas)', () 
   test('module, tools, ARIA mirror, status.json and llms.txt', async () => {
     expect(SCENE.byTool.cosmic_copy_mcp_url).toBeTruthy();
     expect(SCENE.byTool.cosmic_cost).toBeTruthy();
-    const html = await (await get('/')).text();
+    const html = await (await get('/canvas')).text();
     expect(html).toContain('<section id="s-cost" aria-labelledby="h-cost">');
     expect(html).toContain('id="m-cost-copy"');
     expect(html).toContain('id="m-cost-replay"');
@@ -2732,7 +2732,7 @@ describe('lab routes + 10 / LAB section', () => {
   });
   test('homepage mirror and CONTENT.lab link to all 4 render targets', async () => {
     expect(CONTENT.lab.cards.map((c) => c.href)).toEqual(['/hybrid', '/kumo', '/intent']);
-    const res = await worker.fetch(new Request('https://cosmic.customer0.dev/'), {});
+    const res = await worker.fetch(new Request('https://cosmic.customer0.dev/canvas'), {});
     const html = await res.text();
     for (const href of ['/hybrid', '/kumo', '/intent', '/lab']) {
       expect(html).toContain('href="' + href + '"');
