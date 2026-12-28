@@ -13,16 +13,11 @@ export const COSM_COMPONENTS = {
   link "LAB" href=/#lab`,
 
   'site-routes': `row #routes
-  link "Overview" href=/
+  link "Home" href=/
   link "Components" href=/components
-  link "Browser" href=/browser
-  link "World3D" href=/world3d
-  link "Reflex" href=/reflex
-  link "4D" href=/4d
-  link "Transfusion" href=/transfusion
-  link "SnapBench" href=/snapbench
-  link "MCP" href=/mcp hint=JSON
-  link "Parser" href=/cosm2-parser.js hint=JS`,
+  link "Docs" href=/docs
+  link "Bench" href=/bench
+  link "Lab" href=/lab`,
 
   // Every site in the family links to the next one, in this order
   'site-ring': `row #ring

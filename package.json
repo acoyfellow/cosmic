@@ -35,7 +35,8 @@
     "test:world3d": "node test/world3d.e2e.mjs",
     "bench": "bun bench/token-bench.mjs",
     "eval": "bun bench/eval-suite.mjs",
-    "policy:layout": "bun bench/layout-policy.mjs"
+    "policy:layout": "bun bench/layout-policy.mjs",
+    "bench:all": "bun bench/hillclimb.mjs"
   },
   "homepage": "https://cosmic.customer0.dev",
   "repository": {

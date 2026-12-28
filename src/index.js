@@ -6,6 +6,8 @@ import { handleLab } from './lab/index.js';
 import { AURA_BRIDGE_JS, EMITTERS_JS, REFLEX_JS, WORLD3D_GLTF_JS, WORLD3D_JS } from './served-modules.js';
 import { HOME_CSP, renderHomeCss, renderHomeJs, renderHomePage } from './home.js';
 import { renderComponentsCss, renderComponentsJs, renderComponentsPage } from './components-page.js';
+import { renderDocsCss, renderDocsJs, renderDocsMarkdown, renderDocsPage } from './docs-page.js';
+import { renderBenchCss, renderBenchJs, renderBenchJson, renderBenchPage } from './bench-page.js';
 import { FLEX_CSS, FLEX_INIT, FLEX_JS, flexNav } from './flex-nav.js';
 import { embedWcJS, embedKumoCSS } from './embed-wc.js';
 // cosmic — Cloudflare Worker serving the self-rendered cosmic site, PWA shell and indexing files.
@@ -22,7 +24,7 @@ export { E3D_CONFIG };
 // ONE page, 100% cosmic dogfood: every visible section on `/` is laid out by row()/col()/solveLayout() and painted by
 // createCosmic() on <canvas id="c">. The old standalone routes 301 to their canvas sections so links never 404.
 export const PAGES_LIST = ['/'];
-export const REDIRECTS = { '/bench': '/#slides', '/kitchen-sink': '/#sink', '/3d': '/#3d', '/eval': '/#eval' };
+export const REDIRECTS = { '/kitchen-sink': '/#sink', '/3d': '/#3d', '/eval': '/#eval' };
 export const PAGE_ROUTES = Object.keys(REDIRECTS);
 
 export const ORIGIN = 'https://cosmic.customer0.dev';
@@ -858,6 +860,28 @@ export default {
       case '/home.css':
         PAGES.homeCss = PAGES.homeCss || renderHomeCss();
         return send(PAGES.homeCss, 'text/css; charset=utf-8', { 'cache-control': 'public, max-age=300' });
+      case '/docs':
+        PAGES.docs = PAGES.docs || renderDocsPage({ origin: ORIGIN });
+        return send(PAGES.docs, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', 'content-security-policy': "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com", link: `<${ORIGIN}/docs>; rel="canonical"` });
+      case '/docs.css':
+        PAGES.docsCss = PAGES.docsCss || renderDocsCss();
+        return send(PAGES.docsCss, 'text/css; charset=utf-8', { 'cache-control': 'public, max-age=300' });
+      case '/docs.js':
+        PAGES.docsJs = PAGES.docsJs || renderDocsJs();
+        return send(PAGES.docsJs, 'text/javascript; charset=utf-8', { 'cache-control': 'public, max-age=300' });
+      case '/docs.md':
+        return send(renderDocsMarkdown(ORIGIN), 'text/markdown; charset=utf-8', { 'cache-control': 'public, max-age=60' });
+      case '/bench':
+        PAGES.bench = PAGES.bench || renderBenchPage({ origin: ORIGIN });
+        return send(PAGES.bench, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', 'content-security-policy': "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com", link: `<${ORIGIN}/bench>; rel="canonical"` });
+      case '/bench.css':
+        PAGES.benchCss = PAGES.benchCss || renderBenchCss();
+        return send(PAGES.benchCss, 'text/css; charset=utf-8', { 'cache-control': 'public, max-age=300' });
+      case '/bench.js':
+        PAGES.benchJs = PAGES.benchJs || renderBenchJs();
+        return send(PAGES.benchJs, 'text/javascript; charset=utf-8', { 'cache-control': 'public, max-age=300' });
+      case '/bench.json':
+        return send(renderBenchJson(), 'application/json; charset=utf-8', { 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*' });
       case '/components':
         PAGES.components = PAGES.components || renderComponentsPage({ origin: ORIGIN });
         return send(PAGES.components, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', 'content-security-policy': "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com", link: `<${ORIGIN}/components>; rel="canonical"` });

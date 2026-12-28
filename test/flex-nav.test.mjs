@@ -11,7 +11,7 @@ test('ten breakpoints, each with its own media rule', () => {
 });
 
 test('routes and ecosystem ring are complete and in order', () => {
-  assert.deepEqual(FLEX_ROUTES.map((l) => l.href), ['/', '/components', '/browser', '/world3d', '/reflex', '/4d', '/transfusion', '/snapbench', '/mcp', '/cosm2-parser.js']);
+  assert.deepEqual(FLEX_ROUTES.map((l) => l.href), ['/', '/components', '/docs', '/bench', '/lab']);
   assert.deepEqual(FLEX_RING.map((l) => l.href), [
     'https://cosm.customer0.dev', 'https://cosm-ui.customer0.dev', 'https://cosmic.customer0.dev', 'https://cloudterm.customer0.dev',
     'https://coey.dev/cosm', 'https://spore.customer0.dev/acoyfellow/cosmic', 'https://github.com/acoyfellow/cosmic',
@@ -19,7 +19,7 @@ test('routes and ecosystem ring are complete and in order', () => {
 });
 
 test('every shell page has one nav, the full ring and the right current page', async () => {
-  for (const p of ['/', '/components', '/browser', '/world3d', '/reflex', '/4d', '/transfusion', '/snapbench', '/cosm', '/lab', '/attack']) {
+  for (const p of ['/', '/components', '/docs', '/bench', '/lab']) {
     const html = await get(p);
     const nav = html.match(/<!--flex-nav-->[\s\S]*?<!--\/flex-nav-->/g);
     assert.equal(nav?.length, 1, p);

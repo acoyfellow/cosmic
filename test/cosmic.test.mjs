@@ -1125,7 +1125,7 @@ const visibleDom = (html) => bodyOf(html).replace(FLEX_NAV, '').replace(INSPECTO
 
 describe('one page: old standalone routes are clean 301s to canvas sections', () => {
   test('/bench, /kitchen-sink, /3d, /eval 301 to /#slides, /#sink, /#3d, /#eval', async () => {
-    expect(REDIRECTS).toEqual({ '/bench': '/#slides', '/kitchen-sink': '/#sink', '/3d': '/#3d', '/eval': '/#eval' });
+    expect(REDIRECTS).toEqual({ '/kitchen-sink': '/#sink', '/3d': '/#3d', '/eval': '/#eval' });
     for (const [from, to] of Object.entries(REDIRECTS)) {
       const r = await get(from, { redirect: 'manual' });
       expect(r.status).toBe(301);
@@ -1134,7 +1134,7 @@ describe('one page: old standalone routes are clean 301s to canvas sections', ()
     }
   });
   test('redirects preserve the query string ahead of the fragment', async () => {
-    expect((await get('/bench?autorun=1')).headers.get('location')).toBe('/?autorun=1#slides');
+    expect((await get('/kitchen-sink?autorun=1')).headers.get('location')).toBe('/?autorun=1#sink');
     expect((await get('/3d?mode=sdf')).headers.get('location')).toBe('/?mode=sdf#3d');
   });
   test('every redirect target is a cosmic canvas section', () => {
