@@ -52,7 +52,7 @@ test('GET / serves the decluttered homepage with strict CSP (zero unsafe-inline)
     '>01</td>', '>02</td>', '>03</td>', '>04</td>', '>05</td>', '>06</td>',
     '>How to use</h2>', 'Hello World (COSM/2)', 'Plain ESM', 'World3D + glTF',
     '>When to use</h2>', 'Use cosmic', 'Skip cosmic',
-    '>Modules</h2>', '<code>/os</code>', '<code>/ui</code>', '<code>/3d</code>', '<code>/term</code>', '<code>/reflex</code>', '<code>/prove</code>',
+    '>Modules</h2>', '<code>/os</code>', '<code>/ui</code>', '<code>/3d</code>', '<code>/term</code>', '<code>/reflex</code>',
   ]) assert.ok(html.includes(needle), 'missing section content ' + needle);
 
   // All 7 Ecosystem Ring links
@@ -61,7 +61,6 @@ test('GET / serves the decluttered homepage with strict CSP (zero unsafe-inline)
     '/browser',
     'https://cosm-ui.customer0.dev/',
     'https://cloudterm.customer0.dev/',
-    'https://prove.customer0.dev/',
     'https://spore.customer0.dev/',
     'https://coey.dev/cosm',
   ]) assert.ok(html.includes(`href="${href}"`), 'missing ecosystem link ' + href);

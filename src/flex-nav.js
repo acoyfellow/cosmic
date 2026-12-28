@@ -20,7 +20,6 @@ const ICON = {
   '/browser': '<rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M2.5 7.5h15M6 5.5h.01M8.5 5.5h.01"/>',
   '/world3d': '<path d="M10 2.5 17 6.5v7L10 17.5 3 13.5v-7Z"/><path d="M10 10 17 6.5M10 10 3 6.5M10 10v7.5"/>',
   '/reflex': '<path d="M10 2.5 16.5 5v5c0 3.8-2.6 6.2-6.5 7.5C6.1 16.2 3.5 13.8 3.5 10V5Z"/><path d="m7.5 10.2 1.8 1.8 3.4-3.6"/>',
-  'https://prove.customer0.dev': '<path d="M5 2.5h10v15l-2.5-1.5-2.5 1.5-2.5-1.5L5 17.5Z"/><path d="m7.5 9.5 1.8 1.8 3.2-3.4"/>',
   '/': '<rect x="3" y="3" width="6" height="14" rx="1.5"/><rect x="12" y="3" width="5" height="5" rx="1.5"/><rect x="12" y="11" width="5" height="6" rx="1.5"/>',
   '/4d': '<rect x="2.5" y="2.5" width="15" height="15" rx="1"/><rect x="7" y="7" width="6" height="6"/><path d="M2.5 2.5 7 7M17.5 2.5 13 7M2.5 17.5 7 13M17.5 17.5 13 13"/>',
   '/transfusion': '<path d="M10 2.5c3 3.6 5 6.2 5 9a5 5 0 0 1-10 0c0-2.8 2-5.4 5-9Z"/><path d="M10 14.5a3 3 0 0 0 2.5-2.5"/>',

@@ -249,7 +249,6 @@ const hit = w.pick(mx, my);</code></pre>
         <a class="hm-mod" href="/world3d"><code>/3d</code><span>Zero-dep WebGL2/WebGL1 engine and glTF</span></a>
         <a class="hm-mod" href="https://cloudterm.customer0.dev/"><code>/term</code><span>Edge terminal with OSC 9999 frames</span></a>
         <a class="hm-mod" href="/reflex"><code>/reflex</code><span>Fail-closed agent UI immune layer</span></a>
-        <a class="hm-mod" href="https://prove.customer0.dev/"><code>/prove</code><span>Signed CI receipts and verification</span></a>
       </div>
     </section>
   </main>
@@ -260,7 +259,6 @@ const hit = w.pick(mx, my);</code></pre>
       <a href="/browser">browser</a>
       <a href="https://cosm-ui.customer0.dev/">cosm-ui</a>
       <a href="https://cloudterm.customer0.dev/">cloudterm</a>
-      <a href="https://prove.customer0.dev/">prove</a>
       <a href="https://spore.customer0.dev/">spore</a>
       <a href="https://coey.dev/cosm">coey.dev/cosm</a>
     </nav>

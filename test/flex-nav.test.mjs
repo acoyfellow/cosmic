@@ -14,7 +14,7 @@ test('routes and ecosystem ring are complete and in order', () => {
   assert.deepEqual(FLEX_ROUTES.map((l) => l.href), ['/', '/browser', '/world3d', '/reflex', '/4d', '/transfusion', '/snapbench', '/mcp', '/cosm2-parser.js']);
   assert.deepEqual(FLEX_RING.map((l) => l.href), [
     'https://cosm.customer0.dev', 'https://cosm-ui.customer0.dev', 'https://cosmic.customer0.dev', 'https://cloudterm.customer0.dev',
-    'https://prove.customer0.dev', 'https://coey.dev/cosm', 'https://spore.customer0.dev/acoyfellow/cosmic', 'https://github.com/acoyfellow/cosmic',
+    'https://coey.dev/cosm', 'https://spore.customer0.dev/acoyfellow/cosmic', 'https://github.com/acoyfellow/cosmic',
   ]);
 });
 
