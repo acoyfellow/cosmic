@@ -5,6 +5,7 @@ import { LOCK_AURA_MOODS, LOCK_AURA_PALETTE, clamp01, hexToRgb, rgba, normalizeR
 import { handleLab } from './lab/index.js';
 import { AURA_BRIDGE_JS, EMITTERS_JS, REFLEX_JS, WORLD3D_GLTF_JS, WORLD3D_JS } from './served-modules.js';
 import { HOME_CSP, renderHomeCss, renderHomeJs, renderHomePage } from './home.js';
+import { renderComponentsCss, renderComponentsJs, renderComponentsPage } from './components-page.js';
 import { FLEX_CSS, FLEX_INIT, FLEX_JS, flexNav } from './flex-nav.js';
 import { embedWcJS, embedKumoCSS } from './embed-wc.js';
 // cosmic — Cloudflare Worker serving the self-rendered cosmic site, PWA shell and indexing files.
@@ -857,6 +858,15 @@ export default {
       case '/home.css':
         PAGES.homeCss = PAGES.homeCss || renderHomeCss();
         return send(PAGES.homeCss, 'text/css; charset=utf-8', { 'cache-control': 'public, max-age=300' });
+      case '/components':
+        PAGES.components = PAGES.components || renderComponentsPage({ origin: ORIGIN });
+        return send(PAGES.components, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', 'content-security-policy': HOME_CSP, link: `<${ORIGIN}/components>; rel="canonical"` });
+      case '/components.css':
+        PAGES.componentsCss = PAGES.componentsCss || renderComponentsCss();
+        return send(PAGES.componentsCss, 'text/css; charset=utf-8', { 'cache-control': 'public, max-age=300' });
+      case '/components.js':
+        PAGES.componentsJs = PAGES.componentsJs || renderComponentsJs();
+        return send(PAGES.componentsJs, 'text/javascript; charset=utf-8', { 'cache-control': 'public, max-age=300' });
       case '/home.js':
         PAGES.homeJs = PAGES.homeJs || renderHomeJs();
         return send(PAGES.homeJs, 'text/javascript; charset=utf-8', { 'cache-control': 'public, max-age=300' });

@@ -17,6 +17,7 @@ const NEXT = FLEX_RING[(FLEX_RING.findIndex((l) => l.href === HERE) + 1) % FLEX_
 
 // 20×20 stroke icons, keyed by href
 const ICON = {
+  '/components': '<rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/>',
   '/browser': '<rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M2.5 7.5h15M6 5.5h.01M8.5 5.5h.01"/>',
   '/world3d': '<path d="M10 2.5 17 6.5v7L10 17.5 3 13.5v-7Z"/><path d="M10 10 17 6.5M10 10 3 6.5M10 10v7.5"/>',
   '/reflex': '<path d="M10 2.5 16.5 5v5c0 3.8-2.6 6.2-6.5 7.5C6.1 16.2 3.5 13.8 3.5 10V5Z"/><path d="m7.5 10.2 1.8 1.8 3.4-3.6"/>',

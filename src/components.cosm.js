@@ -14,6 +14,7 @@ export const COSM_COMPONENTS = {
 
   'site-routes': `row #routes
   link "Overview" href=/
+  link "Components" href=/components
   link "Browser" href=/browser
   link "World3D" href=/world3d
   link "Reflex" href=/reflex
