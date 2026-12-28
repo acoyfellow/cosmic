@@ -266,6 +266,9 @@ export function cosmToJson(src, opts = {}) {
             else if (!node.unit) node.unit = v;
           }
           break;
+        case 'swarm':
+          if (pos[0]) node.label = pos[0].v;
+          break;
         case 'button':
           if (pos[0]) node.label = pos[0].v;
           if (pos[1] && (pos[1].v === 'primary' || pos[1].v === 'ghost' || pos[1].v === 'danger')) node.variant = pos[1].v;

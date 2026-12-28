@@ -884,7 +884,7 @@ export function appMain(host) {
       var p = { id: path, gap: n.gap == null ? 12 : n.gap, pad: n.pad || 0 };
       if (n.grow != null) p.grow = n.grow;
       if (n.w != null) p.w = n.w;
-      if (n.type === 'row') { p.stackBelow = n.stackBelow == null ? 480 : n.stackBelow; p.align = 'start'; return row(p, kids); }
+      if (n.type === 'row') { p.stackBelow = n.stackBelow == null ? 480 : n.stackBelow; var allCards = (n.children || []).length > 1 && (n.children || []).every(function (k) { return k && ((k.type === 'col' && k.card) || k.type === 'metric'); }); p.align = allCards ? 'stretch' : 'start'; return row(p, kids); }
       return col(p, kids);
     }
     if (n.type === 'tabs') {
@@ -1015,7 +1015,10 @@ export function appMain(host) {
       var dis = !!n.disabled, pr = !dis && st.pressed === path;
       var danger = n.variant === 'danger', ghost = n.variant === 'ghost', primary = !ghost && !danger;
       var circle = n.shape === 'circle';
-      var by = y + (pr ? 1 : 0), bw = circle ? Math.min(w, h) : w, bh = circle ? Math.min(w, h) : h;
+      var pRow = specs[path.slice(0, path.lastIndexOf('.'))];
+      var alignBottom = !circle && pRow && pRow.type === 'row' && (pRow.children || []).some(function (k) { return k && (k.type === 'field' || k.type === 'select') && k.label; });
+      var yOff = alignBottom ? 20 : 0;
+      var by = y + yOff + (pr ? 1 : 0), bw = circle ? Math.min(w, h) : w, bh = circle ? Math.min(w, h) : h;
       var bx = circle ? x + (w - bw) / 2 : x, cy = by + bh / 2, cx = bx + bw / 2;
       ctx.save();
       if (dis) ctx.globalAlpha = 0.45;
@@ -1104,7 +1107,7 @@ export function appMain(host) {
       return;
     }
     var c = ease('cb:' + n.id, on ? 1 : 0, dt), bx = x + 0.5, by = y + (h - 20) / 2 + 0.5;
-    rr(bx, by, 19, 19, 5); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = on ? P.acc : P.line; ctx.lineWidth = 1.5; ctx.stroke();
+    rr(bx, by, 19, 19, 5); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = on ? P.acc : P.mut; ctx.lineWidth = 1.5; ctx.stroke();
     if (c > 0.001) {
       ctx.globalAlpha = c; rr(bx, by, 19, 19, 5); ctx.fillStyle = P.acc; ctx.fill();
       ctx.beginPath(); ctx.moveTo(bx + 4.5, by + 10); ctx.lineTo(bx + 8, by + 13.5); ctx.lineTo(bx + 4.5 + 10 * c, by + 13.5 - 8 * c); ctx.strokeStyle = '#141312'; ctx.lineWidth = 2.2; ctx.stroke(); ctx.globalAlpha = 1;
@@ -1829,7 +1832,7 @@ export function appMain(host) {
   var SVGNS = 'http://www.w3.org/2000/svg';
   var K_BTN = 'group flex shrink-0 items-center font-medium select-none border-0 shadow-xs focus:ring-kumo-focus/50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-kumo-brand cursor-pointer disabled:cursor-not-allowed disabled:text-kumo-subtle';
   var K_BTN_BASE = 'h-9 gap-1.5 rounded-lg px-3 text-base leading-5', K_BTN_SM = 'h-6.5 gap-1 rounded-md px-2 text-xs';
-  var K_EMPH = 'relative overflow-hidden bg-(--kumo-button-emphasis-bg) !text-white ring ring-(--kumo-button-emphasis-ring) focus:ring-(--kumo-button-emphasis-ring) focus-visible:ring-(--kumo-button-emphasis-ring) active:ring-(--kumo-button-emphasis-ring) disabled:opacity-50';
+  var K_EMPH = 'relative overflow-hidden bg-(--kumo-button-emphasis-bg) ring ring-(--kumo-button-emphasis-ring) focus:ring-(--kumo-button-emphasis-ring) focus-visible:ring-(--kumo-button-emphasis-ring) active:ring-(--kumo-button-emphasis-ring) disabled:opacity-50';
   var K_GHOST = 'text-kumo-default hover:bg-kumo-tint shadow-none';
   var K_SECONDARY = 'bg-kumo-base !text-kumo-default ring not-disabled:hover:bg-kumo-tint disabled:bg-kumo-base/50 disabled:!text-kumo-default/70 ring-kumo-line data-[state=open]:bg-kumo-base';
   var K_BADGE = 'inline-flex w-fit flex-none shrink-0 items-center justify-self-start gap-1 rounded-full px-2 py-0.5 text-xs/4 font-medium whitespace-nowrap';
@@ -1865,17 +1868,27 @@ export function appMain(host) {
   function ksvg(tag, attrs) { var n = D.createElementNS ? D.createElementNS(SVGNS, tag) : D.createElement(tag); for (var k in attrs || {}) n.setAttribute(k, String(attrs[k])); return n; }
   function kclear(n) { if (!n) return; if (n.replaceChildren) n.replaceChildren(); else while (n.lastChild) n.removeChild(n.lastChild); }
   function kwidth() { return Math.max(160, Math.round((host && host.getWidth ? host.getWidth() : 0) || HTML.clientWidth || W.innerWidth || 600)); }
-  function kemph() { return { '--kumo-button-emphasis-ring': 'color-mix(in oklch, var(--color-kumo-brand), black 10%)', '--kumo-button-emphasis-bg': 'color-mix(in oklch, var(--color-kumo-brand), white 30%)', '--kumo-button-emphasis-gradient-start': 'color-mix(in oklch, var(--color-kumo-brand), white 15%)', '--kumo-button-emphasis-gradient-end': 'var(--color-kumo-brand)' }; }
+  function kemph() { return { '--kumo-button-emphasis-bg': 'var(--color-kumo-brand)', '--kumo-button-emphasis-ring': 'var(--color-kumo-brand)', background: 'var(--color-kumo-brand)', color: '#141312', fontWeight: '600', border: '1px solid var(--color-kumo-brand)' }; }
   function kbutton(label, variant, onclick, extra) {
     var primary = variant === 'primary', lab = kel('span', 'contents', { text: label });
-    var kids = primary ? [kel('span', 'absolute inset-0 rounded-[inherit] bg-linear-to-b from-(--kumo-button-emphasis-gradient-start) to-(--kumo-button-emphasis-gradient-end) shadow-[inset_0_1px_0_0_var(--kumo-button-emphasis-bg)] group-hover:from-(--kumo-button-emphasis-bg)', { 'aria-hidden': 'true' }), kel('span', 'relative flex items-center gap-1.5', null, [lab])] : [lab];
-    var a = { type: 'button', 'data-kumo-component': 'Button', 'data-variant': variant, onclick: onclick, style: primary ? kemph() : null };
+    var stObj = primary ? kemph() : variant === 'ghost' ? { background: 'transparent', color: 'var(--text-color-kumo-default)', border: '1px solid var(--color-kumo-line)' } : { background: 'var(--color-kumo-elevated)', color: 'var(--text-color-kumo-default)', border: '1px solid var(--color-kumo-line)' };
+    var a = { type: 'button', 'data-kumo-component': 'Button', 'data-variant': variant, onclick: onclick, style: stObj };
     for (var k in extra || {}) if (k !== 'small') a[k] = extra[k];
-    var b = kel('button', kcx(K_BTN, (extra && extra.small) ? K_BTN_SM : K_BTN_BASE, 'w-max', primary ? K_EMPH : variant === 'ghost' ? K_GHOST : K_SECONDARY), a, kids);
+    var b = kel('button', kcx(K_BTN, (extra && extra.small) ? K_BTN_SM : K_BTN_BASE, 'w-max', primary ? K_EMPH : variant === 'ghost' ? K_GHOST : K_SECONDARY), a, [lab]);
     b.kLabel = lab;
     return b;
   }
-  function kbadge(text, tone) { return kel('span', kcx(K_BADGE, K_BADGE_TONE[tone] || K_BADGE_TONE.brand), { 'data-kumo-component': 'Badge', 'data-tone': tone || 'brand', text: text }); }
+  function kbadge(text, tone) {
+    var tn = tone || 'brand';
+    var stMap = {
+      brand: { background: 'var(--color-kumo-brand)', color: '#141312' },
+      good: { background: 'var(--color-kumo-success-tint)', color: 'var(--color-kumo-success)' },
+      warn: { background: 'var(--color-kumo-warning-tint)', color: 'var(--color-kumo-warning)' },
+      bad: { background: 'var(--color-kumo-danger-tint)', color: 'var(--color-kumo-danger)' },
+      mut: { background: 'var(--color-kumo-fill)', color: 'var(--color-kumo-badge-neutral-subtle)' },
+    };
+    return kel('span', kcx(K_BADGE, K_BADGE_TONE[tn] || K_BADGE_TONE.brand), { 'data-kumo-component': 'Badge', 'data-tone': tn, text: text, style: stMap[tn] || stMap.brand });
+  }
   function klabel(text, forId) { return text ? kel('label', K_LABEL, { for: forId, text: text }) : null; }
   function kfield(n, label, ctl) { return kel('div', 'grid gap-2 min-w-0', { 'data-cosmic-type': n.type, 'data-cosmic-id': n.id }, [klabel(label, ctl.id), ctl]); }
   function kid(n) { return 'k-' + String(n.id).replace(/[^\w-]/g, '_'); }
@@ -1893,12 +1906,22 @@ export function appMain(host) {
       return wrap;
     }
     if (t === 'row' || t === 'col') {
-      var kids = n.children || [], minRowW = Math.max(n.stackBelow == null ? 480 : n.stackBelow, kids.length * 160), stack = t === 'col' || w < minRowW;
+      var kids = n.children || [];
+      var allCompact = t === 'row' && kids.length > 0 && kids.every(function (k) { return k && (k.type === 'badge' || k.type === 'button'); });
+      var minRowW = allCompact ? 0 : (n.stackBelow != null ? n.stackBelow : Math.min(480, Math.max(240, kids.length * 140)));
+      var stack = t === 'col' || w < minRowW;
+      var hasFieldAndBtn = !stack && t === 'row' && kids.some(function (k) { return k && (k.type === 'field' || k.type === 'select') && k.label; }) && kids.some(function (k) { return k && k.type === 'button'; });
       var cw = stack ? w - 2 * (n.pad || 0) : (w - 2 * (n.pad || 0) - (n.gap == null ? 12 : n.gap) * Math.max(0, kids.length - 1)) / Math.max(1, kids.length);
-      el = kel('div', kcx('flex min-w-0', stack ? 'flex-col' : 'items-stretch', n.card ? K_SURFACE : ''), { 'data-cosmic-type': t, 'data-kumo-component': n.card ? 'Surface' : null, style: Object.assign({ gap: (n.gap == null ? 12 : n.gap) + 'px', padding: (n.pad != null ? n.pad : (n.card ? 14 : 0)) + 'px' }, n.radius != null ? { borderRadius: n.radius + 'px' } : {}) });
+      var rowStyle = Object.assign({ gap: (n.gap == null ? 12 : n.gap) + 'px', padding: (n.pad != null ? n.pad : (n.card ? 14 : 0)) + 'px' }, n.radius != null ? { borderRadius: n.radius + 'px' } : {});
+      if (allCompact) rowStyle.flexWrap = 'wrap';
+      if (hasFieldAndBtn) rowStyle.alignItems = 'flex-end';
+      el = kel('div', kcx('flex min-w-0', stack ? 'flex-col' : (hasFieldAndBtn ? 'items-end' : 'items-stretch'), n.card ? K_SURFACE : ''), { 'data-cosmic-type': t, 'data-kumo-component': n.card ? 'Surface' : null, style: rowStyle });
       for (i = 0; i < kids.length; i++) {
         var c = kNode(kids[i], path + '.' + i, cw);
-        if (!stack) { c.style.flex = kids[i].w != null ? '0 0 ' + kids[i].w + 'px' : (kids[i].grow == null ? 1 : kids[i].grow) + ' 1 0%'; c.style.minWidth = '0'; }
+        if (!stack) {
+          if (allCompact || (hasFieldAndBtn && kids[i].type === 'button')) { c.style.flex = '0 0 auto'; }
+          else { c.style.flex = kids[i].w != null ? '0 0 ' + kids[i].w + 'px' : (kids[i].grow == null ? 1 : kids[i].grow) + ' 1 0%'; c.style.minWidth = '0'; }
+        }
         el.appendChild(c);
       }
       return el;
@@ -1910,7 +1933,7 @@ export function appMain(host) {
       var delta = n.delta == null ? null : kbadge((n.delta > 0 ? '\u25b2 ' : n.delta < 0 ? '\u25bc ' : '') + Math.abs(n.delta) + '%', n.delta > 0 ? 'good' : n.delta < 0 ? 'bad' : 'mut');
       return kel('div', kcx(K_SURFACE, 'flex flex-col gap-1 p-4 min-w-0'), { 'data-kumo-component': 'Surface', 'data-cosmic-type': t }, [
         kel('span', 'text-xs font-semibold uppercase text-kumo-subtle', { text: n.label }),
-        kel('div', 'flex items-center gap-2 min-w-0', null, [(function () { var mv = kel('span', 'text-2xl font-semibold tabular-nums text-kumo-default truncate', { text: rxStr(n, String(n.value)) }); if (n.expr) kRx.push(function () { mv.textContent = rxStr(n, String(n.value)); }); return mv; })(), n.unit ? kel('span', 'text-sm text-kumo-subtle', { text: n.unit }) : null, delta]),
+        kel('div', 'flex flex-wrap items-baseline gap-2 min-w-0', { style: { gap: '4px 8px' } }, [(function () { var mv = kel('span', 'text-2xl font-semibold tabular-nums text-kumo-default shrink-0', { text: rxStr(n, String(n.value)) }); if (n.expr) kRx.push(function () { mv.textContent = rxStr(n, String(n.value)); }); return mv; })(), n.unit ? kel('span', 'text-sm text-kumo-subtle shrink-0', { text: n.unit }) : null, delta]),
       ]);
     }
     if (t === 'sparkline') return kSpark(n, path);
@@ -1922,7 +1945,7 @@ export function appMain(host) {
       return kel('div', 'grid gap-2 min-w-0', { 'data-cosmic-type': t, 'data-cosmic-id': n.id }, [kel('div', 'flex items-center justify-between gap-2', null, [klabel(n.label, kid(n)), out]), rng]);
     }
     if (t === 'button') {
-      var kv = n.variant === 'danger' ? 'danger' : n.variant === 'ghost' ? 'ghost' : 'primary';
+      var kv = n.variant === 'danger' ? 'danger' : n.variant === 'ghost' ? 'ghost' : n.variant === 'primary' ? 'primary' : 'secondary';
       var kb = kbutton(n.icon ? '' : n.label, kv === 'danger' ? 'ghost' : kv, function () {
         if (n.disabled) return;
         if (n.submit) submitCtl(n); else fire(n, 'button', n.id, 'cosmic: tapped ' + n.label + ' (' + n.id + ')');
@@ -1962,13 +1985,14 @@ export function appMain(host) {
         var segBtns = [];
         n.options.forEach(function (opt) {
           var on = opt === st.choice[n.id];
-          var b = kel('button', kcx('flex-1 min-w-0 px-2.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer border-0 whitespace-nowrap', on ? 'bg-kumo-brand !text-black shadow-xs' : 'bg-transparent text-kumo-subtle hover:text-kumo-default'), { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', text: opt });
+          var b = kel('button', kcx('flex-1 min-w-0 px-2.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer border-0 whitespace-nowrap', on ? 'bg-kumo-brand shadow-xs' : 'bg-transparent text-kumo-subtle hover:text-kumo-default'), { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', text: opt, style: on ? { background: 'var(--color-kumo-brand)', color: '#141312' } : { background: 'transparent', color: 'var(--text-color-kumo-subtle)' } });
           b.addEventListener('click', function () {
             seg.value = opt; chooseCtl(n, opt);
             segBtns.forEach(function (x) {
               var act = x.opt === opt;
               x.btn.setAttribute('aria-checked', act ? 'true' : 'false');
-              x.btn.className = kcx('flex-1 min-w-0 px-2.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer border-0 whitespace-nowrap', act ? 'bg-kumo-brand !text-black shadow-xs' : 'bg-transparent text-kumo-subtle hover:text-kumo-default');
+              x.btn.className = kcx('flex-1 min-w-0 px-2.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer border-0 whitespace-nowrap', act ? 'bg-kumo-brand shadow-xs' : 'bg-transparent text-kumo-subtle hover:text-kumo-default');
+              x.btn.style.background = act ? 'var(--color-kumo-brand)' : 'transparent'; x.btn.style.color = act ? '#141312' : 'var(--text-color-kumo-subtle)';
             });
             if (n.sortTable) kSort(n.sortTable, opt);
             kSyncRx();
@@ -1991,7 +2015,7 @@ export function appMain(host) {
         var f = Math.max(0, Math.min(1, (it.value || 0) / ((it.max || mx) || 1)));
         el.appendChild(kel('div', 'flex items-center gap-3 min-w-0', null, [
           kel('span', 'text-sm text-kumo-subtle truncate', { text: it.label, style: { width: '30%', flex: '0 0 30%' } }),
-          kel('div', 'h-2 flex-1 overflow-hidden rounded-full bg-kumo-recessed', null, [kel('div', kcx('h-2 rounded-full', K_TONE_BG[it.tone] || K_TONE_BG.brand), { style: { width: (f * 100).toFixed(1) + '%' } })]),
+          kel('div', 'h-2 flex-1 overflow-hidden rounded-full', { style: { background: 'var(--color-kumo-fill)' } }, [kel('div', kcx('h-2 rounded-full', K_TONE_BG[it.tone] || K_TONE_BG.brand), { style: { width: (f * 100).toFixed(1) + '%', background: 'var(--color-kumo-brand)' } })]),
           kel('span', 'text-sm tabular-nums text-kumo-default', { text: fmtCell(it.value), style: { minWidth: '3em', textAlign: 'right' } }),
         ]));
       });
@@ -2003,7 +2027,7 @@ export function appMain(host) {
       var pBar = kel('div', kcx('h-2 rounded-full', K_TONE_BG[n.tone] || K_TONE_BG.brand), { style: { width: (pf * 100).toFixed(1) + '%', transition: 'width .12s ease' } });
       var pWrap = kel('div', 'grid gap-2 min-w-0', { 'data-cosmic-type': t, 'data-kumo-component': 'Meter', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': n.max, 'aria-valuenow': pv, 'aria-label': n.label || 'progress' }, [
         n.label ? kel('div', 'flex items-center justify-between gap-2', null, [kel('span', 'text-sm font-medium text-kumo-default', { text: n.label }), pLbl]) : null,
-        kel('div', 'h-2 w-full overflow-hidden rounded-full bg-kumo-recessed', null, [pBar]),
+        kel('div', 'h-2 w-full overflow-hidden rounded-full', { style: { background: 'var(--color-kumo-fill)' } }, [pBar]),
       ]);
       if (n.expr) kRx.push(function () { var nv = clampN(rxNum(n, n.value), 0, n.max || 100), np = Math.max(0, Math.min(1, nv / (n.max || 100))); pWrap.setAttribute('aria-valuenow', nv); if (pLbl) pLbl.textContent = Math.round(np * 100) + '%'; pBar.style.width = (np * 100).toFixed(1) + '%'; });
       return pWrap;
@@ -2011,7 +2035,7 @@ export function appMain(host) {
     if (t === 'badge') { var bd = kbadge(rxStr(n, n.text), n.tone); if (n.expr) kRx.push(function () { bd.textContent = rxStr(n, n.text); }); return kel('div', 'flex', { 'data-cosmic-type': t }, [bd]); }
     if (t === 'code') return kCode(n, path);
     if (t === 'kv') {
-      el = kel('div', 'flex flex-wrap items-center gap-x-5 gap-y-1 min-w-0', { 'data-cosmic-type': t });
+      el = kel('div', 'flex flex-wrap items-center min-w-0', { 'data-cosmic-type': t, style: { gap: '8px 20px' } });
       n.items.forEach(function (it) { el.appendChild(kel('span', 'inline-flex items-baseline gap-2', null, [kel('span', 'text-xs font-semibold uppercase text-kumo-subtle', { text: it.k }), kel('span', kcx('font-mono text-sm', K_TONE_TXT[it.tone] || K_TONE_TXT.fg), { text: it.v })])); });
       return el;
     }
@@ -2023,8 +2047,10 @@ export function appMain(host) {
     var thumb = kel('span', ''), track = kel('button', '', { type: 'button', role: 'switch', id: kid(n), 'aria-label': n.label, 'data-kumo-component': 'Switch', 'data-cosmic-id': n.id }, [thumb]);
     function paint() {
       var on = !!st.bools[n.id];
-      track.className = kcx('relative inline-flex shrink-0 cursor-pointer items-center border-none p-0 ring focus:ring-kumo-focus/50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-kumo-brand transition-colors duration-150 ease-out h-4.5 w-9', K_SQUIRCLE, on ? 'bg-kumo-brand ring-kumo-brand' : 'bg-kumo-fill ring-kumo-line');
-      thumb.className = kcx('absolute top-0 bottom-0 shadow-[0_0_1px_0.5px_var(--color-kumo-shadow-edge),0_1px_2px_var(--color-kumo-shadow-drop)] w-4.5 bg-kumo-base transition-all duration-150 ease-out', K_SQUIRCLE, on ? 'left-4.5' : 'left-0');
+      track.className = 'relative inline-flex shrink-0 cursor-pointer items-center p-0 transition-colors duration-150 ease-out';
+      track.style.cssText = 'width:36px;height:20px;border-radius:999px;border:1px solid ' + (on ? 'var(--color-kumo-brand)' : 'var(--text-color-kumo-subtle)') + ';background:' + (on ? 'var(--color-kumo-brand)' : 'var(--color-kumo-fill)') + ';';
+      thumb.className = 'absolute transition-all duration-150 ease-out';
+      thumb.style.cssText = 'width:14px;height:14px;border-radius:999px;top:2px;background:#fbf8f3;box-shadow:0 1px 2px rgba(0,0,0,.35);left:' + (on ? '18px' : '2px') + ';';
       track.setAttribute('aria-checked', String(on));
     }
     track.addEventListener('click', function () { flipCtl(n); paint(); kSyncRx(); });
@@ -2035,7 +2061,8 @@ export function appMain(host) {
     var mark = kel('span', 'text-xs font-semibold', { 'aria-hidden': 'true' }), box = kel('button', '', { type: 'button', role: 'checkbox', id: kid(n), 'aria-label': n.label, 'data-kumo-component': 'Checkbox', 'data-cosmic-id': n.id, style: { width: '18px', height: '18px' } }, [mark]);
     function paint() {
       var on = !!st.bools[n.id];
-      box.className = kcx('inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm border-0 p-0 ring focus-visible:ring-2 focus-visible:ring-kumo-brand', on ? 'bg-kumo-brand ring-kumo-brand !text-white' : 'bg-kumo-control ring-kumo-line');
+      box.className = 'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm p-0';
+      box.style.cssText = 'width:18px;height:18px;border:1.5px solid ' + (on ? 'var(--color-kumo-brand)' : 'var(--text-color-kumo-subtle)') + ';background:' + (on ? 'var(--color-kumo-brand)' : 'var(--color-kumo-control)') + ';color:#141312;';
       mark.textContent = on ? '\u2713' : '';
       box.setAttribute('aria-checked', String(on));
     }
@@ -2047,7 +2074,7 @@ export function appMain(host) {
     var list = kel('div', K_TABS, { role: 'tablist', 'aria-label': n.id }), panel = kel('div', 'min-w-0', { role: 'tabpanel' }), btns = [];
     function paint() {
       var at = activeTab(n);
-      btns.forEach(function (b) { var on = b.getAttribute('data-value') === at.id; b.setAttribute('aria-selected', String(on)); b.setAttribute('tabindex', on ? '0' : '-1'); b.className = kcx(K_TAB, on ? K_TAB_ON : ''); });
+      btns.forEach(function (b) { var on = b.getAttribute('data-value') === at.id; b.setAttribute('aria-selected', String(on)); b.setAttribute('tabindex', on ? '0' : '-1'); b.className = kcx(K_TAB, on ? K_TAB_ON : ''); b.style.background = on ? 'var(--color-kumo-brand)' : 'transparent'; b.style.color = on ? '#141312' : 'var(--text-color-kumo-subtle)'; b.style.fontWeight = on ? '600' : '500'; });
       kclear(panel);
       var ti = n.tabs.indexOf(at);
       panel.appendChild(kNode(at.child, path + '.t' + ti, w));
@@ -2091,11 +2118,13 @@ export function appMain(host) {
   function kTableBody(rec) {
     var t = rec.t, n = rec.n, o = tableOrder(t), lim = Math.min(o.length, 1000);
     kclear(rec.tbody);
+    var kColNum = n.columns.map(function (_, ci) { return n.rows.length > 0 && n.rows.every(function (rr) { var v = rr[ci]; if (typeof v === 'number') return true; var s = String(v == null ? '' : v).trim(); return s !== '' && /^[-+]?\$?[\d,.]+(?:%|ms|s|k|m|b|x|×)?$/i.test(s); }); });
+    rec.ths.forEach(function (th, ci) { th.style.textAlign = kColNum[ci] ? 'right' : 'left'; });
     for (var i = 0; i < lim; i++) {
       var r = n.rows[o[i]], tr = kel('tr', K_ROW);
       for (var c = 0; c < n.columns.length; c++) {
         var vs = fmtCell(r[c]);
-        var td = kel('td', typeof r[c] === 'number' ? 'tabular-nums' : '');
+        var td = kel('td', kColNum[c] ? 'tabular-nums' : '', kColNum[c] ? { style: { textAlign: 'right' } } : null);
         var sem = '';
         if (/\b(winner|pass)\b/i.test(vs) || /^1\.00[×x]/.test(vs)) sem = 'font-semibold text-kumo-success bg-kumo-success/10 rounded px-2 py-0.5 inline-block';
         else if (/\bfail\b/i.test(vs) || /^1\.[6-9]\d*[×x]|^[2-9]\.\d*[×x]/.test(vs)) sem = 'font-semibold text-kumo-danger bg-kumo-danger/10 rounded px-2 py-0.5 inline-block';
@@ -2148,7 +2177,7 @@ export function appMain(host) {
     }
   }
   function kCode(n, path) {
-    var P = pal(), pre = kel('pre', 'm-0 overflow-auto font-mono text-sm text-kumo-default', { style: { maxHeight: (n.h || 60) + 'px', padding: '12px', whiteSpace: 'pre' } });
+    var P = pal(), pre = kel('pre', 'm-0 overflow-auto font-mono text-kumo-default', { style: { maxHeight: (n.h || 60) + 'px', padding: '10px 12px', fontSize: '12px', lineHeight: '1.5', whiteSpace: 'pre' } });
     var lines = codeTokens(path, n);
     for (var i = 0; i < lines.length; i++) {
       for (var j = 0; j < lines[i].length; j++) { var tk = lines[i][j]; pre.appendChild(tk[1] === 'fg' ? D.createTextNode ? D.createTextNode(tk[0]) : kel('span', null, { text: tk[0] }) : kel('span', null, { text: tk[0], style: { color: codeColor(tk[1], P) } })); }
@@ -2157,7 +2186,7 @@ export function appMain(host) {
     var copy = kbutton('Copy', 'secondary', function () { var ok = copyCode(n, path); copy.kLabel.textContent = ok ? 'Copied' : 'Blocked'; setTimeout(function () { copy.kLabel.textContent = 'Copy'; }, 1600); }, { small: true, 'aria-label': 'Copy code' });
     return kel('div', 'grid gap-2 min-w-0', { 'data-cosmic-type': 'code' }, [
       n.label ? kel('span', K_LABEL, { text: n.label }) : null,
-      kel('div', kcx(K_SURFACE, 'relative min-w-0 bg-kumo-recessed'), { 'data-kumo-component': 'CodeBlock', 'data-lang': n.lang }, [kel('div', 'absolute flex items-center gap-2', { style: { top: '6px', right: '6px' } }, [kbadge(n.lang, 'mut'), copy]), pre]),
+      kel('div', kcx(K_SURFACE, 'min-w-0 bg-kumo-recessed overflow-hidden'), { 'data-kumo-component': 'CodeBlock', 'data-lang': n.lang }, [kel('div', 'flex items-center justify-between gap-2', { style: { padding: '6px 10px', borderBottom: '1px solid var(--color-kumo-line)' } }, [kbadge(n.lang, 'mut'), copy]), pre]),
     ]);
   }
   // swarm / scene3d: a Kumo Surface with a static 2D preview (the 60 FPS GPU path lives in renderer: canvas)
@@ -2372,7 +2401,7 @@ export function appMain(host) {
 }
 
 // Kumo theme bridge: cosmic warm obsidian / warm paper mapped onto Kumo tokens. Ships inside the disabled kumo stylesheet.
-export const KUMO_THEME_CSS = "#kumo-root{box-sizing:border-box;padding:16px;font-family:ui-sans-serif,system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--text-color-kumo-default);-webkit-font-smoothing:antialiased}html[data-renderer=kumo],html[data-renderer=kumo] body{background:var(--color-kumo-canvas);overflow:hidden}#kumo-root table{border-collapse:collapse}#kumo-root th{position:sticky;top:0;z-index:1}#kumo-root select{-webkit-appearance:none;appearance:none}:root[data-renderer=kumo][data-mode=dark]{color-scheme:dark;--color-kumo-canvas:#141312;--color-kumo-base:#1c1a18;--color-kumo-elevated:#1c1a18;--color-kumo-recessed:#171614;--color-kumo-control:#1c1a18;--color-kumo-tint:#24211e;--color-kumo-fill:#2e2a26;--color-kumo-line:#2e2a26;--color-kumo-hairline:#26231f;--color-kumo-brand:#f38020;--text-color-kumo-default:#f1ede6;--text-color-kumo-strong:#fbf8f3;--text-color-kumo-subtle:#9a928a;--text-color-kumo-brand:#f38020}:root[data-renderer=kumo][data-mode=light]{color-scheme:light;--color-kumo-canvas:#faf9f7;--color-kumo-base:#ffffff;--color-kumo-elevated:#ffffff;--color-kumo-recessed:#f3f1ed;--color-kumo-control:#ffffff;--color-kumo-tint:#f3f1ed;--color-kumo-fill:#e6e1da;--color-kumo-line:#e6e1da;--color-kumo-hairline:#eeeae4;--color-kumo-brand:#f38020;--text-color-kumo-default:#1c1a18;--text-color-kumo-strong:#0f0e0d;--text-color-kumo-subtle:#6f6860;--text-color-kumo-brand:#c2600f}";
+export const KUMO_THEME_CSS = "#kumo-root{box-sizing:border-box;padding:16px;font-family:ui-sans-serif,system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--text-color-kumo-default);-webkit-font-smoothing:antialiased}html[data-renderer=kumo],html[data-renderer=kumo] body{background:var(--color-kumo-canvas);overflow:hidden}#kumo-root table{border-collapse:collapse}#kumo-root th{position:sticky;top:0;z-index:1}#kumo-root select{-webkit-appearance:none;appearance:none}:root[data-renderer=kumo][data-mode=dark]{color-scheme:dark;--color-kumo-canvas:#141312;--color-kumo-base:#1c1a18;--color-kumo-elevated:#1c1a18;--color-kumo-recessed:#171614;--color-kumo-control:#1c1a18;--color-kumo-tint:#24211e;--color-kumo-fill:#2e2a26;--color-kumo-line:#2e2a26;--color-kumo-hairline:#26231f;--color-kumo-brand:#f38020;--text-color-kumo-default:#f1ede6;--text-color-kumo-strong:#fbf8f3;--text-color-kumo-subtle:#9a928a;--text-color-kumo-brand:#f38020;--color-kumo-badge-orange:#f38020;--color-kumo-badge-neutral-subtle:#d6cfc7;--color-kumo-success:#5fbf7f;--color-kumo-success-tint:rgba(95,191,127,0.16);--color-kumo-warning:#f59e0b;--color-kumo-warning-tint:rgba(245,158,11,0.16);--color-kumo-danger:#f87171;--color-kumo-danger-tint:rgba(248,113,113,0.16)}:root[data-renderer=kumo][data-mode=light]{color-scheme:light;--color-kumo-canvas:#faf9f7;--color-kumo-base:#ffffff;--color-kumo-elevated:#ffffff;--color-kumo-recessed:#f3f1ed;--color-kumo-control:#ffffff;--color-kumo-tint:#f3f1ed;--color-kumo-fill:#e6e1da;--color-kumo-line:#e6e1da;--color-kumo-hairline:#eeeae4;--color-kumo-brand:#f38020;--text-color-kumo-default:#1c1a18;--text-color-kumo-strong:#0f0e0d;--text-color-kumo-subtle:#6f6860;--text-color-kumo-brand:#c2600f;--color-kumo-badge-orange:#f38020;--color-kumo-badge-neutral-subtle:#575049;--color-kumo-success:#15803d;--color-kumo-success-tint:rgba(21,128,61,0.12);--color-kumo-warning:#b45309;--color-kumo-warning-tint:rgba(180,83,9,0.12);--color-kumo-danger:#dc2626;--color-kumo-danger-tint:rgba(220,38,38,0.12)}";
 // zero external URLs in ui://cosmic/app: the tailwind license banner keeps its text, minus the scheme.
 const KUMO_CSS_INLINE = KUMO_CSS.replace(/https?:\/\//g, "");
 
