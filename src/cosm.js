@@ -172,7 +172,18 @@ export function cosmToJson(src, opts = {}) {
     }
     return { pos, props };
   };
-  const parseTableRow = (raw) => raw.split('|').map(c => parseVal(c.trim())).filter((_, i, a) => !(a.length === 1 && a[0] === ''));
+  const stripOuterPipes = (raw) => {
+    let t = raw.trim();
+    if (t.startsWith('|')) t = t.slice(1);
+    if (t.endsWith('|')) t = t.slice(0, -1);
+    return t;
+  };
+  const isTableSep = (raw) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(raw);
+  const parseTableCells = (raw, typed) => {
+    const parts = stripOuterPipes(raw).split('|').map(c => c.trim());
+    if (parts.length === 1 && parts[0] === '') return [];
+    return typed ? parts.map(c => parseVal(c)) : parts;
+  };
 
   const lines = String(src || '').replace(/\r\n?/g, '\n').split('\n');
   const root = { type: 'col', children: [] };
@@ -186,7 +197,17 @@ export function cosmToJson(src, opts = {}) {
     while (stack.length > 1 && stack[stack.length - 1].indent >= indent) stack.pop();
     const parent = stack[stack.length - 1].node;
 
-    if (parent.type === 'table' && trimmed.includes('|')) { parent.rows.push(parseTableRow(trimmed)); continue; }
+    if (parent.type === 'table' && trimmed.includes('|')) {
+      if (isTableSep(trimmed)) continue;
+      if (!parent.columns) {
+        parent.columns = parseTableCells(trimmed, false);
+        if (!parent.rows) parent.rows = [];
+      } else {
+        if (!parent.rows) parent.rows = [];
+        parent.rows.push(parseTableCells(trimmed, true));
+      }
+      continue;
+    }
     if (parent.type === 'kv' && trimmed.includes(':')) {
       const idx = trimmed.indexOf(':');
       parent.items.push({ k: trimmed.slice(0, idx).trim(), v: trimmed.slice(idx + 1).trim() });
@@ -205,7 +226,9 @@ export function cosmToJson(src, opts = {}) {
     if (type === 'table' && trimmed.includes('|')) {
       const pipeIdx = trimmed.indexOf('|');
       const { props } = splitProps(tokenizeLine(trimmed.slice(firstWord.length, pipeIdx)));
-      const cols = trimmed.slice(pipeIdx + 1).split('|').map(s => s.trim()).filter(Boolean);
+      let colRaw = trimmed.slice(pipeIdx + 1);
+      if (colRaw.trimEnd().endsWith('|')) colRaw = colRaw.trimEnd().slice(0, -1);
+      const cols = colRaw.split('|').map(c => c.trim());
       node = { type: 'table', ...props, columns: cols, rows: [] };
     } else {
       const { pos, props } = splitProps(tokenizeLine(trimmed.slice(firstWord.length)));
@@ -253,6 +276,7 @@ export function cosmToJson(src, opts = {}) {
         case 'progress': if (pos[0]) node.label = pos[0].v; if (pos[1]) node.value = parseVal(pos[1].v); break;
         case 'badge': if (pos[0]) node.text = pos[0].v; if (pos[1]) node.tone = pos[1].v; break;
         case 'sparkline': if (pos[0]) node.label = pos[0].v; if (pos[1] && pos[1].v.includes(',')) node.data = pos[1].v.split(',').map(Number); break;
+        case 'table': node.rows = []; break;
         case 'kv': case 'bar': node.items = []; break;
         case 'tabs': node.tabs = []; break;
         case 'tab': node.label = pos[0]?.v || 'Tab'; node.children = []; break;
