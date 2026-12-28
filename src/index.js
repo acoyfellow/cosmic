@@ -860,7 +860,7 @@ export default {
         return send(PAGES.homeCss, 'text/css; charset=utf-8', { 'cache-control': 'public, max-age=300' });
       case '/components':
         PAGES.components = PAGES.components || renderComponentsPage({ origin: ORIGIN });
-        return send(PAGES.components, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', 'content-security-policy': HOME_CSP, link: `<${ORIGIN}/components>; rel="canonical"` });
+        return send(PAGES.components, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', 'content-security-policy': "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com", link: `<${ORIGIN}/components>; rel="canonical"` });
       case '/components.css':
         PAGES.componentsCss = PAGES.componentsCss || renderComponentsCss();
         return send(PAGES.componentsCss, 'text/css; charset=utf-8', { 'cache-control': 'public, max-age=300' });
