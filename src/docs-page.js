@@ -1,3 +1,4 @@
+import { highlightCode, SYNTAX_HTML_CSS } from './syntax.js';
 import { FLEX_CSS, FLEX_JS, flexNav } from './flex-nav.js';
 
 export const DOCS_SECTIONS = [
@@ -133,7 +134,8 @@ export function renderDocsCss() {
   a:hover { text-decoration: underline; }
   a:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   .dc-shell { padding-left: var(--fx-l, 0px); padding-top: var(--fx-t, 0px); min-height: 100vh; }
-  .dc-wrap { max-width: 920px; margin: 0 auto; padding: 32px 20px 80px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .dc-wrap { max-width: var(--page-max, 1080px); margin: 0 auto; padding: 28px 20px 72px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+${SYNTAX_HTML_CSS}
   .dc-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .dc-hero h1 { margin: 0; font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em; line-height: 1.08; font-weight: 600; }
   .dc-hero p { margin: 0; color: var(--fg-mut); font-size: 15px; max-width: 64ch; line-height: 1.55; }
@@ -180,7 +182,7 @@ export function renderDocsPage({ origin = 'https://cosmic.customer0.dev' } = {})
             <span class="dc-blk-lbl">${esc(b.label)}</span>
             <button type="button" class="dc-copy">Copy</button>
           </div>
-          <pre class="dc-pre">${esc(b.code)}</pre>
+          <pre class="dc-pre">${highlightCode(b.code, b.lang)}</pre>
         </div>
       `).join('')}
     </section>

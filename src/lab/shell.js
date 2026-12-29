@@ -48,7 +48,7 @@ body{padding:var(--fx-t) 0 0 var(--fx-l)}
 body{font-family:var(--font-sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 a{color:var(--brand)}
 
-.lab-wrap{max-width:1200px;margin:0 auto;padding:calc(var(--fx-g) + 8px) var(--fx-g) 56px;overflow-x:clip}
+.lab-wrap{max-width:var(--page-max,1080px);margin:0 auto;padding:calc(var(--fx-g) + 8px) var(--fx-g) 56px;overflow-x:clip}
 .lab-wrap > *{min-width:0;max-width:100%}
 .lab-eyebrow{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--brand);font-weight:500;margin:0 0 8px}
 .lab-h1{font-size:var(--fx-h1);line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:0 0 10px;color:var(--fg)}
@@ -66,7 +66,7 @@ a{color:var(--brand)}
 .lab-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 
 /* Exact cosmic homepage footer */
-.c-footer{max-width:1200px;margin:0 auto;padding:24px var(--fx-g) 48px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-family:var(--font-mono);font-size:12px;color:var(--mut)}
+.c-footer{max-width:var(--page-max,1080px);margin:0 auto;padding:24px var(--fx-g) 48px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-family:var(--font-mono);font-size:12px;color:var(--mut)}
 .c-footer a{color:var(--brand);text-decoration:none}
 .c-footer a:hover{text-decoration:underline}
 .lab-foot{margin-top:32px;padding-top:16px;border-top:1px solid var(--line);color:var(--mut);font-size:12px;display:flex;gap:16px;flex-wrap:wrap}

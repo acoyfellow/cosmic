@@ -215,7 +215,7 @@ a:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid va
 html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:"Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 code,pre,textarea{font-family:"Google Sans Code",ui-monospace,SFMono-Regular,Menlo,monospace}
 a{color:inherit}
-.hm-wrap{max-width:1080px;margin:0 auto;padding:calc(var(--fx-t,0px) + 16px) 20px 64px calc(var(--fx-l,0px) + 20px)}
+.hm-wrap{max-width:var(--page-max,1080px);margin:0 auto;padding:28px 20px 72px}
 .hm-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 0 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .hm-brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:16px;letter-spacing:-.01em}
 .hm-spin{display:inline-flex;width:28px;height:28px;animation:hm-turbine 9s linear infinite}
@@ -300,7 +300,7 @@ html[data-theme="light"] :is(.tk-id,.tk-fn){color:#047857}
 .hm-ring a,.hm-foot-meta a{text-decoration:none}
 .hm-ring a:hover,.hm-foot-meta a:hover{color:var(--fg)}
 @media (max-width:820px){.hm-grid3,.hm-grid2,.hm-mods{grid-template-columns:minmax(0,1fr)}.hm-canvas{height:340px}}
-@media (max-width:539px){.hm-wrap{padding:calc(var(--fx-t,0px) + 12px) 14px 48px 14px}.hm-canvas{height:300px}}
+@media (max-width:539px){.hm-wrap{padding:20px 16px 56px}.hm-canvas{height:300px}}
 `;
 }
 

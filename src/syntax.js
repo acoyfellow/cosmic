@@ -144,3 +144,88 @@ export function drawCode(ctx, lines, box, opts) {
   ctx.restore();
   return { contentH: lines.length * lh, contentW: gw + pad * 2 + maxC * cw, gutterW: gw, first, last };
 }
+
+export const SYNTAX_HTML_CSS = `.tk-kw{color:#f38020;font-weight:500}.tk-id{color:#38bdf8}.tk-str{color:#a3e635}.tk-num{color:#f59e0b}.tk-pr{color:#c084fc}.tk-cm{color:#94a3b8;font-style:italic}.tk-tg{color:#f38020}.tk-at{color:#38bdf8}
+html[data-theme="light"] .tk-kw,html[data-theme="light"] .tk-tg{color:#b55206}
+html[data-theme="light"] .tk-id,html[data-theme="light"] .tk-at{color:#0369a1}
+html[data-theme="light"] .tk-str{color:#3f6212}
+html[data-theme="light"] .tk-num{color:#9a3412}
+html[data-theme="light"] .tk-pr{color:#6b21a8}
+html[data-theme="light"] .tk-cm{color:#64748b}`;
+
+function escH(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+export function highlightCosmHtml(src) {
+  const esc = escH;
+  const kw = /^(col|row|h|t|m|b|btn|tgl|sel|chk|in|ta|bar|prog|kv|code|tbl|sp|sw|3d|hr|tabs|tab|win|slot)$/;
+  return String(src || '').split('\n').map((line) => {
+    const m = line.match(/^(\s*)(.*)$/);
+    const ind = m[1], rest = m[2];
+    if (!rest) return esc(line);
+    if (rest.startsWith('#') || rest.startsWith('//')) return esc(ind) + '<span class="tk-cm">' + esc(rest) + '</span>';
+    let out = esc(ind), i = 0, first = true;
+    while (i < rest.length) {
+      if (rest[i] === ' ') { let j = i; while (j < rest.length && rest[j] === ' ') j++; out += rest.slice(i, j); i = j; continue; }
+      if (rest[i] === '"') {
+        let j = i + 1;
+        while (j < rest.length && rest[j] !== '"') { if (rest[j] === '\\') j++; j++; }
+        if (j < rest.length) j++;
+        out += '<span class="tk-str">' + esc(rest.slice(i, j)) + '</span>';
+        i = j; first = false; continue;
+      }
+      let j = i;
+      while (j < rest.length && rest[j] !== ' ') j++;
+      const tok = rest.slice(i, j);
+      if (first && kw.test(tok)) out += '<span class="tk-kw">' + esc(tok) + '</span>';
+      else if (tok.startsWith('#')) out += '<span class="tk-id">' + esc(tok) + '</span>';
+      else if (/^[+-]?\d[\d.,%a-z]*$/i.test(tok)) out += '<span class="tk-num">' + esc(tok) + '</span>';
+      else if (/^(primary|danger|ghost|good|warn|bad|on|off)$/.test(tok) || tok.includes('=')) out += '<span class="tk-pr">' + esc(tok) + '</span>';
+      else out += esc(tok);
+      i = j; first = false;
+    }
+    return out;
+  }).join('\n');
+}
+
+export function highlightJs(src) {
+  return tokenize(src, 'js').map((line) => line.map((t) => {
+    const cls = t.k === 'keyword' ? 'tk-kw' : t.k === 'string' ? 'tk-str' : t.k === 'number' ? 'tk-num' : t.k === 'comment' ? 'tk-cm' : t.k === 'fn' ? 'tk-id' : t.k === 'type' ? 'tk-pr' : '';
+    return cls ? '<span class="' + cls + '">' + escH(t.s) + '</span>' : escH(t.s);
+  }).join('')).join('\n');
+}
+
+export function highlightHtml(src) {
+  return String(src || '').split('\n').map((line) => {
+    if (line.trim().startsWith('<!--')) return '<span class="tk-cm">' + escH(line) + '</span>';
+    return escH(line).replace(/(&lt;\/?)([a-zA-Z0-9-]+)([^&]*?)(&gt;)/g, (_, o, tag, attrs, c) => {
+      const a = attrs.replace(/([a-zA-Z0-9:-]+)(=)(&quot;|"|')([^"'&]*)(&quot;|"|')/g, '<span class="tk-at">$1</span>$2<span class="tk-str">$3$4$5</span>');
+      return o + '<span class="tk-tg">' + tag + '</span>' + a + c;
+    });
+  }).join('\n');
+}
+
+export function highlightBash(src) {
+  return String(src || '').split('\n').map((line) => {
+    const t = line.trim();
+    if (!t) return '';
+    if (t.startsWith('#')) return '<span class="tk-cm">' + escH(line) + '</span>';
+    return line.split(/(\s+)/).map((tok, idx) => {
+      if (idx === 0) return '<span class="tk-kw">' + escH(tok) + '</span>';
+      if (tok.startsWith('http://') || tok.startsWith('https://')) return '<span class="tk-str">' + escH(tok) + '</span>';
+      if (tok.startsWith('-')) return '<span class="tk-pr">' + escH(tok) + '</span>';
+      if (/^\d+$/.test(tok)) return '<span class="tk-num">' + escH(tok) + '</span>';
+      return escH(tok);
+    }).join('');
+  }).join('\n');
+}
+
+export function highlightCode(code, lang = 'cosm') {
+  const L = String(lang || 'cosm').toLowerCase();
+  if (L === 'cosm' || L === 'cosm/2') return highlightCosmHtml(code);
+  if (L === 'js' || L === 'javascript' || L === 'ts' || L === 'json') return highlightJs(code);
+  if (L === 'html' || L === 'xml') return highlightHtml(code);
+  if (L === 'bash' || L === 'sh' || L === 'shell') return highlightBash(code);
+  return highlightCosmHtml(code);
+}

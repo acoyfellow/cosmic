@@ -1,3 +1,4 @@
+import { highlightBash, SYNTAX_HTML_CSS } from './syntax.js';
 import { FLEX_CSS, FLEX_JS, flexNav } from './flex-nav.js';
 
 export const BENCH_CONTRACT = {
@@ -85,7 +86,8 @@ export function renderBenchCss() {
   a:hover { text-decoration: underline; }
   a:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   .bn-shell { padding-left: var(--fx-l, 0px); padding-top: var(--fx-t, 0px); min-height: 100vh; }
-  .bn-wrap { max-width: 1040px; margin: 0 auto; padding: 32px 20px 80px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .bn-wrap { max-width: var(--page-max, 1080px); margin: 0 auto; padding: 28px 20px 72px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+${SYNTAX_HTML_CSS}
   .bn-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .bn-hero h1 { margin: 0; font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em; line-height: 1.08; font-weight: 600; }
   .bn-hero p { margin: 0; color: var(--fg-mut); font-size: 15px; max-width: 66ch; line-height: 1.55; }
@@ -257,10 +259,7 @@ ${flexNav({ path: '/bench', theme: true })}
 
     <section class="bn-box">
       <h2>Hillclimb locally (humans &amp; coding agents)</h2>
-      <pre class="bn-pre">git clone https://spore.customer0.dev/acoyfellow/cosmic.git
-cd cosmic
-bun test
-bun run bench:all --json</pre>
+      <pre class="bn-pre">${highlightBash("git clone https://spore.customer0.dev/acoyfellow/cosmic.git\ncd cosmic\nbun test\nbun run bench:all --json")}</pre>
       <ul class="bn-rules">
         ${BENCH_CONTRACT.rules.map((r) => `<li>${esc(r)}</li>`).join('')}
       </ul>

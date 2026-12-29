@@ -1,3 +1,4 @@
+import { SYNTAX_HTML_CSS } from './syntax.js';
 import { FLEX_CSS, FLEX_JS, flexNav } from './flex-nav.js';
 
 export function renderComponentsCss() {
@@ -52,7 +53,7 @@ export function renderComponentsCss() {
     border-bottom: 1px solid var(--line);
   }
   .cp-bar-inner {
-    max-width: 1200px; margin: 0 auto;
+    max-width: var(--page-max, 1080px); margin: 0 auto;
     padding: 12px 20px;
     display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
     justify-content: space-between;
@@ -80,7 +81,7 @@ export function renderComponentsCss() {
   }
   .search:focus { border-color: var(--brand); }
 
-  .wrap { max-width: 1200px; margin: 0 auto; padding: 28px 20px 72px; }
+  .wrap { max-width: var(--page-max, 1080px); margin: 0 auto; padding: 28px 20px 72px; }
   .hero { display: grid; gap: 12px; margin-bottom: 24px; }
   .hero h1 {
     margin: 0; font-size: clamp(28px, 4vw, 40px);
@@ -124,7 +125,8 @@ export function renderComponentsCss() {
   .count { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--fg-dim); }
 
   .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
-  @media (max-width: 1080px) { .wrap { padding: 24px 18px 64px; } }
+  @media (max-width: 539px) { .wrap { padding: 20px 16px 56px; } }
+${SYNTAX_HTML_CSS}
   @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 780px) { .seg button, .cat-btn, .copy-btn, .preset-btn, .foot-tabs button { min-height: 44px; padding-inline: 14px; } .search { width: 100%; min-height: 44px; } }
   .card {
@@ -394,6 +396,10 @@ function starterText() {
   ].join('\\n');
 }
 
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function hlCosm(s){const kw=/^(col|row|h|t|m|b|btn|tgl|sel|chk|in|ta|bar|prog|kv|code|tbl|sp|sw|3d|hr|tabs|tab|win|slot)$/;return String(s).split('\\n').map(l=>{const m=l.match(/^(\\s*)(.*)$/);const ind=m[1],r=m[2];if(!r)return escH(l);if(r.startsWith('#')||r.startsWith('//'))return escH(ind)+'<span class="tk-cm">'+escH(r)+'</span>';let o=escH(ind),i=0,f=true;while(i<r.length){if(r[i]===' '){let j=i;while(j<r.length&&r[j]===' ')j++;o+=r.slice(i,j);i=j;continue;}if(r[i]==='"'){let j=i+1;while(j<r.length&&r[j]!=='"'){if(r[j]==='\\\\')j++;j++;}if(j<r.length)j++;o+='<span class="tk-str">'+escH(r.slice(i,j))+'</span>';i=j;f=false;continue;}let j=i;while(j<r.length&&r[j]!==' ')j++;const tk=r.slice(i,j);if(f&&kw.test(tk))o+='<span class="tk-kw">'+escH(tk)+'</span>';else if(tk.startsWith('#'))o+='<span class="tk-id">'+escH(tk)+'</span>';else if(/^[+-]?\\d[\\d.,%a-z]*$/i.test(tk))o+='<span class="tk-num">'+escH(tk)+'</span>';else if(/^(primary|danger|ghost|good|warn|bad|on|off)$/.test(tk)||tk.includes('='))o+='<span class="tk-pr">'+escH(tk)+'</span>';else o+=escH(tk);i=j;f=false;}return o;}).join('\\n');}
+function hlHtml(s){return escH(s).replace(/(&lt;\\/?)([a-zA-Z0-9-]+)([^&]*?)(&gt;)/g,(_,o,tg,at,c)=>o+'<span class="tk-tg">'+tg+'</span>'+at.replace(/([a-zA-Z0-9:-]+)(=)("([^"]*)")/g,'<span class="tk-at">$1</span>$2<span class="tk-str">$3</span>')+c);}
+function hlCode(s,mode){return mode==='html'?hlHtml(s):hlCosm(s);}
 function updateStarter() {
   document.getElementById('st-renderer').textContent = state.renderer;
   document.getElementById('st-theme').textContent = state.theme;
@@ -403,7 +409,7 @@ function updateStarter() {
     mcp: 'Stream interactive UI directly inside MCP hosts',
   };
   document.getElementById('starter-hint').textContent = hints[state.starterMode];
-  document.getElementById('starter-code').textContent = starterText();
+  document.getElementById('starter-code').innerHTML = hlCode(starterText(), state.starterMode === 'embed' ? 'html' : state.starterMode === 'agent' ? 'cosm' : 'js');
 }
 
 function renderCats() {
@@ -490,7 +496,7 @@ function renderGrid() {
     const pre = document.createElement('pre');
     pre.className = 'codebox';
     const getCode = () => codeTab === 'cosm' ? item.cosm : codeTab === 'json' ? JSON.stringify(spec, null, 2) : htmlSnippet(item);
-    pre.textContent = getCode();
+    pre.innerHTML = hlCode(getCode(), codeTab);
 
     const footBar = document.createElement('div');
     footBar.className = 'foot-bar';
@@ -504,7 +510,7 @@ function renderGrid() {
         codeTab = k;
         tabs.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
         tb.classList.add('active');
-        pre.textContent = getCode();
+        pre.innerHTML = hlCode(getCode(), codeTab);
       };
       tabs.appendChild(tb);
     }

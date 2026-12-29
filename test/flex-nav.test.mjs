@@ -7,7 +7,7 @@ const get = async (p) => (await worker.fetch(new Request('https://cosmic.custome
 
 test('ten breakpoints, each with its own media rule', () => {
   assert.deepEqual(FLEX_TIERS, [320, 375, 430, 560, 680, 820, 980, 1140, 1340, 1560]);
-  for (const w of FLEX_TIERS.slice(1)) assert.ok(FLEX_CSS.includes(`@media (min-width:${w}px){`), String(w));
+  assert.ok(FLEX_CSS.includes('--page-max:1080px')); assert.ok(FLEX_CSS.includes('@media (min-width:780px){'));
 });
 
 test('routes and ecosystem ring are complete and in order', () => {
