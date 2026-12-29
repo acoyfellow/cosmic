@@ -89,7 +89,15 @@ ${flexNav({ path: '/', theme: true })}
   <main id="main">
     <section class="hm-hero" aria-labelledby="hm-h1">
       <h1 id="hm-h1">One syntax. Every screen.</h1>
-      <p class="hm-lead">Plain-ESM canvas layout, native inputs, ARIA mirror, 3D worlds, and MCP Apps from COSM/2 plain text.</p>
+      <p class="hm-lead">Build full-stack SSR + 60 FPS Canvas/Kumo apps, 3D worlds, and MCP Apps from COSM/2 plain text.</p>
+      <div class="hm-skill-bar" aria-label="Build with any agent">
+        <code id="hm-skill-cmd" class="hm-skill-cmd">Read https://cosmic.customer0.dev/skill.md and build this as a Cosmic app.</code>
+        <div class="hm-skill-btns">
+          <button type="button" id="hm-copy-skill" class="hm-btn hm-btn-pri">Copy agent prompt</button>
+          <a class="hm-btn hm-btn-link" href="/skill.md">/skill.md</a>
+          <a class="hm-btn hm-btn-link" href="/components">Components</a>
+        </div>
+      </div>
     </section>
 
     <section id="bench" class="hm-bench" aria-label="Interactive COSM/2 bench">
@@ -200,8 +208,8 @@ ${flexNav({ path: '/', theme: true })}
           <pre><code>${highlightCosmHtml("col\n  h \"Edge Status\"\n  row\n    m \"RPS\" \"1420\"\n    m \"p99\" \"11ms\"\n  tgl #live \"Auto-refresh\" on\n  btn #deploy \"Deploy\" primary")}</code></pre>
         </article>
         <article class="hm-card">
-          <h3>Plain ESM</h3>
-          <pre><code>${highlightJs("import { row, col, solveLayout } from 'https://cosmic.customer0.dev/cosmic.js';\n\nconst tree = col({ gap: 12, pad: 16 },\n  row({ gap: 12, stackBelow: 560 }, { id: 'a', h: 72, grow: 1 }, { id: 'b', h: 72, grow: 1 }),\n);\nconst { byId } = solveLayout(tree, { x: 0, y: 0, w: 800 });")}</code></pre>
+          <h3>Full Cosmic App (/app.js)</h3>
+          <pre><code>${highlightJs("import { createCosmicApp } from 'https://cosmic.customer0.dev/app.js';\n\nexport default createCosmicApp({\n  title: 'Lobe',\n  renderer: 'canvas',\n  routes: { '/': () => 'col\\n  h #t \"Lobe\"\\n  btn #go \"Sync\" primary' },\n  onAction: ({ id }) => id === 'go' && 'set #t text=\"Synced\"',\n});")}</code></pre>
         </article>
         <article class="hm-card">
           <h3>World3D + glTF</h3>
@@ -255,6 +263,8 @@ ${flexNav({ path: '/', theme: true })}
       <a href="https://coey.dev/cosm">coey.dev/cosm</a>
     </nav>
     <div class="hm-foot-meta">
+      <a href="/skill.md">/skill.md</a>
+      <a href="/app.js">/app.js</a>
       <a href="/world3d.js">/world3d.js</a>
       <a href="/world3d-gltf.js">/world3d-gltf.js</a>
       <a href="/brand">/brand</a>
@@ -301,6 +311,12 @@ a{color:inherit}
 .hm-hero{padding:40px 0 28px}
 .hm-hero h1{margin:0 0 12px;font-size:clamp(32px,5.2vw,54px);line-height:1.05;letter-spacing:-.03em;font-weight:600}
 .hm-lead{margin:0;max-width:680px;font-size:clamp(16px,2vw,19px);line-height:1.5;color:var(--mut)}
+.hm-skill-bar{margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surf)}
+.hm-skill-cmd{font-size:13px;line-height:1.45;color:var(--fg);overflow-wrap:anywhere;flex:1;min-width:220px}
+.hm-skill-btns{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hm-btn-pri{background:var(--brand)!important;color:#141312!important;border-color:var(--brand)!important;font-weight:600}
+html[data-theme="light"] .hm-btn-pri{color:#ffffff!important}
+@media (max-width:780px){.hm-skill-btns .hm-btn{min-height:44px;padding-inline:14px}}
 .hm-bench{border:1px solid var(--line);border-radius:12px;background:var(--surf);overflow:hidden}
 .hm-bench-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .hm-tabs{display:flex;gap:4px;background:var(--bg);padding:3px;border-radius:8px;border:1px solid var(--line)}
@@ -366,6 +382,14 @@ ${FLEX_JS}
 (function () {
   var doc = document.documentElement;
   var themeBtn = document.getElementById('hm-theme');
+  var copySkill = document.getElementById('hm-copy-skill');
+  if (copySkill) copySkill.addEventListener('click', function () {
+    var el = document.getElementById('hm-skill-cmd');
+    var txt = el ? el.textContent : 'Read https://cosmic.customer0.dev/skill.md and build this as a Cosmic app.';
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(function () {});
+    copySkill.textContent = 'Copied';
+    setTimeout(function () { copySkill.textContent = 'Copy agent prompt'; }, 1400);
+  });
   var labThemeBtn = document.getElementById('lab-theme');
   function applyTheme(t) {
     doc.setAttribute('data-theme', t);

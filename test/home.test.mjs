@@ -50,7 +50,7 @@ test('GET / serves the decluttered homepage with strict CSP (zero unsafe-inline)
   for (const needle of [
     '>Moonclimb</h2>',
     '>01</td>', '>02</td>', '>03</td>', '>04</td>', '>05</td>', '>06</td>',
-    '>How to use</h2>', 'Hello World (COSM/2)', 'Plain ESM', 'World3D + glTF',
+    '>How to use</h2>', 'Hello World (COSM/2)', 'Full Cosmic App (/app.js)', '/skill.md', 'World3D + glTF',
     '>When to use</h2>', 'Use cosmic', 'Skip cosmic',
     '>Modules</h2>', '<code>/os</code>', '<code>/ui</code>', '<code>/3d</code>', '<code>/term</code>', '<code>/reflex</code>',
   ]) assert.ok(html.includes(needle), 'missing section content ' + needle);
