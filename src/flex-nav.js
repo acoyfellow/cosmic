@@ -47,7 +47,7 @@ export const FLEX_CSS = `
 :root:is([data-mode=light],[data-theme=light]){--fx-bg:#faf9f7;--fx-card:#fff;--fx-fg:#141312;--fx-mut:#6b655f;--fx-line:#e6e1db}
 .fx-bar,.fx-side,.fx-side *,.fx-bar *{box-sizing:border-box}
 .fx-bar{position:fixed;inset:0 0 auto var(--fx-l);height:var(--fx-t);z-index:10003;display:flex;align-items:center;gap:4px;padding:env(safe-area-inset-top) calc(var(--fx-g) - 6px) 0 var(--fx-g);background:var(--fx-bg);border-bottom:1px solid var(--fx-line);color:var(--fx-fg);font:500 14px/1.2 var(--fx-sans)}
-.fx-bar a,.fx-side a{color:inherit;text-decoration:none}
+.fx-bar a,.fx-bar a:hover,.fx-side a,.fx-side a:hover{color:inherit;text-decoration:none!important}
 .fx-bar button,.fx-side button{appearance:none;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0}
 .fx-bar :focus-visible,.fx-side :focus-visible{outline:2px solid var(--fx-brand);outline-offset:-2px}
 .fx-brand{display:flex;align-items:center;gap:9px;min-height:44px;font-weight:600;font-size:18px;letter-spacing:-.01em;border-radius:10px}
@@ -113,6 +113,29 @@ html.fx-open,.fx-open body{overflow:hidden}
 .fx-still .fx-side,.fx-still .fx-veil{transition:none!important}
 @media (prefers-reduced-motion:reduce){.fx-side,.fx-bar *,.fx-side *,.fx-veil,.fx-open .fx-side{transition-duration:.01s!important;transition-delay:0s!important}}
 @media print{.fx-bar,.fx-side,.fx-veil{display:none}}
+`;
+
+export const PAGE_BASE_CSS = `
+:root {
+  --canvas: #141312; --surface: #1b1a18; --recessed: #100f0e; --elevated: #23211e;
+  --line: #2c2925; --control-line: #6b655d; --fg: #f3efe8; --fg-mut: #a69e94; --fg-dim: #91897f;
+  --brand: #f38020; --brand-ink: #141312; --brand-soft: rgba(243, 128, 32, 0.14);
+  --good: #4ade80; --warn: #fbbf24; --bad: #f87171;
+  --sans: "Google Sans Flex", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --mono: "Google Sans Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius: 14px;
+}
+html[data-theme="light"] {
+  --canvas: #faf9f7; --surface: #ffffff; --recessed: #f2efe9; --elevated: #f6f4ef;
+  --line: #e5e0d8; --control-line: #857e75; --fg: #181715; --fg-mut: #5c564e; --fg-dim: #6b645c;
+  --brand: #b55206; --brand-ink: #ffffff; --brand-soft: rgba(181, 82, 6, 0.10);
+  --good: #15803d; --warn: #b45309; --bad: #b91c1c;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--fg); font-family: var(--sans); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+main a { color: var(--brand); text-decoration: none; }
+main a:hover { text-decoration: underline; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 `;
 
 // Runs in <head>: restores a folded desktop sidebar before first paint.

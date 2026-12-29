@@ -1,5 +1,5 @@
 import { highlightBash, SYNTAX_HTML_CSS } from './syntax.js';
-import { FLEX_CSS, FLEX_JS, flexNav } from './flex-nav.js';
+import { FLEX_CSS, FLEX_JS, flexNav, PAGE_BASE_CSS } from './flex-nav.js';
 
 export const BENCH_CONTRACT = {
   schema: 'cosmic.hillclimb.v1',
@@ -67,24 +67,7 @@ export function renderBenchJson() {
 
 export function renderBenchCss() {
   return `${FLEX_CSS}
-  :root {
-    --canvas: #141312; --surface: #1b1a18; --recessed: #100f0e; --elevated: #23211e;
-    --line: #2c2925; --fg: #f3efe8; --fg-mut: #a69e94; --fg-dim: #91897f; --control-line: #6b655d; --brand-ink: #141312;
-    --brand: #f38020; --good: #4ade80; --brand-soft: rgba(243, 128, 32, 0.14);
-    --sans: "Google Sans Flex", ui-sans-serif, system-ui, -apple-system, sans-serif;
-    --mono: "Google Sans Code", ui-monospace, SFMono-Regular, Menlo, monospace;
-    --radius: 14px;
-  }
-  html[data-theme="light"] {
-    --canvas: #faf9f7; --surface: #ffffff; --recessed: #f2efe9; --elevated: #f6f4ef;
-    --line: #e5e0d8; --fg: #181715; --fg-mut: #5c564e; --fg-dim: #6b645c; --control-line: #857e75; --brand-ink: #ffffff;
-    --brand: #b55206; --good: #15803d; --brand-soft: rgba(181, 82, 6, 0.10);
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--fg); font-family: var(--sans); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
-  a { color: var(--brand); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  a:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+${PAGE_BASE_CSS}
   .bn-shell { padding-left: var(--fx-l, 0px); padding-top: var(--fx-t, 0px); min-height: 100vh; }
   .bn-wrap { max-width: var(--page-max, 1080px); margin: 0 auto; padding: 28px 20px 72px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 ${SYNTAX_HTML_CSS}
