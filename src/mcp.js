@@ -1687,7 +1687,7 @@ export function appMain(host) {
       });
       if (ev.message === false) { st.toast = '\u2192 ' + name; st.toastT = performance.now(); mirror(); wake(); return; }
     }
-    say(text, { kind: kind, id: n.id, value: value });
+    say(text, { kind: kind, id: n.id, label: n.label, value: value });
   }
   var lastT = 0, pendingBw = 0, pendingBh = 0;
   function draw(now) {
@@ -1707,9 +1707,9 @@ export function appMain(host) {
       drawLeaf(r, n, r.id, P, now, dt);
     }
     if (st.toast && now - st.toastT < 2200) {
-      ctx.font = font(12, 600); var tw = ctx.measureText(st.toast).width + 24, tx = st.w - tw - 12, ty = st.h - 40;
+      ctx.font = font(12, 600); var tFit = fitCell(st.toast, Math.max(40, st.w - 48)), tw = ctx.measureText(tFit).width + 24, tx = Math.max(12, st.w - tw - 12), ty = 10;
       rr(tx, ty, tw, 28, 14); ctx.fillStyle = P.fg; ctx.globalAlpha = Math.min(1, (2200 - (now - st.toastT)) / 300); ctx.fill();
-      ctx.fillStyle = P.bg; ctx.textBaseline = 'middle'; ctx.fillText(st.toast, tx + 12, ty + 14); ctx.globalAlpha = 1;
+      ctx.fillStyle = P.bg; ctx.textBaseline = 'middle'; ctx.fillText(tFit, tx + 12, ty + 14); ctx.globalAlpha = 1;
     }
     st.frames++;
   }
@@ -1738,9 +1738,28 @@ export function appMain(host) {
     var v = n.min + f * (n.max - n.min); v = Math.round((v - n.min) / n.step) * n.step + n.min;
     st.values[n.id] = Math.min(n.max, Math.max(n.min, Number(v.toFixed(6))));
   }
+  var kToastEl = null, kToastTimer = 0;
+  function showKumoToast(msg) {
+    if (!kumoOn || !kr) return;
+    if (!kToastEl || !kToastEl.parentNode) {
+      kToastEl = D.createElement('div');
+      kToastEl.setAttribute('role', 'status');
+      kToastEl.setAttribute('data-cosmic-toast', 'true');
+      kToastEl.style.cssText = 'position:absolute;top:10px;right:12px;max-width:calc(100% - 24px);padding:5px 12px;border-radius:14px;font-size:12px;font-weight:600;background:var(--text-color-kumo-default);color:var(--color-kumo-canvas);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:10;transition:opacity .2s';
+      kr.appendChild(kToastEl);
+    }
+    kToastEl.textContent = msg;
+    kToastEl.style.opacity = '1';
+    if (kToastTimer) clearTimeout(kToastTimer);
+    kToastTimer = setTimeout(function () { if (kToastEl) kToastEl.style.opacity = '0'; }, 2200);
+  }
   function say(text, data) {
     st.sent.push({ text: text, data: data });
-    st.toast = text.length > 60 ? text.slice(0, 57) + '…' : text; st.toastT = performance.now();
+    var toastMsg = (data && data.kind === 'submit')
+      ? '\u2713 Sent: ' + (data.label || data.id || 'form')
+      : (text.length > 60 ? text.slice(0, 57) + '…' : text);
+    st.toast = toastMsg; st.toastT = performance.now();
+    showKumoToast(toastMsg);
     rpc('ui/message', { role: 'user', content: [{ type: 'text', text: text }] });
     post({ type: 'my-ax:artifact-submit', value: text, send: false });
     mirror(); wake();
@@ -2401,7 +2420,7 @@ export function appMain(host) {
 }
 
 // Kumo theme bridge: cosmic warm obsidian / warm paper mapped onto Kumo tokens. Ships inside the disabled kumo stylesheet.
-export const KUMO_THEME_CSS = "#kumo-root{box-sizing:border-box;padding:16px;font-family:ui-sans-serif,system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--text-color-kumo-default);-webkit-font-smoothing:antialiased}html[data-renderer=kumo],html[data-renderer=kumo] body{background:var(--color-kumo-canvas);overflow:hidden}#kumo-root table{border-collapse:collapse}#kumo-root th{position:sticky;top:0;z-index:1}#kumo-root select{-webkit-appearance:none;appearance:none}:root[data-renderer=kumo][data-mode=dark]{color-scheme:dark;--color-kumo-canvas:#141312;--color-kumo-base:#1c1a18;--color-kumo-elevated:#1c1a18;--color-kumo-recessed:#171614;--color-kumo-control:#1c1a18;--color-kumo-tint:#24211e;--color-kumo-fill:#2e2a26;--color-kumo-line:#2e2a26;--color-kumo-hairline:#26231f;--color-kumo-brand:#f38020;--text-color-kumo-default:#f1ede6;--text-color-kumo-strong:#fbf8f3;--text-color-kumo-subtle:#9a928a;--text-color-kumo-brand:#f38020;--color-kumo-badge-orange:#f38020;--color-kumo-badge-neutral-subtle:#d6cfc7;--color-kumo-success:#5fbf7f;--color-kumo-success-tint:rgba(95,191,127,0.16);--color-kumo-warning:#f59e0b;--color-kumo-warning-tint:rgba(245,158,11,0.16);--color-kumo-danger:#f87171;--color-kumo-danger-tint:rgba(248,113,113,0.16)}:root[data-renderer=kumo][data-mode=light]{color-scheme:light;--color-kumo-canvas:#faf9f7;--color-kumo-base:#ffffff;--color-kumo-elevated:#ffffff;--color-kumo-recessed:#f3f1ed;--color-kumo-control:#ffffff;--color-kumo-tint:#f3f1ed;--color-kumo-fill:#e6e1da;--color-kumo-line:#e6e1da;--color-kumo-hairline:#eeeae4;--color-kumo-brand:#f38020;--text-color-kumo-default:#1c1a18;--text-color-kumo-strong:#0f0e0d;--text-color-kumo-subtle:#6f6860;--text-color-kumo-brand:#c2600f;--color-kumo-badge-orange:#f38020;--color-kumo-badge-neutral-subtle:#575049;--color-kumo-success:#15803d;--color-kumo-success-tint:rgba(21,128,61,0.12);--color-kumo-warning:#b45309;--color-kumo-warning-tint:rgba(180,83,9,0.12);--color-kumo-danger:#dc2626;--color-kumo-danger-tint:rgba(220,38,38,0.12)}";
+export const KUMO_THEME_CSS = "#kumo-root{box-sizing:border-box;padding:16px;font-family:ui-sans-serif,system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--text-color-kumo-default);-webkit-font-smoothing:antialiased}html[data-renderer=kumo],html[data-renderer=kumo] body{background:var(--color-kumo-canvas);overflow:hidden}#kumo-root table{border-collapse:collapse}#kumo-root th{position:sticky;top:0;z-index:1}#kumo-root select{-webkit-appearance:none;appearance:none}#kumo-root input,#kumo-root textarea{font-size:16px}#kumo-root{position:relative}:root[data-renderer=kumo][data-mode=dark]{color-scheme:dark;--color-kumo-canvas:#141312;--color-kumo-base:#1c1a18;--color-kumo-elevated:#1c1a18;--color-kumo-recessed:#171614;--color-kumo-control:#1c1a18;--color-kumo-tint:#24211e;--color-kumo-fill:#2e2a26;--color-kumo-line:#2e2a26;--color-kumo-hairline:#26231f;--color-kumo-brand:#f38020;--text-color-kumo-default:#f1ede6;--text-color-kumo-strong:#fbf8f3;--text-color-kumo-subtle:#9a928a;--text-color-kumo-brand:#f38020;--color-kumo-badge-orange:#f38020;--color-kumo-badge-neutral-subtle:#d6cfc7;--color-kumo-success:#5fbf7f;--color-kumo-success-tint:rgba(95,191,127,0.16);--color-kumo-warning:#f59e0b;--color-kumo-warning-tint:rgba(245,158,11,0.16);--color-kumo-danger:#f87171;--color-kumo-danger-tint:rgba(248,113,113,0.16)}:root[data-renderer=kumo][data-mode=light]{color-scheme:light;--color-kumo-canvas:#faf9f7;--color-kumo-base:#ffffff;--color-kumo-elevated:#ffffff;--color-kumo-recessed:#f3f1ed;--color-kumo-control:#ffffff;--color-kumo-tint:#f3f1ed;--color-kumo-fill:#e6e1da;--color-kumo-line:#e6e1da;--color-kumo-hairline:#eeeae4;--color-kumo-brand:#f38020;--text-color-kumo-default:#1c1a18;--text-color-kumo-strong:#0f0e0d;--text-color-kumo-subtle:#6f6860;--text-color-kumo-brand:#c2600f;--color-kumo-badge-orange:#f38020;--color-kumo-badge-neutral-subtle:#575049;--color-kumo-success:#15803d;--color-kumo-success-tint:rgba(21,128,61,0.12);--color-kumo-warning:#b45309;--color-kumo-warning-tint:rgba(180,83,9,0.12);--color-kumo-danger:#dc2626;--color-kumo-danger-tint:rgba(220,38,38,0.12)}";
 // zero external URLs in ui://cosmic/app: the tailwind license banner keeps its text, minus the scheme.
 const KUMO_CSS_INLINE = KUMO_CSS.replace(/https?:\/\//g, "");
 
