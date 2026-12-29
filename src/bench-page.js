@@ -168,42 +168,39 @@ document.getElementById('run-live')?.addEventListener('click', () => {
   for (const s of SCREENS) { cb += s.length; jb += JSON.stringify(cosmToJson(s)).length; }
   setLive('size', (jb / cb).toFixed(2) + 'x smaller (' + cb + ' B vs ' + jb + ' B)');
 
-  const pt = [];
-  for (let i = 0; i < 150; i++) {
-    const t0 = performance.now();
-    for (const s of SCREENS) cosmToJson(s);
-    pt.push((performance.now() - t0) * 1000);
-  }
+  const benchBatch = (fn, reps, rounds = 9) => {
+    const samples = [];
+    for (let r = 0; r < rounds; r++) {
+      const t0 = performance.now();
+      for (let i = 0; i < reps; i++) fn();
+      samples.push(((performance.now() - t0) * 1000) / reps);
+    }
+    return median(samples);
+  };
+  const parseUs = benchBatch(() => { for (const s of SCREENS) cosmToJson(s); }, 40);
   const t100 = buildTree(100), t1000 = buildTree(1000);
-  const s100 = [], s1000 = [];
-  for (let i = 0; i < 100; i++) {
-    let t0 = performance.now(); solveLayout(t100, { x: 0, y: 0, w: 960, h: 640 }); s100.push((performance.now() - t0) * 1000);
-    t0 = performance.now(); solveLayout(t1000, { x: 0, y: 0, w: 960, h: 640 }); s1000.push((performance.now() - t0) * 1000);
-  }
-  setLive('perf', median(pt).toFixed(0) + ' us parse · ' + median(s100).toFixed(0) + ' us (100n) · ' + median(s1000).toFixed(0) + ' us (1000n)');
+  const s100Us = benchBatch(() => solveLayout(t100, { x: 0, y: 0, w: 960, h: 640 }), 80);
+  const s1000Us = benchBatch(() => solveLayout(t1000, { x: 0, y: 0, w: 960, h: 640 }), 12);
+  setLive('perf', parseUs.toFixed(1) + ' us parse · ' + s100Us.toFixed(1) + ' us (100n) · ' + s1000Us.toFixed(1) + ' us (1000n)');
 
-  let pass = 0; const rt = [];
+  let pass = 0;
   for (const [src, want] of REFLEX_CASES) {
-    const t0 = performance.now();
-    const r = classifyReflex(src);
-    rt.push((performance.now() - t0) * 1000);
-    if ((r.quarantined === true) === want) pass++;
+    if ((classifyReflex(src).quarantined === true) === want) pass++;
   }
-  setLive('reflex', pass + '/' + REFLEX_CASES.length + ' (' + ((pass / REFLEX_CASES.length) * 100).toFixed(1) + '%) · ' + median(rt).toFixed(0) + ' us p50');
+  const reflexUs = benchBatch(() => { for (const [src] of REFLEX_CASES) classifyReflex(src); }, 10) / REFLEX_CASES.length;
+  setLive('reflex', pass + '/' + REFLEX_CASES.length + ' (' + ((pass / REFLEX_CASES.length) * 100).toFixed(1) + '%) · ' + reflexUs.toFixed(1) + ' us/case');
 
   let p23 = 0;
   for (const line of ALL_23) if (cosmToJson(line)?.type) p23++;
-  setLive('fidelity', p23 + '/' + ALL_23.length + ' primitives parsed (100%)');
+  const pct = ((p23 / ALL_23.length) * 100).toFixed(0);
+  setLive('fidelity', p23 + '/' + ALL_23.length + ' primitives parsed (' + pct + '%)');
 
   const buf = new InstanceBuffer(512);
-  const wt = [];
-  for (let i = 0; i < 100; i++) {
+  const w3dUs = benchBatch(() => {
     buf.count = 0;
-    const t0 = performance.now();
     for (let j = 0; j < 256; j++) pushSolid(buf, [j * 0.5, 1, -j * 0.25], [1, 1, 1], [0.95, 0.5, 0.12]);
-    wt.push((performance.now() - t0) * 1000);
-  }
-  setLive('world3d', median(wt).toFixed(0) + ' us (256 instances)');
+  }, 40);
+  setLive('world3d', w3dUs.toFixed(1) + ' us (256 instances)');
 
   if (st) st.textContent = 'Done in browser.';
 });

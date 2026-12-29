@@ -52,6 +52,11 @@ h2.c-h{margin:0;font-size:18px;line-height:1.25}
 .c-kv dt{font-size:11px;color:var(--brand);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}.c-kv dd{margin:0;font-size:12.5px}
 .c-code{margin:0;background:var(--recessed);border:1px solid var(--line);border-radius:9px;padding:11px;font:400 12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .c-hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+html[data-picking="1"] .ca-main *{cursor:crosshair!important}
+.ca-cmt{display:none;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.ca-cmt.open{display:flex}
+.ca-cmt-tag{font:600 12px/1 var(--mono);color:var(--brand);background:var(--brand-soft);padding:5px 9px;border-radius:999px}
+.ca-cmt-in{flex:1;min-width:180px;background:var(--recessed);color:var(--fg);border:1px solid var(--control-line);border-radius:9px;padding:7px 12px;font-size:16px}
 @media (max-width:780px){.ca-bar{padding:10px 14px}.ca-main{padding:16px 14px 52px}.ca-pill,.c-btn{min-height:44px;padding-inline:14px}}
 `;
 
@@ -141,6 +146,51 @@ export const APP_CLIENT_JS = `(() => {
     });
   }
 
+  const cmtBtn = document.getElementById('ca-comment');
+  const cmtBar = document.getElementById('ca-cmt');
+  const cmtTag = document.getElementById('ca-cmt-tag');
+  const cmtIn = document.getElementById('ca-cmt-in');
+  const cmtSend = document.getElementById('ca-cmt-send');
+  const cmtClose = document.getElementById('ca-cmt-close');
+  let targetId = 'root';
+
+  function stopPick() { root.dataset.picking = '0'; if (cmtBtn) cmtBtn.textContent = 'Comment'; }
+  if (cmtBtn) {
+    cmtBtn.addEventListener('click', () => {
+      const next = root.dataset.picking !== '1';
+      root.dataset.picking = next ? '1' : '0';
+      cmtBtn.textContent = next ? 'Click an element...' : 'Comment';
+    });
+  }
+  document.addEventListener('click', (e) => {
+    if (root.dataset.picking !== '1') return;
+    if (e.target.closest('.ca-bar') || e.target.closest('.ca-cmt')) return;
+    e.preventDefault(); e.stopPropagation();
+    const el = e.target.closest('[id]') || e.target;
+    targetId = el.id || el.tagName.toLowerCase();
+    stopPick();
+    if (cmtTag) cmtTag.textContent = '#' + targetId;
+    if (cmtBar) cmtBar.classList.add('open');
+    if (cmtIn) { cmtIn.value = ''; cmtIn.focus(); }
+  }, true);
+  if (cmtClose) cmtClose.addEventListener('click', () => { stopPick(); if (cmtBar) cmtBar.classList.remove('open'); });
+  async function sendComment() {
+    const text = (cmtIn?.value || '').trim();
+    if (!text) return;
+    const res = await fetch('/comment', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ nodeId: targetId, text, route }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      applyUpdate(data);
+      if (cmtBar) cmtBar.classList.remove('open');
+    }
+  }
+  if (cmtSend) cmtSend.addEventListener('click', sendComment);
+  if (cmtIn) cmtIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendComment(); });
+
   if (root.dataset.live === '1' && typeof EventSource !== 'undefined') {
     const es = new EventSource('/__cosmic/events?route=' + encodeURIComponent(route));
     es.onmessage = (ev) => {
@@ -167,6 +217,7 @@ export function createCosmicApp(config = {}) {
 
   const liveSpecs = new Map();
   const liveCosm = new Map();
+  const comments = [];
   const listeners = new Set();
   let rev = 1;
 
@@ -246,9 +297,16 @@ ${embedScript}
   ${navHtml}
   <div class="ca-tools">
     ${defaultRenderer !== 'ssr' ? `<button id="ca-renderer" class="ca-pill" type="button" aria-label="Switch renderer">${esc(defaultRenderer)}</button>` : ''}
+    <button id="ca-comment" class="ca-pill" type="button" aria-label="Comment on an element">Comment</button>
     <button id="ca-theme" class="ca-pill" type="button" aria-label="Toggle theme">${defaultTheme === 'dark' ? 'Light' : 'Dark'}</button>
   </div>
 </header>
+<div id="ca-cmt" class="ca-cmt" role="region" aria-label="Send element feedback to agent">
+  <span id="ca-cmt-tag" class="ca-cmt-tag">#root</span>
+  <input id="ca-cmt-in" class="ca-cmt-in" type="text" placeholder="Tell the agent what to change on this element...">
+  <button id="ca-cmt-send" class="c-btn pri" type="button">Send to agent</button>
+  <button id="ca-cmt-close" class="ca-pill" type="button">Cancel</button>
+</div>
 <main class="ca-main">
   <div id="ca-ssr" class="ca-ssr">${ssrHtml}</div>
   ${embedTag}
@@ -323,6 +381,44 @@ ${embedScript}
         const routePath = p === '/cosm' ? (url.searchParams.get('route') || '/') : p.slice(0, -5) || '/';
         const { cosm } = await resolveRoute(routePath, request, env, ctx);
         return new Response(cosm, { headers: { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*', ...baseHeaders } });
+      }
+      if (p === '/comments') {
+        return new Response(JSON.stringify({ comments }, null, 2), {
+          headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', ...baseHeaders },
+        });
+      }
+      if (request.method === 'POST' && p === '/comment') {
+        const body = await request.json().catch(() => ({}));
+        const nodeId = String(body.nodeId || 'root').slice(0, 80);
+        const text = String(body.text || '').trim().slice(0, 500);
+        const routePath = body.route && routes[body.route] ? body.route : '/';
+        if (!text) return new Response(JSON.stringify({ ok: false, error: 'empty_comment' }), { status: 400, headers: { 'content-type': 'application/json; charset=utf-8', ...baseHeaders } });
+        if (useReflex) {
+          const v = classifyReflex('t ' + JSON.stringify(text));
+          if (v.quarantined) return new Response(JSON.stringify({ ok: false, quarantined: true, reason: v.reason }), { status: 403, headers: { 'content-type': 'application/json; charset=utf-8', ...baseHeaders } });
+        }
+        const entry = { id: 'c' + (comments.length + 1), nodeId, text, route: routePath, at: new Date().toISOString() };
+        comments.push(entry);
+        const current = await resolveRoute(routePath, request, env, ctx);
+        let nextSpec = current.spec, patchStr = null;
+        if (typeof config.onComment === 'function') {
+          const out = await config.onComment({ ...entry, spec: current.spec, env, ctx });
+          if (typeof out === 'string') {
+            patchStr = out;
+            nextSpec = applyCosmPatch(current.spec, out);
+          } else if (out && typeof out === 'object' && out.type) {
+            nextSpec = out;
+          }
+          liveSpecs.set(routePath, nextSpec);
+          liveCosm.set(routePath, jsonToCosm(nextSpec));
+        }
+        rev++;
+        const html = cosmToHtml(nextSpec);
+        const nextCosm = jsonToCosm(nextSpec);
+        broadcast(routePath, { type: 'comment', comment: entry, patch: patchStr, cosm: nextCosm, html });
+        return new Response(JSON.stringify({ ok: true, comment: entry, rev, patch: patchStr, cosm: nextCosm, html }), {
+          headers: { 'content-type': 'application/json; charset=utf-8', ...baseHeaders },
+        });
       }
       if (p === '/spec.json') {
         const routePath = url.searchParams.get('route') || '/';
@@ -488,7 +584,11 @@ col
 
 Live interactive reference for every primitive: \`https://cosmic.customer0.dev/components\`
 
-## 4. Patch Syntax (Hot-Swap Without Reload)
+## 4. Point-and-Comment (\`#nodeId\` -> Agent)
+
+Every \`createCosmicApp\` includes a built-in **Comment** button: users click any \`#id\` element and send feedback to \`POST /comment\` (\`{ nodeId, text, route }\`, Reflex-gated). Implement \`onComment({ nodeId, text, route, env })\` to return an instant COSM patch, or poll \`GET /comments\` from your agent.
+
+## 5. Patch Syntax (Hot-Swap Without Reload)
 
 Return a patch string from \`onAction\` or POST \`{ "patch": "..." }\` to \`/patch\`:
 - \`set #id text="Updated"\` / \`set #id value="42"\` / \`set #id tone=good\`

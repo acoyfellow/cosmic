@@ -237,7 +237,7 @@ ${flexNav({ path: '/', theme: true })}
       <h2 id="h-modules">Modules</h2>
       <div class="hm-mods">
         <a class="hm-mod" href="/browser"><code>/os</code><span>Plain-text COSM Browser and desktop</span></a>
-        <a class="hm-mod" href="https://cosm-ui.customer0.dev/"><code>/ui</code><span>COSM/2 components, Ultra and Blood WASM</span></a>
+        <a class="hm-mod" href="https://cosm-ui.customer0.dev/"><code>/ui</code><span>Native &amp; WASM renderer (Metal, Vulkan, /dev/fb0, Blood)</span></a>
         <a class="hm-mod" href="/world3d"><code>/3d</code><span>Zero-dep WebGL2/WebGL1 engine and glTF</span></a>
         <a class="hm-mod" href="https://cloudterm.customer0.dev/"><code>/term</code><span>Edge terminal with OSC 9999 frames</span></a>
         <a class="hm-mod" href="/reflex"><code>/reflex</code><span>Fail-closed agent UI immune layer</span></a>

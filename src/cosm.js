@@ -518,7 +518,7 @@ export function cosmToHtml(input, opts = {}) {
         return `<div${idAttr} class="c-metric"><span>${esc(node.label)}</span><strong>${esc(node.value)}${node.unit ? ` <small>${esc(node.unit)}</small>` : ''}</strong>${d}</div>`;
       }
       case 'badge':
-        return `<span${idAttr} class="c-badge c-tone-${esc(node.tone || 'brand')}">${esc(node.label)}</span>`;
+        return `<span${idAttr} class="c-badge c-tone-${esc(node.tone || 'brand')}">${esc(node.label || node.text)}</span>`;
       case 'button':
         return node.href
           ? `<a${idAttr} class="c-btn ${node.variant === 'primary' ? 'pri' : ''}" href="${esc(node.href)}">${esc(node.label)}</a>`

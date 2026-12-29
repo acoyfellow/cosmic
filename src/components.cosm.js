@@ -21,10 +21,10 @@ export const COSM_COMPONENTS = {
 
   // Every site in the family links to the next one, in this order
   'site-ring': `row #ring
-  link "cosm" href=https://cosm.customer0.dev hint="Front Door"
-  link "cosm-ui" href=https://cosm-ui.customer0.dev hint="Blood Engine"
-  link "cosmic" href=https://cosmic.customer0.dev hint="Chat / MCP"
+  link "cosmic" href=https://cosmic.customer0.dev hint="Home"
+  link "cosm-ui" href=https://cosm-ui.customer0.dev hint="Native / WASM"
   link "cloudterm" href=https://cloudterm.customer0.dev hint=Terminal
+  link "cosm" href=https://cosm.customer0.dev hint="Syntax"
   link "Story" href=https://coey.dev/cosm hint=coey.dev
   link "Spore" href=https://spore.customer0.dev/acoyfellow/cosmic hint=Source
   link "GitHub" href=https://github.com/acoyfellow/cosmic hint=Source`,
@@ -43,7 +43,7 @@ export const COSM_COMPONENTS = {
 
   'site-footer': `row #footer
   t "cosmic v0.1.0 · customer0 · MIT · chrome compiled from nested COSM components"
-  link "github.com/acoyfellow/cosmic ↗" href=https://github.com/acoyfellow/cosmic`,
+  link "github.com/acoyfellow/cosmic" href=https://github.com/acoyfellow/cosmic`,
 
   // Nested component: composes site-nav + lab-subbar + site-footer
   'site-chrome': `col #chrome
