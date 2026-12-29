@@ -95,10 +95,10 @@ export function renderComponentsCss() {
     display: grid; grid-template-columns: 230px 1fr; gap: 18px;
     margin-bottom: 26px;
   }
-  @media (max-width: 780px) { .starter { grid-template-columns: 1fr; } }
+  @media (max-width: 780px) { .starter { grid-template-columns: minmax(0, 1fr); } }
   .starter-left { display: grid; gap: 12px; align-content: start; }
   .field-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--fg-mut); }
-  .starter-right { display: grid; gap: 10px; min-width: 0; }
+  .starter-right { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
   .starter-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .starter-hint { font-size: 12px; color: var(--fg-mut); }
   .codebox {
@@ -125,7 +125,7 @@ export function renderComponentsCss() {
 
   .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
   @media (max-width: 1080px) { .wrap { padding: 24px 18px 64px; } }
-  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 780px) { .seg button, .cat-btn, .copy-btn, .preset-btn, .foot-tabs button { min-height: 44px; padding-inline: 14px; } .search { width: 100%; min-height: 44px; } }
   .card {
     background: var(--surface); border: 1px solid var(--line);
@@ -158,7 +158,7 @@ export function renderComponentsCss() {
     padding: 4px 9px; font-size: 11.5px; cursor: pointer;
   }
   .preset-btn:hover { border-color: var(--brand); color: var(--fg); }
-  .card-foot { padding: 12px 16px; display: grid; gap: 8px; background: var(--surface); }
+  .card-foot { padding: 12px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; background: var(--surface); }
   .foot-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .foot-tabs { display: inline-flex; gap: 4px; }
   .foot-tabs button {

@@ -133,17 +133,17 @@ export function renderDocsCss() {
   a:hover { text-decoration: underline; }
   a:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   .dc-shell { padding-left: var(--fx-l, 0px); padding-top: var(--fx-t, 0px); min-height: 100vh; }
-  .dc-wrap { max-width: 920px; margin: 0 auto; padding: 32px 20px 80px; display: grid; gap: 28px; }
-  .dc-hero { display: grid; gap: 12px; }
+  .dc-wrap { max-width: 920px; margin: 0 auto; padding: 32px 20px 80px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .dc-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .dc-hero h1 { margin: 0; font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em; line-height: 1.08; font-weight: 600; }
   .dc-hero p { margin: 0; color: var(--fg-mut); font-size: 15px; max-width: 64ch; line-height: 1.55; }
   .dc-pills { display: flex; flex-wrap: wrap; gap: 8px; }
   .dc-pill { border: 1px solid var(--control-line); background: var(--surface); color: var(--fg-mut); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 500; }
   .dc-pill:hover { border-color: var(--brand); color: var(--fg); text-decoration: none; }
-  .dc-sec { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: grid; gap: 14px; }
+  .dc-sec { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .dc-sec h2 { margin: 0; font-size: 18px; letter-spacing: -0.015em; font-weight: 600; }
   .dc-sec p { margin: 0; color: var(--fg-mut); font-size: 14px; line-height: 1.55; }
-  .dc-blk { display: grid; gap: 8px; }
+  .dc-blk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .dc-blk-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .dc-blk-lbl { font-size: 12px; font-weight: 600; color: var(--fg-mut); font-family: var(--mono); }
   .dc-copy { border: 1px solid var(--control-line); background: var(--elevated); color: var(--fg); border-radius: 8px; padding: 4px 10px; font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit; }

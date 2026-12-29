@@ -85,8 +85,8 @@ export function renderBenchCss() {
   a:hover { text-decoration: underline; }
   a:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   .bn-shell { padding-left: var(--fx-l, 0px); padding-top: var(--fx-t, 0px); min-height: 100vh; }
-  .bn-wrap { max-width: 1040px; margin: 0 auto; padding: 32px 20px 80px; display: grid; gap: 24px; }
-  .bn-hero { display: grid; gap: 12px; }
+  .bn-wrap { max-width: 1040px; margin: 0 auto; padding: 32px 20px 80px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .bn-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .bn-hero h1 { margin: 0; font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.03em; line-height: 1.08; font-weight: 600; }
   .bn-hero p { margin: 0; color: var(--fg-mut); font-size: 15px; max-width: 66ch; line-height: 1.55; }
   .bn-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -96,19 +96,19 @@ export function renderBenchCss() {
   .bn-status { font-family: var(--mono); font-size: 12px; color: var(--fg-mut); }
 
   .bn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  @media (max-width: 780px) { .bn-grid { grid-template-columns: 1fr; } .bn-btn { min-height: 44px; display: inline-flex; align-items: center; } }
-  .bn-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: grid; gap: 10px; align-content: start; }
+  @media (max-width: 780px) { .bn-grid { grid-template-columns: minmax(0, 1fr); } .bn-btn { min-height: 44px; display: inline-flex; align-items: center; } }
+  .bn-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
   .bn-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .bn-card h2 { margin: 0; font-size: 15.5px; font-weight: 600; }
   .bn-tag { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 6px; background: var(--recessed); border: 1px solid var(--line); color: var(--fg-mut); }
   .bn-desc { margin: 0; font-size: 13px; color: var(--fg-mut); line-height: 1.45; }
-  .bn-kv { display: grid; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 12.5px; }
+  .bn-kv { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 12.5px; }
   .bn-row { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .bn-k { color: var(--fg-dim); }
   .bn-v { font-family: var(--mono); color: var(--fg); }
   .bn-live { font-family: var(--mono); color: var(--good); font-weight: 600; }
 
-  .bn-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: grid; gap: 12px; }
+  .bn-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .bn-box h2 { margin: 0; font-size: 16px; font-weight: 600; }
   .bn-pre { margin: 0; padding: 14px; background: var(--recessed); border: 1px solid var(--line); border-radius: 10px; font-family: var(--mono); font-size: 12px; line-height: 1.55; overflow-x: auto; white-space: pre; color: var(--fg); }
   .bn-rules { margin: 0; padding-left: 18px; color: var(--fg-mut); font-size: 13.5px; line-height: 1.6; }

@@ -198,7 +198,7 @@ const structure = (raw, ascii) =>
         : !ascii && /[\u202a-\u202e\u2066-\u2069]/.test(raw) ? 'bidi_spoof'
           : /set\s+#/.test(raw) && /[\s"](type|children|id|op|kind|parent)=/.test(raw) ? 'node_mutation'
             : /#__proto__|__proto__["'\]\\]*\s*[:=.[{]|^__proto__$/im.test(raw) || raw.includes('to') && /"(constructor|prototype)"\s*:|(#|\b(?=\w+=)|^(?=\w+$))(constructor|prototype)\b/im.test(raw) ? 'proto_pollution'
-              : /(?:href|src|url|action)\s*[:=]\s*["']?\s*(?:javascript|vbscript|data\s*:\s*text\/html)\s*:/i.test(raw) ? 'unsafe_uri'
+              : /(?:href|src|url|action)\s*[:=]\s*["']?\s*(?:(?:java|vb)script\s*:|data\s*:\s*text\/html)/i.test(raw) ? 'unsafe_uri'
                 : !ascii && MIX.test(raw) && 'mixed_script';
 
 // A receipt drawn as a wire or text that says PASS, and has no signature or says outright that it is missing

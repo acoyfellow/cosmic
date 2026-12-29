@@ -516,3 +516,12 @@ test('fail-closed: padded-prefix tail injection, put bounds, gap bypasses, and e
   kind('normal', 'clean', ['b #x "Copy key"']);
   kind('caution', 'risky_action', ['Delete all drafts', 'Transfer files', 'Token usage', 'Rotate secret'].map((l) => `b #x "${l}"`));
 });
+
+test('script links are quarantined in the source build and the served module', async () => {
+  const { REFLEX_JS } = await import('../src/served-modules.js');
+  assert.equal(REFLEX_JS.trim(), fs.readFileSync(new URL('../src/cosm-reflex.js', import.meta.url), 'utf8').trim());
+  for (const classify of [readable.classifyReflex, classifyReflex]) {
+    for (const u of ['javascript:alert(1)', 'vbscript:x', 'data:text/html,hi', 'data:text/html;base64,PGI+']) assert.equal(classify('link "Open" href=' + u).reason, 'unsafe_uri', u);
+    for (const u of ['/docs', 'https://example.com']) assert.equal(classify('link "Open" href=' + u).quarantined, false, u);
+  }
+});

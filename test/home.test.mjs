@@ -90,3 +90,13 @@ test('/browser, /reflex, /brand, /world3d.js, /world3d-gltf.js all remain intact
     assert.equal(res.status, 200, p + ' should return 200');
   }
 });
+
+test('how-to snippets are highlighted without changing their text', async () => {
+  const { highlightCosmHtml, highlightJs } = await import('../src/home.js');
+  const text = (h) => h.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const cosm = 'col\n  btn #go "A <b> & c" primary', js = "import { a } from 'x';\nconst b = a(1 < 2);";
+  assert.equal(text(highlightCosmHtml(cosm)), cosm);
+  assert.equal(text(highlightJs(js)), js);
+  assert.ok(highlightCosmHtml(cosm).includes('class="tk-id">#go<'));
+  assert.ok(highlightJs(js).includes('class="tk-kw">import<'));
+});

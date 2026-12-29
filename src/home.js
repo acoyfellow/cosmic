@@ -1,4 +1,5 @@
 // Decluttered, responsive, zero-emoji homepage for cosmic.customer0.dev with strict CSP (zero 'unsafe-inline').
+import { tokenize } from './syntax.js';
 import { FLEX_CSS, FLEX_INIT, FLEX_JS, flexNav } from './flex-nav.js';
 
 const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&family=Google+Sans+Code:wght@400;500&display=swap';
@@ -16,6 +17,14 @@ export const HOME_CSP = [
 ].join('; ');
 
 const WORMHOLE_MARK = '<svg class="hm-mark" width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect class="hm-mark-bg" width="64" height="64" rx="14"/><path class="hm-half-a" d="M6 30A22 22 0 0 1 50 30H37A9 9 0 0 0 19 30Z"/><path class="hm-half-b" d="M58 34A22 22 0 0 1 14 34H27A9 9 0 0 0 45 34Z"/></svg>';
+
+const escCode = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const span = (cls, s) => (cls ? '<span class="' + cls + '">' + escCode(s) + '</span>' : escCode(s));
+const JS_CLASS = { keyword: 'tk-kw', string: 'tk-str', number: 'tk-num', fn: 'tk-fn', type: 'tk-fn', punct: 'tk-punc', comment: 'tk-punc' };
+export const highlightJs = (src) => tokenize(src, 'js').map((line) => line.map((t) => span(JS_CLASS[t.k], t.s)).join('')).join('\n');
+// The first word on a line is the node type; bare words after it are flags such as "primary" or "on"
+export const highlightCosmHtml = (src) => src.replace(/("(?:\\.|[^"\\])*")|(#[\w-]+)|(\b\d+\b)|(\b[a-z]\w*\b)|([^"#\w]+|.)/g,
+  (m, str, id, num, word) => span(str ? 'tk-str' : id ? 'tk-id' : num ? 'tk-num' : word ? 'tk-kw' : '', m));
 
 export function renderHomePage({ origin = 'https://cosmic.customer0.dev', version = '0.1.0' } = {}) {
   const ld = JSON.stringify({
@@ -188,32 +197,15 @@ ${flexNav({ path: '/', theme: true })}
       <div class="hm-grid3">
         <article class="hm-card">
           <h3>Hello World (COSM/2)</h3>
-          <pre><code>col
-  h "Edge Status"
-  row
-    m "RPS" "1420"
-    m "p99" "11ms"
-  tgl #live "Auto-refresh" on
-  btn #deploy "Deploy" primary</code></pre>
+          <pre><code>${highlightCosmHtml("col\n  h \"Edge Status\"\n  row\n    m \"RPS\" \"1420\"\n    m \"p99\" \"11ms\"\n  tgl #live \"Auto-refresh\" on\n  btn #deploy \"Deploy\" primary")}</code></pre>
         </article>
         <article class="hm-card">
           <h3>Plain ESM</h3>
-          <pre><code>import { row, col, solveLayout } from 'https://cosmic.customer0.dev/cosmic.js';
-
-const tree = col({ gap: 12, pad: 16 },
-  row({ gap: 12, stackBelow: 560 }, { id: 'a', h: 72, grow: 1 }, { id: 'b', h: 72, grow: 1 }),
-);
-const { byId } = solveLayout(tree, { x: 0, y: 0, w: 800 });</code></pre>
+          <pre><code>${highlightJs("import { row, col, solveLayout } from 'https://cosmic.customer0.dev/cosmic.js';\n\nconst tree = col({ gap: 12, pad: 16 },\n  row({ gap: 12, stackBelow: 560 }, { id: 'a', h: 72, grow: 1 }, { id: 'b', h: 72, grow: 1 }),\n);\nconst { byId } = solveLayout(tree, { x: 0, y: 0, w: 800 });")}</code></pre>
         </article>
         <article class="hm-card">
           <h3>World3D + glTF</h3>
-          <pre><code>import { createWorld3D } from 'https://cosmic.customer0.dev/world3d.js';
-import { loadGlb } from 'https://cosmic.customer0.dev/world3d-gltf.js';
-
-const w = createWorld3D(canvas, { sea: true });
-const glb = await loadGlb('/model.glb');
-const mesh = w.createMesh({ ...glb, solid: true });
-const hit = w.pick(mx, my);</code></pre>
+          <pre><code>${highlightJs("import { createWorld3D } from 'https://cosmic.customer0.dev/world3d.js';\nimport { loadGlb } from 'https://cosmic.customer0.dev/world3d-gltf.js';\n\nconst w = createWorld3D(canvas, { sea: true });\nconst glb = await loadGlb('/model.glb');\nconst mesh = w.createMesh({ ...glb, solid: true });\nconst hit = w.pick(mx, my);")}</code></pre>
         </article>
       </div>
     </section>
@@ -336,6 +328,8 @@ a{color:inherit}
 .tk-id{color:var(--good)}
 .tk-str{color:#93c5fd}
 html[data-theme="light"] .tk-str{color:#1d4ed8}
+.tk-fn{color:var(--good)}
+html[data-theme="light"] :is(.tk-id,.tk-fn){color:#047857}
 .tk-num{color:var(--warn)}
 .tk-punc{color:var(--mut)}
 .hm-sec{padding:44px 0 0}
@@ -349,7 +343,7 @@ html[data-theme="light"] .tk-str{color:#1d4ed8}
 .hm-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .hm-card{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:16px}
 .hm-card h3{margin:0 0 10px;font-size:15px;font-weight:600}
-.hm-card pre{margin:0;overflow-x:auto;font-size:12px;line-height:1.5;color:var(--fg);background:var(--bg);padding:12px;border-radius:8px;border:1px solid var(--line)}
+.hm-card pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.5;color:var(--fg);background:var(--bg);padding:12px;border-radius:8px;border:1px solid var(--line)}
 .hm-list{margin:0;padding-left:18px;color:var(--mut);font-size:14px;line-height:1.65}
 .hm-list li{margin-bottom:6px}
 .hm-mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -361,7 +355,7 @@ html[data-theme="light"] .tk-str{color:#1d4ed8}
 .hm-ring,.hm-foot-meta{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut)}
 .hm-ring a,.hm-foot-meta a{text-decoration:none}
 .hm-ring a:hover,.hm-foot-meta a:hover{color:var(--fg)}
-@media (max-width:820px){.hm-grid3,.hm-grid2,.hm-mods{grid-template-columns:1fr}.hm-canvas{height:340px}}
+@media (max-width:820px){.hm-grid3,.hm-grid2,.hm-mods{grid-template-columns:minmax(0,1fr)}.hm-canvas{height:340px}}
 @media (max-width:539px){.hm-wrap{padding:calc(var(--fx-t,0px) + 12px) 14px 48px 14px}.hm-canvas{height:300px}}
 `;
 }
