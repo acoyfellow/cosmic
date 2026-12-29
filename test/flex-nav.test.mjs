@@ -13,7 +13,7 @@ test('ten breakpoints, each with its own media rule', () => {
 test('routes and ecosystem ring are complete and in order', () => {
   assert.deepEqual(FLEX_ROUTES.map((l) => l.href), ['/', '/components', '/docs', '/bench', '/lab']);
   assert.deepEqual(FLEX_RING.map((l) => l.href), [
-    'https://cosmic.customer0.dev', 'https://cosm-ui.customer0.dev', 'https://cloudterm.customer0.dev', 'https://cosm.customer0.dev',
+    'https://cosmic.customer0.dev', 'https://cloudterm.customer0.dev',
     'https://coey.dev/cosm', 'https://spore.customer0.dev/acoyfellow/cosmic', 'https://github.com/acoyfellow/cosmic',
   ]);
 });
