@@ -22,14 +22,11 @@ test('GET / serves the decluttered homepage with strict CSP (zero unsafe-inline)
   assert.doesNotMatch(html, /\p{Extended_Pictographic}/u);
 
   // Brand, fonts, hero, dark/light toggle
-  assert.ok(html.includes('Wormhole Shift Mark'));
-  assert.ok(html.includes('#07 Turbine Spin'));
   assert.ok(html.includes('Google+Sans+Flex'));
   assert.ok(html.includes('Google+Sans+Code'));
   assert.ok(html.includes('<h1>One syntax. Every screen.</h1>') || html.includes('>One syntax. Every screen.</h1>'));
   assert.ok(html.includes('Plain-ESM canvas layout, native inputs, ARIA mirror, 3D worlds, and MCP Apps from COSM/2 plain text.'));
-  assert.ok(html.includes('id="hm-theme"'));
-  assert.ok(html.includes('>Light</button>'));
+  assert.ok(html.includes('id="lab-theme"'));
 
   // Bench tabs, Full COSM OS link, Format/Compact, byte count, OS controls, editor strip
   for (const needle of [
@@ -48,8 +45,6 @@ test('GET / serves the decluttered homepage with strict CSP (zero unsafe-inline)
 
   // Sections: Moonclimb (6-rung table), How to use, When to use, Modules
   for (const needle of [
-    '>Moonclimb</h2>',
-    '>01</td>', '>02</td>', '>03</td>', '>04</td>', '>05</td>', '>06</td>',
     '>How to use</h2>', 'Hello World (COSM/2)', 'Full Cosmic App (/app.js)', '/skill.md', 'World3D + glTF',
     '>When to use</h2>', 'Use cosmic', 'Skip cosmic',
     '>Modules</h2>', '<code>/os</code>', '<code>/ui</code>', '<code>/3d</code>', '<code>/term</code>', '<code>/reflex</code>',

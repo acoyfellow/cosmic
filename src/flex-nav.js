@@ -205,7 +205,7 @@ export function flexNav({ path = '/', theme = false } = {}) {
   const item = (l) => `<li><a href="${esc(l.href)}"${cur(l)} title="${esc(l.label)}">${icon(l.href)}<span>${esc(l.label)}</span>${l.hint ? `<small>${esc(l.hint)}</small>` : ''}</a></li>`;
   const lab = LAB.some((l) => l.href === path);
   const here = [...FLEX_ROUTES, ...LAB].find((l) => l.href === path);
-  const jump = path === '/' ? ['Sections', SECTIONS, ''] : lab ? ['Lab', LAB, ' fx-lab'] : null;
+  const jump = lab ? ['Lab', LAB, ' fx-lab'] : null;
   return `<!--flex-nav--><header class="fx-bar" data-fx data-cosm-chrome="true">
 ${brand}<span class="fx-page">${esc(here && path !== '/lab' ? here.label : path === '/lab' ? 'Lab' : 'cosmic')}</span>
 <nav class="fx-top" aria-label="Primary">${FLEX_ROUTES.map((l) => `<a href="${esc(l.href)}"${cur(l)}>${esc(l.label)}</a>`).join('')}</nav>

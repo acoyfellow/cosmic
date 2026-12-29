@@ -67,25 +67,6 @@ export function renderHomePage({ origin = 'https://cosmic.customer0.dev', versio
 <body>
 ${flexNav({ path: '/', theme: true })}
 <div class="hm-wrap">
-  <header class="hm-top">
-    <a class="hm-brand" href="/">
-      <span class="hm-spin" title="Wormhole Shift Mark — #07 Turbine Spin">${WORMHOLE_MARK}</span>
-      <span class="hm-name">cosmic</span>
-      <span class="hm-tag">COSM/2</span>
-    </a>
-    <nav class="hm-links" aria-label="Primary sections">
-      <a href="#bench">Bench</a>
-      <a href="#moonclimb">Moonclimb</a>
-      <a href="#how">How to use</a>
-      <a href="#modules">Modules</a>
-      <a href="/browser">COSM OS</a>
-      <a href="/brand">Brand</a>
-    </nav>
-    <div class="hm-actions">
-      <button type="button" id="hm-theme" class="hm-btn" aria-label="Switch color theme">Light</button>
-    </div>
-  </header>
-
   <main id="main">
     <section class="hm-hero" aria-labelledby="hm-h1">
       <h1 id="hm-h1">One syntax. Every screen.</h1>
@@ -146,59 +127,6 @@ ${flexNav({ path: '/', theme: true })}
       </div>
     </section>
 
-    <section id="moonclimb" class="hm-sec" aria-labelledby="h-moonclimb">
-      <h2 id="h-moonclimb">Moonclimb</h2>
-      <div class="hm-table-wrap">
-        <table class="hm-table">
-          <thead>
-            <tr>
-              <th scope="col">Rung</th>
-              <th scope="col">Layer</th>
-              <th scope="col">Artifact</th>
-              <th scope="col">Verified gate</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>01</td>
-              <td>Wire grammar</td>
-              <td><code>/cosm2-parser.js</code></td>
-              <td>2,471 B parser, 10,400/10,400 fuzz cases</td>
-            </tr>
-            <tr>
-              <td>02</td>
-              <td>Canvas layout</td>
-              <td><code>/cosmic.js</code></td>
-              <td>Zero-dep flex solver, 16px native inputs, ARIA mirror</td>
-            </tr>
-            <tr>
-              <td>03</td>
-              <td>Reflex guard</td>
-              <td><code>/cosm-reflex.js</code></td>
-              <td>Sub-50 us fail-closed quarantine, caution, drift, verified</td>
-            </tr>
-            <tr>
-              <td>04</td>
-              <td>3D engine + glTF</td>
-              <td><code>/world3d.js</code> + <code>/world3d-gltf.js</code></td>
-              <td>WebGL2/WebGL1 shadows, raycast picking, 4.1 KB gz GLB loader</td>
-            </tr>
-            <tr>
-              <td>05</td>
-              <td>Plain-text OS</td>
-              <td><code>/browser</code></td>
-              <td>Zero-script <code>cosm://</code> browser and 2x2 desktop</td>
-            </tr>
-            <tr>
-              <td>06</td>
-              <td>MCP Apps + proofs</td>
-              <td><code>/mcp</code></td>
-              <td>Streamable HTTP, <code>ui://cosmic/app</code>, signed edge receipts</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
 
     <section id="how" class="hm-sec" aria-labelledby="h-how">
       <h2 id="h-how">How to use</h2>
