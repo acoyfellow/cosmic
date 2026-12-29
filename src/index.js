@@ -4,7 +4,7 @@ export { TransfusionRoom } from './transfusion-room.js';
 import { expandCosmComponents, cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, cosmicApp } from './cosm.js';
 import { LOCK_AURA_MOODS, LOCK_AURA_PALETTE, clamp01, hexToRgb, rgba, normalizeRadii, offsetRectRadii, superellipsePoint, roundedRectPath, createPerimSampler, perimSample, strokePerimArc, paintLockAuraFrame, tintPalette, buildWorkerSource, normalizeLockAuraState, mountLockAura } from './lock-aura.js';
 import { handleLab } from './lab/index.js';
-import { AURA_BRIDGE_JS, EMITTERS_JS, REFLEX_JS, WORLD3D_GLTF_JS, WORLD3D_JS } from './served-modules.js';
+import { AURA_BRIDGE_JS, EMITTERS_JS, REFLEX_JS, WORLD3D_GENOME_JS, WORLD3D_GLTF_JS, WORLD3D_JS } from './served-modules.js';
 import { HOME_CSP, renderHomeCss, renderHomeJs, renderHomePage } from './home.js';
 import { renderComponentsCss, renderComponentsJs, renderComponentsPage } from './components-page.js';
 import { renderDocsCss, renderDocsJs, renderDocsMarkdown, renderDocsPage } from './docs-page.js';
@@ -967,6 +967,8 @@ export default {
         return send(WORLD3D_JS, 'text/javascript; charset=utf-8', { 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
       case '/world3d-gltf.js':
         return send(WORLD3D_GLTF_JS, 'text/javascript; charset=utf-8', { 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
+      case '/world3d-genome.js':
+        return send(WORLD3D_GENOME_JS, 'text/javascript; charset=utf-8', { 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
       case '/cosmic.js':
         return send(librarySource(), 'text/javascript; charset=utf-8', { ...short, 'access-control-allow-origin': '*' });
       case '/embed.js':
