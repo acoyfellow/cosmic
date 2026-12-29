@@ -278,8 +278,9 @@ const hit = w.pick(mx, my);</code></pre>
 export function renderHomeCss() {
   return `${FLEX_CSS}
 :root{--bg:#141312;--surf:#1b1917;--surf2:#221f1d;--line:#2d2926;--fg:#faf9f7;--mut:#a29d97;--brand:#f38020;--good:#34d399;--warn:#f59e0b;--bad:#ef4444;color-scheme:dark light}
-html[data-theme="light"]{--bg:#faf9f7;--surf:#f1eee9;--surf2:#e7e2da;--line:#d5cfc6;--fg:#141312;--mut:#5e5852;--brand:#d96b10;--good:#059669;--warn:#b45309;--bad:#dc2626}
+html[data-theme="light"]{--bg:#faf9f7;--surf:#f1eee9;--surf2:#e7e2da;--line:#d5cfc6;--fg:#141312;--mut:#5e5852;--brand:#b55206;--good:#059669;--warn:#b45309;--bad:#dc2626}
 *{box-sizing:border-box}
+a:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 [hidden]{display:none!important}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:"Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 code,pre,textarea{font-family:"Google Sans Code",ui-monospace,SFMono-Regular,Menlo,monospace}

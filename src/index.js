@@ -625,6 +625,11 @@ const ROBOTS = `# cosmic welcomes search engines and AI agents. Agent guide: ${O
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${ORIGIN}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>${ORIGIN}/components</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
+  <url><loc>${ORIGIN}/docs</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
+  <url><loc>${ORIGIN}/bench</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
+  <url><loc>${ORIGIN}/docs.md</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>${ORIGIN}/bench.json</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>${ORIGIN}/cosm</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${ORIGIN}/reflex</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${ORIGIN}/world3d</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
@@ -642,6 +647,9 @@ const LLMS = `# cosmic
 > ${DESCRIPTION}
 
 ## Live Pages & Endpoints
+- [Components](${ORIGIN}/components): Live catalog of all 23 Cosmic primitives (Canvas 2D + Kumo DOM, Dark + Light, live .patch())
+- [Docs](${ORIGIN}/docs): Unified 4-section reference (Markdown twin: ${ORIGIN}/docs.md)
+- [Open Hillclimb Benchmarks](${ORIGIN}/bench): 5-track reproducible benchmark suite (JSON contract: ${ORIGIN}/bench.json)
 - [cosmic Home](${ORIGIN}/): 60 FPS canvas engine, ARIA mirror, WebGL2, and live Surface Inspector
 - [COSM Wire Benchmark](${ORIGIN}/cosm): Live 4-lane Sonnet 5.6 and Opus 5.6 token-streaming race and interactive COSM compiler
 - [Drag to Filter](${ORIGIN}/drag-filter): 20,000-grain fine-sand histogram to timeline morph
