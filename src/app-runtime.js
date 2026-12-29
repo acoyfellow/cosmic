@@ -1,6 +1,8 @@
 // Production full-stack Cosmic App runtime (SSR + progressive <cosmic-app> hydration + live SSE hot-reload + strict CSP + Reflex gate + MCP).
 import { cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, expandCosmComponents } from './cosm.js';
 import { classifyReflex } from './cosm-reflex.js';
+import { REFLEX_JS } from './served-modules.js';
+import { COSM_COMPONENTS } from './components.cosm.js';
 
 export const APP_CSS = `:root{
   --canvas:#141312;--surface:#1b1a18;--recessed:#100f0e;--elevated:#23211e;
@@ -52,6 +54,17 @@ h2.c-h{margin:0;font-size:18px;line-height:1.25}
 .c-kv dt{font-size:11px;color:var(--brand);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}.c-kv dd{margin:0;font-size:12.5px}
 .c-code{margin:0;background:var(--recessed);border:1px solid var(--line);border-radius:9px;padding:11px;font:400 12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .c-hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.c-prog{display:grid;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.c-prog progress{width:100%;accent-color:var(--brand)}
+.c-spk{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--brand)}
+.c-spk span{color:var(--fg-mut);font-size:13px}
+.c-field{display:grid;gap:6px;font-size:13px;color:var(--fg-mut)}
+.c-field input,.c-field textarea,.c-field select{background:var(--recessed);color:var(--fg);border:1px solid var(--control-line);border-radius:9px;padding:8px 12px;font-size:16px;font-family:inherit}
+.c-tgl{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.c-tabs{display:grid;gap:12px}
+.c-tab-bar{display:flex;gap:8px;border-bottom:1px solid var(--line);padding-bottom:8px;font-size:13px;color:var(--fg-mut)}
+.c-tab-bar [aria-selected="true"]{color:var(--brand);font-weight:600}
+.c-stage{min-height:140px;display:grid;place-items:center;background:var(--recessed);border:1px dashed var(--control-line);border-radius:12px;color:var(--fg-mut);font:500 13px/1 var(--mono)}
 html[data-picking="1"] .ca-main *{cursor:crosshair!important}
 .ca-cmt{display:none;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
 .ca-cmt.open{display:flex}
@@ -133,16 +146,69 @@ export const APP_CLIENT_JS = `(() => {
     }
   }
 
+  function collectSsrValues() {
+    const values = {};
+    if (!ssrEl) return values;
+    ssrEl.querySelectorAll('input[id], textarea[id], select[id]').forEach((el) => {
+      values[el.id] = el.type === 'checkbox' ? !!el.checked : el.value;
+    });
+    return values;
+  }
+
+  function normalizeCanvasAction(d) {
+    if (!d || typeof d !== 'object') return null;
+    if (d.type === 'my-ax:artifact-submit') return null; // avoid double fire alongside ui/message
+    // 1. Structured cosmic metadata attached by ui/message
+    const cm = d.params && d.params.cosmic;
+    if (cm && cm.id) {
+      const vals = cm.values && typeof cm.values === 'object'
+        ? cm.values
+        : (cm.value !== undefined ? { [cm.id]: cm.value } : {});
+      return { id: cm.id, values: vals };
+    }
+    // 2. MCP ui/message text payload (JSON submit or text fallback)
+    const txt = d.params && Array.isArray(d.params.content) && d.params.content[0] && d.params.content[0].text;
+    if (typeof txt === 'string') {
+      const trimmed = txt.trim();
+      if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (parsed && parsed.id) return { id: parsed.id, values: parsed.values || {} };
+        } catch {}
+      }
+      const mSet = trimmed.match(/^cosmic:\s+set\s+.*?\(([^)]+)\)\s+to\s+([\s\S]+)$/i);
+      if (mSet) {
+        const rawV = mSet[2].trim();
+        const val = rawV === 'true' || rawV === 'on' ? true : rawV === 'false' || rawV === 'off' ? false : (/^[+-]?\d+(\.\d+)?$/.test(rawV) ? Number(rawV) : rawV);
+        return { id: mSet[1], values: { [mSet[1]]: val } };
+      }
+      const mTap = trimmed.match(/^cosmic:\s+(?:tapped|switched|selected|submitted|changed)\s+.*?\(([^)]+)\)/i);
+      if (mTap) return { id: mTap[1], values: {} };
+      const mHash = trimmed.match(/#([a-zA-Z0-9_-]+)/);
+      if (mHash) return { id: mHash[1], values: { text: trimmed } };
+      const mKind = trimmed.match(/^(?:cosmic\s+)?(?:button|slider|toggle|checkbox|select|field|textarea|tab)\s+([a-zA-Z0-9_-]+)/i);
+      if (mKind) return { id: mKind[1], values: { text: trimmed } };
+    }
+    // 3. Direct event object { id, value, values }
+    if (d.id && !/^cosmic-\d+$/.test(String(d.id))) {
+      const vals = d.values && typeof d.values === 'object'
+        ? d.values
+        : (d.value !== undefined ? { [d.id]: d.value } : {});
+      return { id: String(d.id), values: vals };
+    }
+    return null;
+  }
+
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('#ca-ssr button[id]');
     if (!btn) return;
-    dispatchAction(btn.id, {});
+    dispatchAction(btn.id, collectSsrValues());
   });
 
   if (host) {
     host.addEventListener('cosmic:action', (e) => {
-      const d = e.detail || {};
-      dispatchAction(d.id || 'action', d.values || (d.value !== undefined ? { [d.id]: d.value } : {}));
+      const norm = normalizeCanvasAction(e.detail);
+      if (norm) dispatchAction(norm.id, norm.values);
     });
   }
 
@@ -515,10 +581,20 @@ ${embedScript}
 }
 
 export function appRuntimeModuleSource() {
+  const inlineReflex = REFLEX_JS
+    .replace(/\bexport\s*\{[^}]*\}\s*;?/g, '')
+    .replace(/\bexport\s+(?=(?:const|let|var|function|class)\b)/g, '');
   return [
-    '// cosmic app runtime v0.1.0 — https://cosmic.customer0.dev/app.js',
-    "import { cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, expandCosmComponents } from 'https://cosmic.customer0.dev/cosmic.js';",
-    "import { classifyReflex } from 'https://cosmic.customer0.dev/cosm-reflex.js';",
+    '// cosmic app runtime v0.1.0 — self-contained (zero external imports)',
+    '// Download once: curl -sO https://cosmic.customer0.dev/app.js',
+    'const COSM_COMPONENTS = ' + JSON.stringify(COSM_COMPONENTS) + ';',
+    expandCosmComponents.toString(),
+    'export ' + cosmToJson.toString(),
+    'export ' + jsonToCosm.toString(),
+    'export ' + applyCosmPatch.toString(),
+    'export ' + cosmToHtml.toString(),
+    '// --- inline cosm-reflex ---',
+    inlineReflex,
     'export const APP_CSS = ' + JSON.stringify(APP_CSS) + ';',
     'export const APP_CLIENT_JS = ' + JSON.stringify(APP_CLIENT_JS) + ';',
     esc.toString(),
@@ -543,7 +619,9 @@ Every Cosmic app collapses into one export: \`createCosmicApp(config)\`.
 ## 2. Minimal Production Worker (\`src/index.js\`)
 
 \`\`\`js
-import { createCosmicApp } from 'https://cosmic.customer0.dev/app.js';
+// First download the self-contained runtime once (works in Bun, Node & Wrangler):
+// curl -sO https://cosmic.customer0.dev/app.js
+import { createCosmicApp } from './app.js';
 
 export default createCosmicApp({
   title: 'My Cosmic App',
@@ -555,7 +633,7 @@ export default createCosmicApp({
 col
   h "Edge Status"
   row
-    m #reqs "Requests" "1,420" +4.2
+    m #reqs "Requests" "1,420" +4.2%
     m #p99 "p99" "11ms"
     b #state "healthy" good
   tgl #live "Auto-refresh" on
@@ -564,7 +642,7 @@ col
     '/settings': () => \`
 col
   h "Settings"
-  fld #name "Workspace name" value="prod"
+  in #name "Workspace name" "prod" value="prod"
   btn #save "Save" primary
 \`,
   },

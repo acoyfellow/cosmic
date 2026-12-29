@@ -116,10 +116,10 @@ export function cosmToJson(src, opts = {}) {
     col: 'col', row: 'row', h: 'heading', heading: 'heading', t: 'text', text: 'text',
     m: 'metric', metric: 'metric', btn: 'button', button: 'button', sld: 'slider', slider: 'slider',
     tgl: 'toggle', toggle: 'toggle', sel: 'select', select: 'select', chk: 'checkbox', checkbox: 'checkbox',
-    fld: 'field', field: 'field', ta: 'textarea', textarea: 'textarea', tbl: 'table', table: 'table',
+    fld: 'field', in: 'field', field: 'field', ta: 'textarea', textarea: 'textarea', tbl: 'table', table: 'table',
     bar: 'bar', kv: 'kv', prog: 'progress', progress: 'progress', bdg: 'badge', b: 'badge', badge: 'badge',
     spk: 'sparkline', sparkline: 'sparkline', code: 'code', hr: 'divider', divider: 'divider', link: 'link', a: 'link', video: 'video', vid: 'video',
-    s3d: 'scene3d', scene3d: 'scene3d', swarm: 'swarm', tabs: 'tabs', tab: 'tab',
+    s3d: 'scene3d', '3d': 'scene3d', scene3d: 'scene3d', sw: 'swarm', swarm: 'swarm', tabs: 'tabs', tab: 'tab',
   };
   const tokenizeLine = (line) => {
     const out = [];
@@ -322,14 +322,27 @@ export function jsonToCosm(node, depth = 0) {
   const extra = (skip) => Object.entries(node)
     .filter(([k, v]) => !skip.includes(k) && v !== undefined && typeof v !== 'object')
     .map(([k, v]) => ` ${k}=${typeof v === 'string' && /\s/.test(v) ? JSON.stringify(v) : v}`).join('');
+  const submitAttr = Array.isArray(node.submit) && node.submit.length ? ` submit=[${node.submit.join(',')}]` : '';
   switch (node.type) {
     case 'col': case 'row': return [`${pad}${node.type}${id}${extra(['type', 'id', 'children'])}`, ...(node.children || []).map(c => jsonToCosm(c, depth + 1)).filter(Boolean)].join('\n');
     case 'heading': return `${pad}h${id} ${q(node.text)}${extra(['type', 'id', 'text'])}`;
-    case 'text': return `${pad}t${id} ${q(node.text)}${extra(['type', 'id', 'text'])}`;
+    case 'text': return `${pad}t${id} ${q(node.text)}${node.tone ? ' ' + node.tone : ''}${extra(['type', 'id', 'text', 'tone'])}`;
     case 'metric': return `${pad}m${id} ${q(node.label)}${node.value != null ? ' ' + q(node.value) + (node.unit ? ' ' + q(node.unit) : '') : (node.unit ? ' unit=' + q(node.unit) : '')}${typeof node.delta === 'number' ? ' ' + (node.delta >= 0 ? '+' : '') + node.delta + '%' : ''}${extra(['type', 'id', 'label', 'value', 'unit', 'delta'])}`;
     case 'sparkline': return `${pad}spk${id} ${q(node.label || '')}${Array.isArray(node.data) ? ' ' + node.data.join(',') : ''}${extra(['type', 'id', 'label', 'data'])}`;
-    case 'button': return `${pad}btn${id} ${q(node.label)}${node.variant ? ' ' + node.variant : ''}${extra(['type', 'id', 'label', 'variant'])}`;
+    case 'button': return `${pad}btn${id} ${q(node.label)}${node.variant ? ' ' + node.variant : ''}${submitAttr}${extra(['type', 'id', 'label', 'variant', 'submit'])}`;
     case 'slider': return `${pad}sld${id} ${q(node.label)} ${node.min ?? 0}..${node.max ?? 100} ${node.value ?? 0}${extra(['type', 'id', 'label', 'min', 'max', 'value'])}`;
+    case 'toggle': return `${pad}tgl${id} ${q(node.label)} ${node.value ? 'on' : 'off'}${extra(['type', 'id', 'label', 'value'])}`;
+    case 'checkbox': return `${pad}chk${id} ${q(node.label)} ${node.checked ? 'on' : 'off'}${extra(['type', 'id', 'label', 'checked'])}`;
+    case 'select': return `${pad}sel${id} ${q(node.label || '')}${extra(['type', 'id', 'label', 'options'])}${Array.isArray(node.options) && node.options.length ? ' | ' + node.options.join(' | ') : ''}`;
+    case 'field': return `${pad}in${id} ${q(node.label || '')}${node.placeholder ? ' ' + q(node.placeholder) : ''}${extra(['type', 'id', 'label', 'placeholder'])}`;
+    case 'textarea': return `${pad}ta${id} ${q(node.label || '')}${node.placeholder ? ' ' + q(node.placeholder) : ''}${extra(['type', 'id', 'label', 'placeholder'])}`;
+    case 'progress': return `${pad}prog${id} ${q(node.label || '')} ${node.value ?? 0}${extra(['type', 'id', 'label', 'value'])}`;
+    case 'badge': return `${pad}b${id} ${q(node.text ?? node.label ?? '')}${node.tone ? ' ' + node.tone : ''}${extra(['type', 'id', 'text', 'label', 'tone'])}`;
+    case 'bar': return [`${pad}bar${id}${extra(['type', 'id', 'items'])}`, ...(node.items || []).map(it => `${pad}  ${q(it.label)} ${it.value}`)].join('\n');
+    case 'tabs': return [`${pad}tabs${id}${extra(['type', 'id', 'tabs'])}`, ...(node.tabs || []).map(t => [`${pad}  tab${t.id ? ' #' + t.id : ''} ${q(t.label)}`, t.child ? jsonToCosm(t.child, depth + 2) : ''].filter(Boolean).join('\n'))].join('\n');
+    case 'code': return `${pad}code${id} code=${JSON.stringify(String(node.code ?? ''))}${extra(['type', 'id', 'code'])}`;
+    case 'scene3d': return `${pad}3d${id}${extra(['type', 'id'])}`;
+    case 'swarm': return `${pad}sw${id}${node.label ? ' ' + q(node.label) : ''}${extra(['type', 'id', 'label'])}`;
     case 'table': return [`${pad}tbl${id}${extra(['type', 'id', 'columns', 'rows'])} | ${(node.columns || []).join(' | ')}`, ...(node.rows || []).map(r => `${pad}  ${r.join(' | ')}`)].join('\n');
     case 'kv': return [`${pad}kv${id}`, ...(node.items || []).map(it => `${pad}  ${it.k}: ${it.v}`)].join('\n');
     case 'divider': return `${pad}hr`;
@@ -544,6 +557,39 @@ export function cosmToHtml(input, opts = {}) {
         return `<dl${idAttr} class="c-kv">${(node.items || []).map((it) => `<div><dt>${esc(it.k)}</dt><dd>${esc(it.v)}</dd></div>`).join('')}</dl>`;
       case 'code':
         return `<pre${idAttr} class="c-code" role="region" tabindex="0" aria-label="${esc(node.label || 'Code block')}"><code>${esc(node.code || '')}</code></pre>`;
+      case 'progress': {
+        const val = Math.max(0, Math.min(100, Number(node.value) || 0));
+        return `<div${idAttr} class="c-prog"><span>${esc(node.label || '')} <b>${val}%</b></span><progress max="100" value="${val}"></progress></div>`;
+      }
+      case 'sparkline': {
+        const pts = Array.isArray(node.data) && node.data.length ? node.data.map(Number) : [0, 1];
+        const mn = Math.min(...pts), mx = Math.max(...pts), span = Math.max(1e-6, mx - mn);
+        const poly = pts.map((v, i) => `${((i / Math.max(1, pts.length - 1)) * 120).toFixed(1)},${(30 - ((v - mn) / span) * 26).toFixed(1)}`).join(' ');
+        return `<div${idAttr} class="c-spk"><span>${esc(node.label || '')}</span><svg viewBox="0 0 120 32" width="120" height="32" aria-label="${esc(node.label || 'Sparkline')}"><polyline fill="none" stroke="currentColor" stroke-width="2" points="${poly}" /></svg></div>`;
+      }
+      case 'slider':
+        return `<label class="c-field"><span>${esc(node.label || '')}</span><input${idAttr} type="range" min="${esc(node.min ?? 0)}" max="${esc(node.max ?? 100)}" step="${esc(node.step ?? 1)}" value="${esc(node.value ?? 0)}" /></label>`;
+      case 'field':
+        return `<label class="c-field">${node.label ? `<span>${esc(node.label)}</span>` : ''}<input${idAttr} type="${esc(node.input || 'text')}" placeholder="${esc(node.placeholder || '')}" value="${esc(node.value ?? '')}" /></label>`;
+      case 'textarea':
+        return `<label class="c-field">${node.label ? `<span>${esc(node.label)}</span>` : ''}<textarea${idAttr} placeholder="${esc(node.placeholder || '')}">${esc(node.value ?? '')}</textarea></label>`;
+      case 'toggle':
+      case 'checkbox': {
+        const chk = (node.type === 'toggle' ? node.value : node.checked) ? ' checked' : '';
+        return `<label class="c-tgl"><input${idAttr} type="checkbox"${chk} /><span>${esc(node.label || '')}</span></label>`;
+      }
+      case 'select': {
+        const optsList = Array.isArray(node.options) ? node.options : [];
+        return `<label class="c-field">${node.label ? `<span>${esc(node.label)}</span>` : ''}<select${idAttr}>${optsList.map((o) => `<option value="${esc(o)}"${node.value === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+      }
+      case 'tabs': {
+        const ts = Array.isArray(node.tabs) ? node.tabs : [];
+        const act = ts.find((t) => t.id === node.active) || ts[0];
+        return `<div${idAttr} class="c-tabs"><div class="c-tab-bar" role="tablist">${ts.map((t) => `<span role="tab" aria-selected="${t === act ? 'true' : 'false'}">${esc(t.label)}</span>`).join('')}</div>${act && act.child ? render(act.child) : ''}</div>`;
+      }
+      case 'scene3d':
+      case 'swarm':
+        return `<div${idAttr} class="c-stage" data-type="${esc(node.type)}" data-mode="${esc(node.mode || '')}">${esc(node.label || node.mode || node.type)}</div>`;
       case 'divider':
         return `<hr class="c-hr" />`;
       default:
