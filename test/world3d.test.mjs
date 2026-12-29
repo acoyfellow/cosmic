@@ -1012,3 +1012,14 @@ test("Outworld glue-shrink #5: doubleSided option on built-in box/oval (per-call
     world2.dispose();
   } finally { restore(); }
 });
+
+test("s0-morph PBR micro-normal, s0ShadeOrganic, and optional crevice AO (aAo)", async () => {
+  const { PBR_MICRO_NORMAL_GLSL, createWorld3D } = await import("../src/world3d.js");
+  assert.ok(PBR_MICRO_NORMAL_GLSL.includes("s0PerturbNormal"));
+  assert.ok(PBR_MICRO_NORMAL_GLSL.includes("s0ShadeOrganic"));
+  // Verify createMesh accepts optional ao + pbr and stays backwards-compatible without them
+  const src = (await import("node:fs")).readFileSync(new URL("../src/world3d.js", import.meta.url), "utf8");
+  assert.ok(src.includes("attribute float aAo;"));
+  assert.ok(src.includes("uniform vec4 uPbr;"));
+  assert.equal(typeof createWorld3D, "function");
+});

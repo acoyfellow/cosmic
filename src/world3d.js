@@ -462,7 +462,48 @@ vec3 skyColor(vec3 d) {
 vec4 encode(vec3 c) { return vec4(sqrt(clamp(c, 0., 7.9) / 8.), 1.); }
 `;
 
-const LIGHTING = `
+export const PBR_MICRO_NORMAL_GLSL = `
+float s0Hash(vec3 p) {
+  p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float s0Noise(vec3 x) {
+  vec3 i = floor(x), f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(s0Hash(i+vec3(0,0,0)), s0Hash(i+vec3(1,0,0)), f.x),
+        mix(s0Hash(i+vec3(0,1,0)), s0Hash(i+vec3(1,1,0)), f.x), f.y),
+    mix(mix(s0Hash(i+vec3(0,0,1)), s0Hash(i+vec3(1,0,1)), f.x),
+        mix(s0Hash(i+vec3(0,1,1)), s0Hash(i+vec3(1,1,1)), f.x), f.y), f.z);
+}
+vec3 s0PerturbNormal(vec3 N, vec3 worldPos, float freq, float amp) {
+  float e = 0.025;
+  float n0 = s0Noise(worldPos * freq) * 0.65 + s0Noise(worldPos * freq * 2.3) * 0.35;
+  float nx = s0Noise((worldPos + vec3(e,0,0)) * freq) - n0;
+  float ny = s0Noise((worldPos + vec3(0,e,0)) * freq) - n0;
+  float nz = s0Noise((worldPos + vec3(0,0,e)) * freq) - n0;
+  return normalize(N - vec3(nx, ny, nz) * (amp / e));
+}
+vec3 s0ShadeOrganic(vec3 albedo, vec3 N, vec3 V, vec3 L, float ao, float rough) {
+  vec3 H = normalize(L + V);
+  float ndl = max(dot(N, L), 0.0);
+  float ndh = max(dot(N, H), 0.0);
+  float ndv = max(dot(N, V), 0.001);
+  float a = max(0.08, rough * rough);
+  float a2 = a * a;
+  float d = (ndh * ndh) * (a2 - 1.0) + 1.0;
+  float ggx = a2 / (3.1415926 * d * d + 1e-4);
+  float fres = 0.04 + 0.96 * pow(1.0 - max(dot(H, V), 0.0), 5.0);
+  vec3 spec = vec3(ggx * fres * ndl * 0.45);
+  vec3 key = albedo * ndl * vec3(1.12, 1.04, 0.94);
+  vec3 skyFill = albedo * (0.28 + 0.22 * N.y) * vec3(0.58, 0.72, 0.92);
+  float rim = pow(1.0 - ndv, 3.2) * (0.35 + 0.65 * max(0.0, N.y));
+  return (key + skyFill) * ao + spec * (0.4 + 0.6 * ao) + vec3(0.35, 0.48, 0.62) * rim * 0.32 * ao;
+}
+`;
+const LIGHTING = PBR_MICRO_NORMAL_GLSL + `
+
 uniform sampler2D shadowMap;
 uniform mat4 shadowMatrix;
 uniform vec3 camera;
@@ -515,12 +556,15 @@ function solidVertex({ sway = true, swayBase } = EMPTY) {
     : `float s = a4.y * (sin(time * 1.3 + a0.w * .21 + a2.w * .17) + .5 * sin(time * 2.9 + a0.w * .6)) * wind * max(0., ${lift});\n  w.xz += vec2(s, s * .6);`;
   return `
 attribute vec3 p, n;
+attribute float aAo;
 attribute vec4 a0, a1, a2, a3, a4;
 uniform mat4 viewProj;
 uniform float time, wind;
 varying vec3 vNormal, vPos, vColor;
 varying vec4 vLook;
+varying float vAo;
 ${swayDecl}void main() {
+  vAo = aAo;
   float t = a4.x < 0. ? -a4.x - 1. : a4.x;
   float td = a4.x < 0. ? -1. : 1.;
   float narrow = mix(1., t, td > 0. ? p.y + .5 : .5 - p.y);
@@ -539,12 +583,15 @@ const SOLID_VERTEX = solidVertex();
 
 const ANIMATED_VERTEX = `
 attribute vec3 p, n;
+attribute float aAo;
 attribute vec4 w, a0, a1, a2;
 uniform mat4 viewProj;
 uniform float time;
 varying vec3 vNormal, vPos, vColor;
 varying vec2 vLook;
+varying float vAo;
 void main() {
+  vAo = aAo;
   vec3 q = p;
   float ph = a2.x, seed = a2.w;
   if (w.w < .5) { }
@@ -609,6 +656,8 @@ function customSolidShaders(surface, opts = EMPTY) {
   const fs = surface ? FRAGMENT + NOISE + SKY + LIGHTING + `
 varying vec3 vNormal, vPos, vColor;
 varying vec4 vLook;
+varying float vAo;
+uniform vec4 uPbr;
 uniform float seaLevel, snow, time, wind;
 ${surface}
 void main() {
@@ -616,7 +665,10 @@ void main() {
   vec3 color = vColor;
   float glow = vLook.x, gloss = vLook.y, material = vLook.z, sway = vLook.w;
   surface(vPos, n, color, glow, gloss, material);
-  gl_FragColor = encode(addFog(shade(color, n, vPos, shadow(vPos, n), gloss * .9, .15) + color * glow * (1. + 2.2 * glow), vPos));
+  if (uPbr.z > .5 && uPbr.y > 0.) n = s0PerturbNormal(n, vPos, uPbr.x, uPbr.y);
+  float sunV = shadow(vPos, n);
+  vec3 litC = uPbr.z > .5 ? mix(s0ShadeOrganic(color, n, normalize(camera - vPos), sunDir, vAo, uPbr.w), shade(color, n, vPos, sunV, gloss * .9, .15) * vAo, .25) * (.45 + .55 * sunV) : shade(color, n, vPos, sunV, gloss * .9, .15) * vAo;
+  gl_FragColor = encode(addFog(litC + color * glow * (1. + 2.2 * glow), vPos));
 }` : SHADERS.solid[1];
   return [vs, fs];
 }
@@ -646,10 +698,14 @@ const SHADERS = {
   solid: [SOLID_VERTEX, FRAGMENT + SKY + LIGHTING + `
 varying vec3 vNormal, vPos, vColor;
 varying vec4 vLook;
+varying float vAo;
+uniform vec4 uPbr;
 void main() {
   vec3 n = normalize(vNormal);
-  float glow = vLook.x;
-  gl_FragColor = encode(addFog(shade(vColor, n, vPos, shadow(vPos, n), vLook.y * .9, .15) + vColor * glow * (1. + 2.2 * glow), vPos));
+  if (uPbr.z > .5 && uPbr.y > 0.) n = s0PerturbNormal(n, vPos, uPbr.x, uPbr.y);
+  float glow = vLook.x, sunV = shadow(vPos, n);
+  vec3 litC = uPbr.z > .5 ? mix(s0ShadeOrganic(vColor, n, normalize(camera - vPos), sunDir, vAo, uPbr.w), shade(vColor, n, vPos, sunV, vLook.y * .9, .15) * vAo, .25) * (.45 + .55 * sunV) : shade(vColor, n, vPos, sunV, vLook.y * .9, .15) * vAo;
+  gl_FragColor = encode(addFog(litC + vColor * glow * (1. + 2.2 * glow), vPos));
 }`],
 
   solidDepth: [SOLID_VERTEX, PACK_DEPTH],
@@ -657,10 +713,14 @@ void main() {
   animated: [ANIMATED_VERTEX, FRAGMENT + SKY + LIGHTING + `
 varying vec3 vNormal, vPos, vColor;
 varying vec2 vLook;
+varying float vAo;
+uniform vec4 uPbr;
 void main() {
   vec3 n = normalize(vNormal);
   if (!gl_FrontFacing && dot(n, camera - vPos) < 0.) n = -n;
-  vec3 o = shade(vColor, n, vPos, shadow(vPos, n), vLook.y, .2);
+  if (uPbr.z > .5 && uPbr.y > 0.) n = s0PerturbNormal(n, vPos, uPbr.x, uPbr.y);
+  float sunV = shadow(vPos, n);
+  vec3 o = uPbr.z > .5 ? mix(s0ShadeOrganic(vColor, n, normalize(camera - vPos), sunDir, vAo, uPbr.w), shade(vColor, n, vPos, sunV, vLook.y, .2) * vAo, .25) * (.45 + .55 * sunV) : shade(vColor, n, vPos, sunV, vLook.y, .2) * vAo;
   o += vColor * vLook.x * (.6 + night * 1.5);
   gl_FragColor = encode(addFog(o, vPos));
 }`],
@@ -930,12 +990,12 @@ class Device {
     return buffer;
   }
 
-  mesh({ positions, normals, indices, tints, parts, extraSize = 4, dynamic = false }) {
+  mesh({ positions, normals, indices, tints, parts, ao, extraSize = 4, dynamic = false }) {
     const f32 = (a) => a && this.buffer(a instanceof Float32Array ? a : new Float32Array(a), { dynamic });
     const big = positions.length / 3 > 65535;
     const idx = indices instanceof Uint16Array || indices instanceof Uint32Array ? indices : (big ? new Uint32Array(indices) : new Uint16Array(indices));
     return {
-      p: f32(positions), n: f32(normals), a0: f32(tints), w: f32(parts),
+      p: f32(positions), n: f32(normals), a0: f32(tints), w: f32(parts), ao: f32(ao),
       a0Size: extraSize,
       indices: this.buffer(idx, { index: true }),
       type: idx instanceof Uint32Array ? this.gl.UNSIGNED_INT : this.gl.UNSIGNED_SHORT,
@@ -967,6 +1027,8 @@ class Device {
     const gl = this.gl;
     this.attribute('p', mesh.p, 3);
     if (mesh.n) this.attribute('n', mesh.n, 3);
+    if (mesh.ao) this.attribute('aAo', mesh.ao, 1);
+    else { const loc = this.current.attributes.aAo; if (loc !== undefined) { gl.disableVertexAttribArray(loc); if (gl.vertexAttrib1f) gl.vertexAttrib1f(loc, 1.0); } }
     if (mesh.a0) this.attribute('a0', mesh.a0, mesh.a0Size || 4);
     if (instances) for (let i = 0; i < 5; i++) this.attribute('a' + i, instances, 4, INSTANCE_FLOATS, i * 4 + start * INSTANCE_FLOATS, 1);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.indices);
@@ -979,6 +1041,8 @@ class Device {
     const gl = this.gl;
     this.attribute('p', mesh.p, 3);
     if (mesh.n) this.attribute('n', mesh.n, 3);
+    if (mesh.ao) this.attribute('aAo', mesh.ao, 1);
+    else { const loc = this.current.attributes.aAo; if (loc !== undefined) { gl.disableVertexAttribArray(loc); if (gl.vertexAttrib1f) gl.vertexAttrib1f(loc, 1.0); } }
     if (mesh.w) this.attribute('w', mesh.w, 4);
     for (let i = 0; i < 3; i++) this.attribute('a' + i, instances, 4, MESH_FLOATS, i * 4 + start * MESH_FLOATS, 1);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.indices);
@@ -1060,7 +1124,7 @@ class Device {
   }
 
   freeMesh(mesh) {
-    if (mesh) for (const b of [mesh.p, mesh.n, mesh.a0, mesh.w, mesh.indices]) if (b) this.gl.deleteBuffer(b);
+    if (mesh) for (const b of [mesh.p, mesh.n, mesh.a0, mesh.w, mesh.ao, mesh.indices]) if (b) this.gl.deleteBuffer(b);
   }
 
   free() {
@@ -1360,6 +1424,7 @@ class World3D {
     this.uniforms = {
       shadowMap: this.shadowTarget.texture,
       shadowTexel: 1 / this.shadowSize,
+      uPbr: [0, 0, 0, 0.5],
       depthMap: this.depthMap,
       seaLevel: sea ? sea.level : -1e6,
       seaPolar: this.seaPolar ? 1 : 0,
@@ -1384,14 +1449,16 @@ class World3D {
   // ----- custom meshes & instances -----
 
   /** Create a custom instanced mesh (animated 12-float by default, or solid 20-float with solid: true). */
-  createMesh({ positions, normals, indices, parts, doubleSided = false, solid = false }) {
+  createMesh({ positions, normals, indices, parts, ao, pbr = false, doubleSided = false, solid = false }) {
     const pos = positions instanceof Float32Array ? positions : new Float32Array(positions);
     const nrm = normals instanceof Float32Array ? normals : new Float32Array(normals);
     const prt = solid ? null : (parts ? (parts instanceof Float32Array ? parts : new Float32Array(parts)) : new Float32Array((pos.length / 3) * 4));
     const big = pos.length / 3 > 65535;
     const idx = indices instanceof Uint16Array || indices instanceof Uint32Array ? indices : (big ? new Uint32Array(indices) : new Uint16Array(indices));
+    const aoArr = ao ? (ao instanceof Float32Array ? ao : new Float32Array(ao)) : null;
+    const pbrCfg = pbr === true ? { freq: 18, amp: 0.08, roughness: 0.48 } : (pbr && typeof pbr === "object" ? { freq: pbr.freq ?? 18, amp: pbr.amp ?? 0.08, roughness: pbr.roughness ?? 0.48 } : null);
     const mesh = {
-      positions: pos, normals: nrm, parts: prt, indices: idx,
+      positions: pos, normals: nrm, parts: prt, ao: aoArr, pbr: pbrCfg, indices: idx,
       doubleSided: !!doubleSided, floats: solid ? INSTANCE_FLOATS : MESH_FLOATS, animated: !solid,
     };
     Object.assign(mesh, this.device.mesh(mesh));
@@ -1850,6 +1917,10 @@ class World3D {
       const isAnim = d.instances.stride === MESH_FLOATS;
       const prog = shadowPass ? (isAnim ? 'animatedDepth' : 'solidDepth') : (isAnim ? 'animated' : 'solid');
       if (activeProgram !== prog) { g.use(prog, uniforms); activeProgram = prog; }
+      if (!shadowPass) {
+        const u = g.current.uniforms.find(([k]) => k === 'uPbr');
+        if (u) { const p = m.pbr; gl.uniform4fv(u[1], p ? [p.freq, p.amp, 1, p.roughness] : [0, 0, 0, 0.5]); }
+      }
       if (m.doubleSided) gl.disable(gl.CULL_FACE);
       if (isAnim) g.drawAnimated(m, buf, d.count, d.start);
       else g.drawMesh(m, buf, d.count, d.start);
