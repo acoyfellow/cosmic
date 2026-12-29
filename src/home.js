@@ -6,7 +6,7 @@ const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wgh
 
 export const HOME_CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' https://static.cloudflareinsights.com",
   "style-src 'self' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob:",

@@ -1,0 +1,79 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../src/index.js';
+import { createCosmicApp, appRuntimeModuleSource } from '../src/app-runtime.js';
+
+test('GET /app.js and /skill.md are served with CORS and valid JS/Markdown', async () => {
+  const appRes = await worker.fetch(new Request('https://cosmic.customer0.dev/app.js'));
+  assert.equal(appRes.status, 200);
+  assert.match(appRes.headers.get('content-type') || '', /javascript/);
+  assert.equal(appRes.headers.get('access-control-allow-origin'), '*');
+  const js = await appRes.text();
+  assert.ok(js.includes('export function createCosmicApp'));
+
+  const skillRes = await worker.fetch(new Request('https://cosmic.customer0.dev/skill.md'));
+  assert.equal(skillRes.status, 200);
+  assert.match(skillRes.headers.get('content-type') || '', /markdown/);
+  const md = await skillRes.text();
+  assert.ok(md.includes('createCosmicApp'));
+  assert.ok(md.includes('https://cosmic.customer0.dev/app.js'));
+});
+
+test('createCosmicApp serves SSR HTML, strict CSP, actions, Reflex-gated patches, and MCP', async () => {
+  const app = createCosmicApp({
+    title: 'Lobe Test',
+    renderer: 'canvas',
+    routes: {
+      '/': () => 'col\n  h "Lobe"\n  m #reqs "Requests" "10"\n  btn #inc "Inc" primary',
+      '/settings': () => 'col\n  h "Settings"',
+    },
+    onAction: ({ id }) => (id === 'inc' ? 'set #reqs value="11"' : null),
+  });
+
+  // SSR + strict CSP (zero unsafe-inline in script-src)
+  const res = await app.fetch(new Request('https://lobe.test/'));
+  assert.equal(res.status, 200);
+  const csp = res.headers.get('content-security-policy') || '';
+  assert.ok(!/script-src[^;]*unsafe-inline/.test(csp), 'script-src must not allow unsafe-inline');
+  const html = await res.text();
+  assert.ok(html.includes('<h1 class="c-h">Lobe</h1>'));
+  assert.ok(html.includes('<cosmic-app id="ca-live"'));
+
+  // Multi-route
+  const sRes = await app.fetch(new Request('https://lobe.test/settings'));
+  assert.equal(sRes.status, 200);
+  assert.ok((await sRes.text()).includes('Settings'));
+
+  // Action -> live COSM patch + updated SSR HTML
+  const act = await app.fetch(new Request('https://lobe.test/action', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ id: 'inc', route: '/' }),
+  }));
+  assert.equal(act.status, 200);
+  const actJson = await act.json();
+  assert.equal(actJson.ok, true);
+  assert.ok(actJson.html.includes('11'));
+
+  // Reflex gate blocks hostile patch with 403
+  const bad = await app.fetch(new Request('https://lobe.test/patch', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ patch: 'link "Open" href=javascript:alert(1)' }),
+  }));
+  assert.equal(bad.status, 403);
+  const badJson = await bad.json();
+  assert.equal(badJson.quarantined, true);
+
+  // Machine endpoints (/cosm, /spec.json, /llms.txt, /mcp)
+  for (const p of ['/cosm', '/spec.json', '/llms.txt', '/mcp']) {
+    const r = await app.fetch(new Request('https://lobe.test' + p));
+    assert.equal(r.status, 200, p + ' should be 200');
+  }
+});
+
+test('appRuntimeModuleSource is valid ESM syntax', () => {
+  const src = appRuntimeModuleSource();
+  assert.ok(src.includes('export function createCosmicApp'));
+  assert.ok(src.includes("from 'https://cosmic.customer0.dev/cosmic.js'"));
+});

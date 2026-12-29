@@ -36,7 +36,8 @@
     "bench": "bun bench/token-bench.mjs",
     "eval": "bun bench/eval-suite.mjs",
     "policy:layout": "bun bench/layout-policy.mjs",
-    "bench:all": "bun bench/hillclimb.mjs"
+    "bench:all": "bun bench/hillclimb.mjs",
+    "dev:app": "bun scripts/dev.mjs"
   },
   "homepage": "https://cosmic.customer0.dev",
   "repository": {

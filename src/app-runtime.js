@@ -1,0 +1,522 @@
+// Production full-stack Cosmic App runtime (SSR + progressive <cosmic-app> hydration + live SSE hot-reload + strict CSP + Reflex gate + MCP).
+import { cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, expandCosmComponents } from './cosm.js';
+import { classifyReflex } from './cosm-reflex.js';
+
+export const APP_CSS = `:root{
+  --canvas:#141312;--surface:#1b1a18;--recessed:#100f0e;--elevated:#23211e;
+  --line:#2c2925;--control-line:#6b655d;--fg:#f3efe8;--fg-mut:#a69e94;--fg-dim:#91897f;
+  --brand:#f38020;--brand-ink:#141312;--brand-soft:rgba(243,128,32,.14);--good:#4ade80;--bad:#f87171;--warn:#fbbf24;
+  --sans:"Google Sans Flex",ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --mono:"Google Sans Code",ui-monospace,SFMono-Regular,Menlo,monospace;--radius:14px;color-scheme:dark light;
+}
+html[data-theme="light"]{
+  --canvas:#faf9f7;--surface:#ffffff;--recessed:#f2efe9;--elevated:#f6f4ef;
+  --line:#e5e0d8;--control-line:#857e75;--fg:#181715;--fg-mut:#5c564e;--fg-dim:#6b645c;
+  --brand:#b55206;--brand-ink:#ffffff;--brand-soft:rgba(181,82,6,.10);--good:#15803d;--bad:#dc2626;--warn:#b45309;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--canvas);color:var(--fg);font:400 15px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:var(--brand);text-decoration:none}a:hover{text-decoration:underline}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.ca-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--canvas);position:sticky;top:0;z-index:20}
+.ca-brand{font:600 15px/1 var(--sans);color:var(--fg);letter-spacing:-.01em}
+.ca-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ca-nav a{font-size:13px;color:var(--fg-mut);padding:6px 10px;border-radius:8px}
+.ca-nav a[aria-current="page"],.ca-nav a:hover{color:var(--fg);background:var(--surface);text-decoration:none}
+.ca-tools{display:flex;align-items:center;gap:8px}
+.ca-pill{border:1px solid var(--control-line);background:var(--surface);color:var(--fg);border-radius:999px;padding:5px 11px;font:500 12px/1 var(--mono);cursor:pointer}
+.ca-pill:hover{border-color:var(--brand)}
+.ca-main{max-width:1040px;margin:0 auto;padding:24px 20px 64px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.ca-ssr[hidden]{display:none}
+.c-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.c-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;min-width:0}
+.c-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-width:0}
+h1.c-h{margin:0;font-size:clamp(24px,3.6vw,34px);line-height:1.15;letter-spacing:-.02em}
+h2.c-h{margin:0;font-size:18px;line-height:1.25}
+.c-t{margin:0;font-size:14px;line-height:1.55}.c-tone-mut{color:var(--fg-mut)}
+.c-metric{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.c-metric span{font-size:11.5px;color:var(--fg-mut)}.c-metric strong{font:700 22px/1.15 var(--mono)}.c-metric small{font-size:12px;color:var(--fg-mut)}
+.c-delta{font-style:normal;font:600 11.5px/1 var(--mono)}.c-delta.good{color:var(--good)}.c-delta.warn{color:var(--warn)}
+.c-badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:99px;font:600 11.5px/1 var(--mono);background:var(--brand-soft);color:var(--brand);border:1px solid var(--brand)}
+.c-badge.c-tone-good{color:var(--good);border-color:var(--good);background:transparent}
+.c-badge.c-tone-bad{color:var(--bad);border-color:var(--bad);background:transparent}
+.c-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--elevated);color:var(--fg);border:1px solid var(--control-line);border-radius:9px;padding:8px 14px;font:600 13px/1 inherit;text-decoration:none;cursor:pointer}
+.c-btn.pri{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.c-bars{display:flex;flex-direction:column;gap:9px}
+.c-bl{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px}.c-bl span{font-family:var(--mono);color:var(--fg-mut)}
+.c-track{height:9px;background:var(--recessed);border-radius:99px;overflow:hidden}.c-fill{height:100%;background:var(--fg-dim);border-radius:99px}.c-fill.win{background:var(--brand)}
+.c-tbl-wrap{overflow-x:auto}.c-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.c-tbl th,.c-tbl td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line)}.c-tbl th{color:var(--fg-mut);font-size:11.5px}
+.c-kv{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:9px}
+.c-kv>div{background:var(--recessed);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+.c-kv dt{font-size:11px;color:var(--brand);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}.c-kv dd{margin:0;font-size:12.5px}
+.c-code{margin:0;background:var(--recessed);border:1px solid var(--line);border-radius:9px;padding:11px;font:400 12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.c-hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+@media (max-width:780px){.ca-bar{padding:10px 14px}.ca-main{padding:16px 14px 52px}.ca-pill,.c-btn{min-height:44px;padding-inline:14px}}
+`;
+
+export const APP_CLIENT_JS = `(() => {
+  const root = document.documentElement;
+  const ssr = document.getElementById('ca-ssr');
+  const host = document.getElementById('ca-live');
+  const themeBtn = document.getElementById('ca-theme');
+  const rendBtn = document.getElementById('ca-renderer');
+  const route = root.dataset.route || '/';
+  let renderer = root.dataset.renderer || 'canvas';
+  let theme = localStorage.getItem('cosmic-theme') || root.dataset.theme || 'dark';
+
+  function applyTheme(t) {
+    theme = t === 'light' ? 'light' : 'dark';
+    root.dataset.theme = theme;
+    try { localStorage.setItem('cosmic-theme', theme); } catch {}
+    if (themeBtn) themeBtn.textContent = theme === 'dark' ? 'Light' : 'Dark';
+    if (host && host.setAttribute) host.setAttribute('theme', theme);
+  }
+  applyTheme(theme);
+
+  if (themeBtn) themeBtn.addEventListener('click', () => applyTheme(theme === 'dark' ? 'light' : 'dark'));
+
+  function setRenderer(r) {
+    renderer = r;
+    root.dataset.renderer = r;
+    if (rendBtn) rendBtn.textContent = r;
+    if (!host) return;
+    if (r === 'ssr') {
+      host.hidden = true;
+      if (ssr) ssr.hidden = false;
+    } else {
+      host.setAttribute('renderer', r);
+      host.hidden = false;
+      if (ssr) ssr.hidden = true;
+    }
+  }
+  if (rendBtn) {
+    rendBtn.addEventListener('click', () => setRenderer(renderer === 'canvas' ? 'kumo' : renderer === 'kumo' ? 'ssr' : 'canvas'));
+  }
+
+  function hydrate() {
+    if (!host || renderer === 'ssr') return;
+    if (customElements.get('cosmic-app')) {
+      host.setAttribute('theme', theme);
+      host.setAttribute('renderer', renderer);
+      host.hidden = false;
+      if (ssr) ssr.hidden = true;
+    }
+  }
+  if (customElements.get('cosmic-app')) hydrate();
+  else if (typeof customElements !== 'undefined') customElements.whenDefined('cosmic-app').then(hydrate);
+
+  async function dispatchAction(id, values) {
+    try {
+      const res = await fetch('/action', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id, values: values || {}, route }),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      applyUpdate(data);
+    } catch {}
+  }
+
+  function applyUpdate(data) {
+    if (!data) return;
+    if (data.html && ssr) ssr.innerHTML = data.html;
+    if (host) {
+      if (typeof data.patch === 'string' && typeof host.patch === 'function') host.patch(data.patch);
+      else if (typeof data.cosm === 'string') host.setAttribute('cosm', data.cosm);
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('#ca-ssr button[id]');
+    if (!btn) return;
+    dispatchAction(btn.id, {});
+  });
+
+  if (host) {
+    host.addEventListener('cosmic:action', (e) => {
+      const d = e.detail || {};
+      dispatchAction(d.id || 'action', d.values || (d.value !== undefined ? { [d.id]: d.value } : {}));
+    });
+  }
+
+  if (root.dataset.live === '1' && typeof EventSource !== 'undefined') {
+    const es = new EventSource('/__cosmic/events?route=' + encodeURIComponent(route));
+    es.onmessage = (ev) => {
+      try { applyUpdate(JSON.parse(ev.data)); } catch {}
+    };
+  }
+})();
+`;
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+export function createCosmicApp(config = {}) {
+  const title = config.title || 'Cosmic App';
+  const description = config.description || 'Full-stack edge app built with COSM/2.';
+  const defaultRenderer = config.renderer || 'canvas';
+  const defaultTheme = config.theme || 'dark';
+  const assetOrigin = (config.origin || 'https://cosmic.customer0.dev').replace(/\/$/, '');
+  const useReflex = config.reflex !== false;
+  const enableLive = config.live !== false;
+  const routes = config.routes || { '/': config.cosm || 'col\n  h "Cosmic App"\n  t "Ready."' };
+  const routeKeys = Object.keys(routes);
+
+  const liveSpecs = new Map();
+  const liveCosm = new Map();
+  const listeners = new Set();
+  let rev = 1;
+
+  function headers(renderer) {
+    const stylePolicy = renderer === 'ssr'
+      ? `style-src 'self' ${assetOrigin} https://fonts.googleapis.com`
+      : `style-src 'self' ${assetOrigin} https://fonts.googleapis.com 'unsafe-inline'`;
+    return {
+      'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'strict-origin-when-cross-origin',
+      'content-security-policy': [
+        "default-src 'self'",
+        `script-src 'self' ${assetOrigin} https://static.cloudflareinsights.com`,
+        stylePolicy,
+        `font-src 'self' ${assetOrigin} https://fonts.gstatic.com`,
+        "img-src 'self' data: blob:",
+        "media-src 'self'",
+        `connect-src 'self' ${assetOrigin}`,
+        "frame-ancestors 'self'",
+        "base-uri 'self'",
+      ].join('; '),
+    };
+  }
+
+  async function resolveRoute(routePath, req, env, ctx) {
+    if (liveSpecs.has(routePath)) {
+      return { spec: liveSpecs.get(routePath), cosm: liveCosm.get(routePath) };
+    }
+    const handler = routes[routePath] || routes['/'];
+    const raw = typeof handler === 'function' ? await handler(req, env, ctx) : handler;
+    const cosmStr = typeof raw === 'string' ? raw : jsonToCosm(raw);
+    const spec = typeof raw === 'string' ? cosmToJson(expandCosmComponents(raw)) : raw;
+    liveSpecs.set(routePath, spec);
+    liveCosm.set(routePath, cosmStr);
+    return { spec, cosm: cosmStr };
+  }
+
+  function broadcast(routePath, payload) {
+    const msg = `data: ${JSON.stringify({ route: routePath, rev, ...payload })}\n\n`;
+    for (const send of listeners) {
+      try { send(msg); } catch {}
+    }
+  }
+
+  function renderPage(routePath, cosmStr, spec) {
+    const ssrHtml = cosmToHtml(spec);
+    const navHtml = routeKeys.length > 1
+      ? `<nav class="ca-nav" aria-label="App routes">${routeKeys.map((k) => {
+          const label = k === '/' ? 'Home' : k.replace(/^\//, '');
+          return `<a href="${esc(k)}"${k === routePath ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
+        }).join('')}</nav>`
+      : '';
+    const embedTag = defaultRenderer !== 'ssr'
+      ? `<cosmic-app id="ca-live" renderer="${esc(defaultRenderer)}" theme="${esc(defaultTheme)}" cosm="${esc(cosmStr)}" hidden></cosmic-app>`
+      : '';
+    const embedScript = defaultRenderer !== 'ssr'
+      ? `<script type="module" src="${esc(assetOrigin)}/embed.js"></script>`
+      : '';
+    return `<!doctype html>
+<html lang="en" data-theme="${esc(defaultTheme)}" data-renderer="${esc(defaultRenderer)}" data-route="${esc(routePath)}" data-live="${enableLive ? '1' : '0'}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;600&family=Google+Sans+Flex:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/__cosmic/app.css">
+${embedScript}
+<script defer src="/__cosmic/client.js"></script>
+</head>
+<body>
+<header class="ca-bar">
+  <a class="ca-brand" href="/">${esc(title)}</a>
+  ${navHtml}
+  <div class="ca-tools">
+    ${defaultRenderer !== 'ssr' ? `<button id="ca-renderer" class="ca-pill" type="button" aria-label="Switch renderer">${esc(defaultRenderer)}</button>` : ''}
+    <button id="ca-theme" class="ca-pill" type="button" aria-label="Toggle theme">${defaultTheme === 'dark' ? 'Light' : 'Dark'}</button>
+  </div>
+</header>
+<main class="ca-main">
+  <div id="ca-ssr" class="ca-ssr">${ssrHtml}</div>
+  ${embedTag}
+</main>
+</body>
+</html>`;
+  }
+
+  function renderLlms(origin) {
+    return [
+      `# ${title}`,
+      '',
+      `> ${description}`,
+      '',
+      'Built with Cosmic (`createCosmicApp`).',
+      '',
+      '## Routes',
+      ...routeKeys.map((k) => `- ${origin}${k}`),
+      '',
+      '## Machine Endpoints',
+      `- ${origin}/cosm — raw COSM/2 plain text`,
+      `- ${origin}/spec.json — normalized Cosmic JSON tree`,
+      `- ${origin}/mcp — Streamable HTTP MCP App endpoint`,
+      `- POST ${origin}/action — trigger UI action ({ id, values, route })`,
+      `- POST ${origin}/patch — live hot-swap COSM/2 patch ({ patch, route })`,
+    ].join('\n') + '\n';
+  }
+
+  return {
+    pushReload(routePath = '/', nextCosm) {
+      if (typeof nextCosm === 'string') {
+        const spec = cosmToJson(expandCosmComponents(nextCosm));
+        liveSpecs.set(routePath, spec);
+        liveCosm.set(routePath, nextCosm);
+        rev++;
+        broadcast(routePath, { type: 'reload', cosm: nextCosm, html: cosmToHtml(spec) });
+      }
+    },
+    async fetch(request, env, ctx) {
+      const url = new URL(request.url);
+      const p = url.pathname;
+      const baseHeaders = headers(defaultRenderer);
+
+      if (p === '/__cosmic/app.css') {
+        return new Response(APP_CSS, { headers: { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'public, max-age=300', ...baseHeaders } });
+      }
+      if (p === '/__cosmic/client.js') {
+        return new Response(APP_CLIENT_JS, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=300', ...baseHeaders } });
+      }
+      if (p === '/__cosmic/events') {
+        const encoder = new TextEncoder();
+        let cleanup = null;
+        const stream = new ReadableStream({
+          start(controller) {
+            const send = (chunk) => controller.enqueue(encoder.encode(chunk));
+            listeners.add(send);
+            cleanup = () => listeners.delete(send);
+            send(`data: ${JSON.stringify({ type: 'connected', rev })}\n\n`);
+          },
+          cancel() {
+            if (cleanup) cleanup();
+          },
+        });
+        return new Response(stream, {
+          headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache', ...baseHeaders },
+        });
+      }
+      if (p === '/llms.txt') {
+        return new Response(renderLlms(url.origin), { headers: { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*', ...baseHeaders } });
+      }
+      if (p === '/cosm' || p.endsWith('.cosm')) {
+        const routePath = p === '/cosm' ? (url.searchParams.get('route') || '/') : p.slice(0, -5) || '/';
+        const { cosm } = await resolveRoute(routePath, request, env, ctx);
+        return new Response(cosm, { headers: { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*', ...baseHeaders } });
+      }
+      if (p === '/spec.json') {
+        const routePath = url.searchParams.get('route') || '/';
+        const { spec } = await resolveRoute(routePath, request, env, ctx);
+        return new Response(JSON.stringify(spec, null, 2), { headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', ...baseHeaders } });
+      }
+      if (p === '/mcp') {
+        const { cosm, spec } = await resolveRoute('/', request, env, ctx);
+        if (request.method === 'GET') {
+          return new Response(JSON.stringify({ name: title, protocol: '2025-03-26', tools: ['render'] }), {
+            headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', ...baseHeaders },
+          });
+        }
+        const rpc = await request.json().catch(() => ({}));
+        if (rpc.method === 'initialize') {
+          return new Response(JSON.stringify({ jsonrpc: '2.0', id: rpc.id ?? null, result: { protocolVersion: '2025-03-26', serverInfo: { name: title, version: '0.1.0' }, capabilities: { tools: {} } } }), {
+            headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', ...baseHeaders },
+          });
+        }
+        if (rpc.method === 'tools/list') {
+          return new Response(JSON.stringify({ jsonrpc: '2.0', id: rpc.id ?? null, result: { tools: [{ name: 'render', description: `Render ${title} as a Cosmic UI screen`, inputSchema: { type: 'object', properties: { route: { type: 'string' } } } }] } }), {
+            headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', ...baseHeaders },
+          });
+        }
+        if (rpc.method === 'tools/call') {
+          const target = rpc.params?.arguments?.route || '/';
+          const r = await resolveRoute(target, request, env, ctx);
+          return new Response(JSON.stringify({ jsonrpc: '2.0', id: rpc.id ?? null, result: { content: [{ type: 'text', text: r.cosm }], structuredContent: { title, renderer: defaultRenderer, spec: r.spec } } }), {
+            headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', ...baseHeaders },
+          });
+        }
+        return new Response(JSON.stringify({ jsonrpc: '2.0', id: rpc.id ?? null, error: { code: -32601, message: 'Method not found' } }), {
+          status: 400,
+          headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', ...baseHeaders },
+        });
+      }
+      if (request.method === 'POST' && (p === '/action' || p === '/patch')) {
+        const body = await request.json().catch(() => ({}));
+        const routePath = body.route && routes[body.route] ? body.route : '/';
+        const current = await resolveRoute(routePath, request, env, ctx);
+        let nextSpec = current.spec;
+        let patchStr = null;
+
+        if (p === '/patch' || typeof body.patch === 'string') {
+          patchStr = String(body.patch || '');
+          if (useReflex) {
+            const verdict = classifyReflex(patchStr);
+            if (verdict.quarantined) {
+              return new Response(JSON.stringify({ ok: false, quarantined: true, reason: verdict.reason }), {
+                status: 403,
+                headers: { 'content-type': 'application/json; charset=utf-8', ...baseHeaders },
+              });
+            }
+          }
+          nextSpec = applyCosmPatch(current.spec, patchStr);
+        } else if (typeof config.onAction === 'function') {
+          const out = await config.onAction({ id: body.id, values: body.values || {}, route: routePath, body, spec: current.spec, env, ctx });
+          if (typeof out === 'string') {
+            if (out.trim().startsWith('set ') || out.trim().startsWith('add ') || out.trim().startsWith('del ')) {
+              patchStr = out;
+              nextSpec = applyCosmPatch(current.spec, out);
+            } else {
+              nextSpec = cosmToJson(expandCosmComponents(out));
+              liveCosm.set(routePath, out);
+            }
+          } else if (out && typeof out === 'object' && out.type) {
+            nextSpec = out;
+          }
+        }
+
+        liveSpecs.set(routePath, nextSpec);
+        const nextCosm = jsonToCosm(nextSpec);
+        liveCosm.set(routePath, nextCosm);
+        rev++;
+        const html = cosmToHtml(nextSpec);
+        broadcast(routePath, { type: 'patch', patch: patchStr, cosm: nextCosm, html });
+        return new Response(JSON.stringify({ ok: true, rev, patch: patchStr, spec: nextSpec, cosm: nextCosm, html }), {
+          headers: { 'content-type': 'application/json; charset=utf-8', ...baseHeaders },
+        });
+      }
+
+      if (routes[p]) {
+        const { spec, cosm } = await resolveRoute(p, request, env, ctx);
+        return new Response(renderPage(p, cosm, spec), {
+          headers: { 'content-type': 'text/html; charset=utf-8', ...baseHeaders },
+        });
+      }
+      if (typeof config.fallback === 'function') {
+        return config.fallback(request, env, ctx);
+      }
+      return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', ...baseHeaders } });
+    },
+  };
+}
+
+export function appRuntimeModuleSource() {
+  return [
+    '// cosmic app runtime v0.1.0 — https://cosmic.customer0.dev/app.js',
+    "import { cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, expandCosmComponents } from 'https://cosmic.customer0.dev/cosmic.js';",
+    "import { classifyReflex } from 'https://cosmic.customer0.dev/cosm-reflex.js';",
+    'export const APP_CSS = ' + JSON.stringify(APP_CSS) + ';',
+    'export const APP_CLIENT_JS = ' + JSON.stringify(APP_CLIENT_JS) + ';',
+    esc.toString(),
+    'export ' + createCosmicApp.toString(),
+  ].join('\n\n') + '\n';
+}
+
+export const COSMIC_SKILL_MD = `# Cosmic App Skill (Build a Full Production Cosmic App)
+
+Use this contract whenever asked to build, convert, or deploy a full **Cosmic app** (SSR + progressive Canvas/Kumo hydration + live hot-reload + strict CSP + Reflex immune layer + MCP endpoint) on Cloudflare Workers.
+
+## 1. Architecture (One Wrapper)
+
+Every Cosmic app collapses into one export: \`createCosmicApp(config)\`.
+
+- **SSR first:** renders semantic HTML on the Worker for instant first paint and 100/100 SEO.
+- **Progressive hydration:** upgrades seamlessly to \`<cosmic-app renderer="canvas|kumo">\` (60 FPS Canvas 2D or Kumo DOM, Dark + Light WCAG AA tokens).
+- **Live hot-reload / hot-swap:** \`POST /action\` and \`POST /patch\` mutate the live tree via \`applyCosmPatch\` and stream updates over SSE (\`/__cosmic/events\`) without losing input state.
+- **Security by default:** strict CSP (\`0 'unsafe-inline'\` scripts), HSTS, and \`cosm-reflex\` quarantine on untrusted \`POST /patch\` inputs.
+- **Machine-native:** every app automatically exposes \`/cosm\`, \`/spec.json\`, \`/llms.txt\`, and \`/mcp\`.
+
+## 2. Minimal Production Worker (\`src/index.js\`)
+
+\`\`\`js
+import { createCosmicApp } from 'https://cosmic.customer0.dev/app.js';
+
+export default createCosmicApp({
+  title: 'My Cosmic App',
+  description: 'Fast zero-DOM edge app.',
+  renderer: 'canvas', // 'canvas' | 'kumo' | 'ssr'
+  theme: 'dark',      // 'dark' | 'light'
+  routes: {
+    '/': (req, env) => \`
+col
+  h "Edge Status"
+  row
+    m #reqs "Requests" "1,420" +4.2
+    m #p99 "p99" "11ms"
+    b #state "healthy" good
+  tgl #live "Auto-refresh" on
+  btn #sync "Sync now" primary
+\`,
+    '/settings': () => \`
+col
+  h "Settings"
+  fld #name "Workspace name" value="prod"
+  btn #save "Save" primary
+\`,
+  },
+  onAction: async ({ id, values, route, env }) => {
+    if (id === 'sync') return 'set #reqs value="1,421"';
+    if (id === 'save') return 'set #name value="' + String(values.name || 'prod').replace(/"/g, '') + '"';
+  },
+});
+\`\`\`
+
+## 3. All 23 COSM/2 Primitives
+
+- **Layout:** \`col\`, \`row\`, \`tabs\`, \`divider\` (\`hr\`)
+- **Typography & Data:** \`h\` (heading), \`t\` (text), \`m\` (metric), \`b\` (badge), \`kv\`, \`code\`, \`table\`, \`bar\`, \`prog\` (progress), \`spark\` (sparkline)
+- **Inputs & Actions:** \`btn\` (primary|ghost|danger), \`tgl\` (toggle), \`chk\` (checkbox), \`sel\` (select), \`sld\` (slider), \`fld\` (field), \`ta\` (textarea)
+- **Visual / 3D:** \`swarm\`, \`scene3d\` (galaxy|terrain|boids|sdf)
+
+Live interactive reference for every primitive: \`https://cosmic.customer0.dev/components\`
+
+## 4. Patch Syntax (Hot-Swap Without Reload)
+
+Return a patch string from \`onAction\` or POST \`{ "patch": "..." }\` to \`/patch\`:
+- \`set #id text="Updated"\` / \`set #id value="42"\` / \`set #id tone=good\`
+- \`add #parent btn #new "Run" primary\`
+- \`del #id\`
+
+## 5. Local Hot-Reload Dev Loop
+
+\`\`\`bash
+# Run a Cosmic app locally with instant SSE hot-reload on file save
+bun scripts/dev.mjs src/index.js
+\`\`\`
+
+## 6. Wrangler Config (\`wrangler.jsonc\`)
+
+\`\`\`jsonc
+{
+  "name": "my-cosmic-app",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01"
+}
+\`\`\`
+
+## 7. Verification Checklist (Required Before Shipping)
+
+1. \`GET /\` returns HTTP 200 with full SSR HTML and strict CSP (\`0 'unsafe-inline'\` in \`script-src\`).
+2. \`GET /cosm\`, \`GET /spec.json\`, \`GET /llms.txt\`, and \`GET /mcp\` all return HTTP 200.
+3. \`POST /action\` updates state and returns \`{ ok: true, rev, html, cosm }\`.
+4. \`POST /patch\` blocks \`javascript:\` / prompt-injection payloads with HTTP 403 (\`quarantined: true\`).
+5. Desktop (1280px) and mobile (390px) render with \`0\` console/CSP errors and \`0px\` horizontal overflow in both Dark and Light themes.
+`;

@@ -1,3 +1,4 @@
+import { appRuntimeModuleSource, COSMIC_SKILL_MD } from './app-runtime.js';
 import { MARKS, COSMIC_FAVICON_SVG, COSMIC_MARK_SVG, COSMIC_WORDMARK_SVG } from './lab/pages/brand.js';
 export { TransfusionRoom } from './transfusion-room.js';
 import { expandCosmComponents, cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, cosmicApp } from './cosm.js';
@@ -629,6 +630,8 @@ const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
   <url><loc>${ORIGIN}/docs</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
   <url><loc>${ORIGIN}/bench</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
   <url><loc>${ORIGIN}/docs.md</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>${ORIGIN}/skill.md</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>${ORIGIN}/app.js</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>${ORIGIN}/bench.json</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>${ORIGIN}/cosm</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>${ORIGIN}/reflex</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
@@ -647,6 +650,7 @@ const LLMS = `# cosmic
 > ${DESCRIPTION}
 
 ## Live Pages & Endpoints
+- [Agent App Skill](${ORIGIN}/skill.md): Single-URL contract to build a full production Cosmic app (createCosmicApp from ${ORIGIN}/app.js)
 - [Components](${ORIGIN}/components): Live catalog of all 23 Cosmic primitives (Canvas 2D + Kumo DOM, Dark + Light, live .patch())
 - [Docs](${ORIGIN}/docs): Unified 4-section reference (Markdown twin: ${ORIGIN}/docs.md)
 - [Open Hillclimb Benchmarks](${ORIGIN}/bench): 5-track reproducible benchmark suite (JSON contract: ${ORIGIN}/bench.json)
@@ -879,6 +883,10 @@ export default {
         return send(PAGES.docsJs, 'text/javascript; charset=utf-8', { 'cache-control': 'public, max-age=300' });
       case '/docs.md':
         return send(renderDocsMarkdown(ORIGIN), 'text/markdown; charset=utf-8', { 'cache-control': 'public, max-age=60' });
+      case '/skill.md':
+        return send(COSMIC_SKILL_MD, 'text/markdown; charset=utf-8', { 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
+      case '/app.js':
+        return send(appRuntimeModuleSource(), 'text/javascript; charset=utf-8', { 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
       case '/bench':
         PAGES.bench = PAGES.bench || renderBenchPage({ origin: ORIGIN });
         return send(PAGES.bench, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=60', 'content-security-policy': "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com", link: `<${ORIGIN}/bench>; rel="canonical"` });
