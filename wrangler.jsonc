@@ -8,10 +8,6 @@
   "keep_names": false,
   "routes": [
     {
-      "pattern": "trycosmic.dev",
-      "custom_domain": true
-    },
-    {
       "pattern": "cosmic.customer0.dev",
       "custom_domain": true
     }
