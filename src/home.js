@@ -89,6 +89,8 @@ ${flexNav({ path: '/', theme: true })}
         </div>
         <div class="hm-bench-ctrl">
           <div id="hb-os-bar" class="hm-os-bar-inline">
+            <button type="button" id="hb-inspect" class="hm-btn hm-btn-sm" aria-pressed="false">Inspect</button>
+            <button type="button" id="hb-undo" class="hm-btn hm-btn-sm" disabled>Undo</button>
             <button type="button" id="hb-tile" class="hm-btn hm-btn-sm">Tile 2x2</button>
             <div class="hm-apps-wrap">
               <button type="button" id="hb-apps" class="hm-btn hm-btn-sm" aria-expanded="false">Windows</button>
@@ -114,6 +116,14 @@ ${flexNav({ path: '/', theme: true })}
           <button type="button" data-win="controls" aria-pressed="false">Controls</button>
           <button type="button" data-win="term" aria-pressed="false">Terminal</button>
         </div>
+      </div>
+
+      <div id="hb-insp-bar" class="hm-insp-bar" hidden>
+        <span id="hb-insp-id" class="hm-insp-id">#deploy</span>
+        <span id="hb-insp-kind" class="hm-meta">btn</span>
+        <input id="hb-insp-val" class="hm-insp-in" type="text" aria-label="Edit selected component label" placeholder="Label...">
+        <button type="button" id="hb-insp-apply" class="hm-btn hm-btn-sm hm-btn-pri">Apply patch</button>
+        <button type="button" id="hb-insp-close" class="hm-btn hm-btn-sm">Done</button>
       </div>
 
       <div class="hm-editor">
@@ -260,6 +270,12 @@ html[data-theme="light"] .hm-btn-pri{color:#ffffff!important}
 .hm-apps-wrap{position:relative;display:inline-flex}
 .hm-canvas{display:block;width:100%;height:468px;touch-action:none;cursor:default}
 @media (max-width:539px){.hm-canvas{height:340px}}
+.hm-btn[aria-pressed="true"]{background:var(--brand);color:#141312;border-color:var(--brand);font-weight:600}
+.hm-btn:disabled{opacity:.42;cursor:default}
+.hm-insp-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--surf2)}
+.hm-insp-id{font:600 12px/1 "Google Sans Code",monospace;color:var(--brand);padding:4px 7px;border-radius:5px;background:var(--bg);border:1px solid var(--line)}
+.hm-insp-in{flex:1;min-width:160px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font:500 13px/1.2 "Google Sans Code",monospace;outline:none}
+.hm-insp-in:focus{border-color:var(--brand)}
 .hm-apps-menu{position:absolute;top:34px;right:0;background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:2px;min-width:150px;z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.32)}
 .hm-apps-menu button{background:transparent;border:0;color:var(--fg);text-align:left;padding:6px 10px;border-radius:5px;font:500 12px/1.2 inherit;cursor:pointer}
 .hm-apps-menu button:hover{background:var(--surf2)}
@@ -375,6 +391,14 @@ ${FLEX_JS}
   var statusEl = document.getElementById('hb-status');
   var fmtBtn = document.getElementById('hb-fmt');
   var osBar = document.getElementById('hb-os-bar');
+  var inspectBtn = document.getElementById('hb-inspect');
+  var undoBtn = document.getElementById('hb-undo');
+  var inspBar = document.getElementById('hb-insp-bar');
+  var inspIdEl = document.getElementById('hb-insp-id');
+  var inspKindEl = document.getElementById('hb-insp-kind');
+  var inspValEl = document.getElementById('hb-insp-val');
+  var inspApplyBtn = document.getElementById('hb-insp-apply');
+  var inspCloseBtn = document.getElementById('hb-insp-close');
   var tileBtn = document.getElementById('hb-tile');
   var appsBtn = document.getElementById('hb-apps');
   var appsMenu = document.getElementById('hb-apps-menu');
@@ -406,6 +430,11 @@ ${FLEX_JS}
       { kind: 'cmd', text: '$ reflex check --strict' },
       { kind: 'ok', text: 'ALLOW · 0 XSS · 0 unsafe-inline' },
     ],
+    inspect: false,
+    hoverNode: null,
+    selectedNode: null,
+    undoStack: [],
+    nodes: [],
     focusedWin: 'telemetry',
     dragWin: null,
     dragSlider: false,
@@ -513,8 +542,12 @@ ${FLEX_JS}
     ctx.closePath();
   }
 
-  function addHit(x, y, w, h, winId, act, val) {
+  function addHit(x, y, w, h, winId, act, val, nodeId, kind, label) {
     state.hits.push({ x: x, y: y, w: w, h: h, winId: winId, act: act, val: val });
+    if (nodeId) state.nodes.push({ x: x, y: y, w: w, h: h, winId: winId, id: nodeId, kind: kind || 'node', label: label || '' });
+  }
+  function addNode(x, y, w, h, winId, nodeId, kind, label) {
+    state.nodes.push({ x: x, y: y, w: w, h: h, winId: winId, id: nodeId, kind: kind, label: label });
   }
 
   function drawPill(x, y, text, bg, fg) {
@@ -534,6 +567,7 @@ ${FLEX_JS}
     var ms = ov.metrics, gap = 8, cw = (iw - gap * (ms.length - 1)) / ms.length;
     for (var i = 0; i < ms.length; i++) {
       var mx = ix + i * (cw + gap), my = y + 10;
+      addNode(mx, my, cw, 50, 'telemetry', 'm' + i, 'metric', ms[i].k + ' = ' + ms[i].v);
       rr(mx, my, cw, 50, 8);
       ctx.fillStyle = c.sub; ctx.fill();
       ctx.strokeStyle = c.line; ctx.lineWidth = 1; ctx.stroke();
@@ -589,22 +623,24 @@ ${FLEX_JS}
     ctx.font = '500 12px "Google Sans Flex", system-ui, sans-serif';
     ctx.textBaseline = 'middle';
     ctx.fillText('Live', tx + 44, ty + 10);
-    addHit(tx, by, 84, 32, 'telemetry', 'toggle', null);
+    addHit(tx, by, 84, 32, 'telemetry', 'toggle', null, 'live', 'tgl', 'Auto-refresh');
 
-    var bx = ix + iw - 86;
-    rr(bx, by + 2, 86, 28, 7);
-    ctx.fillStyle = c.brand; ctx.fill();
-    ctx.fillStyle = '#141312';
     ctx.font = '600 12px "Google Sans Flex", system-ui, sans-serif';
-    ctx.textBaseline = 'middle';
     var bl = ov.deployLabel + ' v2.' + state.deployVer;
     var bw = ctx.measureText(bl).width;
-    ctx.fillText(bl, bx + Math.max(8, (86 - bw) / 2), by + 16);
-    addHit(bx, by + 2, 86, 28, 'telemetry', 'deploy', null);
+    var btnW = Math.min(iw - 96, Math.max(86, Math.ceil(bw) + 22));
+    var bx = ix + iw - btnW;
+    rr(bx, by + 2, btnW, 28, 7);
+    ctx.fillStyle = c.brand; ctx.fill();
+    ctx.fillStyle = '#141312';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(bl, bx + Math.max(8, (btnW - bw) / 2), by + 16);
+    addHit(bx, by + 2, btnW, 28, 'telemetry', 'deploy', null, 'deploy', 'btn', ov.deployLabel);
   }
 
   function drawServicesBody(x, y, w, h, c) {
     var pad = 12, ix = x + pad, iw = w - pad * 2, ty = y + 10, th = h - 20;
+    addNode(ix, ty, iw, th, 'services', 'svc', 'tbl', 'Services');
     rr(ix, ty, iw, th, 8);
     ctx.fillStyle = c.sub; ctx.fill();
     ctx.strokeStyle = c.line; ctx.lineWidth = 1; ctx.stroke();
@@ -680,7 +716,7 @@ ${FLEX_JS}
     ctx.arc(ix + iw * frac, trackY + 3, state.dragSlider ? 8 : 6.5, 0, Math.PI * 2);
     ctx.fillStyle = c.brand; ctx.fill();
     state.sliderRect = { x: ix, y: trackY - 12, w: iw, h: 30 };
-    addHit(ix, trackY - 12, iw, 30, 'controls', 'slider', null);
+    addHit(ix, trackY - 12, iw, 30, 'controls', 'slider', null, 'conc', 'sl', String(state.concurrency));
 
     // Reactive progress bar
     var py = sy + 48, pct = Math.round((state.concurrency / 128) * 100);
@@ -693,6 +729,7 @@ ${FLEX_JS}
     ctx.fillText(pStr, ix + iw - ctx.measureText(pStr).width, py + 1);
     rr(ix, py + 22, iw, 8, 4);
     ctx.fillStyle = c.track; ctx.fill();
+    addNode(ix, py, iw, 32, 'controls', 'head', 'prog', pct + '%');
     var pTone = pct < 65 ? c.good : pct < 85 ? c.warn : c.bad;
     rr(ix, py + 22, Math.max(8, iw * (pct / 100)), 8, 4);
     ctx.fillStyle = pTone; ctx.fill();
@@ -703,6 +740,7 @@ ${FLEX_JS}
     ctx.font = '500 12.5px "Google Sans Flex", system-ui, sans-serif';
     ctx.fillText('Target', ix, segY);
     var boxY = segY + 20, segH = 30;
+    addNode(ix, boxY, iw, segH, 'controls', 'target', 'sel', state.target);
     rr(ix, boxY, iw, segH, 8);
     ctx.fillStyle = c.sub; ctx.fill();
     ctx.strokeStyle = c.line; ctx.stroke();
@@ -778,6 +816,7 @@ ${FLEX_JS}
     ctx.font = '600 12px "Google Sans Code", monospace';
     ctx.textBaseline = 'middle';
     ctx.fillText(ov.titles[win.id] || win.title, x + 25, y + 15.5);
+    addNode(x, y, w, titleH, win.id, win.id, 'win', ov.titles[win.id] || win.title);
     if (win.id === 'term') drawPill(x + w - 58, y + 6, 'ALLOW', c.good, '#141312');
     if (win.id === 'telemetry') drawPill(x + w - 58, y + 6, state.live ? '60fps' : 'paused', state.live ? c.sub : c.track, c.mut);
     drawWindowBody(win, x + 1, y + titleH + 1, w - 2, h - titleH - 2, c, ov);
@@ -793,6 +832,7 @@ ${FLEX_JS}
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     state.hits = [];
+    state.nodes = [];
     var c = colors(), ov = parseLiveOverrides(state.source);
     ctx.fillStyle = c.bg;
     ctx.fillRect(0, 0, w, h);
@@ -809,6 +849,35 @@ ${FLEX_JS}
     for (var j = 0; j < ordered.length; j++) {
       var win = ordered[j];
       drawWindow(win, win.x, win.y, win.w, win.h, c, ov, win.id === state.focusedWin);
+    }
+    if (state.inspect) {
+      var targets = [];
+      if (state.selectedNode) targets.push({ n: state.selectedNode, active: true });
+      if (state.hoverNode && (!state.selectedNode || state.hoverNode.id !== state.selectedNode.id)) targets.push({ n: state.hoverNode, active: false });
+      for (var oi = 0; oi < targets.length; oi++) {
+        var nd = targets[oi].n, act = targets[oi].active;
+        var liveN = null;
+        for (var ni = 0; ni < state.nodes.length; ni++) if (state.nodes[ni].id === nd.id) liveN = state.nodes[ni];
+        if (!liveN) continue;
+        ctx.save();
+        rr(liveN.x - 2, liveN.y - 2, liveN.w + 4, liveN.h + 4, 8);
+        ctx.strokeStyle = act ? c.brand : 'rgba(243,128,32,0.72)';
+        ctx.lineWidth = act ? 2 : 1.5;
+        if (!act) ctx.setLineDash([4, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        var tag = '#' + liveN.id + ' · ' + liveN.kind;
+        ctx.font = '600 10.5px "Google Sans Code", monospace';
+        var tw = Math.ceil(ctx.measureText(tag).width) + 12;
+        var ty = Math.max(4, liveN.y - 22);
+        var tx = Math.min(w - tw - 4, Math.max(4, liveN.x));
+        rr(tx, ty, tw, 18, 5);
+        ctx.fillStyle = c.brand; ctx.fill();
+        ctx.fillStyle = '#141312';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tag, tx + 6, ty + 9.5);
+        ctx.restore();
+      }
     }
   }
 
@@ -840,6 +909,87 @@ ${FLEX_JS}
     }
     draw();
   }
+
+  function pushUndo() {
+    state.undoStack.push(state.source);
+    if (state.undoStack.length > 25) state.undoStack.shift();
+    if (undoBtn) undoBtn.disabled = state.undoStack.length === 0;
+  }
+
+  function openInspector(node) {
+    state.selectedNode = node;
+    if (!inspBar) return;
+    inspBar.hidden = false;
+    if (inspIdEl) inspIdEl.textContent = '#' + node.id;
+    if (inspKindEl) inspKindEl.textContent = node.kind;
+    if (inspValEl) { inspValEl.value = node.label; inspValEl.focus(); inspValEl.select(); }
+    draw();
+  }
+
+  function applyInspectorPatch() {
+    var node = state.selectedNode;
+    if (!node || !inspValEl) return;
+    var nextVal = inspValEl.value.trim();
+    if (!nextVal) return;
+    pushUndo();
+    var src = state.source;
+    if (node.kind === 'win') {
+      src = src.replace(new RegExp('(\\bwin\\s+#' + node.id + '\\s+)"[^"]*"'), '$1"' + nextVal.replace(/"/g, '') + '"');
+    } else if (node.id === 'deploy') {
+      src = src.replace(/(\\b(?:btn|b)\\s+#deploy\\s+)"[^"]*"/, '$1"' + nextVal.replace(/"/g, '') + '"');
+    } else if (node.kind === 'metric') {
+      var idx = parseInt(node.id.slice(1), 10) || 0, parts = nextVal.split('='), k = (parts[0] || 'Metric').trim(), v = (parts[1] || nextVal).trim();
+      var seen = 0;
+      src = src.replace(/\\bm\\s+"[^"]*"\\s+"[^"]*"/g, function (match) {
+        return (seen++ === idx) ? 'm "' + k.replace(/"/g, '') + '" "' + v.replace(/"/g, '') + '"' : match;
+      });
+    } else if (node.id === 'conc') {
+      var num = Math.max(1, Math.min(128, parseInt(nextVal, 10) || state.concurrency));
+      state.concurrency = num;
+      src = src.replace(/(\\bsl\\s+#conc\\s+"[^"]*"\\s+1\\.\\.128\\s+)\\d+/, '$1' + num);
+    } else if (node.id === 'target' && state.targets.indexOf(nextVal) >= 0) {
+      state.target = nextVal;
+    }
+    state.source = src;
+    state.selectedNode.label = nextVal;
+    state.logs.push({ kind: 'ok', text: 'patch #' + node.id + ' -> "' + nextVal + '" (0ms)' });
+    syncEditor();
+    draw();
+  }
+
+  if (inspectBtn) {
+    inspectBtn.addEventListener('click', function () {
+      state.inspect = !state.inspect;
+      inspectBtn.setAttribute('aria-pressed', String(state.inspect));
+      canvas.style.cursor = state.inspect ? 'crosshair' : 'default';
+      if (!state.inspect) {
+        state.hoverNode = null;
+        state.selectedNode = null;
+        if (inspBar) inspBar.hidden = true;
+      }
+      draw();
+    });
+  }
+  if (undoBtn) {
+    undoBtn.addEventListener('click', function () {
+      if (!state.undoStack.length) return;
+      state.source = state.undoStack.pop();
+      undoBtn.disabled = state.undoStack.length === 0;
+      syncEditor();
+      draw();
+    });
+  }
+  if (inspApplyBtn) inspApplyBtn.addEventListener('click', applyInspectorPatch);
+  if (inspValEl) inspValEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') applyInspectorPatch(); });
+  if (inspCloseBtn) inspCloseBtn.addEventListener('click', function () {
+    state.inspect = false;
+    state.hoverNode = null;
+    state.selectedNode = null;
+    if (inspectBtn) inspectBtn.setAttribute('aria-pressed', 'false');
+    if (inspBar) inspBar.hidden = true;
+    canvas.style.cursor = 'default';
+    draw();
+  });
 
   if (fmtBtn) {
     fmtBtn.addEventListener('click', function () {
@@ -879,6 +1029,17 @@ ${FLEX_JS}
   canvas.addEventListener('pointerdown', function (e) {
     var rect = canvas.getBoundingClientRect();
     var px = e.clientX - rect.left, py = e.clientY - rect.top;
+    if (state.inspect) {
+      for (var ni = state.nodes.length - 1; ni >= 0; ni--) {
+        var nd = state.nodes[ni];
+        if (px >= nd.x && px <= nd.x + nd.w && py >= nd.y && py <= nd.y + nd.h) {
+          focusWin(nd.winId);
+          openInspector(nd);
+          return;
+        }
+      }
+      return;
+    }
     // Interactive controls inside windows take priority (top-most first)
     for (var hi = state.hits.length - 1; hi >= 0; hi--) {
       var h = state.hits[hi];
@@ -908,6 +1069,18 @@ ${FLEX_JS}
   window.addEventListener('pointermove', function (e) {
     var rect = canvas.getBoundingClientRect();
     var px = e.clientX - rect.left, py = e.clientY - rect.top;
+    if (state.inspect) {
+      var found = null;
+      for (var ni = state.nodes.length - 1; ni >= 0; ni--) {
+        var nd = state.nodes[ni];
+        if (px >= nd.x && px <= nd.x + nd.w && py >= nd.y && py <= nd.y + nd.h) { found = nd; break; }
+      }
+      if ((found && (!state.hoverNode || found.id !== state.hoverNode.id)) || (!found && state.hoverNode)) {
+        state.hoverNode = found;
+        draw();
+      }
+      return;
+    }
     if (state.dragSlider && state.sliderRect) {
       var f = Math.max(0, Math.min(1, (px - state.sliderRect.x) / state.sliderRect.w));
       state.concurrency = Math.max(1, Math.min(128, Math.round(1 + f * 127)));
