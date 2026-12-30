@@ -13,7 +13,7 @@ body{padding:var(--fx-t) 0 0 var(--fx-l);height:100dvh;display:grid;grid-templat
 #cb-app code,#cb-app pre,#cb-app textarea,#cb-app #url{font-family:var(--mono);font-size:13px}
 #cb-app svg{display:block;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 
-#cb-app #top{display:flex;align-items:center;justify-content:space-between;gap:16px;height:52px;padding:0 16px;border-bottom:1px solid var(--line)}
+#cb-app #top{display:flex;align-items:center;justify-content:space-between;gap:16px;height:52px;padding-inline:var(--page-gutter,max(20px,calc((100vw - var(--page-max,1080px))/2 + 20px)));border-bottom:1px solid var(--line)}
 #cb-app #brand{display:flex;align-items:center;gap:10px;font-weight:600;white-space:nowrap}
 #cb-app #brand svg{width:26px;height:26px;stroke:none}
 #cb-app .seg{display:inline-flex;padding:3px;border-radius:8px;background:var(--deep);box-shadow:inset 0 0 0 1px var(--line)}

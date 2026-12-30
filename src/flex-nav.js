@@ -38,12 +38,14 @@ const ICON = {
   'https://spore.customer0.dev/acoyfellow/cosmic': '<circle cx="10" cy="10" r="2.5"/><circle cx="10" cy="3.5" r="1"/><circle cx="16" cy="7" r="1"/><circle cx="14.5" cy="15" r="1"/><circle cx="5.5" cy="15" r="1"/><circle cx="4" cy="7" r="1"/>',
   'https://github.com/acoyfellow/cosmic': '<circle cx="6" cy="4.5" r="2"/><circle cx="6" cy="15.5" r="2"/><circle cx="14.5" cy="7" r="2"/><path d="M6 6.5v7M14.5 9c0 3-5 2.5-8 4.8"/>',
 };
-const icon = (href) => `<svg class="fx-i" viewBox="0 0 20 20" aria-hidden="true">${ICON[href] || '<circle cx="10" cy="10" r="3"/>'}</svg>`;
+const SPORE_SVG = '<svg class="fx-i fx-fill" viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(-3.84, -3.84) scale(1.12)" fill="currentColor"><path d="M 31.08 7.02 A 25 25 0 1 0 56.73 35.68 A 19.5 19.5 0 0 1 31.08 7.02 Z"/><circle cx="38.2" cy="23.8" r="3.1"/><circle cx="47.4" cy="28.4" r="2.5"/><circle cx="45.2" cy="16.4" r="1.5"/></g></svg>';
+const GITHUB_SVG = '<svg class="fx-i fx-fill" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>';
+const icon = (href) => href === 'https://spore.customer0.dev/acoyfellow/cosmic' ? SPORE_SVG : href === 'https://github.com/acoyfellow/cosmic' ? GITHUB_SVG : `<svg class="fx-i" viewBox="0 0 20 20" aria-hidden="true">${ICON[href] || '<circle cx="10" cy="10" r="3"/>'}</svg>`;
 const MARK = '<svg class="fx-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 30A22 22 0 0 1 50 30H37A9 9 0 0 0 19 30Z" fill="currentColor"/><path d="M58 34A22 22 0 0 1 14 34H27A9 9 0 0 0 45 34Z" fill="var(--fx-brand)"/></svg>';
 const brand = `<a class="fx-brand" href="/" aria-label="cosmic home">${MARK}<span>cosmic</span></a>`;
 
 export const FLEX_CSS = `
-:root{--page-max:1080px;--fx-t:calc(48px + env(safe-area-inset-top));--fx-l:0px;--fx-g:12px;--fx-h1:25px;--fx-f:15px;--fx-row:44px;--fx-bg:#141312;--fx-card:#1b1a18;--fx-fg:#faf9f7;--fx-mut:#a8a29b;--fx-line:#302d2a;--fx-brand:#f38020;--fx-sans:"Google Sans Flex","Google Sans",system-ui,sans-serif;--fx-mono:"Google Sans Code",ui-monospace,Menlo,monospace;--fx-spring:linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 19.4%,1.047 21.8%,1.058 25%,1.05 28.5%,1.007 41%,.996 52%,1)}
+:root{--page-max:1080px;--page-gutter:max(20px, calc((100vw - var(--page-max)) / 2 + 20px));--fx-t:calc(48px + env(safe-area-inset-top));--fx-l:0px;--fx-g:12px;--fx-h1:25px;--fx-f:15px;--fx-row:44px;--fx-bg:#141312;--fx-card:#1b1a18;--fx-fg:#faf9f7;--fx-mut:#a8a29b;--fx-line:#302d2a;--fx-brand:#f38020;--fx-sans:"Google Sans Flex","Google Sans",system-ui,sans-serif;--fx-mono:"Google Sans Code",ui-monospace,Menlo,monospace;--fx-spring:linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 19.4%,1.047 21.8%,1.058 25%,1.05 28.5%,1.007 41%,.996 52%,1)}
 :root:is([data-mode=light],[data-theme=light]){--fx-bg:#faf9f7;--fx-card:#fff;--fx-fg:#141312;--fx-mut:#6b655f;--fx-line:#e6e1db}
 .fx-bar,.fx-side,.fx-side *,.fx-bar *{box-sizing:border-box}
 .fx-bar{position:fixed;inset:0 0 auto var(--fx-l);height:var(--fx-t);z-index:10003;display:flex;align-items:center;gap:4px;padding:env(safe-area-inset-top) calc(var(--fx-g) - 6px) 0 var(--fx-g);background:var(--fx-bg);border-bottom:1px solid var(--fx-line);color:var(--fx-fg);font:500 14px/1.2 var(--fx-sans)}
@@ -99,7 +101,12 @@ html.fx-open,.fx-open body{overflow:hidden}
 
 @media (min-width:780px){
 :root{--fx-t:calc(56px + env(safe-area-inset-top));--fx-l:0px;--fx-g:20px;--fx-h1:36px;--fx-row:40px;--fx-f:14px}
-.fx-bar{padding-inline:max(20px, calc((100vw - var(--page-max)) / 2 + 20px))}
+.fx-bar{padding-inline:var(--page-gutter)}
+body.fx-on #cb-app #top,body.fx-on header.top,body.fx-on>header:not(.fx-bar){padding-inline:var(--page-gutter)!important}
+body.fx-on .sb-wrap,body.fx-on #shell{max-width:var(--page-max)!important;margin-inline:auto!important;padding-inline:20px!important}
+body.fx-on header#head{padding-inline:0!important}
+body.fx-on .topbar{top:var(--fx-t)!important}
+body.fx-on .topbar-in{max-width:var(--page-max)!important;padding-inline:20px!important}
 .fx-bar .fx-page{display:none}
 .fx-top{display:flex;align-items:center;gap:4px;margin-left:18px}
 .fx-top a{position:relative;display:flex;align-items:center;min-height:44px;padding:0 11px;font-size:14px;color:var(--fx-mut);border-radius:10px;transition:color .15s}
@@ -213,7 +220,7 @@ export function flexNav({ path = '/', theme = false } = {}) {
 ${brand}<span class="fx-page">${esc(here && path !== '/lab' ? here.label : path === '/lab' ? 'Lab' : 'cosmic')}</span>
 <nav class="fx-top" aria-label="Primary">${FLEX_ROUTES.map((l) => `<a href="${esc(l.href)}"${cur(l)}>${esc(l.label)}</a>`).join('')}</nav>
 <div class="fx-end"><a class="fx-next" href="${esc(NEXT.href)}">Next site <b>${esc(NEXT.label)}</b><i aria-hidden="true">→</i></a>
-<a class="fx-btn fx-git" href="https://github.com/acoyfellow/cosmic" aria-label="cosmic on GitHub">${icon('https://github.com/acoyfellow/cosmic')}</a>
+<a class="fx-btn fx-spore" href="https://spore.customer0.dev/acoyfellow/cosmic" aria-label="cosmic on Spore" title="Spore repo">${SPORE_SVG}</a><a class="fx-btn fx-git" href="https://github.com/acoyfellow/cosmic" aria-label="cosmic on GitHub" title="GitHub repo">${GITHUB_SVG}</a>
 ${theme ? '<button class="fx-btn" id="lab-theme" type="button" aria-label="Toggle color theme"><svg class="fx-i" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 1 0 14Z" fill="currentColor"/></svg></button>' : ''}
 <button class="fx-btn fx-burger" id="fx-menu" type="button" aria-expanded="false" aria-controls="fx-side" aria-label="Open menu"><span><i></i><i></i></span></button></div>
 </header>

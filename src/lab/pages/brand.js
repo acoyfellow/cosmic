@@ -94,7 +94,7 @@ code,pre,.mono{font-family:var(--font-mono)}
 a{color:inherit;text-decoration:none}
 
 .topbar{position:sticky;top:0;z-index:20;height:64px;background:color-mix(in srgb,var(--canvas) 90%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);display:flex;align-items:center}
-.topbar-in{width:100%;max-width:1180px;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.topbar-in{width:100%;max-width:var(--page-max,1080px);margin:0 auto;padding:0 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .id{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:15px;letter-spacing:-.02em}
 .id span{color:var(--mut);font-weight:400}
 .nav{display:none;gap:4px}
