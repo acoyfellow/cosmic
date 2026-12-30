@@ -1666,18 +1666,34 @@ class World3D {
   }
 
   /** Upload or update a custom RGBA texture bound to uniform `name` in shaders (e.g. terrain.surface). */
-  setMap(name, pixels, w, h, { wrapX = true } = EMPTY) {
+  setMap(name, pixels, w, h, { wrapX = true, wrapY = false, mipmap = false, anisotropy = 0 } = EMPTY) {
     let entry = this.customMaps.get(name);
+    const gl = this.gl;
     if (!entry) {
       const texture = this.device.texture(w, h, pixels, true, wrapX);
-      entry = { pixels, w, h, wrapX, texture };
+      entry = { pixels, w, h, wrapX, wrapY, mipmap, anisotropy, texture };
       this.customMaps.set(name, entry);
     } else {
-      entry.pixels = pixels; entry.w = w; entry.h = h; entry.wrapX = wrapX;
-      const gl = this.gl;
+      entry.pixels = pixels; entry.w = w; entry.h = h; entry.wrapX = wrapX; entry.wrapY = wrapY; entry.mipmap = mipmap; entry.anisotropy = anisotropy;
       gl.bindTexture(gl.TEXTURE_2D, entry.texture);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
       this.device.setWrap(w, h, wrapX);
+    }
+    const pot = (w & (w - 1)) === 0 && (h & (h - 1)) === 0;
+    if (wrapY || mipmap || anisotropy > 0) {
+      gl.bindTexture(gl.TEXTURE_2D, entry.texture);
+      if (wrapY && pot) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      if (mipmap && pot) {
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      }
+      if (anisotropy > 0 && gl.getExtension) {
+        const ext = gl.getExtension("EXT_texture_filter_anisotropic") || gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
+        if (ext) {
+          const maxA = gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1;
+          gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(anisotropy, maxA));
+        }
+      }
     }
     this.uniforms[name] = entry.texture;
     return this;
