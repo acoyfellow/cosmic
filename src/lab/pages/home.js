@@ -67,8 +67,9 @@ const DEMO_SPEC = {
 const CSS = `
 .wc-card{margin-bottom:20px;overflow:hidden}
 .wc-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
-.wc-title{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
-.wc-pill{font-family:var(--font-mono);font-size:11px;color:var(--brand);padding:2px 8px;border:1px solid color-mix(in srgb,var(--brand) 38%,transparent);border-radius:999px}
+.wc-title{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.wc-title>span:first-child{white-space:nowrap}
+.wc-pill{font-family:var(--font-mono);font-size:11px;color:var(--brand);padding:2px 8px;border:1px solid color-mix(in srgb,var(--brand) 38%,transparent);border-radius:999px;white-space:nowrap}
 .wc-seg{display:inline-flex;gap:4px;padding:3px;border-radius:9px;background:var(--bg);border:1px solid var(--line)}
 .wc-seg button{border:0;background:transparent;color:var(--mut);font-family:var(--font-mono);font-size:12px;font-weight:600;padding:5px 12px;border-radius:6px;cursor:pointer;transition:background .15s,color .15s}
 .wc-seg button[aria-pressed="true"]{background:var(--brand);color:#141312}

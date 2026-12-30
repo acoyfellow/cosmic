@@ -611,7 +611,7 @@ export function appMain(host) {
   var W = window, D = document, ROOT = host && host.root ? host.root : D, HTML = host && host.rootEl ? host.rootEl : D.documentElement, BODY = host && host.rootEl ? host.rootEl : D.body;
   var PAL = {
     dark: { bg: '#141312', card: '#1c1a18', line: '#2e2a26', fg: '#f1ede6', mut: '#9a928a', acc: '#f38020', good: '#5fbf7f', bad: '#e0605a', warn: '#e0a93a', blue: '#8ab4f8', track: '#33302c' },
-    light: { bg: '#faf9f7', card: '#ffffff', line: '#e6e1da', fg: '#1c1a18', mut: '#6f6860', acc: '#f38020', good: '#2f8f4f', bad: '#c0392b', warn: '#b7791f', blue: '#2563eb', track: '#e6e1da' },
+    light: { bg: '#faf9f7', card: '#ffffff', line: '#e6e1da', fg: '#1c1a18', mut: '#6f6860', acc: '#f38020', good: '#2f8f4f', bad: '#c0392b', warn: '#b7791f', blue: '#2563eb', track: '#d4cfc7' },
   };
   var SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   var MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace';
@@ -622,7 +622,7 @@ export function appMain(host) {
   var st = { title: '', theme: 'dark', height: 0, renderer: 'canvas', spec: null, source: 'none', host: false, hostInfo: null, values: {}, live: {}, swarms: {}, pressed: null, drag: null, toast: '', toastT: 0, frames: 0, sent: [], w: 0, h: 0, reported: 0,
     fields: {}, focus: null, tables: {}, scenes: {}, calls: [], results: [], tdrag: null, orbit: null, pressCol: -1,
     bools: {}, choice: {}, tabs: {}, filters: {}, ease: {}, ctl: {}, ctxSent: [], submits: [], copied: [], copyT: {}, codeTok: {}, moving: false };
-  var ROW_H = 28, HEAD_H = 32, promo = null, promoEls = {}, lastCtx = '';
+  var ROW_H = 38, HEAD_H = 38, promo = null, promoEls = {}, lastCtx = '';
   var VALUED = { field: 1, textarea: 1, toggle: 1, select: 1, checkbox: 1, slider: 1 };
   var lay = null, specs = {}, raf = 0, anim = false, dpr = 1, rid = 0, pending = {};
 
@@ -654,7 +654,8 @@ export function appMain(host) {
     if (n.type === 'button') return n.shape === 'circle' ? (n.w || 42) : 44;
     if (n.type === 'swarm') return n.h || 180;
     if (n.type === 'field') return (n.label ? 20 : 0) + 44;
-    if (n.type === 'table' || n.type === 'scene3d') return (n.label ? 20 : 0) + (n.h || 260);
+    if (n.type === 'table') return (n.label ? 20 : 0) + (n.h || Math.min(260, HEAD_H + Math.max(1, (n.rows || []).length) * ROW_H + 2));
+    if (n.type === 'scene3d') return (n.label ? 20 : 0) + (n.h || 260);
     if (n.type === 'toggle') return 36;
     if (n.type === 'checkbox') return 30;
     if (n.type === 'select') return (n.label ? 20 : 0) + selRows(n, w) * 40 - 4;
@@ -851,9 +852,31 @@ export function appMain(host) {
     return c;
   }
   function toneC(t, P) { return t === 'good' ? P.good : t === 'bad' ? P.bad : t === 'warn' ? P.warn : t === 'mut' ? P.mut : P.acc; }
-  function selPer(n, w) { return Math.max(1, Math.min(n.options.length, Math.floor(w / 64))); }
-  function selRows(n, w) { return Math.ceil(n.options.length / selPer(n, w)); }
-  function selGeom(r, n) { var per = selPer(n, r.w), top = r.y + (n.label ? 20 : 0), sw = r.w / per, out = []; for (var i = 0; i < n.options.length; i++) out.push({ x: r.x + (i % per) * sw, y: top + Math.floor(i / per) * 40, w: sw, h: 36 }); return out; }
+  function selLayout(n, w) {
+    ctx.font = font(13, 500);
+    var opts = n.options || [], rows = [], cur = [], curW = 0, i;
+    for (i = 0; i < opts.length; i++) {
+      var ow = Math.max(54, Math.ceil(ctx.measureText(String(opts[i])).width + 22));
+      if (cur.length && curW + ow > w) { rows.push({ items: cur, tot: curW }); cur = []; curW = 0; }
+      cur.push({ i: i, w: ow }); curW += ow;
+    }
+    if (cur.length) rows.push({ items: cur, tot: curW });
+    return rows;
+  }
+  function selRows(n, w) { return Math.max(1, selLayout(n, w).length); }
+  function selGeom(r, n) {
+    var rows = selLayout(n, r.w), top = r.y + (n.label ? 20 : 0), out = new Array((n.options || []).length), ri, j;
+    for (ri = 0; ri < rows.length; ri++) {
+      var row = rows[ri], extra = Math.max(0, r.w - row.tot), x = r.x, scale = row.tot > r.w ? r.w / row.tot : 1;
+      for (j = 0; j < row.items.length; j++) {
+        var it = row.items[j];
+        var sw = row.tot > r.w ? it.w * scale : it.w + (extra * (it.w / row.tot));
+        out[it.i] = { x: x, y: top + ri * 40, w: sw, h: 36 };
+        x += sw;
+      }
+    }
+    return out;
+  }
   function tabGeom(r, n) {
     ctx.font = font(13, 650);
     var ws = [], tot = 0, i, x = r.x + 4, out = [];
@@ -1004,11 +1027,11 @@ export function appMain(host) {
     }
     if (n.type === 'slider') {
       var v = st.values[n.id], f = (v - n.min) / (n.max - n.min), tx = x + 9, tw = Math.max(10, w - 18), ty = y + 40;
-      ctx.textBaseline = 'top'; ctx.fillStyle = P.fg; ctx.font = font(13, 600); ctx.fillText(n.label, x, y + 4);
+      ctx.textBaseline = 'top'; ctx.fillStyle = P.fg; ctx.font = font(13, 500); ctx.fillText(n.label, x, y + 4);
       var vs = fmt(v, n.step) + (n.unit || ''); ctx.font = font(12.5, 500); ctx.fillStyle = P.mut; ctx.fillText(vs, x + w - ctx.measureText(vs).width, y + 4);
       rr(tx, ty - 3, tw, 6, 3); ctx.fillStyle = P.track; ctx.fill();
       rr(tx, ty - 3, Math.max(6, tw * f), 6, 3); ctx.fillStyle = P.acc; ctx.fill();
-      ctx.beginPath(); ctx.arc(tx + tw * f, ty, st.drag && st.drag.id === n.id ? 9.5 : 7.5, 0, Math.PI * 2); ctx.fillStyle = P.acc; ctx.fill();
+      ctx.beginPath(); ctx.arc(tx + tw * f, ty, st.drag && st.drag.id === n.id ? 8.5 : 6.5, 0, Math.PI * 2); ctx.fillStyle = P.acc; ctx.fill();
       return;
     }
     if (n.type === 'button') {
@@ -1116,10 +1139,10 @@ export function appMain(host) {
   }
   function drawSelect(r, n, P, dt) {
     var g = selGeom(r, n), ci = Math.max(0, n.options.indexOf(st.choice[n.id])), rows = selRows(n, r.w), i;
-    if (n.label) { ctx.textBaseline = 'top'; ctx.fillStyle = P.fg; ctx.font = font(13, 600); ctx.fillText(n.label, r.x, r.y + 2); }
+    if (n.label) { ctx.textBaseline = 'top'; ctx.fillStyle = P.fg; ctx.font = font(13, 500); ctx.fillText(n.label, r.x, r.y + 2); }
     for (i = 0; i < rows; i++) { rr(r.x + 0.5, g[0].y + i * 40 + 0.5, r.w - 1, 35, 10); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.stroke(); }
-    var sx = ease('sx:' + n.id, g[ci].x, dt, 0.3), sy = ease('sy:' + n.id, g[ci].y, dt, 0.3);
-    rr(sx + 3, sy + 3, g[ci].w - 6, 30, 8); ctx.fillStyle = P.acc; ctx.fill();
+    var sx = ease('sx:' + n.id, g[ci].x, dt, 0.3), sy = ease('sy:' + n.id, g[ci].y, dt, 0.3), swp = ease('sw:' + n.id, g[ci].w, dt, 0.3);
+    rr(sx + 3, sy + 3, Math.max(12, swp - 6), 30, 8); ctx.fillStyle = P.acc; ctx.fill();
     ctx.font = font(13, 600); ctx.textBaseline = 'middle';
     for (i = 0; i < g.length; i++) {
       var o = n.options[i], ow = ctx.measureText(o).width;
@@ -1157,7 +1180,7 @@ export function appMain(host) {
   function drawProgress(r, n, path, P, dt) {
     var pm = (typeof n.max === 'number' && n.max > 0) ? n.max : 100, pv = rxNum(n, n.value), f = clampN(pv / pm, 0, 1), k = ease('pg:' + path, f, dt, 0.001, 0), ty = r.y + (n.label ? 22 : 1);
     if (n.label) {
-      ctx.textBaseline = 'top'; ctx.fillStyle = P.fg; ctx.font = font(13, 600); ctx.fillText(n.label, r.x, r.y + 1);
+      ctx.textBaseline = 'top'; ctx.fillStyle = P.fg; ctx.font = font(13, 500); ctx.fillText(n.label, r.x, r.y + 1);
       var pc = Math.round(f * 100) + '%'; ctx.font = font(12.5, 500); ctx.fillStyle = P.mut; ctx.fillText(pc, r.x + r.w - ctx.measureText(pc).width, r.y + 1);
     }
     rr(r.x, ty, r.w, 8, 4); ctx.fillStyle = P.track; ctx.fill();

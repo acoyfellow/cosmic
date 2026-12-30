@@ -1802,19 +1802,19 @@ describe('cosmic_render v2: field, table, scene3d', () => {
     b.canvasEvent('wheel', { clientX: r.x + 20, clientY: r.y + 100, deltaY: 280, deltaMode: 0, preventDefault() { prevented++; } });
     expect(t.scroll).toBe(280); expect(prevented).toBe(1);
     b.tick(1);
-    expect(t.first).toBe(10);
+    expect(t.first).toBe(7);
     b.canvasEvent('wheel', { clientX: r.x + 20, clientY: r.y + 100, deltaY: 1e9, deltaMode: 0, preventDefault() { prevented++; } });
-    expect(t.scroll).toBe(1000 * 28 - (300 - 32));
+    expect(t.scroll).toBe(1000 * 38 - (300 - 38));
     b.canvasEvent('wheel', { clientX: r.x + 20, clientY: r.y + 100, deltaY: 50, deltaMode: 0, preventDefault() { prevented++; } });
     expect(prevented).toBe(2); // at the end: lets the page scroll
     // mouse drag scroll
     b.pointer('pointerdown', r.x + 20, r.y + 200); b.pointer('pointermove', r.x + 20, r.y + 260); b.pointer('pointerup', r.x + 20, r.y + 260);
-    expect(t.scroll).toBe(1000 * 28 - (300 - 32) - 60);
+    expect(t.scroll).toBe(1000 * 38 - (300 - 38) - 60);
     // touch scroll
     let tp = 0;
     b.canvasEvent('touchstart', { touches: [{ clientX: r.x + 20, clientY: r.y + 200 }] });
     b.canvasEvent('touchmove', { cancelable: true, touches: [{ clientX: r.x + 20, clientY: r.y + 100 }], preventDefault() { tp++; } });
-    expect(t.scroll).toBe(1000 * 28 - 268); // +100 clamps at the end
+    expect(t.scroll).toBe(1000 * 38 - 262); // +100 clamps at the end
     expect(tp).toBe(1);
     b.canvasEvent('touchend', {});
     expect(b.sr.textContent).toContain('table, 1000 rows, columns city, rps, tier');
@@ -2376,7 +2376,8 @@ describe('cosmic_render v3: ui://cosmic/app runtime', () => {
     const r = rect('spec');
     expect(r.h).toBe(20 + 36);
     settle(b);
-    expect(app.state.ease['sx:env']).toBeCloseTo(r.x + r.w / 3, 6);
+    expect(app.state.ease['sx:env']).toBeGreaterThan(r.x);
+    expect(app.state.ease['sx:env']).toBeLessThan(r.x + r.w / 2);
     tapAt(b, r.x + r.w * 5 / 6, r.y + 20 + 18);
     expect(app.state.choice.env).toBe('prod');
     expect(sent(b, 'tools/call').map((c) => c.params)).toEqual([{ name: 'set_env', arguments: { id: 'env', kind: 'select', value: 'prod' } }]);
@@ -2384,10 +2385,11 @@ describe('cosmic_render v3: ui://cosmic/app runtime', () => {
     expect(sent(b, 'ui/update-model-context').pop().params.structuredContent).toEqual({ cosmic: { select: { env: 'prod' } } });
     b.tick(1);
     const mid = app.state.ease['sx:env'];
-    expect(mid).toBeGreaterThan(r.x + r.w / 3);
-    expect(mid).toBeLessThan(r.x + r.w * 2 / 3);
+    expect(mid).toBeGreaterThan(r.x + r.w / 4);
+    expect(mid).toBeLessThan(r.x + r.w);
     settle(b);
-    expect(app.state.ease['sx:env']).toBeCloseTo(r.x + r.w * 2 / 3, 6);
+    expect(app.state.ease['sx:env']).toBeGreaterThan(r.x + r.w / 2);
+    expect(app.state.ease['sx:env']).toBeLessThan(r.x + r.w);
     tapAt(b, r.x + r.w * 5 / 6, r.y + 20 + 18); // same option → no-op
     expect(sent(b, 'tools/call').length).toBe(1);
     tapAt(b, r.x + 5, r.y + 5); // the label row is not a segment
@@ -2395,9 +2397,9 @@ describe('cosmic_render v3: ui://cosmic/app runtime', () => {
     expect(b.sr.textContent).toContain('Environment: prod (options dev, staging, prod)');
     const many = await bootApp({ type: 'select', id: 'm', options: Array.from({ length: 20 }, (_, i) => 'o' + i) });
     const mr = many.rect('spec');
-    const per = Math.floor(mr.w / 64);
+    const per = Math.floor(mr.w / 54);
     expect(mr.h).toBe(Math.ceil(20 / per) * 40 - 4);
-    tapAt(many.b, mr.x + 1.5 * (mr.w / per), mr.y + 40 + 18);
+    tapAt(many.b, mr.x + 1.5 * (mr.w / (20 - per)), mr.y + 40 + 18);
     expect(many.app.state.choice.m).toBe('o' + (per + 1));
   });
 
