@@ -1,3 +1,4 @@
+import { htmlToCosm } from './html2cosm.js';
 import { appRuntimeModuleSource, COSMIC_SKILL_MD } from './app-runtime.js';
 import { MARKS, COSMIC_FAVICON_SVG, COSMIC_MARK_SVG, COSMIC_WORDMARK_SVG } from './lab/pages/brand.js';
 export { TransfusionRoom } from './transfusion-room.js';
@@ -859,6 +860,24 @@ export default {
       return new Response('room unavailable', { status: 503 });
     }
     if (request.method === 'POST' && (p === '/attack/probe' || p === '/lab/attack/probe' || p === '/intent/generate')) return handleLab(request, env);
+    if (p === '/api/html2cosm' && request.method === 'POST') {
+      const ct = request.headers.get('content-type') || '';
+      let html = '', title = '', maxNodes = 120;
+      if (ct.includes('application/json')) {
+        const body = await request.json().catch(() => ({}));
+        html = String(body.html || '');
+        title = body.title ? String(body.title) : '';
+        if (Number.isFinite(Number(body.maxNodes))) maxNodes = Math.max(1, Math.min(300, Number(body.maxNodes)));
+      } else {
+        html = await request.text();
+      }
+      if (!html.trim()) return new Response(JSON.stringify({ ok: false, error: 'empty_html' }), { status: 400, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' } });
+      const out = htmlToCosm(html.slice(0, 512 * 1024), { title, maxNodes });
+      const spec = cosmToJson(out.cosm);
+      return new Response(JSON.stringify({ ok: true, cosm: out.cosm, spec, stats: out.stats }), {
+        headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store' },
+      });
+    }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('method not allowed', { status: 405, headers: { 'content-type': 'text/plain; charset=utf-8', allow: 'GET, HEAD', ...SEC } });
     const short = { 'cache-control': 'public, max-age=300' };
     // one page: the old standalone routes are clean 301s to their inline section on /
