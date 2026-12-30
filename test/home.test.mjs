@@ -30,9 +30,11 @@ test('GET / serves the decluttered homepage with strict CSP (zero unsafe-inline)
 
   // Bench tabs, Full COSM OS link, Format/Compact, byte count, OS controls, editor strip
   for (const needle of [
-    '>Hello World</button>',
-    '>3D World</button>',
-    '>COSM OS</button>',
+    '>COSM OS</span>',
+    'data-win="telemetry"',
+    'data-win="services"',
+    'data-win="controls"',
+    'data-win="term"',
     'href="/browser">Full COSM OS</a>',
     'id="hb-fmt"',
     'id="hb-bytes"',
