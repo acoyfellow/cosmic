@@ -162,7 +162,8 @@ test("SSE client backs off and caps retries on error; server sends retry directi
   const app = createCosmicApp({ title: "SSE Guard", cosm: "col\n  h \"ok\"" });
   const jsRes = await app.fetch(new Request("https://example.com/__cosmic/client.js"));
   const js = await jsRes.text();
-  assert.match(js, /MAX_SSE_FAILS = 5/);
+  assert.match(js, /MAX_SSE_FAILS = 5, MAX_QUICK_DROPS = 2/);
+  assert.match(js, /quickDrops >= MAX_QUICK_DROPS/);
   assert.match(js, /es\.onerror/);
   assert.match(js, /es\.close\(\)/);
   assert.match(js, /visibilitychange/);
@@ -173,5 +174,5 @@ test("SSE client backs off and caps retries on error; server sends retry directi
   const { value } = await reader.read();
   await reader.cancel();
   const firstChunk = new TextDecoder().decode(value);
-  assert.match(firstChunk, /^retry: 15000\ndata: /);
+  assert.match(firstChunk, /^retry: 60000\ndata: /);
 });

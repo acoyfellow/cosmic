@@ -267,23 +267,33 @@ export const APP_CLIENT_JS = `(() => {
   if (cmtIn) cmtIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendComment(); });
 
   if (root.dataset.live === '1' && typeof EventSource !== 'undefined') {
-    const MAX_SSE_FAILS = 5;
-    let es = null, sseFails = 0, sseTimer = null;
+    const MAX_SSE_FAILS = 5, MAX_QUICK_DROPS = 2;
+    let es = null, sseFails = 0, quickDrops = 0, sseTimer = null, openedAt = 0, gotRealEvent = false, disabled = false;
     const stopSse = () => {
       if (sseTimer) { clearTimeout(sseTimer); sseTimer = null; }
       if (es) { try { es.close(); } catch {} es = null; }
     };
     const connectSse = () => {
       stopSse();
-      if (document.hidden || sseFails >= MAX_SSE_FAILS) return;
+      if (disabled || document.hidden || sseFails >= MAX_SSE_FAILS) return;
+      openedAt = Date.now();
+      gotRealEvent = false;
       es = new EventSource('/__cosmic/events?route=' + encodeURIComponent(route));
-      es.onopen = () => { sseFails = 0; };
       es.onmessage = (ev) => {
-        sseFails = 0;
-        try { applyUpdate(JSON.parse(ev.data)); } catch {}
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg && msg.type !== 'connected') { gotRealEvent = true; sseFails = 0; quickDrops = 0; }
+          applyUpdate(msg);
+        } catch {}
       };
       es.onerror = () => {
+        const aliveMs = Date.now() - openedAt;
         stopSse();
+        if (aliveMs > 15000) { sseFails = 0; quickDrops = 0; }
+        if (!gotRealEvent && aliveMs < 5000) {
+          quickDrops++;
+          if (quickDrops >= MAX_QUICK_DROPS) { disabled = true; return; }
+        }
         sseFails++;
         if (sseFails >= MAX_SSE_FAILS || document.hidden) return;
         const delay = Math.min(60000, 3000 * Math.pow(2, sseFails - 1));
@@ -292,7 +302,7 @@ export const APP_CLIENT_JS = `(() => {
     };
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) stopSse();
-      else if (sseFails < MAX_SSE_FAILS) connectSse();
+      else if (!disabled && sseFails < MAX_SSE_FAILS) connectSse();
     });
     window.addEventListener('pagehide', stopSse);
     connectSse();
@@ -464,7 +474,7 @@ ${embedScript}
             const send = (chunk) => controller.enqueue(encoder.encode(chunk));
             listeners.add(send);
             cleanup = () => listeners.delete(send);
-            send(`retry: 15000\ndata: ${JSON.stringify({ type: 'connected', rev })}\n\n`);
+            send(`retry: 60000\ndata: ${JSON.stringify({ type: 'connected', rev })}\n\n`);
           },
           cancel() {
             if (cleanup) cleanup();
