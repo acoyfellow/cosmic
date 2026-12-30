@@ -477,12 +477,18 @@ float s0Noise(vec3 x) {
     mix(mix(s0Hash(i+vec3(0,0,1)), s0Hash(i+vec3(1,0,1)), f.x),
         mix(s0Hash(i+vec3(0,1,1)), s0Hash(i+vec3(1,1,1)), f.x), f.y), f.z);
 }
+float s0Fbm(vec3 p) {
+  return s0Noise(p) * 0.65 + s0Noise(p * 2.3) * 0.35;
+}
 vec3 s0PerturbNormal(vec3 N, vec3 worldPos, float freq, float amp) {
+  if (amp <= 0.0001) return N;
   float e = 0.025;
-  float n0 = s0Noise(worldPos * freq) * 0.65 + s0Noise(worldPos * freq * 2.3) * 0.35;
-  float nx = s0Noise((worldPos + vec3(e,0,0)) * freq) - n0;
-  float ny = s0Noise((worldPos + vec3(0,e,0)) * freq) - n0;
-  float nz = s0Noise((worldPos + vec3(0,0,e)) * freq) - n0;
+  vec3 p = worldPos * freq;
+  float de = e * freq;
+  float n0 = s0Fbm(p);
+  float nx = s0Fbm(p + vec3(de, 0.0, 0.0)) - n0;
+  float ny = s0Fbm(p + vec3(0.0, de, 0.0)) - n0;
+  float nz = s0Fbm(p + vec3(0.0, 0.0, de)) - n0;
   return normalize(N - vec3(nx, ny, nz) * (amp / e));
 }
 vec3 s0ShadeOrganic(vec3 albedo, vec3 N, vec3 V, vec3 L, float ao, float rough) {
@@ -665,7 +671,7 @@ void main() {
   vec3 color = vColor;
   float glow = vLook.x, gloss = vLook.y, material = vLook.z, sway = vLook.w;
   surface(vPos, n, color, glow, gloss, material);
-  if (uPbr.z > .5 && uPbr.y > 0.) n = s0PerturbNormal(n, vPos, uPbr.x, uPbr.y);
+  if (uPbr.z > .5 && uPbr.y > 0.) { float pbrFade = 1. - smoothstep(25., 140., length(camera - vPos)); if (pbrFade > .001) n = s0PerturbNormal(n, vPos, uPbr.x, uPbr.y * pbrFade); }
   float sunV = shadow(vPos, n);
   vec3 litC = uPbr.z > .5 ? mix(s0ShadeOrganic(color, n, normalize(camera - vPos), sunDir, vAo, uPbr.w), shade(color, n, vPos, sunV, gloss * .9, .15) * vAo, .25) * (.45 + .55 * sunV) : shade(color, n, vPos, sunV, gloss * .9, .15) * vAo;
   gl_FragColor = encode(addFog(litC + color * glow * (1. + 2.2 * glow), vPos));
@@ -702,7 +708,7 @@ varying float vAo;
 uniform vec4 uPbr;
 void main() {
   vec3 n = normalize(vNormal);
-  if (uPbr.z > .5 && uPbr.y > 0.) n = s0PerturbNormal(n, vPos, uPbr.x, uPbr.y);
+  if (uPbr.z > .5 && uPbr.y > 0.) { float pbrFade = 1. - smoothstep(25., 140., length(camera - vPos)); if (pbrFade > .001) n = s0PerturbNormal(n, vPos, uPbr.x, uPbr.y * pbrFade); }
   float glow = vLook.x, sunV = shadow(vPos, n);
   vec3 litC = uPbr.z > .5 ? mix(s0ShadeOrganic(vColor, n, normalize(camera - vPos), sunDir, vAo, uPbr.w), shade(vColor, n, vPos, sunV, vLook.y * .9, .15) * vAo, .25) * (.45 + .55 * sunV) : shade(vColor, n, vPos, sunV, vLook.y * .9, .15) * vAo;
   gl_FragColor = encode(addFog(litC + vColor * glow * (1. + 2.2 * glow), vPos));
@@ -718,7 +724,7 @@ uniform vec4 uPbr;
 void main() {
   vec3 n = normalize(vNormal);
   if (!gl_FrontFacing && dot(n, camera - vPos) < 0.) n = -n;
-  if (uPbr.z > .5 && uPbr.y > 0.) n = s0PerturbNormal(n, vPos, uPbr.x, uPbr.y);
+  if (uPbr.z > .5 && uPbr.y > 0.) { float pbrFade = 1. - smoothstep(25., 140., length(camera - vPos)); if (pbrFade > .001) n = s0PerturbNormal(n, vPos, uPbr.x, uPbr.y * pbrFade); }
   float sunV = shadow(vPos, n);
   vec3 o = uPbr.z > .5 ? mix(s0ShadeOrganic(vColor, n, normalize(camera - vPos), sunDir, vAo, uPbr.w), shade(vColor, n, vPos, sunV, vLook.y, .2) * vAo, .25) * (.45 + .55 * sunV) : shade(vColor, n, vPos, sunV, vLook.y, .2) * vAo;
   o += vColor * vLook.x * (.6 + night * 1.5);

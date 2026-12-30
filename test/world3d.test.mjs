@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import worker from '../src/index.js';
 import {
-  Frame, GRASS_FLOATS, INSTANCE_FLOATS, InstanceBuffer, MESH_FLOATS, createOvalMesh, createRoundedBoxMesh, createTerrainMesh, createWorld3D,
+  Frame, GRASS_FLOATS, PBR_MICRO_NORMAL_GLSL, INSTANCE_FLOATS, InstanceBuffer, MESH_FLOATS, createOvalMesh, createRoundedBoxMesh, createTerrainMesh, createWorld3D,
   limbBasis, lookAt, mulMat4, ortho, perspective, pushLimb, pushSolid, scatterGrass, sunAt, toLinear,
 } from '../src/world3d.js';
 
@@ -1022,4 +1022,14 @@ test("s0-morph PBR micro-normal, s0ShadeOrganic, and optional crevice AO (aAo)",
   assert.ok(src.includes("attribute float aAo;"));
   assert.ok(src.includes("uniform vec4 uPbr;"));
   assert.equal(typeof createWorld3D, "function");
+});
+
+test("s0PerturbNormal uses matching s0Fbm octaves and distance fade on all uPbr call sites", () => {
+  assert.match(PBR_MICRO_NORMAL_GLSL, /float s0Fbm\(vec3 p\)/);
+  assert.match(PBR_MICRO_NORMAL_GLSL, /float n0 = s0Fbm\(p\);/);
+  assert.match(PBR_MICRO_NORMAL_GLSL, /float nx = s0Fbm\(p \+ vec3\(de, 0\.0, 0\.0\)\) - n0;/);
+  assert.match(PBR_MICRO_NORMAL_GLSL, /if \(amp <= 0\.0001\) return N;/);
+  const src = read("world3d.js");
+  const fades = src.match(/float pbrFade = 1\. - smoothstep\(25\., 140\., length\(camera - vPos\)\);/g) || [];
+  assert.equal(fades.length, 3);
 });
