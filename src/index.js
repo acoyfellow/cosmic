@@ -1,3 +1,5 @@
+import { mcpToolsToCosm } from './mcp2cosm.js';
+import { lintCosm, diffCosm } from './cosm-check.js';
 import { htmlToCosm } from './html2cosm.js';
 import { appRuntimeModuleSource, COSMIC_SKILL_MD } from './app-runtime.js';
 import { MARKS, COSMIC_FAVICON_SVG, COSMIC_MARK_SVG, COSMIC_WORDMARK_SVG } from './lab/pages/brand.js';
@@ -860,6 +862,30 @@ export default {
       return new Response('room unavailable', { status: 503 });
     }
     if (request.method === 'POST' && (p === '/attack/probe' || p === '/lab/attack/probe' || p === '/intent/generate')) return handleLab(request, env);
+    if (p === '/api/mcp2cosm' && request.method === 'POST') {
+      const body = await request.json().catch(() => ({}));
+      const tools = Array.isArray(body.tools) ? body.tools : Array.isArray(body?.result?.tools) ? body.result.tools : [];
+      if (!tools.length) return new Response(JSON.stringify({ ok: false, error: 'empty_tools' }), { status: 400, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' } });
+      const out = mcpToolsToCosm(tools, { title: body.title ? String(body.title) : '' });
+      const spec = cosmToJson(out.cosm);
+      const lint = lintCosm(out.cosm);
+      return new Response(JSON.stringify({ ok: true, cosm: out.cosm, spec, lint, stats: out.stats }), {
+        headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store' },
+      });
+    }
+    if (p === '/api/cosm/lint' && request.method === 'POST') {
+      const ct = request.headers.get('content-type') || '';
+      const src = ct.includes('application/json') ? String((await request.json().catch(() => ({}))).cosm || '') : await request.text();
+      return new Response(JSON.stringify(lintCosm(src)), {
+        headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store' },
+      });
+    }
+    if (p === '/api/cosm/diff' && request.method === 'POST') {
+      const body = await request.json().catch(() => ({}));
+      return new Response(JSON.stringify({ ok: true, ...diffCosm(String(body.before || ''), String(body.after || '')) }), {
+        headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store' },
+      });
+    }
     if (p === '/api/html2cosm' && request.method === 'POST') {
       const ct = request.headers.get('content-type') || '';
       let html = '', title = '', maxNodes = 120;

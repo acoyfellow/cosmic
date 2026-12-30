@@ -28,7 +28,7 @@ test('htmlToCosm converts a full HTML form with auto-wired submit=[...] and roun
   const res = htmlToCosm(html);
   assert.ok(res.cosm.includes('h "Deploy Worker" size=24'));
   assert.ok(res.cosm.includes('in #svc "Service name" placeholder="edge-api"'));
-  assert.ok(res.cosm.includes('sl #conc "Concurrency" 1..128 64'));
+  assert.ok(res.cosm.includes('sld #conc "Concurrency" 1..128 64'));
   assert.ok(res.cosm.includes('tgl #live "Auto-refresh" on'));
   assert.ok(res.cosm.includes('sel #env "Environment" "dev|prod" value="prod"'));
   assert.ok(res.cosm.includes('btn #ship-now "Ship now" primary submit=[svc,conc,live,env]'));

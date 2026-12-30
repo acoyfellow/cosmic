@@ -230,7 +230,7 @@ export function htmlToCosm(html, opts = {}) {
       const min = Number.isFinite(Number(a.min)) && a.min !== '' ? Number(a.min) : 0;
       const max = Number.isFinite(Number(a.max)) && a.max !== '' ? Number(a.max) : 100;
       const val = Number.isFinite(Number(a.value)) && a.value !== '' ? Number(a.value) : Math.round((min + max) / 2);
-      emit(indent, `sl #${id} ${q(rawLabel || id)} ${min}..${max} ${val}`);
+      emit(indent, `sld #${id} ${q(rawLabel || id)} ${min}..${max} ${val}`);
       return;
     }
 
