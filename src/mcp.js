@@ -881,7 +881,7 @@ export function appMain(host) {
     specs[path] = n;
     if (n.type === 'row' || n.type === 'col') {
       var kids = (n.children || []).map(function (k, i) { return build(k, path + '.' + i); });
-      var p = { id: path, gap: n.gap == null ? 12 : n.gap, pad: n.pad || 0 };
+      var p = { id: path, gap: n.gap == null ? 12 : n.gap, pad: n.pad != null ? n.pad : (n.card ? 14 : 0) };
       if (n.grow != null) p.grow = n.grow;
       if (n.w != null) p.w = n.w;
       if (n.type === 'row') { p.stackBelow = n.stackBelow == null ? 480 : n.stackBelow; var allCards = (n.children || []).length > 1 && (n.children || []).every(function (k) { return k && ((k.type === 'col' && k.card) || k.type === 'metric'); }); p.align = allCards ? 'stretch' : 'start'; return row(p, kids); }
@@ -1005,10 +1005,10 @@ export function appMain(host) {
     if (n.type === 'slider') {
       var v = st.values[n.id], f = (v - n.min) / (n.max - n.min), tx = x + 9, tw = Math.max(10, w - 18), ty = y + 40;
       ctx.textBaseline = 'top'; ctx.fillStyle = P.fg; ctx.font = font(13, 600); ctx.fillText(n.label, x, y + 4);
-      var vs = fmt(v, n.step) + (n.unit || ''); ctx.font = font(13, 600, true); ctx.fillStyle = P.acc; ctx.fillText(vs, x + w - ctx.measureText(vs).width, y + 4);
+      var vs = fmt(v, n.step) + (n.unit || ''); ctx.font = font(12.5, 500); ctx.fillStyle = P.mut; ctx.fillText(vs, x + w - ctx.measureText(vs).width, y + 4);
       rr(tx, ty - 3, tw, 6, 3); ctx.fillStyle = P.track; ctx.fill();
       rr(tx, ty - 3, Math.max(6, tw * f), 6, 3); ctx.fillStyle = P.acc; ctx.fill();
-      ctx.beginPath(); ctx.arc(tx + tw * f, ty, st.drag && st.drag.id === n.id ? 10 : 8, 0, Math.PI * 2); ctx.fillStyle = P.fg; ctx.fill(); ctx.strokeStyle = P.acc; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(tx + tw * f, ty, st.drag && st.drag.id === n.id ? 9.5 : 7.5, 0, Math.PI * 2); ctx.fillStyle = P.acc; ctx.fill();
       return;
     }
     if (n.type === 'button') {
@@ -1158,15 +1158,17 @@ export function appMain(host) {
     var pm = (typeof n.max === 'number' && n.max > 0) ? n.max : 100, pv = rxNum(n, n.value), f = clampN(pv / pm, 0, 1), k = ease('pg:' + path, f, dt, 0.001, 0), ty = r.y + (n.label ? 22 : 1);
     if (n.label) {
       ctx.textBaseline = 'top'; ctx.fillStyle = P.fg; ctx.font = font(13, 600); ctx.fillText(n.label, r.x, r.y + 1);
-      var pc = Math.round(f * 100) + '%'; ctx.font = font(12, 600, true); ctx.fillStyle = toneC(n.tone, P); ctx.fillText(pc, r.x + r.w - ctx.measureText(pc).width, r.y + 2);
+      var pc = Math.round(f * 100) + '%'; ctx.font = font(12.5, 500); ctx.fillStyle = P.mut; ctx.fillText(pc, r.x + r.w - ctx.measureText(pc).width, r.y + 1);
     }
     rr(r.x, ty, r.w, 8, 4); ctx.fillStyle = P.track; ctx.fill();
     if (k > 0) { rr(r.x, ty, Math.max(8, r.w * k), 8, 4); ctx.fillStyle = toneC(n.tone, P); ctx.fill(); }
   }
   function drawBadge(r, n, P) {
-    var bt = rxStr(n, n.text); ctx.font = font(12, 700); var c = toneC(n.tone, P), bw = Math.min(r.w, ctx.measureText(bt).width + 22);
-    rr(r.x + 0.5, r.y + 0.5, bw - 1, 23, 12); ctx.globalAlpha = 0.16; ctx.fillStyle = c; ctx.fill(); ctx.globalAlpha = 0.7; ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1;
-    ctx.fillStyle = c; ctx.textBaseline = 'middle'; ctx.fillText(bt, r.x + 11, r.y + 12.5);
+    var bt = rxStr(n, n.text); ctx.font = font(11.5, 700); var c = toneC(n.tone, P), bw = Math.min(r.w, ctx.measureText(bt).width + 20);
+    var isMut = n.tone === 'mut';
+    rr(r.x, r.y + 1, bw, 22, 11); ctx.fillStyle = isMut ? P.track : c; ctx.fill();
+    ctx.fillStyle = isMut ? P.fg : (n.tone === 'bad' ? '#ffffff' : '#141312');
+    ctx.textBaseline = 'middle'; ctx.fillText(bt, r.x + 10, r.y + 12);
   }
   var KW_BASE = 'const let var function return if else for while do break continue new class extends ' + 'IMPORT EXPORT'.toLowerCase() + ' from default async await try catch finally throw typeof instanceof in of this null undefined true false switch case yield delete void';
   var KW = { js: KW_BASE, ts: KW_BASE + ' interface type enum implements public private protected readonly as declare namespace keyof any number string boolean never unknown satisfies',
@@ -1413,12 +1415,12 @@ export function appMain(host) {
     if (n.label) { ctx.textBaseline = 'top'; ctx.fillStyle = P.mut; ctx.font = font(12, 600); ctx.fillText(n.label + (t.fq ? ' \u00b7 ' + ord.length + ' / ' + n.rows.length : ''), r.x, r.y); }
     rr(b.x, b.y, b.w, b.h, 12); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.stroke();
     ctx.save(); rr(b.x, b.y, b.w, b.h, 12); ctx.clip();
-    ctx.fillStyle = P.track; ctx.globalAlpha = 0.45; ctx.fillRect(b.x, b.y, b.w, HEAD_H); ctx.globalAlpha = 1;
+    ctx.fillStyle = P.card; ctx.fillRect(b.x, b.y, b.w, HEAD_H);
     var bodyY = b.y + HEAD_H, bodyH = b.h - HEAD_H - (maxX > 0 ? 8 : 0), max = tableMax(t, b);
     t.scroll = clampN(t.scroll, 0, max);
     var first = Math.floor(t.scroll / ROW_H), last = Math.min(ord.length, Math.ceil((t.scroll + bodyH) / ROW_H));
     t.first = first; t.last = last;
-    for (ri = first; ri < last; ri++) if (ri % 2) { ctx.fillStyle = P.track; ctx.globalAlpha = 0.22; ctx.fillRect(b.x, bodyY + ri * ROW_H - t.scroll, b.w, ROW_H); ctx.globalAlpha = 1; }
+    for (ri = first; ri < last; ri++) if (ri > first) { ctx.fillStyle = P.line; ctx.globalAlpha = 0.45; ctx.fillRect(b.x, bodyY + ri * ROW_H - t.scroll, b.w, 1); ctx.globalAlpha = 1; }
     ctx.textBaseline = 'middle';
     var curX = b.x - t.scrollX;
     for (c = 0; c < nc; c++) {
@@ -1431,14 +1433,14 @@ export function appMain(host) {
         return str.length > 0 && /^[+-]?\d/.test(str);
       });
       ctx.save(); ctx.beginPath(); ctx.rect(Math.max(b.x, cx + 6), b.y, Math.max(0, cw - 12), b.h); ctx.clip();
-      ctx.font = font(11, 700); ctx.fillStyle = t.col === c ? P.acc : P.mut;
-      var hTxt = String(cols[c]).toUpperCase() + (t.col === c ? (t.dir > 0 ? ' \u25b2' : ' \u25bc') : '');
+      ctx.font = font(12.5, 600); ctx.fillStyle = P.fg;
+      var hTxt = String(cols[c]) + (t.col === c ? (t.dir > 0 ? ' \u25b2' : ' \u25bc') : '');
       var hFit = fitCell(hTxt, Math.max(24, cw - 16));
       ctx.fillText(hFit, colNum ? cx + cw - 10 - ctx.measureText(hFit).width : cx + 8, b.y + HEAD_H / 2);
       ctx.beginPath(); ctx.rect(Math.max(b.x, cx + 6), bodyY, Math.max(0, cw - 12), bodyH); ctx.clip();
       for (ri = first; ri < last; ri++) {
         var v = n.rows[ord[ri]][c], sv = fmtCell(v), ry = bodyY + ri * ROW_H - t.scroll + ROW_H / 2;
-        ctx.font = colNum ? font(12.5, 500, true) : font(13, 400); ctx.fillStyle = P.fg;
+        ctx.font = font(13, 400); ctx.fillStyle = P.fg;
         var fitted = fitCell(sv, Math.max(24, cw - 16));
         ctx.fillText(fitted, colNum ? cx + cw - 10 - ctx.measureText(fitted).width : cx + 8, ry);
       }
