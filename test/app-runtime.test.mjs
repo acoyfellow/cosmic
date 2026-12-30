@@ -146,3 +146,14 @@ test('jsonToCosm is lossless for bar, select, tabs, and btn submit=[...] and cos
     assert.ok(html.includes(needle), 'SSR missing ' + needle);
   }
 });
+
+test('COSMIC_SKILL_MD includes 23-primitive cheatsheet and cold-start bun --watch (no scripts/dev.mjs)', async () => {
+  const { COSMIC_SKILL_MD } = await import('../src/app-runtime.js');
+  assert.ok(COSMIC_SKILL_MD.includes('Exact Syntax Cheatsheet'), 'missing cheatsheet heading');
+  assert.ok(COSMIC_SKILL_MD.includes('curl -sO https://cosmic.customer0.dev/app.js'), 'missing curl -sO');
+  assert.ok(COSMIC_SKILL_MD.includes('bun --watch -e'), 'missing bun --watch dev loop');
+  assert.ok(COSMIC_SKILL_MD.includes('bar #share'), 'missing bar syntax');
+  assert.ok(COSMIC_SKILL_MD.includes('spk #lat'), 'missing spk syntax');
+  assert.ok(COSMIC_SKILL_MD.includes('code #src lang=js code='), 'missing code syntax');
+  assert.ok(!COSMIC_SKILL_MD.includes('scripts/dev.mjs'), 'stale scripts/dev.mjs must not appear');
+});

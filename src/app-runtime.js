@@ -141,23 +141,24 @@ export const APP_CLIENT_JS = `(() => {
     if (!data) return;
     if (data.html && ssr) ssr.innerHTML = data.html;
     if (host) {
-      if (typeof data.patch === 'string' && typeof host.patch === 'function') host.patch(data.patch);
-      else if (typeof data.cosm === 'string') host.setAttribute('cosm', data.cosm);
+      if (data.spec && typeof data.spec === 'object') host.setAttribute('spec', JSON.stringify(data.spec));
+      if (typeof data.cosm === 'string') host.setAttribute('cosm', data.cosm);
     }
   }
 
   function collectSsrValues() {
     const values = {};
-    if (!ssrEl) return values;
-    ssrEl.querySelectorAll('input[id], textarea[id], select[id]').forEach((el) => {
+    if (!ssr) return values;
+    ssr.querySelectorAll('input[id], textarea[id], select[id]').forEach((el) => {
       values[el.id] = el.type === 'checkbox' ? !!el.checked : el.value;
     });
     return values;
   }
 
+  let lastActionKey = '';
+  let lastActionTs = 0;
   function normalizeCanvasAction(d) {
     if (!d || typeof d !== 'object') return null;
-    if (d.type === 'my-ax:artifact-submit') return null; // avoid double fire alongside ui/message
     // 1. Structured cosmic metadata attached by ui/message
     const cm = d.params && d.params.cosmic;
     if (cm && cm.id) {
@@ -166,8 +167,10 @@ export const APP_CLIENT_JS = `(() => {
         : (cm.value !== undefined ? { [cm.id]: cm.value } : {});
       return { id: cm.id, values: vals };
     }
-    // 2. MCP ui/message text payload (JSON submit or text fallback)
-    const txt = d.params && Array.isArray(d.params.content) && d.params.content[0] && d.params.content[0].text;
+    // 2. MCP ui/message OR my-ax:artifact-submit text payload (JSON submit or text fallback)
+    const txt = (d.type === 'my-ax:artifact-submit' && typeof d.value === 'string')
+      ? d.value
+      : (d.params && Array.isArray(d.params.content) && d.params.content[0] && d.params.content[0].text);
     if (typeof txt === 'string') {
       const trimmed = txt.trim();
       if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
@@ -176,21 +179,21 @@ export const APP_CLIENT_JS = `(() => {
           if (parsed && parsed.id) return { id: parsed.id, values: parsed.values || {} };
         } catch {}
       }
-      const mSet = trimmed.match(/^cosmic:\s+set\s+.*?\(([^)]+)\)\s+to\s+([\s\S]+)$/i);
+      const mSet = trimmed.match(/^cosmic:\\s+set\\s+.*?\\(([^)]+)\\)\\s+to\\s+([\\s\\S]+)$/i);
       if (mSet) {
         const rawV = mSet[2].trim();
-        const val = rawV === 'true' || rawV === 'on' ? true : rawV === 'false' || rawV === 'off' ? false : (/^[+-]?\d+(\.\d+)?$/.test(rawV) ? Number(rawV) : rawV);
+        const val = rawV === 'true' || rawV === 'on' ? true : rawV === 'false' || rawV === 'off' ? false : (/^[+-]?\\d+(\\.\\d+)?$/.test(rawV) ? Number(rawV) : rawV);
         return { id: mSet[1], values: { [mSet[1]]: val } };
       }
-      const mTap = trimmed.match(/^cosmic:\s+(?:tapped|switched|selected|submitted|changed)\s+.*?\(([^)]+)\)/i);
+      const mTap = trimmed.match(/^cosmic:\\s+(?:tapped|switched|selected|submitted|changed)\\s+.*?\\(([^)]+)\\)/i);
       if (mTap) return { id: mTap[1], values: {} };
       const mHash = trimmed.match(/#([a-zA-Z0-9_-]+)/);
       if (mHash) return { id: mHash[1], values: { text: trimmed } };
-      const mKind = trimmed.match(/^(?:cosmic\s+)?(?:button|slider|toggle|checkbox|select|field|textarea|tab)\s+([a-zA-Z0-9_-]+)/i);
+      const mKind = trimmed.match(/^(?:cosmic\\s+)?(?:button|slider|toggle|checkbox|select|field|textarea|tab)\\s+([a-zA-Z0-9_-]+)/i);
       if (mKind) return { id: mKind[1], values: { text: trimmed } };
     }
     // 3. Direct event object { id, value, values }
-    if (d.id && !/^cosmic-\d+$/.test(String(d.id))) {
+    if (d.id && !/^cosmic-\\d+$/.test(String(d.id))) {
       const vals = d.values && typeof d.values === 'object'
         ? d.values
         : (d.value !== undefined ? { [d.id]: d.value } : {});
@@ -208,7 +211,13 @@ export const APP_CLIENT_JS = `(() => {
   if (host) {
     host.addEventListener('cosmic:action', (e) => {
       const norm = normalizeCanvasAction(e.detail);
-      if (norm) dispatchAction(norm.id, norm.values);
+      if (!norm) return;
+      const key = norm.id + ':' + JSON.stringify(norm.values || {});
+      const now = Date.now();
+      if (key === lastActionKey && now - lastActionTs < 80) return;
+      lastActionKey = key;
+      lastActionTs = now;
+      dispatchAction(norm.id, norm.values);
     });
   }
 
@@ -338,7 +347,7 @@ export function createCosmicApp(config = {}) {
         }).join('')}</nav>`
       : '';
     const embedTag = defaultRenderer !== 'ssr'
-      ? `<cosmic-app id="ca-live" renderer="${esc(defaultRenderer)}" theme="${esc(defaultTheme)}" cosm="${esc(cosmStr)}" hidden></cosmic-app>`
+      ? `<cosmic-app id="ca-live" renderer="${esc(defaultRenderer)}" theme="${esc(defaultTheme)}" spec="${esc(JSON.stringify(spec))}" cosm="${esc(cosmStr)}" hidden></cosmic-app>`
       : '';
     const embedScript = defaultRenderer !== 'ssr'
       ? `<script type="module" src="${esc(assetOrigin)}/embed.js"></script>`
@@ -481,8 +490,8 @@ ${embedScript}
         rev++;
         const html = cosmToHtml(nextSpec);
         const nextCosm = jsonToCosm(nextSpec);
-        broadcast(routePath, { type: 'comment', comment: entry, patch: patchStr, cosm: nextCosm, html });
-        return new Response(JSON.stringify({ ok: true, comment: entry, rev, patch: patchStr, cosm: nextCosm, html }), {
+        broadcast(routePath, { type: 'comment', comment: entry, patch: patchStr, spec: nextSpec, cosm: nextCosm, html });
+        return new Response(JSON.stringify({ ok: true, comment: entry, rev, patch: patchStr, spec: nextSpec, cosm: nextCosm, html }), {
           headers: { 'content-type': 'application/json; charset=utf-8', ...baseHeaders },
         });
       }
@@ -560,7 +569,7 @@ ${embedScript}
         liveCosm.set(routePath, nextCosm);
         rev++;
         const html = cosmToHtml(nextSpec);
-        broadcast(routePath, { type: 'patch', patch: patchStr, cosm: nextCosm, html });
+        broadcast(routePath, { type: 'patch', patch: patchStr, spec: nextSpec, cosm: nextCosm, html });
         return new Response(JSON.stringify({ ok: true, rev, patch: patchStr, spec: nextSpec, cosm: nextCosm, html }), {
           headers: { 'content-type': 'application/json; charset=utf-8', ...baseHeaders },
         });
@@ -653,12 +662,42 @@ col
 });
 \`\`\`
 
-## 3. All 23 COSM/2 Primitives
+## 3. All 23 COSM/2 Primitives (Exact Syntax Cheatsheet)
 
-- **Layout:** \`col\`, \`row\`, \`tabs\`, \`divider\` (\`hr\`)
-- **Typography & Data:** \`h\` (heading), \`t\` (text), \`m\` (metric), \`b\` (badge), \`kv\`, \`code\`, \`table\`, \`bar\`, \`prog\` (progress), \`spark\` (sparkline)
-- **Inputs & Actions:** \`btn\` (primary|ghost|danger), \`tgl\` (toggle), \`chk\` (checkbox), \`sel\` (select), \`sld\` (slider), \`fld\` (field), \`ta\` (textarea)
-- **Visual / 3D:** \`swarm\`, \`scene3d\` (galaxy|terrain|boids|sdf)
+\`\`\`cosm
+col gap=12 pad=16              # vertical stack (also: row, card=true, stackBelow=540)
+  h #title "Heading"           # heading
+  t #note "Body text" mut      # text (tones: fg | mut | acc)
+  m #rps "RPS" "1,420" ms +12% # metric (delta MUST end with %, e.g. +12% or -4.1%)
+  b #ok "Healthy" good         # badge (tones: brand | good | warn | bad | mut)
+  btn #save "Save" primary submit=[name,live]  # button (primary|ghost|danger)
+  in #name "Name" "Placeholder" value="prod"   # text field (alias: fld)
+  ta #bio "Notes" "Write here..."              # textarea
+  tgl #live "Auto-refresh" on                  # toggle (on | off)
+  chk #agree "Confirm" off                     # checkbox (on | off)
+  sel #env "Region" | us-east | eu-west        # select (pipe-separated options)
+  sld #rate "Rate" 0..100 42                   # slider (min..max value)
+  prog #hp "Health" 78 tone=good               # progress (0..100)
+  spk #lat "p99" 12,18,14,22,11                # sparkline (positional comma numbers)
+  code #src lang=js code="const x = 1;"        # code block (use code="..." prop)
+  bar #share                                   # horizontal bar chart (child lines)
+    "Workers" 84
+    "Pages" 41
+  kv #meta                                     # key-value pairs (child k: v lines)
+    region: iad
+    status: ok
+  tbl #rows | Name | Score                     # table (pipe-separated headers & rows)
+    alpha | 98
+    beta | 91
+  tabs #nav active=a                           # tabs (child tab #id "Label")
+    tab #a "Overview"
+      t "Tab A body"
+    tab #b "Logs"
+      t "Tab B body"
+  3d #scene mode=galaxy h=240                  # WebGL2 3D (galaxy|terrain|boids|sdf; alias: s3d)
+  sw #swarm "Agents" count=200 h=180           # particle swarm (alias: swarm)
+  hr                                           # divider
+\`\`\`
 
 Live interactive reference for every primitive: \`https://cosmic.customer0.dev/components\`
 
@@ -673,14 +712,20 @@ Return a patch string from \`onAction\` or POST \`{ "patch": "..." }\` to \`/pat
 - \`add #parent btn #new "Run" primary\`
 - \`del #id\`
 
-## 5. Local Hot-Reload Dev Loop
+## 6. Local Dev & Deploy (Works Cold in Bun, Node & Wrangler)
 
 \`\`\`bash
-# Run a Cosmic app locally with instant SSE hot-reload on file save
-bun scripts/dev.mjs src/index.js
+# 1. Download the self-contained runtime once (zero external imports)
+curl -sO https://cosmic.customer0.dev/app.js
+
+# 2. Run locally with Bun hot-reload (no extra scripts needed)
+bun --watch -e "import app from './src/index.js'; Bun.serve({ port: 8787, fetch: (r) => app.fetch(r, {}, { waitUntil(){} }) }); console.log('http://localhost:8787');"
+
+# 3. Deploy to Cloudflare Workers
+npx wrangler deploy
 \`\`\`
 
-## 6. Wrangler Config (\`wrangler.jsonc\`)
+## 7. Wrangler Config (\`wrangler.jsonc\`)
 
 \`\`\`jsonc
 {
@@ -690,7 +735,7 @@ bun scripts/dev.mjs src/index.js
 }
 \`\`\`
 
-## 7. Verification Checklist (Required Before Shipping)
+## 8. Verification Checklist (Required Before Shipping)
 
 1. \`GET /\` returns HTTP 200 with full SSR HTML and strict CSP (\`0 'unsafe-inline'\` in \`script-src\`).
 2. \`GET /cosm\`, \`GET /spec.json\`, \`GET /llms.txt\`, and \`GET /mcp\` all return HTTP 200.
