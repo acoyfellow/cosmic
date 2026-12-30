@@ -157,3 +157,21 @@ test('COSMIC_SKILL_MD includes 23-primitive cheatsheet and cold-start bun --watc
   assert.ok(COSMIC_SKILL_MD.includes('code #src lang=js code='), 'missing code syntax');
   assert.ok(!COSMIC_SKILL_MD.includes('scripts/dev.mjs'), 'stale scripts/dev.mjs must not appear');
 });
+
+test("SSE client backs off and caps retries on error; server sends retry directive", async () => {
+  const app = createCosmicApp({ title: "SSE Guard", cosm: "col\n  h \"ok\"" });
+  const jsRes = await app.fetch(new Request("https://example.com/__cosmic/client.js"));
+  const js = await jsRes.text();
+  assert.match(js, /MAX_SSE_FAILS = 5/);
+  assert.match(js, /es\.onerror/);
+  assert.match(js, /es\.close\(\)/);
+  assert.match(js, /visibilitychange/);
+  assert.match(js, /pagehide/);
+
+  const evRes = await app.fetch(new Request("https://example.com/__cosmic/events?route=%2F"));
+  const reader = evRes.body.getReader();
+  const { value } = await reader.read();
+  await reader.cancel();
+  const firstChunk = new TextDecoder().decode(value);
+  assert.match(firstChunk, /^retry: 15000\ndata: /);
+});

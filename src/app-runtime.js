@@ -267,10 +267,35 @@ export const APP_CLIENT_JS = `(() => {
   if (cmtIn) cmtIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendComment(); });
 
   if (root.dataset.live === '1' && typeof EventSource !== 'undefined') {
-    const es = new EventSource('/__cosmic/events?route=' + encodeURIComponent(route));
-    es.onmessage = (ev) => {
-      try { applyUpdate(JSON.parse(ev.data)); } catch {}
+    const MAX_SSE_FAILS = 5;
+    let es = null, sseFails = 0, sseTimer = null;
+    const stopSse = () => {
+      if (sseTimer) { clearTimeout(sseTimer); sseTimer = null; }
+      if (es) { try { es.close(); } catch {} es = null; }
     };
+    const connectSse = () => {
+      stopSse();
+      if (document.hidden || sseFails >= MAX_SSE_FAILS) return;
+      es = new EventSource('/__cosmic/events?route=' + encodeURIComponent(route));
+      es.onopen = () => { sseFails = 0; };
+      es.onmessage = (ev) => {
+        sseFails = 0;
+        try { applyUpdate(JSON.parse(ev.data)); } catch {}
+      };
+      es.onerror = () => {
+        stopSse();
+        sseFails++;
+        if (sseFails >= MAX_SSE_FAILS || document.hidden) return;
+        const delay = Math.min(60000, 3000 * Math.pow(2, sseFails - 1));
+        sseTimer = setTimeout(connectSse, delay);
+      };
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopSse();
+      else if (sseFails < MAX_SSE_FAILS) connectSse();
+    });
+    window.addEventListener('pagehide', stopSse);
+    connectSse();
   }
 })();
 `;
@@ -439,7 +464,7 @@ ${embedScript}
             const send = (chunk) => controller.enqueue(encoder.encode(chunk));
             listeners.add(send);
             cleanup = () => listeners.delete(send);
-            send(`data: ${JSON.stringify({ type: 'connected', rev })}\n\n`);
+            send(`retry: 15000\ndata: ${JSON.stringify({ type: 'connected', rev })}\n\n`);
           },
           cancel() {
             if (cleanup) cleanup();
