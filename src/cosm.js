@@ -119,7 +119,7 @@ export function cosmToJson(src, opts = {}) {
     fld: 'field', in: 'field', field: 'field', ta: 'textarea', textarea: 'textarea', tbl: 'table', table: 'table',
     bar: 'bar', kv: 'kv', prog: 'progress', progress: 'progress', bdg: 'badge', b: 'badge', badge: 'badge',
     spk: 'sparkline', sparkline: 'sparkline', code: 'code', hr: 'divider', divider: 'divider', link: 'link', a: 'link', video: 'video', vid: 'video',
-    s3d: 'scene3d', '3d': 'scene3d', scene3d: 'scene3d', sw: 'swarm', swarm: 'swarm', tabs: 'tabs', tab: 'tab',
+    s3d: 'scene3d', '3d': 'scene3d', scene3d: 'scene3d', sw: 'swarm', swarm: 'swarm', tabs: 'tabs', tab: 'tab', slot: 'slot',
   };
   const tokenizeLine = (line) => {
     const out = [];
@@ -507,6 +507,7 @@ export function cosmToHtml(input, opts = {}) {
   function render(node) {
     if (!node || typeof node !== 'object') return '';
     const idAttr = node.id ? ` id="${esc(node.id)}"` : '';
+    const exprAttr = node.expr ? ` data-expr="${esc(node.expr)}"` : '';
     switch (node.type) {
       case 'col': {
         const cls = node.card ? 'c-col c-card' : 'c-col';
@@ -518,24 +519,27 @@ export function cosmToHtml(input, opts = {}) {
       }
       case 'heading': {
         const tag = !h1Used ? (h1Used = true, 'h1') : 'h2';
-        return `<${tag}${idAttr} class="c-h">${esc(node.text)}</${tag}>`;
+        return `<${tag}${idAttr}${exprAttr} class="c-h">${esc(node.text)}</${tag}>`;
       }
       case 'text': {
         const tone = node.tone ? ` c-tone-${esc(node.tone)}` : '';
-        return `<p${idAttr} class="c-t${tone}">${esc(node.text)}</p>`;
+        return `<p${idAttr}${exprAttr} class="c-t${tone}">${esc(node.text)}</p>`;
       }
       case 'metric': {
         const d = typeof node.delta === 'number'
           ? `<em class="c-delta ${node.delta <= 0 ? 'good' : 'warn'}">${node.delta > 0 ? '+' : ''}${node.delta}%</em>`
           : '';
-        return `<div${idAttr} class="c-metric"><span>${esc(node.label)}</span><strong>${esc(node.value)}${node.unit ? ` <small>${esc(node.unit)}</small>` : ''}</strong>${d}</div>`;
+        return `<div${idAttr}${exprAttr} class="c-metric" data-cosm-type="metric"><span>${esc(node.label)}</span><strong>${esc(node.value)}${node.unit ? ` <small>${esc(node.unit)}</small>` : ''}</strong>${d}</div>`;
       }
       case 'badge':
-        return `<span${idAttr} class="c-badge c-tone-${esc(node.tone || 'brand')}">${esc(node.label || node.text)}</span>`;
-      case 'button':
+        return `<span${idAttr}${exprAttr} class="c-badge c-tone-${esc(node.tone || 'brand')}" data-cosm-type="badge">${esc(node.label || node.text)}</span>`;
+      case 'button': {
+        const subAttr = Array.isArray(node.submit) && node.submit.length ? ` data-submit="${esc(node.submit.join(','))}"` : '';
+        const varCls = node.variant === 'primary' ? 'pri' : node.variant === 'danger' ? 'dng' : '';
         return node.href
-          ? `<a${idAttr} class="c-btn ${node.variant === 'primary' ? 'pri' : ''}" href="${esc(node.href)}">${esc(node.label)}</a>`
-          : `<button${idAttr} type="button" class="c-btn ${node.variant === 'primary' ? 'pri' : ''}">${esc(node.label)}</button>`;
+          ? `<a${idAttr} class="c-btn ${varCls}" href="${esc(node.href)}">${esc(node.label)}</a>`
+          : `<button${idAttr} type="button" class="c-btn ${varCls}"${subAttr}${node.disabled ? ' disabled' : ''}>${esc(node.label)}</button>`;
+      }
       case 'link':
         return `<a${idAttr} class="c-link" href="${esc(node.href || '#')}">${esc(node.label || node.href)}</a>`;
       case 'video':
@@ -551,7 +555,8 @@ export function cosmToHtml(input, opts = {}) {
       case 'table': {
         const cols = node.columns || [];
         const rows = node.rows || [];
-        return `<div${idAttr} class="c-tbl-wrap"><table class="c-tbl"><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, ri) => `<tr${ri === 0 ? ' class="hl"' : ''}>${r.map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+        const sortable = node.sortable !== false;
+        return `<div${idAttr} class="c-tbl-wrap" data-cosm-type="table"${sortable ? ' data-sortable="1"' : ''}><table class="c-tbl"><thead><tr>${cols.map((c, ci) => `<th data-col="${ci}"${sortable ? ' tabindex="0"' : ''}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, ri) => `<tr${ri === 0 ? ' class="hl"' : ''}>${r.map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
       }
       case 'kv':
         return `<dl${idAttr} class="c-kv">${(node.items || []).map((it) => `<div><dt>${esc(it.k)}</dt><dd>${esc(it.v)}</dd></div>`).join('')}</dl>`;
@@ -559,7 +564,7 @@ export function cosmToHtml(input, opts = {}) {
         return `<pre${idAttr} class="c-code" role="region" tabindex="0" aria-label="${esc(node.label || 'Code block')}"><code>${esc(node.code || '')}</code></pre>`;
       case 'progress': {
         const val = Math.max(0, Math.min(100, Number(node.value) || 0));
-        return `<div${idAttr} class="c-prog"><span>${esc(node.label || '')} <b>${val}%</b></span><progress max="100" value="${val}"></progress></div>`;
+        return `<div${idAttr}${exprAttr} class="c-prog" data-cosm-type="progress"><span>${esc(node.label || '')} <b>${val}%</b></span><progress max="100" value="${val}"></progress></div>`;
       }
       case 'sparkline': {
         const pts = Array.isArray(node.data) && node.data.length ? node.data.map(Number) : [0, 1];
@@ -567,10 +572,14 @@ export function cosmToHtml(input, opts = {}) {
         const poly = pts.map((v, i) => `${((i / Math.max(1, pts.length - 1)) * 120).toFixed(1)},${(30 - ((v - mn) / span) * 26).toFixed(1)}`).join(' ');
         return `<div${idAttr} class="c-spk"><span>${esc(node.label || '')}</span><svg viewBox="0 0 120 32" width="120" height="32" aria-label="${esc(node.label || 'Sparkline')}"><polyline fill="none" stroke="currentColor" stroke-width="2" points="${poly}" /></svg></div>`;
       }
-      case 'slider':
-        return `<label class="c-field"><span>${esc(node.label || '')}</span><input${idAttr} type="range" min="${esc(node.min ?? 0)}" max="${esc(node.max ?? 100)}" step="${esc(node.step ?? 1)}" value="${esc(node.value ?? 0)}" /></label>`;
-      case 'field':
-        return `<label class="c-field">${node.label ? `<span>${esc(node.label)}</span>` : ''}<input${idAttr} type="${esc(node.input || 'text')}" placeholder="${esc(node.placeholder || '')}" value="${esc(node.value ?? '')}" /></label>`;
+      case 'slider': {
+        const v = node.value ?? 0;
+        return `<label class="c-field"><span>${esc(node.label || '')} <output data-slider-out="${esc(node.id || '')}">${esc(v)}</output></span><input${idAttr} type="range" min="${esc(node.min ?? 0)}" max="${esc(node.max ?? 100)}" step="${esc(node.step ?? 1)}" value="${esc(v)}" /></label>`;
+      }
+      case 'field': {
+        const ft = node.filterTable ? ` data-filter-table="${esc(node.filterTable)}"` : '';
+        return `<label class="c-field">${node.label ? `<span>${esc(node.label)}</span>` : ''}<input${idAttr}${ft} type="${esc(node.input || 'text')}" placeholder="${esc(node.placeholder || '')}" value="${esc(node.value ?? '')}" /></label>`;
+      }
       case 'textarea':
         return `<label class="c-field">${node.label ? `<span>${esc(node.label)}</span>` : ''}<textarea${idAttr} placeholder="${esc(node.placeholder || '')}">${esc(node.value ?? '')}</textarea></label>`;
       case 'toggle':
@@ -580,12 +589,17 @@ export function cosmToHtml(input, opts = {}) {
       }
       case 'select': {
         const optsList = Array.isArray(node.options) ? node.options : [];
-        return `<label class="c-field">${node.label ? `<span>${esc(node.label)}</span>` : ''}<select${idAttr}>${optsList.map((o) => `<option value="${esc(o)}"${node.value === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+        const st = node.sortTable ? ` data-sort-table="${esc(node.sortTable)}"` : '';
+        return `<label class="c-field">${node.label ? `<span>${esc(node.label)}</span>` : ''}<select${idAttr}${st}>${optsList.map((o) => `<option value="${esc(o)}"${node.value === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
       }
       case 'tabs': {
         const ts = Array.isArray(node.tabs) ? node.tabs : [];
         const act = ts.find((t) => t.id === node.active) || ts[0];
-        return `<div${idAttr} class="c-tabs"><div class="c-tab-bar" role="tablist">${ts.map((t) => `<span role="tab" aria-selected="${t === act ? 'true' : 'false'}">${esc(t.label)}</span>`).join('')}</div>${act && act.child ? render(act.child) : ''}</div>`;
+        return `<div${idAttr} class="c-tabs" data-cosm-type="tabs"><div class="c-tab-bar" role="tablist">${ts.map((t) => `<button type="button" role="tab" data-tab-id="${esc(t.id)}" aria-selected="${t === act ? 'true' : 'false'}">${esc(t.label)}</button>`).join('')}</div>${ts.map((t) => `<div class="c-tab-panel" role="tabpanel" data-tab-panel="${esc(t.id)}"${t === act ? '' : ' hidden'}>${t.child ? render(t.child) : ''}</div>`).join('')}</div>`;
+      }
+      case 'slot': {
+        const slotName = node.name || node.id || node.label || 'default';
+        return `<div${idAttr} class="c-slot" data-cosm-slot="${esc(slotName)}"></div>`;
       }
       case 'scene3d':
       case 'swarm':
@@ -609,9 +623,210 @@ export function cosmToHtml(input, opts = {}) {
  *   GET  /spec.json -> Lossless Cosmic JSON spec (application/json)
  *   POST /action    -> Calls opts.onAction({ id, value, spec }) -> returns COSM patch string or updated spec
  */
+function __cosmicHydrate(URL_SYNC) {
+  const root = document.getElementById('app');
+  const slots = new Map(), listeners = new Map();
+  function emit(ev, detail) {
+    for (const fn of (listeners.get(ev) || [])) { try { fn(detail); } catch {} }
+  }
+  function readControlVal(el) {
+    if (!el) return undefined;
+    if (el.type === 'checkbox') return el.checked;
+    if (el.type === 'range' || el.type === 'number') return Number(el.value);
+    return el.value;
+  }
+  function collectValues(ids) {
+    const out = {};
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el) out[id] = readControlVal(el);
+    }
+    return out;
+  }
+  function evalArith(expr) {
+    const toks = String(expr).match(/\d+(?:\.\d+)?|[+\-*/()]/g);
+    if (!toks) return NaN;
+    let i = 0;
+    const parseE = () => { let v = parseT(); while (toks[i] === '+' || toks[i] === '-') v = toks[i++] === '+' ? v + parseT() : v - parseT(); return v; };
+    const parseT = () => { let v = parseF(); while (toks[i] === '*' || toks[i] === '/') { const op = toks[i++], r = parseF(); v = op === '*' ? v * r : (r ? v / r : 0); } return v; };
+    const parseF = () => { if (toks[i] === '(') { i++; const v = parseE(); if (toks[i] === ')') i++; return v; } if (toks[i] === '-') { i++; return -parseF(); } return Number(toks[i++] || 0); };
+    return parseE();
+  }
+  function evalNumCond(c) {
+    const m = c.match(/^(.+?)(<=|>=|==|!=|<|>)(.+)$/);
+    if (!m) return Boolean(evalArith(c));
+    const a = evalArith(m[1]), b = evalArith(m[3]);
+    return m[2] === '<=' ? a <= b : m[2] === '>=' ? a >= b : m[2] === '==' ? a === b : m[2] === '!=' ? a !== b : m[2] === '<' ? a < b : a > b;
+  }
+  function evalExpr(expr) {
+    const s = String(expr || '').replace(/\$([A-Za-z_][A-Za-z0-9_-]*)/g, (_, id) => {
+      const v = readControlVal(document.getElementById(id));
+      return typeof v === 'number' && Number.isFinite(v) ? String(v) : typeof v === 'boolean' ? (v ? '1' : '0') : '0';
+    });
+    const mTern = s.match(/^(.+?)\?\s*(['"][^'"]*['"]|[\d.-]+)\s*:\s*(['"][^'"]*['"]|[\d.-]+)$/);
+    if (mTern) {
+      const cond = evalNumCond(mTern[1].trim());
+      return (cond ? mTern[2] : mTern[3]).replace(/^['"]|['"]$/g, '');
+    }
+    const mFix = s.match(/^fixed\((.+),\s*(\d+)\)$/);
+    if (mFix) return evalArith(mFix[1]).toFixed(Number(mFix[2]));
+    const n = evalArith(s);
+    return Number.isFinite(n) ? String(Math.round(n * 1000) / 1000) : s;
+  }
+  function updateExprs() {
+    root.querySelectorAll('[data-expr]').forEach((el) => {
+      const val = evalExpr(el.getAttribute('data-expr'));
+      const t = el.getAttribute('data-cosm-type');
+      if (t === 'metric') { const st = el.querySelector('strong'); if (st) st.textContent = val; }
+      else if (t === 'progress') { const n = Math.max(0, Math.min(100, Number(val) || 0)); const b = el.querySelector('b'); const pr = el.querySelector('progress'); if (b) b.textContent = n + '%'; if (pr) pr.value = n; }
+      else el.textContent = val;
+    });
+  }
+  function filterTable(tableId, query) {
+    const wrap = document.getElementById(tableId);
+    if (!wrap) return;
+    const q = String(query || '').trim().toLowerCase();
+    wrap.querySelectorAll('tbody tr').forEach((tr) => {
+      tr.hidden = Boolean(q) && !tr.textContent.toLowerCase().includes(q);
+    });
+  }
+  function sortTableByCol(wrap, colIdx, dir) {
+    const tb = wrap && wrap.querySelector('tbody');
+    if (!tb) return;
+    const rows = Array.from(tb.querySelectorAll('tr'));
+    const d = dir || (Number(wrap.dataset.sortCol) === colIdx && wrap.dataset.sortDir === '1' ? -1 : 1);
+    wrap.dataset.sortCol = String(colIdx);
+    wrap.dataset.sortDir = String(d);
+    rows.sort((a, b) => {
+      const ta = (a.children[colIdx]?.textContent || '').trim();
+      const tbv = (b.children[colIdx]?.textContent || '').trim();
+      const na = parseFloat(ta.replace(/[^0-9.-]/g, '')), nb = parseFloat(tbv.replace(/[^0-9.-]/g, ''));
+      if (!Number.isNaN(na) && !Number.isNaN(nb) && /^[\d$€£,.%+\-\s]+(?:ms|s|kb|mb|gb|%)?$/i.test(ta)) return (na - nb) * d;
+      return ta.localeCompare(tbv) * d;
+    });
+    rows.forEach((r) => tb.appendChild(r));
+  }
+  function setParam(k, v, push) {
+    const u = new URL(location.href);
+    if (v == null || v === '') u.searchParams.delete(k); else u.searchParams.set(k, String(v));
+    try { history[push ? 'pushState' : 'replaceState'](null, '', u); } catch {}
+  }
+  function selectTab(tabsEl, tabId, pushUrl) {
+    if (!tabsEl || !tabId) return;
+    tabsEl.querySelectorAll(':scope > .c-tab-bar > [role="tab"]').forEach((b) => {
+      b.setAttribute('aria-selected', String(b.getAttribute('data-tab-id') === tabId));
+    });
+    tabsEl.querySelectorAll(':scope > [data-tab-panel]').forEach((p) => {
+      p.hidden = p.getAttribute('data-tab-panel') !== tabId;
+    });
+    if (URL_SYNC && pushUrl) setParam(tabsEl.id || 'tab', tabId, true);
+    emit('tab', { id: tabsEl.id, tab: tabId });
+  }
+  function syncFromUrl() {
+    if (!URL_SYNC) return;
+    const sp = new URLSearchParams(location.search);
+    root.querySelectorAll('[data-cosm-type="tabs"]').forEach((el) => {
+      const want = sp.get(el.id || 'tab');
+      if (want) selectTab(el, want, false);
+    });
+  }
+  function applyPatch(patch) {
+    for (const raw of String(patch || '').split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      const delM = line.match(/^del\s+#([A-Za-z0-9_-]+)$/);
+      if (delM) { const el = document.getElementById(delM[1]); if (el) el.remove(); continue; }
+      const setM = line.match(/^set\s+#([A-Za-z0-9_-]+)\s+(.+)$/);
+      if (!setM) continue;
+      const el = document.getElementById(setM[1]);
+      if (!el) continue;
+      const re = /([A-Za-z_][A-Za-z0-9_-]*)=(?:"([^"]*)"|(\S+))/g;
+      let kv;
+      while ((kv = re.exec(setM[2]))) {
+        const k = kv[1], v = kv[2] ?? kv[3];
+        const t = el.getAttribute('data-cosm-type');
+        if (k === 'text' || k === 'label') {
+          if (t === 'metric') { const sp = el.querySelector('span'); if (sp) sp.textContent = v; }
+          else el.textContent = v;
+        } else if (k === 'value') {
+          if (t === 'metric') { const st = el.querySelector('strong'); if (st) st.textContent = v; }
+          else if (t === 'progress') { const n = Math.max(0, Math.min(100, Number(v) || 0)); const b = el.querySelector('b'); const pr = el.querySelector('progress'); if (b) b.textContent = n + '%'; if (pr) pr.value = n; }
+          else if ('value' in el) el.value = v;
+        } else if (k === 'tone' && t === 'badge') {
+          el.className = 'c-badge c-tone-' + v;
+        } else if (k === 'hidden') {
+          el.hidden = v === 'true' || v === '1';
+        } else if (k === 'disabled') {
+          el.disabled = v === 'true' || v === '1';
+        }
+      }
+    }
+    updateExprs();
+    emit('patch', { patch });
+  }
+  function mountSlots() {
+    root.querySelectorAll('[data-cosm-slot]').forEach((el) => {
+      const name = el.getAttribute('data-cosm-slot');
+      const fn = slots.get(name);
+      if (fn && !el.dataset.cosmMounted) { el.dataset.cosmMounted = '1'; fn(el, api); }
+    });
+  }
+  root.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.type === 'range' && el.id) {
+      const out = root.querySelector('output[data-slider-out="' + el.id + '"]');
+      if (out) out.textContent = el.value;
+    }
+    if (el.dataset && el.dataset.filterTable) filterTable(el.dataset.filterTable, el.value);
+    updateExprs();
+  });
+  root.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el.dataset && el.dataset.sortTable) {
+      const wrap = document.getElementById(el.dataset.sortTable);
+      if (wrap) {
+        const ths = Array.from(wrap.querySelectorAll('thead th'));
+        const idx = ths.findIndex((th) => th.textContent.trim().toLowerCase() === String(el.value).toLowerCase());
+        if (idx >= 0) sortTableByCol(wrap, idx, 1);
+      }
+    }
+    updateExprs();
+  });
+  root.addEventListener('click', async (e) => {
+    const tabBtn = e.target.closest('[role="tab"][data-tab-id]');
+    if (tabBtn) { selectTab(tabBtn.closest('[data-cosm-type="tabs"]'), tabBtn.getAttribute('data-tab-id'), true); return; }
+    const th = e.target.closest('[data-sortable="1"] thead th[data-col]');
+    if (th) { sortTableByCol(th.closest('[data-cosm-type="table"]'), Number(th.getAttribute('data-col'))); return; }
+    const btn = e.target.closest('button[id]');
+    if (!btn) return;
+    const sub = btn.getAttribute('data-submit');
+    const values = sub ? collectValues(sub.split(',').filter(Boolean)) : undefined;
+    try {
+      const res = await fetch('./action', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: btn.id, values }) });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data.patch === 'string' && data.patch.trim()) applyPatch(data.patch);
+        else if (data && data.html) { root.innerHTML = data.html; mountSlots(); updateExprs(); }
+      }
+    } catch {}
+  });
+  window.addEventListener('popstate', syncFromUrl);
+  const api = {
+    applyPatch,
+    setParam,
+    on(ev, fn) { if (!listeners.has(ev)) listeners.set(ev, new Set()); listeners.get(ev).add(fn); },
+    mount(slotName, fn) { slots.set(slotName, fn); mountSlots(); },
+  };
+  window.cosmicApp = api;
+  syncFromUrl();
+  updateExprs();
+  mountSlots();
+}
+
 export function cosmicApp(cosmSource, opts = {}) {
   const title = opts.title || 'cosmic app';
-  const description = opts.description || 'Live edge app compiled from pure COSM wire.';
+  const description = opts.description || 'Live edge app compiled from pure COSM syntax.';
+  const urlSync = opts.urlSync !== false;
   let liveSpec = typeof cosmSource === 'string' ? cosmToJson(cosmSource) : cosmSource;
   const rawCosm = typeof cosmSource === 'string' ? cosmSource : jsonToCosm(cosmSource);
 
@@ -625,6 +840,7 @@ export function cosmicApp(cosmSource, opts = {}) {
   function pageHtml(spec) {
     const body = cosmToHtml(spec);
     const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const extraScript = opts.clientScript ? `<script>${opts.clientScript}</script>` : '';
     return `<!doctype html>
 <html lang="en">
 <head>
@@ -640,6 +856,7 @@ export function cosmicApp(cosmSource, opts = {}) {
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.55 "Google Sans Flex",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
   main{max-width:980px;margin:0 auto;padding:24px 18px 48px}
+  [hidden]{display:none!important}
   .c-col{display:flex;flex-direction:column;gap:14px}
   .c-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}
   .c-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
@@ -656,11 +873,23 @@ export function cosmicApp(cosmSource, opts = {}) {
   .c-badge.c-tone-bad{background:rgba(255,92,102,.14);color:var(--bad);border-color:rgba(255,92,102,.35)}
   .c-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#262320;color:var(--fg);border:1px solid #3a3632;border-radius:8px;padding:8px 13px;font:600 13px/1 inherit;text-decoration:none;cursor:pointer}
   .c-btn.pri{background:var(--brand);color:#141312;border-color:var(--brand)}
+  .c-btn.dng{background:rgba(255,92,102,.14);color:var(--bad);border-color:rgba(255,92,102,.4)}
+  .c-field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mut)}
+  .c-field input:not([type=range]),.c-field select,.c-field textarea{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:400 14px/1.3 inherit}
+  .c-field input[type=range]{accent-color:var(--brand);width:100%}
+  .c-field output{font-family:"Google Sans Code",monospace;color:var(--fg);margin-left:6px}
+  .c-tgl{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}.c-tgl input{accent-color:var(--brand);width:16px;height:16px}
+  .c-tabs{display:flex;flex-direction:column;gap:12px}
+  .c-tab-bar{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .c-tab-bar [role=tab]{background:transparent;color:var(--mut);border:1px solid transparent;border-radius:8px;padding:6px 12px;font:600 13px/1 inherit;cursor:pointer}
+  .c-tab-bar [role=tab][aria-selected="true"]{background:var(--brand);color:#141312}
+  .c-prog{display:flex;flex-direction:column;gap:4px;font-size:12.5px}.c-prog progress{width:100%;accent-color:var(--brand)}
+  .c-spk{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--brand);font-size:12.5px}
   .c-bars{display:flex;flex-direction:column;gap:9px}
   .c-bl{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px}.c-bl span{font-family:"Google Sans Code",monospace;color:var(--mut)}
   .c-track{height:9px;background:var(--panel);border-radius:99px;overflow:hidden}.c-fill{height:100%;background:#6b655f;border-radius:99px}.c-fill.win{background:var(--brand)}
   .c-tbl-wrap{overflow-x:auto}.c-tbl{width:100%;border-collapse:collapse;font-size:13px}
-  .c-tbl th,.c-tbl td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line)}.c-tbl th{color:var(--mut);font-size:11.5px}
+  .c-tbl th,.c-tbl td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line)}.c-tbl th{color:var(--mut);font-size:11.5px;cursor:pointer;user-select:none}
   .c-tbl tr.hl td{background:rgba(243,128,32,.09);font-weight:600}
   .c-kv{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}
   .c-kv>div{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
@@ -672,19 +901,7 @@ export function cosmicApp(cosmSource, opts = {}) {
 </head>
 <body>
 <main id="app">${body}</main>
-<script>
-document.addEventListener('click', async (e) => {
-  const btn = e.target.closest('button[id]');
-  if (!btn) return;
-  try {
-    const res = await fetch('./action', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: btn.id }) });
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.html) document.getElementById('app').innerHTML = data.html;
-    }
-  } catch {}
-});
-</script>
+<script>(${__cosmicHydrate.toString()})(${urlSync ? 'true' : 'false'});</script>${extraScript}
 </body>
 </html>`;
   }
@@ -697,14 +914,16 @@ document.addEventListener('click', async (e) => {
       if (p.endsWith('/spec.json')) return new Response(JSON.stringify(liveSpec, null, 2), { headers: { 'content-type': 'application/json; charset=utf-8', ...HEADERS } });
       if (request.method === 'POST' && (p.endsWith('/action') || p.endsWith('/patch'))) {
         const body = await request.json().catch(() => ({}));
+        let patchStr = '';
         if (typeof body.patch === 'string') {
-          liveSpec = applyCosmPatch(liveSpec, body.patch);
+          patchStr = body.patch;
+          liveSpec = applyCosmPatch(liveSpec, patchStr);
         } else if (typeof opts.onAction === 'function') {
-          const out = await opts.onAction({ id: body.id, body, spec: liveSpec, env, ctx });
-          if (typeof out === 'string') liveSpec = applyCosmPatch(liveSpec, out);
+          const out = await opts.onAction({ id: body.id, values: body.values, body, spec: liveSpec, env, ctx });
+          if (typeof out === 'string') { patchStr = out; liveSpec = applyCosmPatch(liveSpec, patchStr); }
           else if (out && typeof out === 'object' && out.type) liveSpec = out;
         }
-        return new Response(JSON.stringify({ ok: true, spec: liveSpec, html: cosmToHtml(liveSpec) }), {
+        return new Response(JSON.stringify({ ok: true, patch: patchStr || undefined, spec: liveSpec, html: cosmToHtml(liveSpec) }), {
           headers: { 'content-type': 'application/json; charset=utf-8', ...HEADERS },
         });
       }
