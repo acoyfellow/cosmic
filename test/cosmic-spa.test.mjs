@@ -72,6 +72,7 @@ describe('cosmicApp SSR -> fast client-side SPA hydration', () => {
     expect(html).toContain('window.cosmicApp = api');
     expect(html).toContain('applyPatch');
     expect(html).toContain('mountSlots');
+    expect(html).toContain('var __name=function(f){return f};');
 
     const actRes = await app.fetch(new Request('https://almanac.test/action', {
       method: 'POST',

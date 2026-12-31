@@ -901,7 +901,7 @@ export function cosmicApp(cosmSource, opts = {}) {
 </head>
 <body>
 <main id="app">${body}</main>
-<script>(${__cosmicHydrate.toString()})(${urlSync ? 'true' : 'false'});</script>${extraScript}
+<script>var __name=function(f){return f};(${__cosmicHydrate.toString()})(${urlSync ? 'true' : 'false'});</script>${extraScript}
 </body>
 </html>`;
   }
