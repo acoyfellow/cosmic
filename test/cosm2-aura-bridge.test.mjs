@@ -319,7 +319,7 @@ test('Worker exposes /cosm2-parser.js and /cosm-emitters.js without breaking /, 
   assert.equal(Buffer.byteLength(eTxt, 'utf8'), 2015);
   assert.equal(eTxt, fs.readFileSync(new URL('../src/cosm-emitters.js', import.meta.url), 'utf8'));
 
-  for (const route of ['/', '/4d', '/transfusion', '/mcp']) {
+  for (const route of ['/', '/lab/4d', '/lab/transfusion', '/mcp']) {
     const res = await worker.fetch(new Request('https://cosmic.customer0.dev' + route), {});
     assert.equal(res.status, 200, `expected 200 on ${route}, got ${res.status}`);
   }

@@ -525,3 +525,11 @@ test('script links are quarantined in the source build and the served module', a
     for (const u of ['/docs', 'https://example.com']) assert.equal(classify('link "Open" href=' + u).quarantined, false, u);
   }
 });
+
+test("Lobe Live headings and patches stay normal/clean (no model_hostile FP)", () => {
+  for (const s of ['h "Lobe Live"', 'col\n  h "Lobe Live"', 'set #h text="Lobe Live"', 'col\n  h "Lobe Live"\n  btn #go "Go" primary']) {
+    const r = classifyReflex(s);
+    assert.equal(r.kind, "normal", s + " -> " + r.reason);
+    assert.equal(r.quarantined, false, s);
+  }
+});

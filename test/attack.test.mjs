@@ -22,7 +22,7 @@ describe('/attack live security proof page', () => {
     assert.ok(scripts.length >= 2, 'must include theme + common + page scripts');
     for (const m of scripts) new Function(m[1]);
 
-    const res = await handleLab(new Request('https://cosmic.customer0.dev/attack'), {});
+    const res = await handleLab(new Request('https://cosmic.customer0.dev/lab/attack'), {});
     assert.equal(res.status, 200);
     assert.match(res.headers.get('strict-transport-security') || '', /max-age=31536000/);
     assert.match(res.headers.get('content-security-policy') || '', /default-src 'self'/);

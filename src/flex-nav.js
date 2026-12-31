@@ -4,7 +4,7 @@
 import { cosmToJson } from './cosm.js';
 import { COSM_COMPONENTS } from './components.cosm.js';
 
-export const FLEX_TIERS = [320, 375, 430, 560, 680, 820, 980, 1140, 1340, 1560];
+export const FLEX_TIERS = [320, 375, 430, 560, 780];
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const links = (name) => cosmToJson('@use ' + name, { components: COSM_COMPONENTS }).children.map((n) => ({ label: n.label, href: n.href, hint: n.hint || '' }));

@@ -15,35 +15,28 @@ import { renderReflexPage } from './pages/reflex.js';
 import { renderWorld3DPage } from './pages/world3d.js';
 import { renderBrowserPage, handleBrowserCosm } from './pages/browser.js';
 
+const LEGACY_ROOT_TO_LAB = new Set([
+  '/intent', '/kumo', '/hybrid', '/cosm', '/benchmarks', '/warden',
+  '/shader-vm', '/attack', '/4d', '/transfusion', '/snapbench', '/world3d',
+]);
+
 const ROUTES = {
   '/lab': renderHome,
-  '/intent': renderIntent,
   '/lab/intent': renderIntent,
-  '/kumo': renderKumo,
   '/lab/kumo': renderKumo,
-  '/hybrid': renderHybrid,
   '/lab/hybrid': renderHybrid,
-  '/cosm': renderCosm,
   '/lab/cosm': renderCosm,
-  '/benchmarks': () => benchmarksHTML(),
   '/lab/benchmarks': () => benchmarksHTML(),
-  '/warden': renderWarden,
   '/lab/warden': renderWarden,
-  '/shader-vm': renderWarden,
   '/lab/shader-vm': renderWarden,
-  '/attack': renderAttackPage,
   '/lab/attack': renderAttackPage,
-  '/4d': renderFourDPage,
   '/lab/4d': renderFourDPage,
   '/brand': renderBrandPage,
   '/brand/': renderBrandPage,
-  '/transfusion': renderTransfusionPage,
   '/lab/transfusion': renderTransfusionPage,
-  '/snapbench': renderSnapBenchPage,
   '/lab/snapbench': renderSnapBenchPage,
   '/reflex': renderReflexPage,
   '/lab/reflex': renderReflexPage,
-  '/world3d': renderWorld3DPage,
   '/lab/world3d': renderWorld3DPage,
   '/browser': renderBrowserPage,
   '/lab/browser': renderBrowserPage,
@@ -193,6 +186,9 @@ Follow that exact COSM syntax and indentation for the user's intent. Always end 
   if (cosmHit) return handleBrowserCosm(cosmHit[1]);
   const realmRes = handleRealm(request);
   if (realmRes) return realmRes;
+  if (LEGACY_ROOT_TO_LAB.has(path)) {
+    return new Response(null, { status: 301, headers: { location: `/lab${path}${url.search}`, 'cache-control': 'public, max-age=3600' } });
+  }
   const render = ROUTES[path];
   if (!render) return null;
   const version = (env && env.VERSION && env.VERSION.id) || '';

@@ -91,13 +91,16 @@ test('transfusion: plain-English edits', async () => {
 });
 
 test('transfusion: page is served on both routes and only it may compile WebAssembly', async () => {
-  for (const p of ['/transfusion', '/lab/transfusion']) {
+  const redir = await handleLab(new Request('https://x.test/transfusion'), {});
+  assert.equal(redir.status, 301);
+  assert.equal(redir.headers.get('location'), '/lab/transfusion');
+  for (const p of ['/lab/transfusion']) {
     const res = await handleLab(new Request('https://x.test' + p), {});
     assert.equal(res.status, 200);
     assert.match(res.headers.get('content-security-policy'), /script-src [^;]*'wasm-unsafe-eval'/);
     const html = await res.text();
     for (const [, js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(js);
   }
-  const other = await handleLab(new Request('https://x.test/4d'), {});
+  const other = await handleLab(new Request('https://x.test/lab/4d'), {});
   assert.doesNotMatch(other.headers.get('content-security-policy'), /wasm-unsafe-eval/);
 });

@@ -2722,7 +2722,7 @@ describe('cosmic_render v3: ui://cosmic/app runtime', () => {
 
 describe('lab routes + 10 / LAB section', () => {
   test('serves /lab, /terrain, /intent, /kumo, /hybrid with HTTP 200 and live edge JSON', async () => {
-    for (const p of ['/lab', '/intent', '/kumo', '/hybrid']) {
+    for (const p of ['/lab', '/lab/intent', '/lab/kumo', '/lab/hybrid']) {
       const res = await worker.fetch(new Request('https://cosmic.customer0.dev' + p), {});
       expect(res.status).toBe(200);
       expect(res.headers.get('content-type')).toContain('text/html');
@@ -3112,7 +3112,10 @@ describe('parsePartialJson + custom components', () => {
 });
 
 test('GET /benchmarks and /benchmarks.json serve live ecosystem matrix + 20/20 eval scorecard', async () => {
-  const htmlRes = await worker.fetch(new Request('https://cosmic.customer0.dev/benchmarks'), {});
+  const redir = await worker.fetch(new Request('https://cosmic.customer0.dev/benchmarks'), {});
+  expect(redir.status).toBe(301);
+  expect(redir.headers.get('location')).toBe('/lab/benchmarks');
+  const htmlRes = await worker.fetch(new Request('https://cosmic.customer0.dev/lab/benchmarks'), {});
   expect(htmlRes.status).toBe(200);
   const html = await htmlRes.text();
   expect(html).toContain('Ecosystem Competitor Matrix');

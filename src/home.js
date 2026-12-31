@@ -1,6 +1,6 @@
 // Decluttered, responsive, zero-emoji homepage for cosmic.customer0.dev with strict CSP (zero 'unsafe-inline').
 import { tokenize } from './syntax.js';
-import { FLEX_CSS, FLEX_INIT, FLEX_JS, flexNav } from './flex-nav.js';
+import { FLEX_CSS, FLEX_INIT, FLEX_JS, flexNav, PAGE_BASE_CSS } from './flex-nav.js';
 
 const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&family=Google+Sans+Code:wght@400;500&display=swap';
 
@@ -218,13 +218,12 @@ ${flexNav({ path: '/', theme: true })}
 
 export function renderHomeCss() {
   return `${FLEX_CSS}
-:root{--bg:#141312;--surf:#1b1917;--surf2:#221f1d;--line:#2d2926;--fg:#faf9f7;--mut:#a29d97;--brand:#f38020;--good:#34d399;--warn:#f59e0b;--bad:#ef4444;color-scheme:dark light}
-html[data-theme="light"]{--bg:#faf9f7;--surf:#f1eee9;--surf2:#e7e2da;--line:#d5cfc6;--fg:#141312;--mut:#5e5852;--brand:#b55206;--good:#059669;--warn:#b45309;--bad:#dc2626}
-*{box-sizing:border-box}
-a:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+${PAGE_BASE_CSS}
+:root{--bg:var(--canvas);--surf:var(--surface);--surf2:var(--elevated);--mut:var(--fg-mut);color-scheme:dark light}
+textarea:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 [hidden]{display:none!important}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:"Google Sans Flex","Google Sans",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
-code,pre,textarea{font-family:"Google Sans Code",ui-monospace,SFMono-Regular,Menlo,monospace}
+html,body{overflow-x:clip}
+code,pre,textarea{font-family:var(--mono)}
 a{color:inherit}
 .hm-wrap{max-width:var(--page-max,1080px);margin:0 auto;padding:28px 20px 72px}
 .hm-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 0 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}

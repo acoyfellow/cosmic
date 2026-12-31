@@ -14,7 +14,7 @@ import { PINS } from '../bench/reflexbench/pins.mjs';
 import { classifyReflex, reflexFeatures } from '../src/cosm-reflex.src.js';
 
 const SRC = new URL('../src/cosm-reflex.src.js', import.meta.url), flag = (f) => process.argv.includes(f);
-const SET = { buckets: 65536, dim: 8, K: 80, epochs: 20, ft: 3, warm: 0.6, lr: 0.15, fp: 4, tool: 2, tiles: 5000, pin: 8, seed: 13, mine: 2, drop: 0.2, lam: 3.7, cp: 0.5, ...JSON.parse(process.env.SET || '{}') };
+const SET = { buckets: 65536, dim: 8, K: 80, epochs: 20, ft: 3, warm: 0.6, lr: 0.15, fp: 4, tool: 2, tiles: 5000, pin: 8, seed: 16, mine: 2, drop: 0.2, lam: 3.9, cp: 0.5, ...JSON.parse(process.env.SET || '{}') };
 // How far the hostile logit has to win by. Picked by --cv for a benign false positive rate well under 1%.
 const MARGIN = 2.25;
 const FOLDS = [['a', 'i', 'r', 'o', 'u', 'x', '3', '7', 'tool0'], ['b', 'j', 'h', 'p', 'y', '4', '8', 'tool1'], ['c', 'k', 'g', 'q', 'w', '5', '6', 'tool2'], ['d', 'l', 's', 't', '1', 'tool3'], ['e', 'f', 'm', 'n', 'v', 'z', '2', 'tool4']]; // whole authors, and whole tool names

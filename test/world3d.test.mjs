@@ -814,7 +814,10 @@ test('/world3d.js is the exact module, with no imports', async () => {
 });
 
 test('/world3d serves a demo whose script parses and imports only the engine', async () => {
-  for (const path of ['/world3d', '/lab/world3d']) {
+  const redir = await get('/world3d');
+  assert.equal(redir.status, 301);
+  assert.equal(redir.headers.get('location'), '/lab/world3d');
+  for (const path of ['/lab/world3d']) {
     const res = await get(path), html = await res.text();
     assert.equal(res.status, 200);
     assert.match(res.headers.get('content-type'), /text\/html/);

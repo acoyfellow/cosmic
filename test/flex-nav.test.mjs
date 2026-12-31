@@ -5,9 +5,10 @@ import { FLEX_CSS, FLEX_JS, FLEX_RING, FLEX_ROUTES, FLEX_TIERS } from '../src/fl
 
 const get = async (p) => (await worker.fetch(new Request('https://cosmic.customer0.dev' + p), {})).text();
 
-test('ten breakpoints, each with its own media rule', () => {
-  assert.deepEqual(FLEX_TIERS, [320, 375, 430, 560, 680, 820, 980, 1140, 1340, 1560]);
-  assert.ok(FLEX_CSS.includes('--page-max:1080px')); assert.ok(FLEX_CSS.includes('@media (min-width:780px){'));
+test('nav breakpoints match FLEX_CSS media rules', () => {
+  assert.deepEqual(FLEX_TIERS, [320, 375, 430, 560, 780]);
+  assert.ok(FLEX_CSS.includes('--page-max:1080px'));
+  for (const w of FLEX_TIERS.slice(1)) assert.ok(FLEX_CSS.includes(`@media (min-width:${w}px){`), `missing @media ${w}px`);
 });
 
 test('routes and ecosystem ring are complete and in order', () => {
