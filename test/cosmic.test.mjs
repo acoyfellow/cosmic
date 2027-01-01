@@ -2494,7 +2494,7 @@ describe('cosmic_render v3: ui://cosmic/app runtime', () => {
     tapAt(c.b, c.rect('spec').x + 10, c.rect('spec').y + 10);
     const ta = c.app.input(); ta.value = 'ls -la'; ta.fire('keydown', { key: 'Enter', ctrlKey: true, preventDefault() {} });
     expect(sent(c.b, 'tools/call').map((x) => x.params)).toEqual([{ name: 'run', arguments: { id: 'cmd', kind: 'textarea', value: 'ls -la' } }]);
-    expect(appHTML()).toContain('.cf.cta{padding:10px 12px;line-height:22px;resize:none');
+    expect(appHTML()).toContain('.cf.cta{padding:7px 11px 8px 11px;line-height:22px;resize:none');
   });
 
   test('field.filterTable filters the table locally on every keystroke (sort + scroll aware) and notifies model context', async () => {

@@ -1352,7 +1352,7 @@ export function appMain(host) {
     if (!r || !n || (n.type !== 'field' && n.type !== 'textarea')) { commitField(false); return; }
     var b = n.type === 'textarea' ? taBox(r, n) : fieldBox(r, n), s = promo.el.style, P = pal();
     s.left = (b.x + 2) + 'px'; s.top = (b.y + 2) + 'px'; s.width = Math.max(0, b.w - 4) + 'px'; s.height = (b.h - 4) + 'px';
-    s.color = P.fg; s.caretColor = P.acc;
+    s.color = P.fg; s.caretColor = P.acc; if (s.setProperty) s.setProperty('--cf-mut', P.mut);
   }
   function promoEl(kind) {
     if (promoEls[kind]) return promoEls[kind];
@@ -2503,7 +2503,7 @@ export function appHTML() {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>cosmic Gen-UI Runtime</title>
-<style>html,body{margin:0;padding:0;background:#141312;overflow:hidden}html[data-theme=light],html[data-theme=light] body{background:#faf9f7}canvas{display:block;width:100%;height:60px;touch-action:pan-y;outline:none;-webkit-tap-highlight-color:transparent}canvas.g3{position:absolute;width:auto;height:auto;border-radius:12px;touch-action:none;cursor:grab}.cf{position:absolute;display:none;box-sizing:border-box;margin:0;border:0;outline:none;background:transparent;font:400 16px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 34px 0 11px;border-radius:8px;-webkit-appearance:none;appearance:none}.cf.cta{padding:10px 12px;line-height:22px;resize:none;white-space:pre-wrap;overflow:auto}.sr{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden}#kumo-root[hidden]{display:none!important}</style>
+<style>html,body{margin:0;padding:0;background:#141312;overflow:hidden}html[data-theme=light],html[data-theme=light] body{background:#faf9f7}canvas{display:block;width:100%;height:60px;touch-action:pan-y;outline:none;-webkit-tap-highlight-color:transparent}canvas.g3{position:absolute;width:auto;height:auto;border-radius:12px;touch-action:none;cursor:grab}.cf{position:absolute;display:none;box-sizing:border-box;margin:0;border:0;outline:none;background:transparent;font:400 16px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 34px 0 11px;border-radius:8px;-webkit-appearance:none;appearance:none}.cf::placeholder{color:var(--cf-mut,#9a928a);opacity:1}.cf.cta{padding:7px 11px 8px 11px;line-height:22px;resize:none;white-space:pre-wrap;overflow:auto}.sr{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden}#kumo-root[hidden]{display:none!important}</style>
 <style id="kumo-css" media="not all">/* @cloudflare/kumo 2.19.0 kumo-standalone.css — enabled only when renderer: "kumo" */
 ${KUMO_CSS_INLINE}
 ${KUMO_THEME_CSS}</style>

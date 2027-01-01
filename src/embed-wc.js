@@ -10,7 +10,8 @@ const BASE_CSS = `:host{display:block;contain:layout style;position:relative}
 canvas{display:block;width:100%;height:60px;touch-action:pan-y;outline:none;-webkit-tap-highlight-color:transparent}
 canvas.g3{position:absolute;width:auto;height:auto;border-radius:12px;touch-action:none;cursor:grab}
 .cf{position:absolute;display:none;box-sizing:border-box;margin:0;border:0;outline:none;background:transparent;font:400 16px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 34px 0 11px;border-radius:8px;-webkit-appearance:none;appearance:none}
-.cf.cta{padding:10px 12px;line-height:22px;resize:none;white-space:pre-wrap;overflow:auto}
+.cf::placeholder{color:var(--cf-mut,#9a928a);opacity:1}
+.cf.cta{padding:7px 11px 8px 11px;line-height:22px;resize:none;white-space:pre-wrap;overflow:auto}
 .sr{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden}`;
 
 const SCOPED_KUMO_THEME = KUMO_THEME_CSS
