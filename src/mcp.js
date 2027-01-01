@@ -5,6 +5,7 @@
 // back through MCP Apps tools/call when a button / slider / field carries an `event` config.
 import { row, col, solveLayout, drawTextWrap, expandCosmComponents, cosmToJson, applyCosmPatch } from './cosmic.js';
 import KUMO_CSS from './lab/kumo.css.js';
+import { resolveThemeTokens } from './cosm.js';
 
 export const MCP_PATH = '/mcp';
 export const MCP_UI_URI = 'ui://cosmic/app';
@@ -126,6 +127,15 @@ export const COSMIC_RENDER_TOOL = {
     properties: {
       title: { type: 'string', description: 'Optional title painted above the UI.' },
       theme: { type: 'string', enum: ['dark', 'light'], description: 'dark = warm obsidian #141312, light = warm paper #faf9f7 (default dark).' },
+      tokens: {
+        type: 'object',
+        description: 'Optional shared theme token overrides (strict hex colors + radius) applied across Canvas2D, Kumo, and cosmicApp() SSR: { bg, card, line, fg, mut, brand, acc, good, bad, warn, blue, track, radius }.',
+        properties: {
+          bg: { type: 'string' }, card: { type: 'string' }, line: { type: 'string' }, fg: { type: 'string' }, mut: { type: 'string' },
+          brand: { type: 'string' }, acc: { type: 'string' }, good: { type: 'string' }, bad: { type: 'string' }, warn: { type: 'string' },
+          blue: { type: 'string' }, track: { type: 'string' }, radius: { type: 'number', minimum: 0, maximum: 32 },
+        },
+      },
       height: { type: 'number', minimum: 0, maximum: 4000, description: 'Minimum frame height in px (0 / omitted = auto-size to content).' },
       renderer: { type: 'string', enum: ['canvas', 'kumo'], description: 'canvas = 60 FPS Canvas2D + WebGL2 (default); kumo = real @cloudflare/kumo 2.19.0 DOM components compiled from the same spec.' },
       spec: nodeSchema,
@@ -513,29 +523,35 @@ export function normalizeSpec(node, ctx, depth, path) {
 /** Normalize cosmic_render arguments → { title, theme, height, renderer, spec }. */
 export function normalizeRenderArgs(args) {
   const a = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
-  if (a.theme != null && a.theme !== 'dark' && a.theme !== 'light') throw new SpecError('theme must be "dark" or "light"');
+  if (a.theme != null && a.theme !== 'dark' && a.theme !== 'light' && !(typeof a.theme === 'object' && !Array.isArray(a.theme))) throw new SpecError('theme must be "dark", "light", or a token object');
+  if (a.tokens != null && (typeof a.tokens !== 'object' || Array.isArray(a.tokens))) throw new SpecError('tokens must be an object');
+  const resolvedTheme = resolveThemeTokens(a.theme, a.tokens);
+  const cleanTokens = Object.keys(resolvedTheme.overrides).length ? resolvedTheme.overrides : undefined;
   if (a.renderer != null && !RENDERERS.includes(a.renderer)) throw new SpecError(`renderer must be one of ${RENDERERS.join('|')} (got ${JSON.stringify(a.renderer)})`);
   if (a.height != null && !isNum(a.height)) throw new SpecError('height must be a number');
   const hasCosm = typeof a.cosm === 'string' && a.cosm.trim().length > 0;
   const hasPatch = typeof a.patch === 'string' && a.patch.trim().length > 0;
   const hasSpec = a.spec != null || hasCosm;
   if (hasPatch && !hasSpec) {
-    return {
+    const out = {
       title: strOr(a.title, 200, ''),
-      theme: a.theme || 'dark',
+      theme: resolvedTheme.mode,
       height: Math.round(numOr(a.height, 0, 4000, 0)),
       renderer: a.renderer || 'canvas',
       patch: a.patch,
     };
+    if (cleanTokens) out.tokens = cleanTokens;
+    return out;
   }
   const rawSpec = a.spec != null ? a.spec : (hasCosm ? cosmToJson(a.cosm) : DEFAULT_SPEC);
   const res = {
     title: strOr(a.title, 200, hasSpec ? '' : DEFAULT_TITLE),
-    theme: a.theme || 'dark',
+    theme: resolvedTheme.mode,
     height: Math.round(numOr(a.height, 0, 4000, 0)),
     renderer: a.renderer || 'canvas',
     spec: normalizeSpec(rawSpec),
   };
+  if (cleanTokens) res.tokens = cleanTokens;
   if (hasPatch) res.patch = a.patch;
   return res;
 }
@@ -637,7 +653,19 @@ export function appMain(host) {
       post({ jsonrpc: '2.0', id: id, method: method, params: params || {} });
     });
   }
-  function pal() { return PAL[st.theme] || PAL.dark; }
+  var HEX_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+  function pal() {
+    var base = PAL[st.theme] || PAL.dark;
+    if (!st.tokens) return base;
+    var out = Object.assign({}, base);
+    for (var k in st.tokens) {
+      if (k === 'radius') continue;
+      var v = st.tokens[k];
+      if (typeof v === 'string' && HEX_RE.test(v)) out[k] = v;
+    }
+    if (st.tokens.brand && !st.tokens.acc && HEX_RE.test(st.tokens.brand)) out.acc = st.tokens.brand;
+    return out;
+  }
   function font(px, wt, mono) { return (wt || 400) + ' ' + px + 'px ' + (mono ? MONO : SANS); }
   function fmt(v, step) { var d = step && step < 1 ? Math.min(4, Math.ceil(-Math.log10(step))) : 0; return Number(v).toFixed(d); }
   function clampN(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -944,6 +972,9 @@ export function appMain(host) {
     cv.style.height = h + 'px';
     st.w = w; st.h = h;
     HTML.setAttribute('data-theme', st.theme);
+    var curP = pal();
+    if (HTML && HTML.style) HTML.style.background = curP.bg;
+    if (BODY && BODY.style) BODY.style.background = curP.bg;
     anim = hasAnim(st.spec);
     if (st.reported !== h) { st.reported = h; notify('ui/notifications/size-changed', { width: w, height: h }); }
     placeScenes();
@@ -2273,7 +2304,15 @@ export function appMain(host) {
     kclear(kr); kRx = [];
     kRefs = { tables: {}, sparks: [], tabs: {}, viz: [] };
     st.ctl = {}; initCtl(st.spec);
-    var root = kel('div', 'flex flex-col min-w-0', { 'data-kumo-root': 'true', style: { gap: '14px' } });
+    var kp = pal(), kStyle = { gap: '14px' };
+    if (st.tokens) {
+      if (st.tokens.bg) kStyle['--color-kumo-canvas'] = kp.bg;
+      if (st.tokens.card) kStyle['--color-kumo-base'] = kp.card;
+      if (st.tokens.fg) kStyle['--color-kumo-default'] = kp.fg;
+      if (st.tokens.brand || st.tokens.acc) kStyle['--color-kumo-brand'] = kp.acc;
+      if (st.tokens.line) kStyle['--color-kumo-line'] = kp.line;
+    }
+    var root = kel('div', 'flex flex-col min-w-0', { 'data-kumo-root': 'true', style: kStyle });
     if (st.title) root.appendChild(kel('h1', 'm-0 font-semibold text-kumo-default', { text: st.title, style: { fontSize: '20px', lineHeight: '1.25' } }));
     root.appendChild(st.spec ? kNode(st.spec, 'spec', w - 32) : kel('p', 'm-0 text-base text-kumo-subtle', { text: 'waiting for cosmic_render tool input\u2026' }));
     kr.appendChild(root);
@@ -2402,6 +2441,11 @@ export function appMain(host) {
     else if (!st.spec) { st.spec = COSMIC_DEFAULT.spec; lastCtx = null; }
     if (a.title != null) st.title = String(a.title); else if (!a.spec && !st.title) st.title = COSMIC_DEFAULT.title;
     if (a.theme === 'dark' || a.theme === 'light') st.theme = a.theme;
+    else if (a.theme && typeof a.theme === 'object') {
+      if (a.theme.mode === 'dark' || a.theme.mode === 'light') st.theme = a.theme.mode;
+      st.tokens = Object.assign({}, a.theme, a.tokens || {});
+    }
+    if (a.tokens && typeof a.tokens === 'object') st.tokens = Object.assign({}, st.tokens || {}, a.tokens);
     if (!a.spec && (a.renderer === 'kumo' || a.renderer === 'canvas')) st.renderer = a.renderer;
     if (typeof a.height === 'number' && isFinite(a.height)) st.height = Math.max(0, Math.min(4000, a.height));
     st.source = source;

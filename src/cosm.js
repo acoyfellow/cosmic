@@ -863,6 +863,36 @@ function __cosmicHydrate(URL_SYNC) {
   mountSlots();
 }
 
+export const COSM_PALETTES = {
+  dark:  { bg: '#141312', card: '#1b1a18', panel: '#121110', line: '#2c2a27', fg: '#faf9f7', mut: '#a29d97', brand: '#f38020', acc: '#f38020', gold: '#e8b959', good: '#34d399', bad: '#ff5c66', warn: '#e0a93a', blue: '#8ab4f8', track: '#33302c', radius: 14 },
+  light: { bg: '#faf9f7', card: '#ffffff', panel: '#f1eee9', line: '#e6e1da', fg: '#1c1a18', mut: '#6f6860', brand: '#f38020', acc: '#f38020', gold: '#b7791f', good: '#2f8f4f', bad: '#c0392b', warn: '#b7791f', blue: '#2563eb', track: '#d4cfc7', radius: 14 },
+};
+const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+const COLOR_KEYS = ['bg', 'card', 'panel', 'line', 'fg', 'mut', 'brand', 'acc', 'gold', 'good', 'bad', 'warn', 'blue', 'track'];
+
+export function resolveThemeTokens(theme, tokens) {
+  const objTheme = theme && typeof theme === 'object' && !Array.isArray(theme) ? theme : null;
+  const mode = (objTheme ? objTheme.mode : theme) === 'light' ? 'light' : 'dark';
+  const base = { ...COSM_PALETTES[mode] };
+  const overrides = {};
+  const src = { ...(objTheme || {}), ...(tokens && typeof tokens === 'object' ? tokens : {}) };
+  for (const k of COLOR_KEYS) {
+    if (typeof src[k] === 'string' && HEX_COLOR_RE.test(src[k].trim())) {
+      const hex = src[k].trim();
+      base[k] = hex;
+      overrides[k] = hex;
+    }
+  }
+  if (overrides.brand && !overrides.acc) { base.acc = overrides.brand; overrides.acc = overrides.brand; }
+  if (overrides.acc && !overrides.brand) { base.brand = overrides.acc; overrides.brand = overrides.acc; }
+  if (typeof src.radius === 'number' && Number.isFinite(src.radius)) {
+    const r = Math.max(0, Math.min(32, Math.round(src.radius)));
+    base.radius = r;
+    overrides.radius = r;
+  }
+  return { mode, palette: base, overrides };
+}
+
 export function cosmicHydrationScript(urlSync = true) {
   return `var __name=function(f){return f};(${__cosmicHydrate.toString()})(${urlSync ? 'true' : 'false'});`;
 }
@@ -874,6 +904,7 @@ export function cosmicApp(cosmSource, opts = {}) {
   let liveSpec = typeof cosmSource === 'string' ? cosmToJson(cosmSource) : cosmSource;
   const rawCosm = typeof cosmSource === 'string' ? cosmSource : jsonToCosm(cosmSource);
 
+  const resolvedTheme = resolveThemeTokens(opts.theme, opts.tokens);
   const hydrationScript = cosmicHydrationScript(urlSync);
   const hydrationPath = typeof opts.hydrationScriptUrl === 'string' ? opts.hydrationScriptUrl : null;
   const exposeSpec = opts.exposeSpec !== false;
@@ -889,7 +920,7 @@ export function cosmicApp(cosmSource, opts = {}) {
   function pageHtml(spec) {
     const body = cosmToHtml(spec);
     if (typeof opts.pageShell === 'function') {
-      return opts.pageShell(body, { title, description, hydrationScript, hydrationScriptUrl: hydrationPath, spec, cosm: rawCosm });
+      return opts.pageShell(body, { title, description, hydrationScript, hydrationScriptUrl: hydrationPath, spec, cosm: rawCosm, theme: resolvedTheme.mode, tokens: resolvedTheme.palette });
     }
     const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const extraScript = opts.clientScript ? `<script>${opts.clientScript}</script>` : '';
@@ -904,14 +935,14 @@ export function cosmicApp(cosmSource, opts = {}) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;600;700&family=Google+Sans+Flex:opsz,wght@6..144,400..800&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#141312;--card:#1b1a18;--panel:#121110;--fg:#faf9f7;--mut:#a29d97;--line:#2c2a27;--brand:#f38020;--gold:#e8b959;--good:#34d399;--bad:#ff5c66}
+  :root{--bg:${resolvedTheme.palette.bg};--card:${resolvedTheme.palette.card};--panel:${resolvedTheme.palette.panel};--fg:${resolvedTheme.palette.fg};--mut:${resolvedTheme.palette.mut};--line:${resolvedTheme.palette.line};--brand:${resolvedTheme.palette.brand};--gold:${resolvedTheme.palette.gold};--good:${resolvedTheme.palette.good};--bad:${resolvedTheme.palette.bad};--radius:${resolvedTheme.palette.radius}px}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.55 "Google Sans Flex",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
   main{max-width:980px;margin:0 auto;padding:24px 18px 48px}
   [hidden]{display:none!important}
   .c-col{display:flex;flex-direction:column;gap:14px}
   .c-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}
-  .c-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .c-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
   h1.c-h{margin:0;font-size:clamp(24px,3.6vw,34px);line-height:1.15;letter-spacing:-.02em}
   h2.c-h{margin:0;font-size:18px;line-height:1.25}
   .c-t{margin:0;font-size:14px;line-height:1.5}.c-tone-mut{color:var(--mut)}

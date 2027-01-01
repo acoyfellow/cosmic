@@ -135,3 +135,40 @@ describe('cosmicApp strict-CSP shell, external hydrationScript, typed patches & 
     expect(data.ops).toEqual([{ op: 'set', id: 'tok', props: { value: 256 } }]);
   });
 });
+import { resolveThemeTokens } from '../src/cosm.js';
+import { normalizeRenderArgs } from '../src/mcp.js';
+
+describe('shared theme token override across Canvas, Kumo, and cosmicApp SSR', () => {
+  test('resolveThemeTokens sanitizes hex colors, aliases brand<->acc, and clamps radius', () => {
+    const r = resolveThemeTokens({ mode: 'dark', bg: '#0b0f14', brand: '#38bdf8', fg: 'red;position:fixed', radius: 99 });
+    expect(r.mode).toBe('dark');
+    expect(r.palette.bg).toBe('#0b0f14');
+    expect(r.palette.brand).toBe('#38bdf8');
+    expect(r.palette.acc).toBe('#38bdf8');
+    expect(r.palette.fg).toBe('#faf9f7'); // injection rejected, falls back to dark default
+    expect(r.palette.radius).toBe(32);    // clamped to 32
+    expect(r.overrides.fg).toBeUndefined();
+  });
+
+  test('cosmicApp applies shared theme tokens to default SSR :root and pageShell meta', async () => {
+    const app = cosmicApp({ type: 'heading', text: 'Themed' }, {
+      theme: 'dark',
+      tokens: { bg: '#0b0f14', card: '#121821', brand: '#38bdf8', radius: 18 },
+    });
+    const html = await (await app.fetch(new Request('https://themed.test/'))).text();
+    expect(html).toContain('--bg:#0b0f14');
+    expect(html).toContain('--card:#121821');
+    expect(html).toContain('--brand:#38bdf8');
+    expect(html).toContain('--radius:18px');
+  });
+
+  test('normalizeRenderArgs accepts tokens and object theme for Canvas/Kumo', () => {
+    const a = normalizeRenderArgs({ theme: 'dark', tokens: { bg: '#0b0f14', brand: '#38bdf8', radius: 16 }, spec: { type: 'text', text: 'hi' } });
+    expect(a.theme).toBe('dark');
+    expect(a.tokens).toEqual({ bg: '#0b0f14', brand: '#38bdf8', acc: '#38bdf8', radius: 16 });
+
+    const b = normalizeRenderArgs({ theme: { mode: 'light', acc: '#7c3aed' }, spec: { type: 'text', text: 'hi' } });
+    expect(b.theme).toBe('light');
+    expect(b.tokens).toEqual({ acc: '#7c3aed', brand: '#7c3aed' });
+  });
+});
