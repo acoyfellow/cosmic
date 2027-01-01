@@ -508,6 +508,7 @@ export function cosmToHtml(input, opts = {}) {
     if (!node || typeof node !== 'object') return '';
     const idAttr = node.id ? ` id="${esc(node.id)}"` : '';
     const exprAttr = node.expr ? ` data-expr="${esc(node.expr)}"` : '';
+    const liveAttr = node.live === 'polite' || node.live === 'assertive' ? ` aria-live="${esc(node.live)}"` : '';
     switch (node.type) {
       case 'col': {
         const cls = node.card ? 'c-col c-card' : 'c-col';
@@ -523,7 +524,7 @@ export function cosmToHtml(input, opts = {}) {
       }
       case 'text': {
         const tone = node.tone ? ` c-tone-${esc(node.tone)}` : '';
-        return `<p${idAttr}${exprAttr} class="c-t${tone}">${esc(node.text)}</p>`;
+        return `<p${idAttr}${exprAttr}${liveAttr} class="c-t${tone}">${esc(node.text)}</p>`;
       }
       case 'metric': {
         const d = typeof node.delta === 'number'
@@ -532,7 +533,7 @@ export function cosmToHtml(input, opts = {}) {
         return `<div${idAttr}${exprAttr} class="c-metric" data-cosm-type="metric"><span>${esc(node.label)}</span><strong>${esc(node.value)}${node.unit ? ` <small>${esc(node.unit)}</small>` : ''}</strong>${d}</div>`;
       }
       case 'badge':
-        return `<span${idAttr}${exprAttr} class="c-badge c-tone-${esc(node.tone || 'brand')}" data-cosm-type="badge">${esc(node.label || node.text)}</span>`;
+        return `<span${idAttr}${exprAttr}${liveAttr} class="c-badge c-tone-${esc(node.tone || 'brand')}" data-cosm-type="badge">${esc(node.label || node.text)}</span>`;
       case 'button': {
         const subAttr = Array.isArray(node.submit) && node.submit.length ? ` data-submit="${esc(node.submit.join(','))}"` : '';
         const varCls = node.variant === 'primary' ? 'pri' : node.variant === 'danger' ? 'dng' : '';
@@ -563,8 +564,10 @@ export function cosmToHtml(input, opts = {}) {
       case 'code':
         return `<pre${idAttr} class="c-code" role="region" tabindex="0" aria-label="${esc(node.label || 'Code block')}"><code>${esc(node.code || '')}</code></pre>`;
       case 'progress': {
-        const val = Math.max(0, Math.min(100, Number(node.value) || 0));
-        return `<div${idAttr}${exprAttr} class="c-prog" data-cosm-type="progress"><span>${esc(node.label || '')} <b>${val}%</b></span><progress max="100" value="${val}"></progress></div>`;
+        const max = Number(node.max) > 0 ? Number(node.max) : 100;
+        const val = Math.max(0, Math.min(max, Number(node.value) || 0));
+        const unit = node.unit != null ? node.unit : (max === 100 ? '%' : `/${max}`);
+        return `<div${idAttr}${exprAttr}${liveAttr} class="c-prog" data-cosm-type="progress" data-max="${max}" data-unit="${esc(unit)}"><span>${esc(node.label || '')} <b>${val}${esc(unit)}</b></span><progress max="${max}" value="${val}" aria-label="${esc(node.label || 'Progress')}"></progress></div>`;
       }
       case 'sparkline': {
         const pts = Array.isArray(node.data) && node.data.length ? node.data.map(Number) : [0, 1];
@@ -599,7 +602,8 @@ export function cosmToHtml(input, opts = {}) {
       }
       case 'slot': {
         const slotName = node.name || node.id || node.label || 'default';
-        return `<div${idAttr} class="c-slot" data-cosm-slot="${esc(slotName)}"></div>`;
+        const fallback = node.child ? render(node.child) : (Array.isArray(node.children) ? node.children.map(render).join('') : '');
+        return `<div${idAttr} class="c-slot" data-cosm-slot="${esc(slotName)}">${fallback}</div>`;
       }
       case 'scene3d':
       case 'swarm':
@@ -730,7 +734,48 @@ function __cosmicHydrate(URL_SYNC) {
       if (want) selectTab(el, want, false);
     });
   }
+  function applyProps(el, props) {
+    if (!el || !props) return;
+    const t = el.getAttribute('data-cosm-type');
+    for (const [k, rawV] of Object.entries(props)) {
+      const v = rawV == null ? '' : String(rawV);
+      if (k === 'text' || k === 'label') {
+        if (t === 'metric') { const sp = el.querySelector('span'); if (sp) sp.textContent = v; }
+        else el.textContent = v;
+      } else if (k === 'code') {
+        const cd = el.querySelector('code');
+        if (cd) cd.textContent = v; else el.textContent = v;
+      } else if (k === 'value') {
+        if (t === 'metric') { const st = el.querySelector('strong'); if (st) st.textContent = v; }
+        else if (t === 'progress') {
+          const mx = Number(el.getAttribute('data-max')) || 100;
+          const unit = el.getAttribute('data-unit') ?? '%';
+          const n = Math.max(0, Math.min(mx, Number(v) || 0));
+          const b = el.querySelector('b'); const pr = el.querySelector('progress');
+          if (b) b.textContent = n + unit; if (pr) { pr.max = mx; pr.value = n; }
+        } else if ('value' in el) el.value = v;
+      } else if (k === 'tone' && t === 'badge') {
+        el.className = 'c-badge c-tone-' + v;
+      } else if (k === 'hidden') {
+        el.hidden = rawV === true || v === 'true' || v === '1';
+      } else if (k === 'disabled') {
+        el.disabled = rawV === true || v === 'true' || v === '1';
+      }
+    }
+  }
   function applyPatch(patch) {
+    if (Array.isArray(patch)) {
+      for (const op of patch) {
+        if (!op || !op.id) continue;
+        const el = document.getElementById(op.id);
+        if (!el) continue;
+        if (op.op === 'del') el.remove();
+        else applyProps(el, op.props || op);
+      }
+      updateExprs();
+      emit('patch', { patch });
+      return;
+    }
     for (const raw of String(patch || '').split(/\r?\n/)) {
       const line = raw.trim();
       if (!line) continue;
@@ -740,26 +785,13 @@ function __cosmicHydrate(URL_SYNC) {
       if (!setM) continue;
       const el = document.getElementById(setM[1]);
       if (!el) continue;
-      const re = /([A-Za-z_][A-Za-z0-9_-]*)=(?:"([^"]*)"|(\S+))/g;
+      const re = /([A-Za-z_][A-Za-z0-9_-]*)=(?:"((?:[^"\\]|\\.)*)"|(\S+))/g;
+      const props = {};
       let kv;
       while ((kv = re.exec(setM[2]))) {
-        const k = kv[1], v = kv[2] ?? kv[3];
-        const t = el.getAttribute('data-cosm-type');
-        if (k === 'text' || k === 'label') {
-          if (t === 'metric') { const sp = el.querySelector('span'); if (sp) sp.textContent = v; }
-          else el.textContent = v;
-        } else if (k === 'value') {
-          if (t === 'metric') { const st = el.querySelector('strong'); if (st) st.textContent = v; }
-          else if (t === 'progress') { const n = Math.max(0, Math.min(100, Number(v) || 0)); const b = el.querySelector('b'); const pr = el.querySelector('progress'); if (b) b.textContent = n + '%'; if (pr) pr.value = n; }
-          else if ('value' in el) el.value = v;
-        } else if (k === 'tone' && t === 'badge') {
-          el.className = 'c-badge c-tone-' + v;
-        } else if (k === 'hidden') {
-          el.hidden = v === 'true' || v === '1';
-        } else if (k === 'disabled') {
-          el.disabled = v === 'true' || v === '1';
-        }
+        props[kv[1]] = kv[2] != null ? kv[2].replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\') : kv[3];
       }
+      applyProps(el, props);
     }
     updateExprs();
     emit('patch', { patch });
@@ -801,14 +833,22 @@ function __cosmicHydrate(URL_SYNC) {
     if (!btn) return;
     const sub = btn.getAttribute('data-submit');
     const values = sub ? collectValues(sub.split(',').filter(Boolean)) : undefined;
+    let prevented = false;
+    emit('action', { id: btn.id, values, button: btn, preventDefault() { prevented = true; } });
+    if (prevented) return;
     try {
       const res = await fetch('./action', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: btn.id, values }) });
       if (res.ok) {
         const data = await res.json();
-        if (data && typeof data.patch === 'string' && data.patch.trim()) applyPatch(data.patch);
+        if (data && Array.isArray(data.ops)) applyPatch(data.ops);
+        else if (data && typeof data.patch === 'string' && data.patch.trim()) applyPatch(data.patch);
         else if (data && data.html) { root.innerHTML = data.html; mountSlots(); updateExprs(); }
+      } else {
+        emit('action:error', { id: btn.id, status: res.status, response: res });
       }
-    } catch {}
+    } catch (err) {
+      emit('action:error', { id: btn.id, error: err });
+    }
   });
   window.addEventListener('popstate', syncFromUrl);
   const api = {
@@ -823,6 +863,10 @@ function __cosmicHydrate(URL_SYNC) {
   mountSlots();
 }
 
+export function cosmicHydrationScript(urlSync = true) {
+  return `var __name=function(f){return f};(${__cosmicHydrate.toString()})(${urlSync ? 'true' : 'false'});`;
+}
+
 export function cosmicApp(cosmSource, opts = {}) {
   const title = opts.title || 'cosmic app';
   const description = opts.description || 'Live edge app compiled from pure COSM syntax.';
@@ -830,15 +874,23 @@ export function cosmicApp(cosmSource, opts = {}) {
   let liveSpec = typeof cosmSource === 'string' ? cosmToJson(cosmSource) : cosmSource;
   const rawCosm = typeof cosmSource === 'string' ? cosmSource : jsonToCosm(cosmSource);
 
+  const hydrationScript = cosmicHydrationScript(urlSync);
+  const hydrationPath = typeof opts.hydrationScriptUrl === 'string' ? opts.hydrationScriptUrl : null;
+  const exposeSpec = opts.exposeSpec !== false;
+  const readOnly = opts.readOnly === true;
   const HEADERS = {
     'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'strict-origin-when-cross-origin',
     'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; frame-ancestors 'self'",
+    ...(opts.headers || {}),
   };
 
   function pageHtml(spec) {
     const body = cosmToHtml(spec);
+    if (typeof opts.pageShell === 'function') {
+      return opts.pageShell(body, { title, description, hydrationScript, hydrationScriptUrl: hydrationPath, spec, cosm: rawCosm });
+    }
     const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const extraScript = opts.clientScript ? `<script>${opts.clientScript}</script>` : '';
     return `<!doctype html>
@@ -901,29 +953,37 @@ export function cosmicApp(cosmSource, opts = {}) {
 </head>
 <body>
 <main id="app">${body}</main>
-<script>var __name=function(f){return f};(${__cosmicHydrate.toString()})(${urlSync ? 'true' : 'false'});</script>${extraScript}
+${hydrationPath ? `<script src="${esc(hydrationPath)}" defer></script>` : `<script>${hydrationScript}</script>`}${extraScript}
 </body>
 </html>`;
   }
 
   return {
+    hydrationScript,
     async fetch(request, env, ctx) {
       const url = new URL(request.url);
       const p = url.pathname;
-      if (p.endsWith('/cosm')) return new Response(rawCosm, { headers: { 'content-type': 'text/plain; charset=utf-8', ...HEADERS } });
-      if (p.endsWith('/spec.json')) return new Response(JSON.stringify(liveSpec, null, 2), { headers: { 'content-type': 'application/json; charset=utf-8', ...HEADERS } });
+      if (hydrationPath && p === hydrationPath) {
+        return new Response(hydrationScript, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=300', ...HEADERS } });
+      }
+      if (exposeSpec && p.endsWith('/cosm')) return new Response(rawCosm, { headers: { 'content-type': 'text/plain; charset=utf-8', ...HEADERS } });
+      if (exposeSpec && p.endsWith('/spec.json')) return new Response(JSON.stringify(liveSpec, null, 2), { headers: { 'content-type': 'application/json; charset=utf-8', ...HEADERS } });
       if (request.method === 'POST' && (p.endsWith('/action') || p.endsWith('/patch'))) {
         const body = await request.json().catch(() => ({}));
+        let spec = readOnly ? structuredClone(liveSpec) : liveSpec;
         let patchStr = '';
+        let ops;
         if (typeof body.patch === 'string') {
           patchStr = body.patch;
-          liveSpec = applyCosmPatch(liveSpec, patchStr);
+          spec = applyCosmPatch(spec, patchStr);
         } else if (typeof opts.onAction === 'function') {
-          const out = await opts.onAction({ id: body.id, values: body.values, body, spec: liveSpec, env, ctx });
-          if (typeof out === 'string') { patchStr = out; liveSpec = applyCosmPatch(liveSpec, patchStr); }
-          else if (out && typeof out === 'object' && out.type) liveSpec = out;
+          const out = await opts.onAction({ id: body.id, values: body.values, body, spec, request, env, ctx });
+          if (typeof out === 'string') { patchStr = out; spec = applyCosmPatch(spec, patchStr); }
+          else if (Array.isArray(out)) { ops = out; }
+          else if (out && typeof out === 'object' && out.type) spec = out;
         }
-        return new Response(JSON.stringify({ ok: true, patch: patchStr || undefined, spec: liveSpec, html: cosmToHtml(liveSpec) }), {
+        if (!readOnly) liveSpec = spec;
+        return new Response(JSON.stringify({ ok: true, patch: patchStr || undefined, ops, spec, html: cosmToHtml(spec) }), {
           headers: { 'content-type': 'application/json; charset=utf-8', ...HEADERS },
         });
       }

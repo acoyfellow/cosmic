@@ -84,3 +84,54 @@ describe('cosmicApp SSR -> fast client-side SPA hydration', () => {
     expect(data.patch).toBe('set #status text="Synced 42" tone=good');
   });
 });
+
+describe('cosmicApp strict-CSP shell, external hydrationScript, typed patches & smol hooks', () => {
+  test('supports opts.pageShell, hydrationScriptUrl, exposeSpec=false, readOnly, and request in onAction', async () => {
+    let seenMethod = '';
+    const app = cosmicApp({
+      type: 'col',
+      children: [
+        { type: 'progress', id: 'tok', label: 'Budget', value: 128, max: 512, unit: ' tok', live: 'polite' },
+        { type: 'slot', id: 'outSlot', name: 'output', child: { type: 'text', text: 'SSR fallback' } },
+        { type: 'button', id: 'gen', label: 'Generate' },
+      ],
+    }, {
+      hydrationScriptUrl: '/hydrate.js',
+      exposeSpec: false,
+      readOnly: true,
+      headers: { 'content-security-policy': "default-src 'self'" },
+      pageShell: (body, meta) => `<!doctype html><html><body><main id="app">${body}</main><script src="${meta.hydrationScriptUrl}"></script></body></html>`,
+      onAction: ({ id, request }) => {
+        seenMethod = request?.method || '';
+        return [{ op: 'set', id: 'tok', props: { value: 256 } }];
+      },
+    });
+
+    expect(typeof app.hydrationScript).toBe('string');
+    expect(app.hydrationScript).toContain('preventDefault');
+
+    const res = await app.fetch(new Request('https://smol.test/'));
+    expect(res.headers.get('content-security-policy')).toBe("default-src 'self'");
+    const html = await res.text();
+    expect(html).toContain('<script src="/hydrate.js"></script>');
+    expect(html).not.toContain('fonts.googleapis.com');
+    expect(html).toContain('max="512"');
+    expect(html).toContain('128 tok');
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('SSR fallback');
+
+    const jsRes = await app.fetch(new Request('https://smol.test/hydrate.js'));
+    expect(jsRes.status).toBe(200);
+    expect(jsRes.headers.get('content-type')).toContain('javascript');
+    expect(await jsRes.text()).toContain('var __name=function(f){return f};');
+
+    const actRes = await app.fetch(new Request('https://smol.test/action', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: 'gen' }),
+    }));
+    const data = await actRes.json();
+    expect(seenMethod).toBe('POST');
+    expect(data.ops).toEqual([{ op: 'set', id: 'tok', props: { value: 256 } }]);
+  });
+});
