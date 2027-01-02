@@ -172,3 +172,76 @@ describe('shared theme token override across Canvas, Kumo, and cosmicApp SSR', (
     expect(b.tokens).toEqual({ acc: '#7c3aed', brand: '#7c3aed' });
   });
 });
+import { applyCosmOps } from '../src/cosm.js';
+
+describe('cosmicApp request-scoped default state, /patch guard, getSpec & server-side applyCosmOps', () => {
+  test('isolates visitors by default: POST /action does not leak to next GET / or /spec.json', async () => {
+    const app = cosmicApp({
+      type: 'col',
+      children: [
+        { type: 'badge', id: 'status', label: 'Initial', tone: 'brand' },
+        { type: 'button', id: 'go', label: 'Go' },
+      ],
+    }, {
+      onAction: () => [{ op: 'set', id: 'status', props: { label: 'Visitor A', tone: 'good' } }],
+    });
+
+    const act = await app.fetch(new Request('https://iso.test/action', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: 'go' }),
+    }));
+    const data = await act.json();
+    expect(data.ok).toBe(true);
+    expect(data.html).toContain('Visitor A');
+    expect(data.spec.children[0].label).toBe('Visitor A');
+
+    // Visitor B gets clean baseSpec, never Visitor A's mutation
+    const bHtml = await (await app.fetch(new Request('https://iso.test/'))).text();
+    expect(bHtml).toContain('Initial');
+    expect(bHtml).not.toContain('Visitor A');
+    const bSpec = await (await app.fetch(new Request('https://iso.test/spec.json'))).json();
+    expect(bSpec.children[0].label).toBe('Initial');
+  });
+
+  test('rejects unauthenticated client POST /patch by default (403); allows only with allowClientPatch: true', async () => {
+    const base = { type: 'col', children: [{ type: 'text', id: 'msg', text: 'Safe' }] };
+    const locked = cosmicApp(base);
+    const r403 = await locked.fetch(new Request('https://iso.test/patch', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ patch: 'set #msg text="Hacked"' }),
+    }));
+    expect(r403.status).toBe(403);
+    expect((await r403.json()).error).toBe('client_patch_disabled');
+
+    const open = cosmicApp(base, { allowClientPatch: true, sharedState: true });
+    const r200 = await open.fetch(new Request('https://iso.test/patch', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ patch: 'set #msg text="Updated"' }),
+    }));
+    expect(r200.status).toBe(200);
+    expect((await r200.json()).html).toContain('Updated');
+    expect(await (await open.fetch(new Request('https://iso.test/'))).text()).toContain('Updated');
+  });
+
+  test('opts.getSpec enables per-request state and applyCosmOps handles set/del safely', async () => {
+    const app = cosmicApp({ type: 'col', children: [{ type: 'text', id: 'who', text: 'anon' }] }, {
+      getSpec: ({ request, baseSpec }) => {
+        const u = new URL(request.url).searchParams.get('user') || 'anon';
+        return applyCosmOps(baseSpec, [{ op: 'set', id: 'who', props: { text: `hi ${u}` } }]);
+      },
+    });
+    const html = await (await app.fetch(new Request('https://iso.test/?user=jordan'))).text();
+    expect(html).toContain('hi jordan');
+
+    const afterDel = applyCosmOps(
+      { type: 'col', children: [{ type: 'text', id: 'a', text: 'keep' }, { type: 'text', id: 'b', text: 'drop' }] },
+      [{ op: 'del', id: 'b' }, { op: 'set', id: 'a', props: { text: 'kept', __proto__: { polluted: true } } }]
+    );
+    expect(afterDel.children.length).toBe(1);
+    expect(afterDel.children[0].text).toBe('kept');
+    expect(({}).polluted).toBeUndefined();
+  });
+});

@@ -893,6 +893,49 @@ export function resolveThemeTokens(theme, tokens) {
   return { mode, palette: base, overrides };
 }
 
+/** Apply typed patch ops ([{ op: "set", id, props }, { op: "del", id }]) immutably to a Cosmic spec. */
+export function applyCosmOps(spec, ops) {
+  const root = structuredClone(spec);
+  if (!Array.isArray(ops) || !ops.length) return root;
+  function delById(node, id) {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node.children)) {
+      node.children = node.children.filter((c) => c && c.id !== id);
+      for (const c of node.children) delById(c, id);
+    }
+    if (Array.isArray(node.tabs)) {
+      for (const t of node.tabs) {
+        if (t && t.child && t.child.id === id) t.child = null;
+        else if (t && t.child) delById(t.child, id);
+      }
+    }
+  }
+  function findById(node, id) {
+    if (!node || typeof node !== 'object') return null;
+    if (node.id === id) return node;
+    if (Array.isArray(node.children)) {
+      for (const c of node.children) { const f = findById(c, id); if (f) return f; }
+    }
+    if (Array.isArray(node.tabs)) {
+      for (const t of node.tabs) { const f = findById(t && t.child, id); if (f) return f; }
+    }
+    return null;
+  }
+  for (const op of ops) {
+    if (!op || !op.id) continue;
+    if (op.op === 'del') { delById(root, op.id); continue; }
+    const target = findById(root, op.id);
+    if (!target) continue;
+    const props = op.props && typeof op.props === 'object' ? op.props : op;
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'op' || k === 'id' || k === 'props' || k === 'type' || k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+      if ((k === 'text' || k === 'label') && target.type === 'badge') { target.label = v; target.text = v; }
+      else target[k] = v;
+    }
+  }
+  return root;
+}
+
 export function cosmicHydrationScript(urlSync = true) {
   return `var __name=function(f){return f};(${__cosmicHydrate.toString()})(${urlSync ? 'true' : 'false'});`;
 }
@@ -901,14 +944,16 @@ export function cosmicApp(cosmSource, opts = {}) {
   const title = opts.title || 'cosmic app';
   const description = opts.description || 'Live edge app compiled from pure COSM syntax.';
   const urlSync = opts.urlSync !== false;
-  let liveSpec = typeof cosmSource === 'string' ? cosmToJson(cosmSource) : cosmSource;
-  const rawCosm = typeof cosmSource === 'string' ? cosmSource : jsonToCosm(cosmSource);
+  const baseSpec = typeof cosmSource === 'string' ? cosmToJson(cosmSource) : structuredClone(cosmSource);
+  let sharedSpec = structuredClone(baseSpec);
+  const rawCosm = typeof cosmSource === 'string' ? cosmSource : jsonToCosm(baseSpec);
 
   const resolvedTheme = resolveThemeTokens(opts.theme, opts.tokens);
   const hydrationScript = cosmicHydrationScript(urlSync);
   const hydrationPath = typeof opts.hydrationScriptUrl === 'string' ? opts.hydrationScriptUrl : null;
   const exposeSpec = opts.exposeSpec !== false;
-  const readOnly = opts.readOnly === true;
+  const sharedState = opts.sharedState === true && opts.readOnly !== true;
+  const allowClientPatch = opts.allowClientPatch === true;
   const HEADERS = {
     'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
     'x-content-type-options': 'nosniff',
@@ -989,6 +1034,15 @@ ${hydrationPath ? `<script src="${esc(hydrationPath)}" defer></script>` : `<scri
 </html>`;
   }
 
+  async function resolveRequestSpec(request, env, ctx) {
+    const seed = structuredClone(sharedState ? sharedSpec : baseSpec);
+    if (typeof opts.getSpec === 'function') {
+      const custom = await opts.getSpec({ request, env, ctx, baseSpec: seed });
+      if (custom && typeof custom === 'object') return custom;
+    }
+    return seed;
+  }
+
   return {
     hydrationScript,
     async fetch(request, env, ctx) {
@@ -998,10 +1052,19 @@ ${hydrationPath ? `<script src="${esc(hydrationPath)}" defer></script>` : `<scri
         return new Response(hydrationScript, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=300', ...HEADERS } });
       }
       if (exposeSpec && p.endsWith('/cosm')) return new Response(rawCosm, { headers: { 'content-type': 'text/plain; charset=utf-8', ...HEADERS } });
-      if (exposeSpec && p.endsWith('/spec.json')) return new Response(JSON.stringify(liveSpec, null, 2), { headers: { 'content-type': 'application/json; charset=utf-8', ...HEADERS } });
+      if (exposeSpec && p.endsWith('/spec.json')) {
+        const spec = await resolveRequestSpec(request, env, ctx);
+        return new Response(JSON.stringify(spec, null, 2), { headers: { 'content-type': 'application/json; charset=utf-8', ...HEADERS } });
+      }
       if (request.method === 'POST' && (p.endsWith('/action') || p.endsWith('/patch'))) {
         const body = await request.json().catch(() => ({}));
-        let spec = readOnly ? structuredClone(liveSpec) : liveSpec;
+        if (typeof body.patch === 'string' && !allowClientPatch) {
+          return new Response(JSON.stringify({ ok: false, error: 'client_patch_disabled' }), {
+            status: 403,
+            headers: { 'content-type': 'application/json; charset=utf-8', ...HEADERS },
+          });
+        }
+        let spec = await resolveRequestSpec(request, env, ctx);
         let patchStr = '';
         let ops;
         if (typeof body.patch === 'string') {
@@ -1010,15 +1073,16 @@ ${hydrationPath ? `<script src="${esc(hydrationPath)}" defer></script>` : `<scri
         } else if (typeof opts.onAction === 'function') {
           const out = await opts.onAction({ id: body.id, values: body.values, body, spec, request, env, ctx });
           if (typeof out === 'string') { patchStr = out; spec = applyCosmPatch(spec, patchStr); }
-          else if (Array.isArray(out)) { ops = out; }
+          else if (Array.isArray(out)) { ops = out; spec = applyCosmOps(spec, ops); }
           else if (out && typeof out === 'object' && out.type) spec = out;
         }
-        if (!readOnly) liveSpec = spec;
+        if (sharedState) sharedSpec = structuredClone(spec);
         return new Response(JSON.stringify({ ok: true, patch: patchStr || undefined, ops, spec, html: cosmToHtml(spec) }), {
           headers: { 'content-type': 'application/json; charset=utf-8', ...HEADERS },
         });
       }
-      return new Response(pageHtml(liveSpec), { headers: { 'content-type': 'text/html; charset=utf-8', ...HEADERS } });
+      const spec = await resolveRequestSpec(request, env, ctx);
+      return new Response(pageHtml(spec), { headers: { 'content-type': 'text/html; charset=utf-8', ...HEADERS } });
     },
   };
 }
