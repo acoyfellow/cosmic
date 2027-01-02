@@ -1,12 +1,12 @@
 import { compileMetaTags } from '../../seo.js';
 import { page } from '../shell.js';
-import { cosmToHtml, expandCosmComponents } from '../../cosm.js';
+import { cosmToHtml, cosmToJson, cosmicApp } from '../../cosm.js';
 import { COSM_COMPONENTS } from '../../components.cosm.js';
 
 // THIS ENTIRE PAGE IS AUTHORED IN PURE COSM WIRE — COMPILED TO SEMANTIC SSR HTML BY cosmToHtml().
 export const COSM_PAGE_SOURCE = `col gap=16
-  h "COSM — Agent-Native Wire for Cosmic"
-  t "This page is compiled directly from shared & nested COSM components (@use kpi-card, @use section-card with {{children}} slots) via cosmToHtml(). Same wire paints 60 FPS Canvas2D + WebGL2 in ui://cosmic/app, streams line-by-line (0.30s first paint), and live-patches in 23–41 tokens." tone=mut
+  h "COSM/2 — Agent-Native Syntax for Cosmic"
+  t "This entire page is a live cosmicApp() SPA compiled from shared & nested COSM/2 components via cosmToHtml() and hydrated in-place by /lab/cosm/hydrate.js. Filter/sort the table, drag the estimator slider, or fire a live edge action below." tone=mut
   row
     @use kpi-card id=k-opus label="Opus 5.6 Winner" value=271 unit=tok delta=-88%
     @use kpi-card id=k-sonnet label="Sonnet 5.6 Winner" value=272 unit=tok delta=-82%
@@ -19,7 +19,8 @@ export const COSM_PAGE_SOURCE = `col gap=16
       "TOON (884 B)" 407
       "Cosmic JSON (822 B)" 410
       "Raw HTML+CSS+JS (4,976 B)" 2204
-    tbl | Format | Raw Bytes | Opus 5.6 Tok | Wall Time | Output Cost | Verdict
+    fld #bpe-q "Filter formats" "Type e.g. COSM, JSON, HTML..." filterTable=bpe-tbl
+    tbl #bpe-tbl | Format | Raw Bytes | Opus 5.6 Tok | Wall Time | Output Cost | Verdict
       COSM | 431 B | 271 tok | 3.83 s | $0.0068 | Pareto optimum · 11% first paint
       COSM-ASM | 298 B | 399 tok | 5.63 s | $0.0100 | Shorter bytes, +47% token tax
       TOON | 884 B | 407 tok | 4.89 s | $0.0102 | Slower than JSON
@@ -38,6 +39,13 @@ export const COSM_PAGE_SOURCE = `col gap=16
       Cosmic JSON (baseline) | 1,581 B | 670 tok | 722 tok | 5.89 s | 100%
   @use section-card title="Benchmark Video (1280x720 · 60 FPS)" subtitle="Live streaming race: COSM vs Cosmic JSON vs TOON vs Raw HTML on Claude Sonnet 5.6 & Opus 5.6."
     video /cosm-bench.mp4 "Live streaming race: COSM vs Cosmic JSON vs TOON vs Raw HTML on Claude Sonnet 5.6 & Opus 5.6"
+  @use section-card title="Live Token Estimator (0 Round-Trips + Real Edge Action)" subtitle="Drag the slider for instant client-side reactive expr math, or click Ping Edge to run a real POST /lab/cosm/action typed patch."
+    slider #screens "UI screens generated / day" min=10 max=500 step=10 value=100
+    row
+      m #est-cosm "COSM/2 tokens / day" 27100 expr="$screens * 271"
+      m #est-html "Raw HTML tokens / day" 220400 expr="$screens * 2204"
+      b #edge-badge "Ready · click Ping Edge" brand
+    btn #ping-edge "Ping Edge Worker" primary submit=[screens]
   @use section-card title="Measured Facts" subtitle="This page + its top-nav, lab sub-bar, and footer are all compiled from nested COSM components."
     kv
       Page Source: Nested COSM components (@use section-card, @use kpi-card) compiled by cosmToHtml()
@@ -81,9 +89,19 @@ export function renderCosmPage({ version = '' } = {}) {
   .c-bars{display:flex;flex-direction:column;gap:10px}
   .c-bl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;gap:8px}
   .c-bl span{font-family:"Google Sans Code",monospace;color:var(--mut)}
-  .c-track{height:10px;background:var(--color-kumo-recessed);border-radius:99px;overflow:hidden}
-  .c-fill{height:100%;background:#6b655f;border-radius:99px}
-  .c-fill.win{background:var(--brand)}
+  .c-bar-prog{width:100%;height:10px;border:0;border-radius:99px;overflow:hidden;appearance:none;background:var(--color-kumo-recessed);accent-color:#6b655f}
+  .c-bar-prog.win{accent-color:var(--brand)}
+  .c-bar-prog::-webkit-progress-bar{background:var(--color-kumo-recessed);border-radius:99px}
+  .c-bar-prog::-webkit-progress-value{background:#6b655f;border-radius:99px}
+  .c-bar-prog.win::-webkit-progress-value{background:var(--brand)}
+  .c-field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mut)}
+  .c-field input:not([type=range]){background:var(--color-kumo-recessed);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:400 14px/1.3 inherit}
+  .c-field input[type=range]{accent-color:var(--brand);width:100%}
+  .c-field output{font-family:"Google Sans Code",monospace;color:var(--fg);margin-left:6px}
+  .c-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--color-kumo-recessed);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:9px 14px;font:600 13px/1 inherit;cursor:pointer;width:fit-content}
+  .c-btn.pri{background:var(--brand);color:#141312;border-color:var(--brand)}
+  .c-badge{display:inline-flex;align-items:center;padding:6px 12px;border-radius:99px;font:700 12px/1.2 "Google Sans Code",monospace;background:rgba(243,128,32,.14);color:var(--brand);border:1px solid rgba(243,128,32,.35);width:fit-content;align-self:center}
+  .c-badge.c-tone-good{background:rgba(52,211,153,.14);color:#34d399;border-color:rgba(52,211,153,.35)}
   .c-tbl-wrap{overflow-x:auto}
   .c-tbl{width:100%;border-collapse:collapse;font-size:13.5px}
   .c-tbl th,.c-tbl td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
@@ -105,7 +123,7 @@ export function renderCosmPage({ version = '' } = {}) {
   .bar-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
   details summary{cursor:pointer;font-weight:600;color:var(--brand);font-size:13.5px}
 `;
-  const body = `<main>
+  const body = `<main id="app">
   ${ssrBody}
 
   <section class="c-card c-col">
@@ -135,6 +153,7 @@ export function renderCosmPage({ version = '' } = {}) {
     </details>
   </section>
 </main>
+<script src="/lab/cosm/hydrate.js" defer></script>
 <script type="module">
 import { cosmToJson, applyCosmPatch } from '/cosmic.js';
 
@@ -211,3 +230,24 @@ paint(currentSpec, 'Compiled from pure COSM wire');
   return page({ title: 'COSM Wire', path: '/cosm', head: meta, body, css, version });
 }
 export const renderCosm = renderCosmPage;
+
+let _cosmApp = null;
+export function handleCosmApp(request, env, ctx) {
+  if (!_cosmApp) {
+    const spec = cosmToJson(COSM_PAGE_SOURCE, { components: COSM_COMPONENTS });
+    _cosmApp = cosmicApp(spec, {
+      title: 'COSM/2 — Agent-Native Syntax for Cosmic',
+      hydrationScriptUrl: '/lab/cosm/hydrate.js',
+      pageShell: () => renderCosmPage({}),
+      onAction: ({ id, values, request: req }) => {
+        if (id === 'ping-edge') {
+          const colo = (req && req.cf && req.cf.colo) || 'local';
+          const n = Number(values && values.screens) || 100;
+          const saved = (n * (2204 - 271)).toLocaleString('en-US');
+          return [{ op: 'set', id: 'edge-badge', props: { label: `Edge ${colo} · saves ${saved} tok/day`, tone: 'good' } }];
+        }
+      },
+    });
+  }
+  return _cosmApp.fetch(request, env, ctx);
+}

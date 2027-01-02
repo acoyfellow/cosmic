@@ -251,3 +251,41 @@ test('cosmToHtml bar charts emit zero inline style= attributes for strict style-
   expect(html).not.toMatch(/style="/i);
   expect(html).toContain('<progress class="c-bar-prog win"');
 });
+import worker from '../src/index.js';
+
+describe('GET /cosmic.js bundle + /lab/cosm live cosmicApp() SPA dogfood', () => {
+  test('GET /cosmic.js exports self-contained cosmicApp() and theme/ops helpers', async () => {
+    const res = await worker.fetch(new Request('https://cosmic.customer0.dev/cosmic.js'), {});
+    expect(res.status).toBe(200);
+    const js = await res.text();
+    expect(js).toContain('export const COSM_PALETTES');
+    expect(js).toContain('export function resolveThemeTokens');
+    expect(js).toContain('export function applyCosmOps');
+    expect(js).toContain('export function cosmicHydrationScript');
+    expect(js).toContain('export function cosmicApp');
+  });
+
+  test('/lab/cosm serves live cosmicApp() SPA with /lab/cosm/hydrate.js and POST /lab/cosm/action', async () => {
+    const htmlRes = await worker.fetch(new Request('https://cosmic.customer0.dev/lab/cosm'), {});
+    expect(htmlRes.status).toBe(200);
+    const html = await htmlRes.text();
+    expect(html).toContain('id="app"');
+    expect(html).toContain('/lab/cosm/hydrate.js');
+    expect(html).toContain('data-filter-table="bpe-tbl"');
+    expect(html).toContain('data-expr="$screens * 271"');
+
+    const jsRes = await worker.fetch(new Request('https://cosmic.customer0.dev/lab/cosm/hydrate.js'), {});
+    expect(jsRes.status).toBe(200);
+    expect(jsRes.headers.get('content-type')).toContain('javascript');
+
+    const actRes = await worker.fetch(new Request('https://cosmic.customer0.dev/lab/cosm/action', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: 'ping-edge', values: { screens: 200 } }),
+    }), {});
+    expect(actRes.status).toBe(200);
+    const data = await actRes.json();
+    expect(data.ok).toBe(true);
+    expect(data.ops[0].props.label).toContain('saves 386,600 tok/day');
+  });
+});

@@ -627,7 +627,7 @@ export function cosmToHtml(input, opts = {}) {
  *   GET  /spec.json -> Lossless Cosmic JSON spec (application/json)
  *   POST /action    -> Calls opts.onAction({ id, value, spec }) -> returns COSM patch string or updated spec
  */
-function __cosmicHydrate(URL_SYNC) {
+export function __cosmicHydrate(URL_SYNC) {
   const root = document.getElementById('app');
   const slots = new Map(), listeners = new Map();
   function emit(ev, detail) {
@@ -867,10 +867,9 @@ export const COSM_PALETTES = {
   dark:  { bg: '#141312', card: '#1b1a18', panel: '#121110', line: '#2c2a27', fg: '#faf9f7', mut: '#a29d97', brand: '#f38020', acc: '#f38020', gold: '#e8b959', good: '#34d399', bad: '#ff5c66', warn: '#e0a93a', blue: '#8ab4f8', track: '#33302c', radius: 14 },
   light: { bg: '#faf9f7', card: '#ffffff', panel: '#f1eee9', line: '#e6e1da', fg: '#1c1a18', mut: '#6f6860', brand: '#f38020', acc: '#f38020', gold: '#b7791f', good: '#2f8f4f', bad: '#c0392b', warn: '#b7791f', blue: '#2563eb', track: '#d4cfc7', radius: 14 },
 };
-const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
-const COLOR_KEYS = ['bg', 'card', 'panel', 'line', 'fg', 'mut', 'brand', 'acc', 'gold', 'good', 'bad', 'warn', 'blue', 'track'];
-
 export function resolveThemeTokens(theme, tokens) {
+  const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+  const COLOR_KEYS = ['bg', 'card', 'panel', 'line', 'fg', 'mut', 'brand', 'acc', 'gold', 'good', 'bad', 'warn', 'blue', 'track'];
   const objTheme = theme && typeof theme === 'object' && !Array.isArray(theme) ? theme : null;
   const mode = (objTheme ? objTheme.mode : theme) === 'light' ? 'light' : 'dark';
   const base = { ...COSM_PALETTES[mode] };

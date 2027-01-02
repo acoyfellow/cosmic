@@ -4,7 +4,7 @@ import { htmlToCosm } from './html2cosm.js';
 import { appRuntimeModuleSource, COSMIC_SKILL_MD } from './app-runtime.js';
 import { MARKS, COSMIC_FAVICON_SVG, COSMIC_MARK_SVG, COSMIC_WORDMARK_SVG } from './lab/pages/brand.js';
 export { TransfusionRoom } from './transfusion-room.js';
-import { expandCosmComponents, cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, cosmicApp } from './cosm.js';
+import { expandCosmComponents, cosmToJson, jsonToCosm, applyCosmPatch, cosmToHtml, COSM_PALETTES, resolveThemeTokens, applyCosmOps, __cosmicHydrate, cosmicHydrationScript, cosmicApp } from './cosm.js';
 import { LOCK_AURA_MOODS, LOCK_AURA_PALETTE, clamp01, hexToRgb, rgba, normalizeRadii, offsetRectRadii, superellipsePoint, roundedRectPath, createPerimSampler, perimSample, strokePerimArc, paintLockAuraFrame, tintPalette, buildWorkerSource, normalizeLockAuraState, mountLockAura } from './lock-aura.js';
 import { handleLab } from './lab/index.js';
 import { AURA_BRIDGE_JS, EMITTERS_JS, REFLEX_JS, WORLD3D_GENOME_JS, WORLD3D_GLTF_JS, WORLD3D_JS } from './served-modules.js';
@@ -206,7 +206,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const jsonScript = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
 export function librarySource() {
-  return '// cosmic v' + VERSION + ' — ' + REPO + '\n' + NAME_SHIM + '\n' + libDecls('export const') + '\nexport ' + expandCosmComponents.toString() + '\nexport ' + cosmToJson.toString() + '\nexport ' + jsonToCosm.toString() + '\nexport ' + applyCosmPatch.toString() + '\nexport ' + cosmToHtml.toString() + '\nexport ' + cosmicApp.toString() + '\n';
+  return '// cosmic v' + VERSION + ' — ' + REPO + '\n' + NAME_SHIM + '\n' + libDecls('export const') + '\nexport const COSM_PALETTES = ' + JSON.stringify(COSM_PALETTES) + ';\nexport ' + expandCosmComponents.toString() + '\nexport ' + cosmToJson.toString() + '\nexport ' + jsonToCosm.toString() + '\nexport ' + applyCosmPatch.toString() + '\nexport ' + applyCosmOps.toString() + '\nexport ' + resolveThemeTokens.toString() + '\nexport ' + cosmToHtml.toString() + '\nexport ' + __cosmicHydrate.toString() + '\nexport ' + cosmicHydrationScript.toString() + '\nexport ' + cosmicApp.toString() + '\n';
 }
 
 // The client (inlined LIB + SoA engine + clientMain(CONTENT)) ships as one content-hashed, immutable,
@@ -861,7 +861,7 @@ export default {
       }
       return new Response('room unavailable', { status: 503 });
     }
-    if (request.method === 'POST' && (p === '/attack/probe' || p === '/lab/attack/probe' || p === '/intent/generate')) return handleLab(request, env);
+    if (request.method === 'POST' && (p === '/attack/probe' || p === '/lab/attack/probe' || p === '/intent/generate' || p === '/lab/cosm/action' || p === '/lab/action')) return handleLab(request, env);
     if (p === '/api/mcp2cosm' && request.method === 'POST') {
       const body = await request.json().catch(() => ({}));
       const tools = Array.isArray(body.tools) ? body.tools : Array.isArray(body?.result?.tools) ? body.result.tools : [];
