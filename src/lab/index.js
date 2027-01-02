@@ -6,6 +6,7 @@ import { renderIntent } from './pages/intent.js';
 import { renderKumo } from './pages/kumo.js';
 import { renderHybrid } from './pages/hybrid.js';
 import { renderCosm, handleCosmApp } from './pages/cosm.js';
+import { handleFloorApp } from './pages/floor.js';
 import { handleRealm } from './pages/realm.js';
 import { benchmarksHTML, collectBenchmarksData } from './pages/benchmarks.js';
 import { renderWarden } from './pages/warden.js';
@@ -185,6 +186,7 @@ Follow that exact COSM syntax and indentation for the user's intent. Always end 
   const cosmHit = path.match(/^\/(?:lab\/)?browser\/cosm\/([a-z0-9-]+)$/);
   if (cosmHit) return handleBrowserCosm(cosmHit[1]);
   if (path === '/lab/cosm/hydrate.js' || path === '/lab/cosm/cosm' || path === '/lab/cosm/spec.json' || (request.method === 'POST' && (path === '/lab/cosm/action' || path === '/lab/action'))) return handleCosmApp(request, env);
+  if (path === '/lab/floor' || path.startsWith('/lab/floor/')) return handleFloorApp(request, env);
   const realmRes = handleRealm(request);
   if (realmRes) return realmRes;
   if (LEGACY_ROOT_TO_LAB.has(path)) {

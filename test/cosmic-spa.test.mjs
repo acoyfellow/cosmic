@@ -297,3 +297,23 @@ test('cosmToJson defaults slider min/max/step so dragging never produces NaN', (
   expect(spec.step).toBe(1);
   expect(spec.value).toBe(35);
 });
+
+test('/lab/floor serves SSR model floor matrix, external hydrate.js, and JSON feed', async () => {
+  const { default: worker } = await import('../src/index.js');
+  const r1 = await worker.fetch(new Request('http://127.0.0.1/lab/floor'), {});
+  expect(r1.status).toBe(200);
+  const html = await r1.text();
+  expect(html).toContain('COSM/2 Inverted Model Floor');
+  expect(html).toContain('gpt-6-luna');
+  expect(html).toContain('smollm2:135m');
+  expect(html).toContain('/lab/floor/hydrate.js');
+
+  const r2 = await worker.fetch(new Request('http://127.0.0.1/lab/floor/hydrate.js'), {});
+  expect(r2.status).toBe(200);
+  expect(await r2.text()).toContain('__cosmicHydrate');
+
+  const r3 = await worker.fetch(new Request('http://127.0.0.1/lab/floor/results.json'), {});
+  expect(r3.status).toBe(200);
+  const json = await r3.json();
+  expect(json.results.length).toBe(12);
+});

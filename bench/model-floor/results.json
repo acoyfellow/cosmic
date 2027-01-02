@@ -1,0 +1,29 @@
+{
+  "generatedAt": "2027-01-02T16:56:00.000Z",
+  "suite": "cosm2-model-floor-v1",
+  "grader": "deterministic (cosmToJson + applyCosmPatch + lintCosm + normalizeRenderArgs)",
+  "tasks": [
+    "T1_KPI_DASH",
+    "T2_FORM_SUBMIT",
+    "T3_FILTER_TABLE",
+    "T4_REACTIVE_CALC",
+    "T5_TABS_LAYOUT",
+    "T6_TEXTAREA_NOTES",
+    "T7_DELTA_PATCH",
+    "T8_NESTED_CARDS"
+  ],
+  "results": [
+    { "tier": "SOTA",   "model": "claude-sonnet-5-6",                        "params": "frontier",     "pass": 8, "total": 8, "clean": 8, "msPerUi": 559,  "outTok": 736,  "avgBytes": 134, "runCostUsd": 0.0828, "notes": "100% 0-shot" },
+    { "tier": "Mid",    "model": "gemini-4-neon",                            "params": "frontier-mid", "pass": 8, "total": 8, "clean": 8, "msPerUi": 1220, "outTok": 1658, "avgBytes": 137, "runCostUsd": 0.0862, "notes": "100% 0-shot" },
+    { "tier": "Fast",   "model": "gpt-6-luna",                               "params": "fast",         "pass": 8, "total": 8, "clean": 8, "msPerUi": 301,  "outTok": 480,  "avgBytes": 133, "runCostUsd": 0.0022, "notes": "Fastest & cheapest 8/8 (37x cheaper than Sonnet)" },
+    { "tier": "Fast",   "model": "claude-haiku-5-5",                         "params": "fast",         "pass": 8, "total": 8, "clean": 8, "msPerUi": 678,  "outTok": 1553, "avgBytes": 133, "runCostUsd": 0.0046, "notes": "100% 0-shot" },
+    { "tier": "Edge",   "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1214", "params": "edge-flash",   "pass": 8, "total": 8, "clean": 8, "msPerUi": 422,  "outTok": 549,  "avgBytes": 143, "runCostUsd": 0.0059, "notes": "100% 0-shot on Workers AI" },
+    { "tier": "Edge",   "model": "@cf/qwen/qwen3.8-27b",                     "params": "27B",          "pass": 8, "total": 8, "clean": 8, "msPerUi": 5672, "outTok": 2095, "avgBytes": 139, "runCostUsd": 0.0044, "notes": "100% 0-shot" },
+    { "tier": "4B-Act", "model": "@cf/google/gemma-4-26b-a4b-it",            "params": "4B active",    "pass": 8, "total": 8, "clean": 8, "msPerUi": 3906, "outTok": 3596, "avgBytes": 131, "runCostUsd": 0.0034, "notes": "Smallest 8/8 (4B active MoE)" },
+    { "tier": "1-Bit",  "model": "ollama:bonsai-2:9b (3.2 GB local)",        "params": "9B 1-bit",     "pass": 7, "total": 8, "clean": 8, "msPerUi": 1722, "outTok": 577,  "avgBytes": 150, "runCostUsd": 0.0000, "notes": "First crack: missed T8 nested card" },
+    { "tier": "Local",  "model": "ollama:qwen2.5:1.5b (986 MB local)",       "params": "1.5B",         "pass": 2, "total": 8, "clean": 8, "msPerUi": 1183, "outTok": 629,  "avgBytes": 210, "runCostUsd": 0.0000, "notes": "Passed T5 tabs + T6 textarea; lint caught missing_ref" },
+    { "tier": "Local",  "model": "ollama:qwen2.5:0.5b (397 MB local)",       "params": "0.5B",         "pass": 2, "total": 8, "clean": 7, "msPerUi": 537,  "outTok": 672,  "avgBytes": 216, "runCostUsd": 0.0000, "notes": "Passed T2 deploy form + T6 textarea in 221-300ms" },
+    { "tier": "Local",  "model": "ollama:llama3.2:1b (1.3 GB local)",        "params": "1.0B",         "pass": 1, "total": 8, "clean": 8, "msPerUi": 788,  "outTok": 627,  "avgBytes": 173, "runCostUsd": 0.0000, "notes": "Passed T6 textarea (263ms); failed #id refs" },
+    { "tier": "Cliff",  "model": "ollama:smollm2:135m (270 MB local)",       "params": "135M",         "pass": 0, "total": 8, "clean": 6, "msPerUi": 1338, "outTok": 2080, "avgBytes": 536, "runCostUsd": 0.0000, "notes": "True failure cliff (output loops)" }
+  ]
+}
