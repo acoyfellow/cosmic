@@ -550,7 +550,7 @@ export function cosmToHtml(input, opts = {}) {
         const max = Math.max(1, ...items.map((x) => Number(x.value) || 0));
         return `<div${idAttr} class="c-bars">${items.map((it, i) => {
           const pct = Math.max(4, Math.round(((Number(it.value) || 0) / max) * 100));
-          return `<div class="c-brow"><div class="c-bl"><strong>${esc(it.label)}</strong><span>${esc(it.value)}</span></div><div class="c-track"><div class="c-fill ${i === 0 ? 'win' : ''}" style="width:${pct}%"></div></div></div>`;
+          return `<div class="c-brow"><div class="c-bl"><strong>${esc(it.label)}</strong><span>${esc(it.value)}</span></div><progress class="c-bar-prog${i === 0 ? ' win' : ''}" max="100" value="${pct}" aria-label="${esc(it.label)}"></progress></div>`;
         }).join('')}</div>`;
       }
       case 'table': {
@@ -1015,7 +1015,7 @@ export function cosmicApp(cosmSource, opts = {}) {
   .c-spk{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--brand);font-size:12.5px}
   .c-bars{display:flex;flex-direction:column;gap:9px}
   .c-bl{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px}.c-bl span{font-family:"Google Sans Code",monospace;color:var(--mut)}
-  .c-track{height:9px;background:var(--panel);border-radius:99px;overflow:hidden}.c-fill{height:100%;background:#6b655f;border-radius:99px}.c-fill.win{background:var(--brand)}
+  .c-bar-prog{width:100%;height:9px;border:0;border-radius:99px;overflow:hidden;appearance:none;background:var(--panel);accent-color:#6b655f}.c-bar-prog.win{accent-color:var(--brand)}.c-bar-prog::-webkit-progress-bar{background:var(--panel);border-radius:99px}.c-bar-prog::-webkit-progress-value{background:#6b655f;border-radius:99px}.c-bar-prog.win::-webkit-progress-value{background:var(--brand)}
   .c-tbl-wrap{overflow-x:auto}.c-tbl{width:100%;border-collapse:collapse;font-size:13px}
   .c-tbl th,.c-tbl td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line)}.c-tbl th{color:var(--mut);font-size:11.5px;cursor:pointer;user-select:none}
   .c-tbl tr.hl td{background:rgba(243,128,32,.09);font-weight:600}

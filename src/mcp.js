@@ -1011,7 +1011,7 @@ export function appMain(host) {
 
   // -------- painting --------
   function rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-  function card(r, P, rad) { rr(r.x, r.y, r.w, r.h, rad == null ? 12 : rad); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.stroke(); }
+  function card(r, P, rad) { var dr = (st.tokens && typeof st.tokens.radius === 'number') ? st.tokens.radius : 12; rr(r.x, r.y, r.w, r.h, rad == null ? dr : rad); ctx.fillStyle = P.card; ctx.fill(); ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.stroke(); }
   function seriesFor(path, n) { if (!st.live[path]) st.live[path] = { data: n.data.slice(), acc: 0 }; return st.live[path]; }
   function drawLeaf(r, n, path, P, now, dt) {
     var x = r.x, y = r.y, w = r.w, h = r.h;
@@ -1987,7 +1987,8 @@ export function appMain(host) {
       var stack = t === 'col' || w < minRowW;
       var hasFieldAndBtn = !stack && t === 'row' && kids.some(function (k) { return k && (k.type === 'field' || k.type === 'select') && k.label; }) && kids.some(function (k) { return k && k.type === 'button'; });
       var cw = stack ? w - 2 * (n.pad || 0) : (w - 2 * (n.pad || 0) - (n.gap == null ? 12 : n.gap) * Math.max(0, kids.length - 1)) / Math.max(1, kids.length);
-      var rowStyle = Object.assign({ gap: (n.gap == null ? 12 : n.gap) + 'px', padding: (n.pad != null ? n.pad : (n.card ? 14 : 0)) + 'px' }, n.radius != null ? { borderRadius: n.radius + 'px' } : {});
+      var effRad = n.radius != null ? n.radius : (n.card && st.tokens && typeof st.tokens.radius === 'number' ? st.tokens.radius : null);
+      var rowStyle = Object.assign({ gap: (n.gap == null ? 12 : n.gap) + 'px', padding: (n.pad != null ? n.pad : (n.card ? 14 : 0)) + 'px' }, effRad != null ? { borderRadius: effRad + 'px' } : {});
       if (allCompact) rowStyle.flexWrap = 'wrap';
       if (hasFieldAndBtn) rowStyle.alignItems = 'flex-end';
       el = kel('div', kcx('flex min-w-0', stack ? 'flex-col' : (hasFieldAndBtn ? 'items-end' : 'items-stretch'), n.card ? K_SURFACE : ''), { 'data-cosmic-type': t, 'data-kumo-component': n.card ? 'Surface' : null, style: rowStyle });
@@ -2307,10 +2308,14 @@ export function appMain(host) {
     var kp = pal(), kStyle = { gap: '14px' };
     if (st.tokens) {
       if (st.tokens.bg) kStyle['--color-kumo-canvas'] = kp.bg;
-      if (st.tokens.card) kStyle['--color-kumo-base'] = kp.card;
-      if (st.tokens.fg) kStyle['--color-kumo-default'] = kp.fg;
-      if (st.tokens.brand || st.tokens.acc) kStyle['--color-kumo-brand'] = kp.acc;
-      if (st.tokens.line) kStyle['--color-kumo-line'] = kp.line;
+      if (st.tokens.card) { kStyle['--color-kumo-base'] = kp.card; kStyle['--color-kumo-elevated'] = kp.card; kStyle['--color-kumo-control'] = kp.card; }
+      if (st.tokens.fg) { kStyle['--text-color-kumo-default'] = kp.fg; kStyle['--text-color-kumo-strong'] = kp.fg; }
+      if (st.tokens.mut) kStyle['--text-color-kumo-subtle'] = kp.mut;
+      if (st.tokens.brand || st.tokens.acc) { kStyle['--color-kumo-brand'] = kp.acc; kStyle['--text-color-kumo-brand'] = kp.acc; kStyle['--color-kumo-badge-orange'] = kp.acc; }
+      if (st.tokens.line) { kStyle['--color-kumo-line'] = kp.line; kStyle['--color-kumo-hairline'] = kp.line; }
+      if (st.tokens.good) kStyle['--color-kumo-success'] = kp.good;
+      if (st.tokens.warn) kStyle['--color-kumo-warning'] = kp.warn;
+      if (st.tokens.bad) kStyle['--color-kumo-danger'] = kp.bad;
     }
     var root = kel('div', 'flex flex-col min-w-0', { 'data-kumo-root': 'true', style: kStyle });
     if (st.title) root.appendChild(kel('h1', 'm-0 font-semibold text-kumo-default', { text: st.title, style: { fontSize: '20px', lineHeight: '1.25' } }));

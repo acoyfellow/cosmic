@@ -245,3 +245,9 @@ describe('cosmicApp request-scoped default state, /patch guard, getSpec & server
     expect(({}).polluted).toBeUndefined();
   });
 });
+
+test('cosmToHtml bar charts emit zero inline style= attributes for strict style-src self CSP', () => {
+  const html = cosmToHtml({ type: 'bar', items: [{ label: 'COSM', value: 180 }, { label: 'HTML', value: 1200 }] });
+  expect(html).not.toMatch(/style="/i);
+  expect(html).toContain('<progress class="c-bar-prog win"');
+});
