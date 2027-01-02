@@ -997,7 +997,7 @@ export function appMain(host) {
       else if (t === 'select') out.push((n.label || n.id) + ': ' + st.choice[n.id] + ' (options ' + n.options.join(', ') + ')');
       else if (t === 'tabs') { var at = activeTab(n); out.push('tabs ' + n.tabs.map(function (x) { return x.label; }).join(', ') + '; active tab ' + at.label); walk(at.child); return; }
       else if (t === 'bar') out.push((n.label ? n.label + ' — ' : '') + 'bar chart: ' + n.items.map(function (it) { return it.label + ' ' + fmtCell(it.value); }).join(', '));
-      else if (t === 'progress') out.push((n.label || 'progress') + ': ' + fmtCell(n.value) + ' of ' + fmtCell(n.max));
+      else if (t === 'progress') out.push((n.label || 'progress') + ': ' + fmtCell(n.value) + ' of ' + fmtCell(isFinite(n.max) && n.max > 0 ? n.max : 100));
       else if (t === 'badge') out.push(n.text);
       else if (t === 'code') out.push((n.label ? n.label + ' — ' : '') + n.lang + ' code, ' + n.code.split('\n').length + ' lines');
       else if (t === 'kv') out.push(n.items.map(function (it) { return it.k + ': ' + it.v; }).join(', '));
@@ -1057,9 +1057,11 @@ export function appMain(host) {
       return;
     }
     if (n.type === 'slider') {
-      var v = st.values[n.id], f = (v - n.min) / (n.max - n.min), tx = x + 9, tw = Math.max(10, w - 18), ty = y + 40;
+      var sMin = isFinite(n.min) ? n.min : 0, sMax = isFinite(n.max) ? n.max : 100, sStep = (isFinite(n.step) && n.step > 0) ? n.step : 1;
+      var v = isFinite(st.values[n.id]) ? st.values[n.id] : (isFinite(n.value) ? n.value : sMin);
+      var f = sMax === sMin ? 0 : Math.min(1, Math.max(0, (v - sMin) / (sMax - sMin))), tx = x + 9, tw = Math.max(10, w - 18), ty = y + 40;
       ctx.textBaseline = 'top'; ctx.fillStyle = P.fg; ctx.font = font(13, 500); ctx.fillText(n.label, x, y + 4);
-      var vs = fmt(v, n.step) + (n.unit || ''); ctx.font = font(12.5, 500); ctx.fillStyle = P.mut; ctx.fillText(vs, x + w - ctx.measureText(vs).width, y + 4);
+      var vs = fmt(v, sStep) + (n.unit || ''); ctx.font = font(12.5, 500); ctx.fillStyle = P.mut; ctx.fillText(vs, x + w - ctx.measureText(vs).width, y + 4);
       rr(tx, ty - 3, tw, 6, 3); ctx.fillStyle = P.track; ctx.fill();
       rr(tx, ty - 3, Math.max(6, tw * f), 6, 3); ctx.fillStyle = P.acc; ctx.fill();
       ctx.beginPath(); ctx.arc(tx + tw * f, ty, st.drag && st.drag.id === n.id ? 8.5 : 6.5, 0, Math.PI * 2); ctx.fillStyle = P.acc; ctx.fill();
@@ -1763,7 +1765,7 @@ export function appMain(host) {
       drawLeaf(r, n, r.id, P, now, dt);
     }
     if (st.toast && now - st.toastT < 2200) {
-      ctx.font = font(12, 600); var tFit = fitCell(st.toast, Math.max(40, st.w - 48)), tw = ctx.measureText(tFit).width + 24, tx = Math.max(12, st.w - tw - 12), ty = 10;
+      ctx.font = font(12, 600); var tFit = fitCell(st.toast, Math.max(40, st.w - 48)), tw = ctx.measureText(tFit).width + 24, tx = Math.max(12, st.w - tw - 12), ty = Math.max(10, st.h - 38);
       rr(tx, ty, tw, 28, 14); ctx.fillStyle = P.fg; ctx.globalAlpha = Math.min(1, (2200 - (now - st.toastT)) / 300); ctx.fill();
       ctx.fillStyle = P.bg; ctx.textBaseline = 'middle'; ctx.fillText(tFit, tx + 12, ty + 14); ctx.globalAlpha = 1;
     }
@@ -1790,9 +1792,10 @@ export function appMain(host) {
   }
   function pos(e) { var b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
   function setSlider(h, px) {
-    var n = h.n, tx = h.r.x + 9, tw = Math.max(10, h.r.w - 18), f = Math.min(1, Math.max(0, (px - tx) / tw));
-    var v = n.min + f * (n.max - n.min); v = Math.round((v - n.min) / n.step) * n.step + n.min;
-    st.values[n.id] = Math.min(n.max, Math.max(n.min, Number(v.toFixed(6))));
+    var n = h.n, sMin = isFinite(n.min) ? n.min : 0, sMax = isFinite(n.max) ? n.max : 100, sStep = (isFinite(n.step) && n.step > 0) ? n.step : 1;
+    var tx = h.r.x + 9, tw = Math.max(10, h.r.w - 18), f = Math.min(1, Math.max(0, (px - tx) / tw));
+    var v = sMin + f * (sMax - sMin); v = Math.round((v - sMin) / sStep) * sStep + sMin;
+    st.values[n.id] = Math.min(sMax, Math.max(sMin, Number(v.toFixed(6))));
   }
   var kToastEl = null, kToastTimer = 0;
   function showKumoToast(msg) {

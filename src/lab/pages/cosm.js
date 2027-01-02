@@ -55,7 +55,7 @@ export const COSM_PAGE_SOURCE = `col gap=16
 
 export function renderCosmPage({ version = '' } = {}) {
   const meta = compileMetaTags({
-    title: 'COSM — Agent-Native Wire for Cosmic (100% COSM-Authored Page)',
+    title: 'COSM/2 — Agent-Native Syntax for Cosmic (100% COSM-Authored Page)',
     description: 'This page is compiled directly from pure COSM wire via cosmToHtml(). Measured on Claude Opus 5.6 & Sonnet 5.6: 8.2x fewer tokens than HTML, 23–41 tok multi-turn patches, 0.30s first paint.',
     url: 'https://cosmic.customer0.dev/cosm',
     type: 'article',
@@ -227,7 +227,7 @@ document.getElementById('btnPatch').addEventListener('click', () => {
 
 paint(currentSpec, 'Compiled from pure COSM wire');
 </script>`;
-  return page({ title: 'COSM Wire', path: '/cosm', head: meta, body, css, version });
+  return page({ title: 'COSM/2 Syntax', path: '/cosm', head: meta, body, css, version });
 }
 export const renderCosm = renderCosmPage;
 

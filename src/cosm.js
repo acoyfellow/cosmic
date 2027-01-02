@@ -277,6 +277,9 @@ export function cosmToJson(src, opts = {}) {
           if (pos[0]) node.label = pos[0].v;
           if (pos[1] && pos[1].v.includes('..')) { const [mn, mx] = pos[1].v.split('..').map(Number); node.min = mn; node.max = mx; }
           if (pos[2]) node.value = parseVal(pos[2].v);
+          if (node.min == null || !Number.isFinite(node.min)) node.min = 0;
+          if (node.max == null || !Number.isFinite(node.max)) node.max = 100;
+          if (node.step == null || !Number.isFinite(node.step) || node.step <= 0) node.step = 1;
           break;
         case 'toggle': case 'checkbox':
           if (pos[0]) node.label = pos[0].v;

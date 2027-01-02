@@ -16,7 +16,7 @@ describe('iOS WebKit & mobile MCP App ergonomics', () => {
     const json = await res.json();
     const html = json.result.contents[0].text;
     expect(html).toContain('Sent: ');
-    expect(html).toContain('ty = 10');
+    expect(html).toContain('ty = Math.max(10, st.h - 38)');
     expect(html).toContain('data-cosmic-toast');
     expect(html).toMatch(/setAttribute\(["']role["'],\s*["']status["']\)/);
   });

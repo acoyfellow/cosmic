@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test';
-import { cosmToHtml, cosmicApp } from '../src/cosm.js';
+import { cosmToHtml, cosmToJson, cosmicApp } from '../src/cosm.js';
 
 const SPA_SPEC = {
   type: 'col',
@@ -288,4 +288,12 @@ describe('GET /cosmic.js bundle + /lab/cosm live cosmicApp() SPA dogfood', () =>
     expect(data.ok).toBe(true);
     expect(data.ops[0].props.label).toContain('saves 386,600 tok/day');
   });
+});
+
+test('cosmToJson defaults slider min/max/step so dragging never produces NaN', () => {
+  const spec = cosmToJson('sld #rate "Sample rate" 0..100 35 unit=%');
+  expect(spec.min).toBe(0);
+  expect(spec.max).toBe(100);
+  expect(spec.step).toBe(1);
+  expect(spec.value).toBe(35);
 });
